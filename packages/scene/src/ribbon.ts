@@ -1,6 +1,5 @@
 import {
   type Color,
-  DoubleSide,
   DynamicDrawUsage,
   Float32BufferAttribute,
   InstancedBufferGeometry,
@@ -10,10 +9,10 @@ import {
   type ShaderMaterial,
   type Vector3,
 } from 'three';
-import { ribbonMaterial } from './materials.ts';
+import { type Fade, ribbonMaterial } from './materials.ts';
 
-/** Numbers per segment: both ends. */
-const SIZE = 6;
+/** Numbers per segment: both ends, and when it was added. */
+const SIZE = 7;
 
 /** A path that grows. When it is full, the oldest part goes. Slot 0 is the live end, which moves every frame. */
 export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
@@ -23,7 +22,7 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
   private readonly data: Float32Array;
   private readonly buffer: InstancedInterleavedBuffer;
 
-  constructor(capacity: number, color: Color, width: number) {
+  constructor(capacity: number, color: Color, width: number, fade: Fade | null = null) {
     const data = new Float32Array((capacity + 1) * SIZE);
     const buffer = new InstancedInterleavedBuffer(data, SIZE);
     buffer.setUsage(DynamicDrawUsage);
@@ -32,17 +31,28 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
     geometry.setAttribute('a', new InterleavedBufferAttribute(buffer, 3, 0));
     geometry.setAttribute('b', new InterleavedBufferAttribute(buffer, 3, 3));
+    geometry.setAttribute('birth', new InterleavedBufferAttribute(buffer, 1, 6));
     geometry.instanceCount = 0;
-    super(geometry, ribbonMaterial(color, width));
-    this.material.side = DoubleSide;
+    super(geometry, ribbonMaterial(color, width, fade));
     this.frustumCulled = false;
     this.capacity = capacity;
     this.data = data;
     this.buffer = buffer;
   }
 
-  addPiece(from: Vector3, to: Vector3): void {
-    this.write(1 + (this.pieces % this.capacity), from, to);
+  /** The same path again, for another scene. What is added to this one shows in both. */
+  twin(color: Color, width: number, fade: Fade | null = null): Mesh<InstancedBufferGeometry, ShaderMaterial> {
+    const material = ribbonMaterial(color, width, fade);
+    const { halfScreen, now } = this.material.uniforms;
+    Object.assign(material.uniforms, { halfScreen, now });
+    const twin = new Mesh(this.geometry, material);
+    twin.frustumCulled = false;
+    return twin;
+  }
+
+  /** `birth` only matters to a path that fades: when this piece was added, on the clock that `now` is set to. */
+  addPiece(from: Vector3, to: Vector3, birth = 0): void {
+    this.write(1 + (this.pieces % this.capacity), from, to, birth);
     this.pieces++;
     this.geometry.instanceCount = 1 + Math.min(this.pieces, this.capacity);
   }
@@ -67,6 +77,10 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     this.buffer.needsUpdate = true;
   }
 
+  set now(seconds: number) {
+    if (this.material.uniforms.now) this.material.uniforms.now.value = seconds;
+  }
+
   resize(width: number, height: number): void {
     this.material.uniforms.halfScreen?.value.set(width / 2, height / 2);
   }
@@ -75,9 +89,10 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     this.material.uniforms.color?.value.copy(color);
   }
 
-  private write(slot: number, from: Vector3, to: Vector3): void {
+  private write(slot: number, from: Vector3, to: Vector3, birth = 0): void {
     from.toArray(this.data, slot * SIZE);
     to.toArray(this.data, slot * SIZE + 3);
+    this.data[slot * SIZE + 6] = birth;
     this.buffer.addUpdateRange(slot * SIZE, SIZE);
     this.buffer.needsUpdate = true;
   }

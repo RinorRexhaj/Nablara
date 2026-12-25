@@ -1,0 +1,19 @@
+/* Names at the tips of the arrows in a scene. Each is on a plate of the ground's own colour, so it stays readable
+   whatever passes behind it. */
+.names span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 5px;
+  border-radius: 2px;
+  background: var(--ground);
+  font: 600 var(--t-small) / 16px var(--font-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.names .going {
+  color: var(--going);
+}
+.names .push {
+  color: var(--push);
+}

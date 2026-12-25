@@ -7,8 +7,9 @@ Guidance for AI coding agents working in this repository. Read this first, then 
 **Nablara** presents scientific simulations in 3D, in the browser. A learner changes a value and watches the physics
 respond. Every lab computes its physics live; nothing is played back.
 
-**Status: lab 1's first part, "The idea", works.** Its page is in `apps/web`, its rules, scene and words in
-`labs/charged-particle`, the shared pieces in `packages/scene` and `packages/controls`, and the physics in `packages/sim`.
+**Status: the opening page, the page of labs and lab 1's first part, "The idea", work.** The pages are in `apps/web`. Lab 1's
+rules, scenes and words are in `labs/charged-particle`, and so is the opening page's Earth. The shared pieces are in
+`packages/scene` and `packages/controls`, and the physics in `packages/sim`.
 `reference-kit/` still holds the asset tools and the part loader. What comes next is in Stage 1 of
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -39,6 +40,7 @@ Made by the owner. If a task seems to need one changed, stop and ask.
   (docs/PRODUCT.md).
 - **The look is Drawn and real:** a pale drawing for "The idea", the real place for "In the real world", and an interface
   with no colour. One dark interface at launch, and headings in Barlow (docs/DESIGN.md).
+- **The way in is opening page, page of labs, lab.** A lab opens straight into the running scene (docs/DESIGN.md).
 - **PhET is a quality benchmark only.** Never copy its simulations, code, art or text, and keep its name out of our
   branding.
 

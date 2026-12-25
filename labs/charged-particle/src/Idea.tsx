@@ -9,8 +9,8 @@ import { IdeaScene, VIEWS } from './scene.ts';
 type Trouble = 'no-webgl' | 'lost';
 
 /** Part 1 of the lab: steer one particle in an even field. */
-export function Idea() {
-  const [model] = useState(() => new IdeaModel());
+export function Idea({ question }: { question: string }) {
+  const [model] = useState(() => new IdeaModel({ paused: matchMedia('(prefers-reduced-motion: reduce)').matches }));
   const status = useSyncExternalStore(model.subscribe, model.getStatus);
   const [view, setView] = useState<{ index: number; axes: ViewAxes } | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
@@ -103,7 +103,8 @@ export function Idea() {
 
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must be reachable from the keyboard */}
       <section className="panel" aria-label="Controls and goals" tabIndex={0} ref={panel}>
-        <h1>Magnets push sideways</h1>
+        <h1>{question}</h1>
+        <h2 className="title">Magnets push sideways</h2>
         <p>The thin lines show which way the magnet points. Change one thing and see where the particle goes.</p>
         {trouble ? (
           <>

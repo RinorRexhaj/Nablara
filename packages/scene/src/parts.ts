@@ -32,19 +32,21 @@ export function token(name: string): Color {
 }
 
 /** Separate straight lines, given as pairs of ends. */
-export function segments(ends: Vector3[], color: Color): LineSegments {
-  return new LineSegments(new BufferGeometry().setFromPoints(ends), new LineBasicMaterial({ color }));
+export function segments(ends: Vector3[], color: Color, opacity = 1): LineSegments {
+  const material = new LineBasicMaterial({ color, opacity, transparent: opacity < 1 });
+  return new LineSegments(new BufferGeometry().setFromPoints(ends), material);
 }
 
 /** Small cones that show which way lines point. */
-export function lineHeads(at: Vector3[], direction: Vector3, length: number, color: Color): InstancedMesh {
+export function lineHeads(at: { point: Vector3; direction: Vector3 }[], length: number, color: Color): InstancedMesh {
   const heads = new InstancedMesh(
     new ConeGeometry(length * 0.36, length, 12),
     new MeshBasicMaterial({ color }),
     at.length,
   );
-  const turn = new Quaternion().setFromUnitVectors(UP, direction);
-  for (const [i, point] of at.entries()) heads.setMatrixAt(i, new Matrix4().compose(point, turn, ONE));
+  const turn = new Quaternion();
+  for (const [i, { point, direction }] of at.entries())
+    heads.setMatrixAt(i, new Matrix4().compose(point, turn.setFromUnitVectors(UP, direction), ONE));
   return heads;
 }
 

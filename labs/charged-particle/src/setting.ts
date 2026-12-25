@@ -19,11 +19,12 @@ const LINE_SPACING = 0.34;
 /** Two quiet rings and the lines between them. The lines are straight and evenly spaced because the solver's field is even. */
 export function magnet(): Object3D[] {
   const ends: Vector3[] = [];
-  const heads: Vector3[] = [];
+  const heads: { point: Vector3; direction: Vector3 }[] = [];
+  const direction = new Vector3(1, 0, 0);
   for (const [row, y] of [-LINE_SPACING, 0, LINE_SPACING].entries())
     for (const [column, z] of [-LINE_SPACING, 0, LINE_SPACING].entries()) {
       ends.push(new Vector3(-1.12, y, z), new Vector3(1.12, y, z));
-      heads.push(new Vector3(-0.45 + ((row + column) % 3) * 0.5, y, z)); // staggered, so they don't hide each other
+      heads.push({ point: new Vector3(-0.45 + ((row + column) % 3) * 0.5, y, z), direction }); // staggered, so they don't hide each other
     }
   const field = token('--phys-field-bench');
   const body = new MeshLambertMaterial({ color: token('--bench-body') });
@@ -35,7 +36,7 @@ export function magnet(): Object3D[] {
     foot.position.set(x, FLOOR + 0.045, 0);
     return [ring, foot];
   });
-  return [segments(ends, field), lineHeads(heads, new Vector3(1, 0, 0), 0.05, field), ...rings];
+  return [segments(ends, field), lineHeads(heads, 0.05, field), ...rings];
 }
 
 /** The pale work surface every "The idea" stands on, and its light. */

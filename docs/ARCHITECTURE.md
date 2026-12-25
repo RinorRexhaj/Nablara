@@ -1,8 +1,8 @@
 # ARCHITECTURE.md
 
-How Nablara's pieces fit together. Built so far: the first half of [lab 1](../labs/charged-particle/), the packages it
-uses, its page in [`apps/web`](../apps/web/), and the asset tools in [`reference-kit/`](../reference-kit/). Loading apparatus into a
-lab, embedding and hosting are still designs.
+How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
+labs, the first half of [lab 1](../labs/charged-particle/), the packages they use, and the asset tools in
+[`reference-kit/`](../reference-kit/). Loading apparatus into a lab, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
 **proposed** target until it is tested on a real Chromebook. The full investigation, with sources and test details, is in
@@ -64,7 +64,7 @@ It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompi
 To keep a later move to WebGPU small:
 
 - Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about six.
-  There is one so far: the ribbon that draws a path.
+  There are three so far: the ribbon that draws a path, the light in the sky, and the thin air round Earth.
 - `onBeforeCompile` is not used anywhere.
 - Solvers stay on the CPU until a lab proves it needs compute.
 
@@ -74,7 +74,7 @@ Folders marked *planned* don't exist yet. Create each one when its first real fi
 layout changes.
 
 ```
-apps/web              The website and its browser tests: one page per lab, and a placeholder home page
+apps/web              The website and its browser tests: opening page, page of labs, one page per lab
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
 packages/scene        three.js: the stage, views, paths, arrows and their names. Later the part loader. No React
 packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
@@ -92,17 +92,30 @@ no DOM types, and Biome rejects the imports and clocks by name. All three were t
 
 ## How a lab page starts
 
-1. **The first screen is plain HTML.** The question, the button and the sidebar show before any script runs. The sidebar is
-   written into each page by the build, from one list: [`labs.ts`](../apps/web/src/labs.ts).
-2. **The lab's code loads quietly once the page is idle.** Nothing runs and no WebGL context exists yet.
-3. **The button swaps in the lab.** A press that comes before the script does is remembered. If the download fails, the page
-   says so and the button works again.
+1. **The words and a still picture are plain HTML.** The question, the sidebar and the frame of the lab show before any script
+   runs. The build writes the sidebar, the cards and the question into each page from one list:
+   [`labs.ts`](../apps/web/src/labs.ts).
+2. **The lab's code loads at once and takes over.** The still has the same layout as the running lab, so nothing jumps. A
+   browser test compares the two.
+3. **If the download fails**, the page says so and offers "Try again".
 
 Inside a lab, its rules are a plain object with no DOM and no three.js ([`model.ts`](../labs/charged-particle/src/model.ts)).
 React hears from it only when something changes in kind. The scene reads it every frame. The path is recorded at every solver
 step, not at every frame, so it is the same curve on a slow device.
 
 To add a page, list it in [`vite.config.ts`](../apps/web/vite.config.ts); to add a lab, also give it a `page` in `labs.ts`.
+
+### The opening page
+
+It runs lab 1's Earth physics without React. [`opening.ts`](../labs/charged-particle/src/opening.ts) draws one calculation
+twice, as a drawing and as the real place, on either side of a line the visitor can move. Both halves share their
+geometry; only materials differ.
+
+- **The particles come from [`swarm.ts`](../labs/charged-particle/src/swarm.ts)**, with a fixed seed. It moves them in fixed
+  ticks and each has its own random stream, so the frame rate never changes where they land.
+- **It starts 8 seconds in**, so the first picture already has light in the sky. Those seconds are computed on the spot.
+- **Without WebGL, without JavaScript or when the graphics memory is taken away**, a still picture stands in and the way in
+  still works.
 
 ## The solver contract
 
@@ -228,18 +241,21 @@ All **proposed**. The low tier is modelled on a Kompanio 520 Chromebook, the mid
 | Download with Rapier (Brotli) | 1,500 KB | 1,500 KB | 1,500 KB |
 | Cold load to first interaction, 10 Mbps | 5 s | 3 s | 5 s |
 
-**Where lab 1 stands**, with only "The idea" built (**measured** 2026-12-25 on a Windows laptop with integrated Intel graphics,
-1440 × 900 at pixel ratio 1.5):
+**Where the pages stand**, with only "The idea" of lab 1 built (**measured** 2026-12-25 on a Windows laptop with integrated
+Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
-| | Measured |
-| --- | --- |
-| Download, everything (Brotli) | 317 KB |
-| Of that, before the lab's own code | 135 KB, mostly the two pictures |
-| Draw calls | 17 |
-| Triangles | about 7,300 |
-| Our work per frame, median and slowest 1% | 0.2 ms and 0.5 ms |
-| The same with the processor slowed 6 times | 1 ms and 2 ms |
-| Graphics objects alive after 300 launches | As many as before them |
+| | Opening page | Lab 1 |
+| --- | --- | --- |
+| Download, everything (Brotli) | 158 KB | 273 KB |
+| Draw calls | 30 | 16 |
+| Triangles | about 78,000 | about 7,300 |
+| Texture memory | 22 MB | None |
+| Our work per frame, median and slowest 1% | 0.2 ms and 0.6 ms | 0.1 ms and 0.3 ms |
+| The same with the processor slowed 6 times | 1.8 ms and 5.4 ms | 1 ms and 2 ms |
+| From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s |
+
+The page of labs downloads 162 KB, mostly its two pictures, and runs no 3D. After 300 launches in lab 1, as many graphics
+objects were alive as before them (**measured** before the opening page was added).
 
 A slowed processor is not a Chromebook: its graphics chip is weaker too. The real test is still to come (S2).
 

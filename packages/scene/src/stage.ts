@@ -63,7 +63,10 @@ export class Stage {
     if (!this.request && !this.disposed) this.request = requestAnimationFrame(this.tick);
   };
 
-  render(scene: Scene, camera: Camera, ground: Color): void {
+  /** Draws a scene on its ground. `from` and `to` limit it to an upright strip, as shares of the width from the left. */
+  render(scene: Scene, camera: Camera, ground: Color, from = 0, to = 1): void {
+    this.renderer.setScissorTest(from > 0 || to < 1);
+    this.renderer.setScissor(from * this.width, 0, (to - from) * this.width, this.height);
     this.renderer.setClearColor(ground);
     this.renderer.render(scene, camera);
   }

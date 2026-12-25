@@ -1,7 +1,18 @@
-import { accessibilityProblems, expect, type Page, test } from './setup.ts';
+import {
+  accessibilityProblems,
+  button,
+  countFrames,
+  expect,
+  fits,
+  forbid3D,
+  holdScripts,
+  loseGraphicsMemory,
+  type Page,
+  SIZES,
+  test,
+} from './setup.ts';
 
 const LAB = '/labs/charged-particle/';
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const slider = (page: Page, name: string) => page.getByRole('slider', { name });
 const now = (page: Page) => page.locator('.now');
 
@@ -11,7 +22,6 @@ const now = (page: Page) => page.locator('.now');
  */
 async function openPaused(page: Page) {
   await page.goto(LAB);
-  await button(page, 'Launch a particle').click();
   await button(page, 'Pause').click();
   await slider(page, 'Aim').fill('40');
   await step(page, 10);
@@ -20,62 +30,123 @@ async function openPaused(page: Page) {
 async function step(page: Page, times: number) {
   for (let i = 0; i < times; i++) await button(page, 'Step').click();
 }
-
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  test('the question, the button and the names of the labs are already there', async ({ page }) => {
+  test('the question, a picture and the names of the labs are already there', async ({ page }) => {
     await page.goto(LAB);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('northern lights');
-    await expect(button(page, 'Launch a particle')).toBeVisible();
+    await expect(page.locator('.still')).toBeVisible();
     await expect(page.locator('noscript p')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Charged particle' })).toHaveAttribute('aria-current', 'page');
   });
 });
 
-test('pressing the button before the script has arrived still starts the lab', async ({ page }) => {
-  let arrive = () => {};
-  const pressed = new Promise<void>((resolve) => {
-    arrive = resolve;
+test.describe('opening the lab', () => {
+  test('it runs at once, and leaves the keyboard where it was', async ({ page }) => {
+    await page.goto(LAB);
+    await expect(button(page, 'Pause')).toBeVisible();
+    await expect(now(page)).toContainText('It spirals.');
+    await expect(page.locator('body')).toBeFocused();
   });
-  await page.route(/\.js$/, async (route) => {
-    await pressed;
-    await route.continue();
+
+  test.describe('for people who turn motion off', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+    test('it waits, paused, until they press Play', async ({ page }) => {
+      await page.goto(LAB);
+      await expect(now(page)).toContainText('It is moving');
+      await button(page, 'Play').click();
+      await expect(now(page)).toContainText('It spirals.');
+    });
+
+    for (const [width, height, change, font] of [
+      [1280, 720, 0.01, ''],
+      [375, 812, 0.06, ''], // the live scene draws its ball and arrows bigger on small screens
+      [360, 740, 0.06, ''],
+      [360, 740, 0.06, 'monospace'], // so wide that the buttons' labels need a second line
+    ] as const)
+      test(`nothing moves when the live scene replaces the still: ${width} × ${height} ${font}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        const arrive = await holdScripts(page);
+        await page.goto(LAB, { waitUntil: 'commit' });
+        await page.locator('.title').waitFor();
+        if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important }` });
+        const places = async () => {
+          const items = ['.parts li:first-child', '.parts li:last-child', '.stage', '.panel', 'h1', '.title'];
+          return Promise.all(items.map((item) => page.locator(item).boundingBox()));
+        };
+        const picture = async () => (await page.locator('.stage').screenshot({ style: ONLY_3D })).toString('base64');
+        await page.locator('.still').evaluate((still: HTMLImageElement) => still.decode());
+        await page.evaluate(() => document.fonts.ready);
+        const before = { places: await places(), picture: await picture() };
+        arrive();
+        await expect(button(page, 'Play')).toBeVisible();
+        expect(await places()).toEqual(before.places);
+        expect(await difference(page, before.picture, await picture())).toBeLessThan(change);
+      });
   });
-  await page.goto(LAB, { waitUntil: 'commit' });
-  await button(page, 'Launch a particle').click();
-  arrive();
-  await expect(slider(page, 'Aim')).toBeFocused();
+
+  test('if the lab cannot be downloaded, it says so and offers to try again', async ({ page, errors }) => {
+    await page.route(/\/src-.*\.js$/, (route) => route.abort());
+    await page.goto(LAB);
+    await expect(page.getByText('The lab didn’t load.')).toBeVisible();
+    expect(errors.splice(0).join()).toContain('ERR_FAILED'); // the browser's own message, and proof that this check sees errors
+    await page.unrouteAll();
+    await button(page, 'Try again').click();
+    await expect(button(page, 'Pause')).toBeVisible();
+  });
 });
 
-test('if the lab cannot be downloaded, it says so', async ({ page, errors }) => {
-  await page.route(/\/src-.*\.js$/, (route) => route.abort());
-  await page.goto(LAB);
-  await button(page, 'Launch a particle').click();
-  await expect(page.getByText('The lab didn’t load.')).toBeVisible();
-  expect(errors.splice(0).join()).toContain('ERR_FAILED'); // the browser's own message, and proof that this check sees errors
-});
+const ONLY_3D = '.key, .views, .names { display: none }';
+/** The share of all pixels that clearly differ between two pictures of the same size. */
+function difference(page: Page, a: string, b: string): Promise<number> {
+  return page.evaluate(
+    async (pictures) => {
+      const [one, two] = await Promise.all(
+        pictures.map(async (base64) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${base64}`;
+          await image.decode();
+          const { width, height } = image;
+          const pen = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d');
+          pen?.drawImage(image, 0, 0);
+          return pen?.getImageData(0, 0, width, height).data ?? new Uint8ClampedArray();
+        }),
+      );
+      if (!one || one.length !== two?.length) return 1;
+      let far = 0;
+      for (let i = 0; i < one.length; i += 4) if (Math.abs((one[i] ?? 0) - (two[i] ?? 0)) > 40) far++;
+      return far / (one.length / 4);
+    },
+    [a, b],
+  );
+}
 
-test('from the home page to all three goals, with the keyboard only', async ({ page }) => {
+test('from the opening page to all three goals, with the keyboard only', async ({ page }) => {
+  const press = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key);
+  };
   await page.goto('/');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Enter');
+  await press('Tab', 'Enter');
+  await expect(page).toHaveTitle('All labs | Nablara');
+  await press('Tab', 'Enter', 'Tab'); // past the sidebar, to the first card
+  await expect(page.getByRole('link', { name: /northern lights/ })).toBeFocused();
+  await press('Enter');
   await expect(page).toHaveTitle('Charged particle | Nablara');
-  await button(page, 'Launch a particle').focus();
-  await page.keyboard.press('Enter');
+  await expect(button(page, 'Pause')).toBeVisible();
+  await press('Tab', 'Enter');
+  for (let i = 0; i < 8; i++) await press('Tab'); // three views, three run buttons, the panel, the first slider
   await expect(slider(page, 'Aim')).toBeFocused();
 
-  await page.keyboard.press('Home');
+  await press('Home');
   await expect(now(page)).toHaveText('It flies straight. Moving along the lines, it feels no push at all.');
   await expect(now(page)).toHaveText('Dead straight. Along the lines there is no push.', { timeout: 15_000 });
-  await page.keyboard.press('End');
+  await press('End');
   await expect(now(page)).toHaveText('Round and round. It never gets anywhere.', { timeout: 15_000 });
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('Tab');
+  await press('ArrowLeft', 'Tab');
   await expect(slider(page, 'Magnet strength')).toBeFocused();
-  await page.keyboard.press('End');
-  await page.keyboard.press('Tab');
+  await press('End', 'Tab');
   await expect(slider(page, 'Speed')).toBeFocused();
-  await page.keyboard.press('Home');
+  await press('Home');
   await expect(now(page)).toHaveText('Strong magnet, slow particle: a tight spiral.', { timeout: 15_000 });
 
   await expect(page.getByText('(done)')).toHaveCount(4); // three goals and the tab
@@ -109,23 +180,15 @@ test('after changing the charge, the key shows the old path in the old colour', 
 });
 
 test('nothing is drawn while paused', async ({ page }) => {
-  await page.addInitScript(() => {
-    const ask = window.requestAnimationFrame.bind(window);
-    Object.assign(window, { asked: 0 });
-    window.requestAnimationFrame = (callback) => {
-      (window as unknown as { asked: number }).asked++;
-      return ask(callback);
-    };
-  });
-  const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+  const framesAsked = await countFrames(page);
   await openPaused(page);
   await step(page, 1);
   await page.waitForTimeout(200);
-  const before = await asked();
+  const before = await framesAsked();
   await page.waitForTimeout(500);
-  expect(await asked()).toBe(before);
+  expect(await framesAsked()).toBe(before);
   await button(page, 'Play').click();
-  await expect.poll(asked).toBeGreaterThan(before + 3);
+  await expect.poll(framesAsked).toBeGreaterThan(before + 3);
 });
 
 test.describe('the picture', () => {
@@ -181,21 +244,13 @@ test.describe('the picture', () => {
 
 test.describe('when 3D fails', () => {
   test('without WebGL it says what to do, and trying again works', async ({ page }) => {
-    await page.addInitScript(() => {
-      const real = HTMLCanvasElement.prototype.getContext;
-      Object.assign(window, { broken: true });
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
-        const off = (window as unknown as { broken: boolean }).broken && args[0] === 'webgl2';
-        return off ? null : Reflect.apply(real, this, args);
-      } as typeof real;
-    });
+    const allow3D = await forbid3D(page);
     await page.goto(LAB);
-    await button(page, 'Launch a particle').click();
     await expect(page.getByRole('alert')).toContainText('This browser can’t show the 3D scene');
     await expect(page.getByText('What you would see')).toBeVisible();
     await expect(button(page, 'Try again')).toBeFocused();
     expect(await accessibilityProblems(page)).toEqual([]);
-    await page.evaluate(() => Object.assign(window, { broken: false }));
+    await allow3D();
     await button(page, 'Try again').click();
     await expect(page.locator('.scene canvas')).toBeVisible();
     await expect(slider(page, 'Aim')).toBeFocused();
@@ -204,11 +259,7 @@ test.describe('when 3D fails', () => {
   test('when the browser takes the graphics memory, it starts again with the same settings', async ({ page }) => {
     await openPaused(page);
     await slider(page, 'Aim').fill('40');
-    await page
-      .locator('.scene canvas')
-      .evaluate((canvas: HTMLCanvasElement) =>
-        canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
-      );
+    await loseGraphicsMemory(page.locator('.scene canvas'));
     await expect(page.getByRole('alert')).toContainText('Your settings are safe');
     await expect(button(page, 'Start it again')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -220,36 +271,9 @@ test.describe('when 3D fails', () => {
   });
 });
 
-for (const [width, height] of [
-  [1440, 900],
-  [1280, 720],
-  [640, 400],
-  [375, 812],
-  [320, 256], // a 1280 × 1024 screen zoomed to 400%, which WCAG asks for
-] as const)
-  test.describe(`${width} × ${height}`, () => {
-    test.use({ viewport: { width, height } });
-    /** Everything is on the page, nothing makes it scroll sideways and no text is cut off. */
-    async function fits(page: Page, mustSee: string[], mayScroll = height < 300) {
-      for (const selector of mustSee)
-        for (const item of await page.locator(selector).all()) {
-          if (mayScroll) await item.scrollIntoViewIfNeeded();
-          await expect(item, selector).toBeInViewport({ ratio: mayScroll ? 0.9 : 0.99 });
-        }
-      const problems = await page.evaluate(() => {
-        const cut = [...document.querySelectorAll<HTMLElement>('button, .btn, li, h1, p, output, label')]
-          .filter((e) => e.checkVisibility() && !e.closest('.sr, .words, .names') && e.clientWidth > 1)
-          .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1);
-        return { sideways: document.documentElement.scrollWidth - innerWidth, cut: cut.map((e) => e.textContent) };
-      });
-      expect(problems).toEqual({ sideways: 0, cut: [] });
-      expect(await accessibilityProblems(page)).toEqual([]);
-    }
-
-    test('the start screen fits', async ({ page }) => {
-      await page.goto(LAB);
-      await fits(page, ['.parts li', 'h1', '#launch']);
-    });
+for (const viewport of SIZES)
+  test.describe(`${viewport.width} × ${viewport.height}`, () => {
+    test.use({ viewport });
 
     test('the lab fits', async ({ page }) => {
       await openPaused(page);
@@ -274,29 +298,3 @@ for (const [width, height] of [
       await fits(page, ['.next-note', 'details p', 'details li'], true);
     });
   });
-
-test('small screens: the menu lists every lab, and Escape closes it', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(LAB);
-  await button(page, 'Menu').click();
-  const menu = page.getByRole('navigation', { name: 'Nablara' });
-  await expect(menu.getByRole('listitem')).toHaveCount(5);
-  await expect(menu.getByText('Not built yet')).toHaveCount(4);
-  await expect(menu.getByRole('link', { name: /Charged particle/ })).toBeVisible();
-  expect(await accessibilityProblems(page)).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-});
-
-test('wide screens: the strip of numbers opens to show the names', async ({ page }) => {
-  await page.goto(LAB);
-  await button(page, 'Show the names of the labs').click();
-  await expect(page.getByText('Lenses and mirrors')).toBeInViewport();
-  await expect(button(page, 'Show only the numbers of the labs')).toHaveAttribute('aria-expanded', 'true');
-  expect(await accessibilityProblems(page)).toEqual([]);
-});
-
-test('the home page has no problems a tool can find', async ({ page }) => {
-  await page.goto('/');
-  expect(await accessibilityProblems(page)).toEqual([]);
-});

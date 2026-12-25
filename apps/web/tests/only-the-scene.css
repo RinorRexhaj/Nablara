@@ -1,5 +1,12 @@
+/* For pictures of a scene: hides the words on top of it, which each system draws with its own font. */
 .key,
 .views,
-.names {
-  display: none;
+.names,
+.wordmark,
+.words,
+.tools,
+.facts,
+.line {
+  /* biome-ignore lint/complexity/noImportantStyles: must win over every page style */
+  display: none !important;
 }

@@ -5,8 +5,8 @@ device.
 
 The name comes from nabla (∇), the operator physicists use to describe how a field changes through space.
 
-**Status: the first half of the first lab works.** You steer a charged particle with a magnet. The second half, the northern
-lights, comes next: its physics is written and tested, but not its scene.
+**Status: the opening page, the page of labs and the first half of the first lab work.** In the lab you steer a charged
+particle with a magnet. Its second half, the northern lights, comes next.
 
 ## Where things are
 
@@ -24,7 +24,7 @@ lights, comes next: its physics is written and tested, but not its scene.
 | [labs/charged-particle/](labs/charged-particle/) | Lab 1: its rules, its scene and its words |
 | [packages/scene/](packages/scene/) | Shared 3D parts: views, paths, arrows |
 | [packages/controls/](packages/controls/) | The frame around every lab: sliders, buttons, colours |
-| [apps/web/](apps/web/) | The website and its browser tests. The home page is a placeholder |
+| [apps/web/](apps/web/) | The website and its browser tests: opening page, page of labs, lab pages |
 | [reference-kit/](reference-kit/) | The asset tools and part loader, with a sample part |
 | [prototypes/charged-particle/](prototypes/charged-particle/) | Rough playable version of lab 1 |
 | [prototypes/platform-feel/](prototypes/platform-feel/) | Clickable version of the chosen look, page by page |
@@ -41,9 +41,9 @@ pnpm check                                                                 # eve
 pnpm dev                                                                   # http://localhost:5180
 ```
 
-Lab 1 is at http://localhost:5180/labs/charged-particle/.
+The labs are at http://localhost:5180/labs/, and lab 1 is at http://localhost:5180/labs/charged-particle/.
 
-To see how the pages that aren't built yet should look, run the look-and-feel prototype:
+To see how the second half of a lab should look, run the look-and-feel prototype:
 
 ```bash
 cd prototypes/platform-feel

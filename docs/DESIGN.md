@@ -12,13 +12,14 @@ defaults: no learner has tested them yet.
 
 ## The look: Drawn and real
 
-[Lab 1](../labs/charged-particle/) shows it, and [prototypes/platform-feel/](../prototypes/platform-feel/) shows the pages that
-aren't built yet. Exact values are in [tokens.css](../packages/controls/src/tokens.css), and a test checks their contrast.
+The opening page, the page of labs and [lab 1](../labs/charged-particle/) show it. The second part of a lab isn't built
+yet; [prototypes/platform-feel/](../prototypes/platform-feel/) shows how it should look. Exact values are in
+[tokens.css](../packages/controls/src/tokens.css), and a test checks their contrast.
 
 **Chosen by the owner.** Ask before changing these:
 
 - **One calculation, shown two ways.** "The idea" is always a drawing on a pale workbench. "In the real world" is always
-  the real place, such as the night sky in lab 1. Cards, start screens and the opening page repeat that pair.
+  the real place, such as the night sky in lab 1. Cards and the opening page repeat that pair.
 - **The interface is black, white and grey.** If something is coloured, it is physics.
 - **One dark interface.** There is no light theme at launch.
 - **Headings use Barlow**, served from our own files.
@@ -90,14 +91,17 @@ This is part of done, not a later pass.
 - **Left sidebar: where am I?** All labs and whether they are built. Inside a lab it closes to a strip of numbers. On small
   screens it is a menu button.
 - **Right sidebar: what can I do?** In this order: one sentence, controls, things to try, what is simplified, the rule. On
-  phones it scrolls below the scene, which stays in view.
+  phones it scrolls below the scene, which stays in view. The lab's question stands at its top.
 - **The two parts are two wide tabs above the scene**, in the same place in every lab and at every size. The open tab takes
   the colour of the scene.
 - **The next step is never below the fold.**
 - **What isn't built yet says so.** Parts and labs that don't exist are plain text with "Not built yet", never a link.
-- **Opening page:** a live scene that runs by itself, with a pause button. People who turn motion off get a still picture.
+- **The way in**, chosen by the owner: opening page, page of labs, lab. A lab has no start screen of its own.
+- **Opening page:** a live scene that runs by itself, with a pause button. For people who turn motion off it waits, paused.
   The words and the button never wait for the 3D.
-- **Before a lab starts:** a still image and a start button. Nothing runs until it is pressed.
+- **Page of labs:** one card per lab, all the same size: a picture of each part, the name, the question, and what is built.
+- **Opening a lab:** the words and a still picture show at once, then the running lab takes their place without anything
+  moving. For people who turn motion off it opens paused. Only a lab embedded in another site waits for a press.
 - **Loading:** procedural geometry first, authored apparatus when it arrives.
 - **Errors:** WebGL unavailable, WebGL context lost, and asset failed to load each need a plain message that says what the
   learner can do next.

@@ -1,4 +1,5 @@
 @import "@nablara/controls/tokens.css";
 @import "@nablara/controls/base.css";
+@import "@nablara/controls/names.css";
 @import "@nablara/controls/lab.css";
 @import "./platform.css";
