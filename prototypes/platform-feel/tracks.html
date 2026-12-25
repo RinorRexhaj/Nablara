@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction 2, Tracks: opening | Nablara prototype</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/tokens.css">
+<link rel="stylesheet" href="./src/base.css">
+<link rel="stylesheet" href="./src/tracks.css">
+</head>
+<body data-direction="tracks">
+<main class="plate" data-ground="world">
+  <div id="picture"><canvas id="view" aria-hidden="true"></canvas><div id="labels" class="labels"></div></div>
+  <p class="note tl"><b>Nablara</b></p>
+  <p class="note tr">plate <b id="event">001</b><br>still flying: <b id="flying">–</b> of 30</p>
+  <div class="title"><h1>Science you can steer</h1><p>Nablara is a collection of 3D simulations that run live in your browser. Change something and see what happens.</p><a class="btn main" href="./explore.html">Explore the labs</a></div>
+  <p class="note br">magnet: <b>20 × Earth’s</b><br>curl of the marked track: <b id="radius">–</b></p>
+  <div class="bl" style="position:absolute"><button type="button" class="btn" id="pause">Pause</button></div>
+</main>
+<script type="module" src="./src/alternates/tracks.ts"></script>
+</body>
+</html>

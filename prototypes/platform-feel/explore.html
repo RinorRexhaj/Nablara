@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore the labs | Nablara prototype</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/tokens.css">
+<link rel="stylesheet" href="./src/base.css">
+<link rel="stylesheet" href="./src/app.css">
+<link rel="stylesheet" href="./src/explore.css">
+</head>
+<body class="platform">
+<a class="skip" href="#main">Skip to the labs</a>
+<div class="app" id="app" data-side="open">
+  <div id="topbar"></div>
+  <aside id="side"></aside>
+  <main id="main" class="explore" tabindex="-1">
+    <header><h1>What do you want to find out?</h1><p>Every lab starts with a question. Learn the idea first, then use it on something real.</p></header>
+    <div id="find" class="find" hidden></div>
+    <div id="list"></div>
+  </main>
+</div>
+<script type="module" src="./src/pages/explore.ts"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction 1, Filings: opening | Nablara prototype</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/tokens.css">
+<link rel="stylesheet" href="./src/base.css">
+<link rel="stylesheet" href="./src/filings.css">
+</head>
+<body data-direction="filings">
+<main class="poster" data-ground="bench">
+  <div id="picture"><canvas id="view" aria-hidden="true"></canvas><div id="labels" class="labels"></div></div>
+  <p class="name">Nablara</p>
+  <h1>Science you can steer</h1>
+  <div class="strip">
+    <p>Nablara is a collection of 3D simulations that run live in your browser. Change something and see what happens.</p>
+    <p class="fact"><b id="line">–</b>of <span id="count">–</span> compass needles in line</p>
+    <p class="fact"><b id="height">–</b>height of the red proton</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap"><a class="btn main" href="./explore.html">Explore the labs</a><button type="button" class="btn" id="shake">Shake the needles</button><button type="button" class="btn" id="pause">Pause</button></div>
+  </div>
+</main>
+<script type="module" src="./src/alternates/filings.ts"></script>
+</body>
+</html>

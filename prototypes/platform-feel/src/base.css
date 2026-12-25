@@ -1,0 +1,45 @@
+/* Shared by every page: resets, buttons, sliders, focus. Values come from tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ui-room); color: var(--ui-text); font: 400 var(--t-body)/1.5 var(--font-body); }
+h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: var(--weight-head); line-height: 1.12; text-wrap: balance; }
+a { color: inherit; }
+canvas { display: block; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Two rings, light and dark, so focus shows on any ground. */
+:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ui-focus-gap), 0 0 0 7px var(--ui-focus-gap); }
+.skip { position: fixed; left: var(--s-4); top: -80px; z-index: 50; padding: var(--s-3) var(--s-4); background: var(--ui-solid); color: var(--ui-on-solid); }
+.skip:focus { top: var(--s-4); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--tap); padding: var(--s-2) var(--s-4);
+  font: 600 var(--t-body)/1.2 var(--font-body); color: var(--ui-text); background: transparent; border: 1px solid var(--ui-edge); border-radius: var(--r-control); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--ui-raised); }
+.btn.main { background: var(--ui-solid); border-color: var(--ui-solid); color: var(--ui-on-solid); }
+.btn.main:hover { background: transparent; color: var(--ui-text); border-color: var(--ui-text); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn svg { width: 16px; height: 16px; flex: none; }
+
+.slider { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s-3); }
+.slider label { font-weight: 600; } .slider output { color: var(--ui-soft); text-align: right; font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; }
+.slider .ends { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: var(--t-small); color: var(--ui-soft); margin-top: -4px; }
+input[type="range"] { appearance: none; -webkit-appearance: none; width: 100%; height: 32px; margin: var(--s-1) 0 0; background: transparent; cursor: pointer; border-radius: var(--r-control); }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ui-text) var(--at, 50%), var(--ui-edge) var(--at, 50%)); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ui-text) var(--at, 50%), var(--ui-edge) var(--at, 50%)); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; border: 4px solid var(--ui-panel); background: var(--ui-text); box-shadow: 0 0 0 2px var(--ui-text); }
+input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; border: 4px solid var(--ui-panel); background: var(--ui-text); box-shadow: 0 0 0 2px var(--ui-text); }
+input[type="range"]:focus-visible { outline-offset: 0; }
+
+.choice { border: 0; } .choice legend { font-weight: 600; margin-bottom: var(--s-1); }
+.choice .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.choice label { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 40px; border: 1px solid var(--ui-edge); border-radius: var(--r-control); cursor: pointer; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.choice label:has(:checked) { background: var(--ui-solid); color: var(--ui-on-solid); border-color: var(--ui-solid); font-weight: 600; }
+.choice label:has(:focus-visible) { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }
+@media (forced-colors: active) { .btn, .choice label { border-color: ButtonText; } .choice label:has(:checked) { outline: 3px solid Highlight; } }

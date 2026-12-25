@@ -1,0 +1,34 @@
+/* The opening page: words on the pale half, the live scene behind them, a line where the drawing becomes the real sky. */
+body { background: var(--bench); }
+.hero { --split: 62%; --top: 0px; --mid: 50%; position: relative; height: 100dvh; min-height: 400px; overflow: hidden; color: var(--on-ground); background: linear-gradient(90deg, var(--bench) var(--split), var(--world) var(--split));
+  --ui-text: var(--bench-ink); --ui-soft: var(--bench-soft); --ui-solid: var(--bench-ink); --ui-on-solid: #fff; --ui-edge: var(--bench-soft); --ui-raised: #cfd6d9; --ui-panel: var(--bench); }
+#picture { position: absolute; inset: 0; cursor: ew-resize; touch-action: pan-y; } #view { width: 100%; height: 100%; opacity: 0; transition: opacity .5s; } .ready #view { opacity: 1; }
+.hero.flat { background: url("./stills/open.jpg") 62% 50% / cover no-repeat var(--bench); }
+.veil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--bench) 32%, transparent 50%), linear-gradient(0deg, var(--world) 16%, transparent 30%) 100% 0 / calc(100% - var(--split)) 100% no-repeat; }
+.labels span { position: absolute; left: 0; top: 0; font: 600 var(--t-small)/1 var(--font-body); pointer-events: none; text-shadow: 0 0 3px var(--ground), 0 0 3px var(--ground), 0 0 6px var(--ground); } .labels .going { color: var(--going); } .labels .push { color: var(--push); }
+
+#line { position: absolute; left: var(--split); top: var(--top); bottom: 0; pointer-events: none; opacity: 0; transition: opacity .5s; } .ready #line { opacity: 1; }
+#line::before { content: ""; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--bench-soft); }
+#line b { position: absolute; top: var(--s-4); white-space: nowrap; font: 600 var(--t-body)/1.2 var(--font-head); color: var(--bench-ink); } #line b:first-child { right: var(--s-4); } #line b:last-child { left: var(--s-4); color: var(--world-ink); }
+#line i { position: absolute; left: -18px; top: calc(var(--mid) - var(--top) - 18px); width: 36px; height: 36px; border-radius: 50%; background: var(--bench-ink); border: 2px solid #fff; }
+#line i::before, #line i::after { content: ""; position: absolute; top: 11px; border: 5px solid transparent; } #line i::before { left: 3px; border-right-color: #fff; } #line i::after { right: 3px; border-left-color: #fff; }
+.hero:has(#wipe:focus-visible) #line i { outline: 3px solid #fff; box-shadow: 0 0 0 6px #15171a; }
+#wipe { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.wordmark { position: absolute; left: var(--s-7); top: var(--s-5); font: var(--weight-head) var(--t-1)/1 var(--font-head); }
+#text { position: absolute; left: var(--s-7); top: 46%; transform: translateY(-50%); width: min(39%, 560px); pointer-events: none; } #text a { pointer-events: auto; }
+#text h1 { font-size: var(--t-hero); line-height: 1.0; letter-spacing: -0.015em; } #text p { margin: var(--s-5) 0; max-width: 30em; font-size: var(--t-2); color: var(--bench-ink); } #text .btn { min-height: 56px; padding-inline: var(--s-6); font-size: var(--t-2); } #text .btn:hover { background: var(--bench); }
+#foot { position: absolute; inset: auto 0 0 0; padding: 0 var(--s-6) var(--s-5) var(--s-7); display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; } #foot button, #foot summary, #foot .about { pointer-events: auto; }
+.tools { display: flex; gap: var(--s-2); position: relative; } .tools summary { list-style: none; } .tools summary::-webkit-details-marker { display: none; }
+.about { position: absolute; left: 0; bottom: calc(100% + var(--s-2)); width: min(440px, calc(100vw - 32px)); padding: var(--s-5); background: #fff; color: var(--bench-ink); border: 1px solid var(--bench-soft); border-radius: var(--r-control); } .about p + p { margin-top: var(--s-3); } .eq { font: 400 1.15em/1 "Cambria Math", Cambria, "STIX Two Math", Georgia, serif; white-space: nowrap; }
+#values { width: calc(38% - 64px); display: grid; gap: var(--s-3); color: var(--world-ink); } #values dt { font-size: var(--t-small); color: var(--world-soft); } #values dd { font: 600 var(--t-1)/1.15 var(--font-head); font-variant-numeric: tabular-nums; } #values small { font: 400 var(--t-body)/1 var(--font-body); }
+#flat-note { max-width: 24em; padding: var(--s-2) var(--s-3); background: var(--world); color: var(--world-ink); font-size: var(--t-small); }
+
+@media (max-width: 999px) { .wordmark, #text { left: var(--s-5); } #foot { padding-left: var(--s-5); } #text p { font-size: var(--t-body); } }
+@media (max-height: 520px) and (min-width: 600px) { .wordmark { top: var(--s-3); } #text { width: 43%; top: 47%; } #text h1 { font-size: 2.25rem; } #text p { margin: var(--s-3) 0; line-height: 1.4; } #text .btn { min-height: 48px; font-size: var(--t-body); padding-inline: var(--s-5); } #foot { padding-bottom: var(--s-3); } #values { width: calc(38% - 40px); gap: var(--s-1); } #values dd { font-size: var(--t-body); } #values .count { display: none; } #line b { top: var(--s-3); } .tools .btn { padding-inline: var(--s-3); font-size: var(--t-small); } }
+@media (max-width: 599px) {
+  .hero { min-height: 640px; background: linear-gradient(90deg, var(--bench) var(--split), var(--world) var(--split)) 0 var(--top) no-repeat var(--bench); } .hero.flat { background-size: auto 62%; background-position: 62% 100%; } .veil { display: none; }
+  .wordmark { left: var(--s-4); top: var(--s-4); } #text { left: var(--s-4); right: var(--s-4); top: 60px; transform: none; width: auto; } #text h1 { font-size: 2.75rem; } #text p { margin: var(--s-3) 0 var(--s-4); } #text .btn { width: 100%; }
+  #line b { top: var(--s-3); font-size: var(--t-small); } #foot { display: block; padding: 0; } .tools { padding: 0 var(--s-4) var(--s-3); justify-content: space-between; } .tools .btn { min-height: 44px; padding-inline: var(--s-3); background: #fff; font-size: var(--t-small); } .about { left: var(--s-4); }
+  #values { width: auto; grid-template-columns: 1fr 1fr; gap: 0; background: var(--world); padding: var(--s-3) var(--s-4) var(--s-4); } #values .count { display: none; } #flat-note { max-width: none; }
+}

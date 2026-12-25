@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nablara: science you can steer</title>
+<meta name="description" content="3D science simulations that run live in your browser.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./src/tokens.css">
+<link rel="stylesheet" href="./src/base.css">
+<link rel="stylesheet" href="./src/open.css">
+</head>
+<body>
+<main id="hero" class="hero" data-ground="bench">
+  <div id="picture"><canvas id="view" aria-hidden="true"></canvas><div id="labels" class="labels"></div></div>
+  <div class="veil" aria-hidden="true"></div>
+  <div id="line" aria-hidden="true"><b>The idea</b><i></i><b>In the real world</b></div>
+  <p class="wordmark">Nablara</p>
+  <div id="text">
+    <h1>Science you can steer</h1>
+    <p>Nablara is a collection of 3D simulations that run live in your browser. Change something and see what happens.</p>
+    <a class="btn main" href="./explore.html">Explore the labs</a>
+  </div>
+  <div id="foot">
+    <div class="tools">
+      <button type="button" class="btn" id="pause" hidden>Pause</button>
+      <details><summary class="btn">What am I looking at?</summary><div class="about">
+        <p>Tiny particles from space, caught by Earth’s magnet. Left of the line they are drawn as a diagram. Right of it you see the real sky. It is one calculation, shown two ways.</p>
+        <p>Every light near the poles marks where one computed particle hit the air. Nothing is played back.</p>
+        <p>Simplified: more of them are aimed at the poles than in nature, time is slowed 8 times, and the glow is drawn taller than it is.</p>
+        <p>The rule that moves them: <span class="eq"><i>F</i> = <i>q</i> <b>v</b> × <b>B</b></span>. The push is always sideways.</p></div></details>
+      <label class="sr" for="wipe">Move the line between The idea and In the real world</label><input type="range" id="wipe" min="48" max="96" value="62" step="0.5">
+    </div>
+    <p id="flat-note" hidden>This is a still picture. Your browser can’t draw the live 3D version.</p>
+    <dl id="values" data-ground="world" hidden>
+      <div><dt>Height of the marked particle</dt><dd><span id="height">–</span> <small>km</small></dd></div>
+      <div><dt>Its speed, which never changes</dt><dd><span id="speed">–</span> <small>km per second</small></dd></div>
+      <div class="count"><dt>Reached the air</dt><dd><span id="landed">–</span> <small>of <span id="launched">–</span> launched</small></dd></div>
+    </dl>
+  </div>
+</main>
+<script type="module" src="./src/pages/open.ts"></script>
+</body>
+</html>
