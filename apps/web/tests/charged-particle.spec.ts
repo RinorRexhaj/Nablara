@@ -41,8 +41,12 @@ async function onlyThePanelScrolls(page: Page) {
   const beyond = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
   if ((page.viewportSize()?.height ?? 0) > 320) expect(beyond).toBe(0);
 }
+/** One real press, then the rest at once: the physics runs every step, and the picture is drawn only at the end. */
 async function step(page: Page, times: number) {
-  for (let i = 0; i < times; i++) await button(page, 'Step').click();
+  await button(page, 'Step').click();
+  await button(page, 'Step').evaluate((step: HTMLElement, more) => {
+    for (let i = 0; i < more; i++) step.click();
+  }, times - 1);
 }
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
@@ -148,6 +152,7 @@ function difference(page: Page, a: string, b: string): Promise<number> {
 }
 
 test('from the opening page to the northern lights, with the keyboard only', async ({ page }) => {
+  test.slow(); // it waits for real flights, one after another
   const press = async (...keys: string[]) => {
     for (const key of keys) await page.keyboard.press(key);
   };
@@ -299,6 +304,7 @@ for (const [part, open] of [
   });
 
 test('once the last light is up, nothing is drawn any more, and it can be launched again', async ({ page }) => {
+  test.slow(); // it waits for every flight to end
   const framesAsked = await countFrames(page);
   await openWorldPaused(page, 0);
   await button(page, 'Play').click();
@@ -441,7 +447,9 @@ for (const viewport of SIZES)
     test('the real world fits, first while it is trapped, then with the sky glowing and everything open', async ({
       page,
     }) => {
+      const stage = () => page.locator('.stage').evaluate((stage) => [stage.clientWidth, stage.clientHeight]);
       await openWorldPaused(page, 80);
+      const size = await stage();
       await step(page, 85); // it turns back in the north at the 28th press, and in the south at the 83rd
       await expect(page.locator('.goals .done')).toHaveCount(1);
       await fits(page, ['.parts a', '.views button', '.run button', '.now']);
@@ -451,6 +459,7 @@ for (const viewport of SIZES)
       await step(page, 70);
       await expect(page.locator('.goals .done')).toHaveCount(2);
       await onlyThePanelScrolls(page);
+      expect(await stage()).toEqual(size); // longer words under it don't squeeze the scene
       expect(await panel.evaluate((panel) => panel.clientWidth)).toBe(width); // no scrollbar pushed the words together
       await slider(page, 'Aim').click({ trial: true, timeout: 2000 }); // the note doesn't cover it
       await page.getByText('What’s simplified here?').click();
