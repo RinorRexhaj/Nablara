@@ -46,7 +46,7 @@ export abstract class PartModel<S extends Status = Status> {
   readonly runner: FixedStepRunner<ParticleParams, ParticleState>;
   readonly rules: Rules<S>;
   protected status: S;
-  /** Goals count from the learner's first launch or change, so the flight they find on arrival can't reach one. */
+  /** Goals count from the first flight the learner starts, so the one that runs on arrival can't reach one. */
   private steered = false;
   /** Simulated seconds in one solver step. */
   private readonly dt: number;
@@ -113,15 +113,24 @@ export abstract class PartModel<S extends Status = Status> {
 
   playOrPause(): void {
     if (this.status.ended) this.launch();
-    else this.update({ ...this.status, paused: !this.status.paused, praise: null });
+    else {
+      if (this.status.paused) this.startByHand();
+      this.update({ ...this.status, paused: !this.status.paused, praise: null });
+    }
   }
 
   /** Pauses, then moves on by a visible amount. */
   stepForward(): void {
     if (this.status.ended) this.restart({ ...this.status, paused: true });
+    this.startByHand();
     this.step();
     this.update({ ...this.status, paused: true, praise: null });
     this.check();
+  }
+
+  /** A flight that waits at its start, as every first one does for people who turn motion off, is theirs once they start it. */
+  private startByHand(): void {
+    this.steered ||= this.runner.tick === 0;
   }
 
   /** Moves on by one frame. Returns how far to blend from the runner's `prev` to its `curr`. */

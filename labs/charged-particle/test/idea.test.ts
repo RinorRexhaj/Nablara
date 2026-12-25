@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { EARTH_FIELD } from '@nablara/sim/charged-particle';
 import { describe, describeArrows, IdeaModel, pushStrength, START } from '../src/idea/model.ts';
 
 const FRAME = 1 / 60;
@@ -30,6 +31,16 @@ test('the starting settings reach no goal by themselves, and the particle flies 
   assert.equal(status.done.size, 0);
   assert.equal(status.ended, true);
   assert.match(describe(status), /out of the far end/);
+});
+
+test('it starts at 32 times Earth’s magnet, a whole step of the slider, so going back to 32 is the same flight', () => {
+  assert.equal(START.field, 32 * EARTH_FIELD);
+});
+
+test('it runs as much slower than a real particle as the page says', () => {
+  const model = new IdeaModel();
+  for (let i = 0; i < 60; i++) model.advance(FRAME);
+  assert.ok(Math.abs(model.time * 30_000 - 1) < 0.01, `${model.time * 30_000} s of 1`);
 });
 
 test('changing a setting launches again with it, and stays paused if it was paused', () => {
