@@ -133,12 +133,12 @@ These run on the built site. Any console error also fails a test.
 - The page without JavaScript, and a failed download that is tried again.
 - No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
 - At every size, the note with the next step doesn't cover the slider, nothing moves sideways when it appears, and the scene
-  keeps its size when the words change. Only the panel scrolls, never the page around it.
+  keeps its size when the words change, also with a wide font. Only the panel scrolls, never the page around it.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
 
 **Every page**, and both parts of lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720,
-640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
+768 × 1024, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
 **Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
 

@@ -28,7 +28,7 @@ test('the flight that runs on arrival is trapped, but reaches no goal until the 
   play(model, 9);
   assert.equal(model.getStatus().turns, 2);
   assert.equal(model.getStatus().done.size, 0);
-  assert.match(describe(model.getStatus()), /^It was turned back\./);
+  assert.match(describe(model.getStatus()), /^It turned back\./);
   model.launch();
   play(model, 9);
   assert.deepEqual([...model.getStatus().done], ['trap']);
@@ -114,10 +114,10 @@ test('the words say how high it is and where both arrows point', () => {
   const model = new WorldModel();
   assert.equal(
     describeArrows(model, FRONT),
-    'It is 12,700 km above the ground, moving toward you and up. The push points to the left.', // v × B: z × y = −x, toward Earth
+    'It is 12,700 km high, moving toward you and up. The push points to the left.', // v × B: z × y = −x, toward Earth
   );
   model.change({ aim: 0 });
-  assert.equal(describeArrows(model, FRONT), 'It is 12,700 km above the ground, moving up. There is almost no push.');
+  assert.equal(describeArrows(model, FRONT), 'It is 12,700 km high, moving up. There is almost no push.');
 });
 
 test('one turn takes about half a second to watch at the start, and far less near the poles', () => {

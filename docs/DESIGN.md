@@ -87,7 +87,8 @@ This is part of done, not a later pass.
 
 - Everything works at 640 × 400, the smallest embed.
 - **The scene is the largest thing on the page.** What is happening is said directly under it,
-  with room for three lines, so the scene keeps its size when the words change.
+  with room for three lines, so the scene keeps its size when the words change. Below 1000 px wide, except at the height of
+  the smallest embed, the words stand above the buttons.
 - **Left sidebar: where am I?** All labs and whether they are built. Inside a lab it closes to a strip of numbers. On small
   screens it is a menu button.
 - **Right sidebar: what can I do?** In this order: one sentence, controls, things to try, what is simplified, the rule. On

@@ -41,8 +41,7 @@ const GOALS: readonly Goal<WorldStatus>[] = [
   {
     id: 'glow',
     text: 'Make the sky glow',
-    praise:
-      'You made the northern lights. More particles follow from every side, and the lines bring them all down near the poles.',
+    praise: 'You made the northern lights. More follow from every side, and the lines bring them down near the poles.',
     reached: ({ landed }) => landed,
   },
 ];
@@ -128,11 +127,11 @@ function moreLikeIt(aim: number): Swarm {
 /** What is going on, in everyday words. */
 export function describe({ params: { aim }, turns, landed }: WorldStatus): string {
   if (landed)
-    return 'It hit the air, and the air glows. More follow from every side, and the lines bring them all down near the poles.';
+    return 'It hit the air, and the air glows. More follow, and the lines bring them all down near the poles.';
   if (aim > CIRCLES_ABOVE)
     return 'It circles high above the equator and slowly drifts around Earth. It never gets near a pole.';
   if (turns > 0)
-    return 'It was turned back. Near the poles the lines crowd together and push it away. Aim more along the lines to get it through.';
+    return 'It turned back. The lines crowd together near the poles and push it away. Aim more along the lines.';
   return aim === 0
     ? 'It flies along one of Earth’s lines, heading north.'
     : 'It spirals along one of Earth’s lines, heading north.';
@@ -142,7 +141,7 @@ export function describe({ params: { aim }, turns, landed }: WorldStatus): strin
 export function describeArrows(model: WorldModel, view: ViewAxes): string {
   const { push, state, height } = model;
   const km = (Math.round(height / 1e5) * 100).toLocaleString('en');
-  const where = `It is ${km} km above the ground, moving ${directionWords(state.velocity, view)}.`;
+  const where = `It is ${km} km high, moving ${directionWords(state.velocity, view)}.`;
   return Math.hypot(...push) < BARELY
     ? `${where} There is almost no push.`
     : `${where} The push points ${directionWords(push, view)}.`;

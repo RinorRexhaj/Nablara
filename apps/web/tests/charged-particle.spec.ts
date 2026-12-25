@@ -267,7 +267,7 @@ test('pause and step say where both arrows point, as seen from here', async ({ p
 test('around Earth, pause and step say how high it is and where the arrows point', async ({ page }) => {
   await openWorldPaused(page, 50);
   await step(page, 6);
-  const words = /^It is [\d,]+ km above the ground, moving .+\. The push points .+\.$/;
+  const words = /^It is [\d,]+ km high, moving .+\. The push points .+\.$/;
   await expect(now(page)).toHaveText(words);
   const from3D = await now(page).textContent();
   await button(page, 'Above the pole').click();
@@ -449,6 +449,8 @@ for (const viewport of SIZES)
     }) => {
       const stage = () => page.locator('.stage').evaluate((stage) => [stage.clientWidth, stage.clientHeight]);
       await openWorldPaused(page, 80);
+      // Each device has its own font. These are among the widest, so the words need the most lines.
+      await page.addStyleTag({ content: ':root { --font-body: Verdana, "DejaVu Sans", sans-serif !important }' });
       const size = await stage();
       await step(page, 85); // it turns back in the north at the 28th press, and in the south at the 83rd
       await expect(page.locator('.goals .done')).toHaveCount(1);

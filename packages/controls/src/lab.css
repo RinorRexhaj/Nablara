@@ -341,6 +341,17 @@
 }
 
 /* ---------- short: phones on their side, and the 640 × 400 embed. The bar runs under the panel too, so its words fit. */
+/* Tablets and phones: too narrow for the words beside the buttons, so they go above them. */
+@media (max-width: 999px) and (min-height: 521px) {
+  .bar {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .now {
+    order: -1;
+    align-content: start;
+  }
+}
 @media (max-height: 520px) {
   .lab {
     grid-template:
@@ -373,9 +384,13 @@
     min-height: 56px;
     padding: var(--s-2);
   }
+  .run {
+    gap: 6px;
+  }
   .bar .btn {
+    gap: 6px;
     min-height: 40px;
-    padding: 0 var(--s-3);
+    padding: 0 6px;
     font-size: var(--t-small);
   }
   .run .play {
@@ -447,10 +462,6 @@
     left: var(--s-2);
     bottom: var(--s-2);
   }
-  .bar {
-    display: grid;
-    gap: var(--s-2);
-  }
   .bar .btn {
     flex: 1 1 auto;
     padding-inline: var(--s-2);
@@ -461,10 +472,6 @@
   }
   .loading .run {
     display: flex;
-  }
-  .now {
-    order: -1;
-    align-content: start;
   }
   .panel {
     padding: var(--s-4);
