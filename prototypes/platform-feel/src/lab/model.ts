@@ -120,7 +120,7 @@ export const COPY: Record<Part, { title: string; intro: string; simplified: stri
     simplified: [
       'Distances are to scale and time is slowed 8 times. The glow is drawn much taller than it is.',
       'This proton is unusually fast, about a fifth of the speed of light, so its spiral is wide enough to see. Most northern lights come from much slower electrons, which get an extra push on the way down.',
-      'Those electrons follow lines from farther out, so the real glow sits closer to the poles.',
+      'Those electrons follow lines from farther out, so the real lights sit closer to the poles. This ring passes near Copenhagen. On a calm night the real one is farther north, near places like Tromsø in Norway.',
       'The map leans a little, because the poles of Earth’s magnet are not quite at the map’s poles. The real magnet is also squashed by the solar wind.',
     ],
     rule: 'The same rule as before. Only the shape of the magnet’s lines has changed.',

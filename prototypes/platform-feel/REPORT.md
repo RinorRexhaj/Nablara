@@ -81,6 +81,9 @@ number is **measured** unless marked.
 | Sizes | 20 pages and states at 1440 × 900, 1280 × 720, 640 × 400 and 375 × 812: no sideways scroll, cut-off text or console errors |
 | Tests | Type check passes. 12 tests pass, including lab 1's 4 physics tests and 3 for the map |
 
+**Known simplification:** the ring of light lands near Copenhagen. On a calm night the real one is farther north, near
+Tromsø. Lab 1 starts its particle 3 Earth radii out, and real ones come from farther away. The lab says so.
+
 **Not done or not checked:** no learner has tried it. No Chromebook, real phone, Mac, Firefox or Safari was used. No
 screen reader was run. The embed was tried in a test page, not in a real learning platform. The lab can pause but not
 step, and its spoken summary doesn't give directions yet; DESIGN.md asks for both. Pictures for labs 2 to 5 are drawings, not
