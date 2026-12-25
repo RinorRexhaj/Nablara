@@ -30,6 +30,11 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 - **Only the scene changes between the parts.** Controls keep their place and their look.
 - **Text uses the device's own font.**
 - **Corners** are 4 px on controls and square on scenes.
+- **Every control answers in the same way.** Under the mouse it gets one step lighter, pressed two steps. The main button
+  stays solid and gets darker. The keyboard's place has a white ring. Nothing moves or grows.
+- **A control that is off** is faint, keeps its place for the keyboard, and says why. Only "Reset values" uses it so far.
+- **Two control heights:** 44 px for buttons people press often, 36 px for the rest. The small ones take a touch a little
+  outside their edge.
 
 ## Interaction rules
 
@@ -87,22 +92,28 @@ This is part of done, not a later pass.
 
 - Everything works at 640 × 400, the smallest embed.
 - **The scene is the largest thing on the page.** What is happening is said directly under it,
-  with room for three lines, so the scene keeps its size when the words change. Below 1000 px wide, except at the height of
-  the smallest embed, the words stand above the buttons.
-- **Left sidebar: where am I?** All labs and whether they are built. Inside a lab it closes to a strip of numbers. On small
-  screens it is a menu button.
-- **Right sidebar: what can I do?** In this order: one sentence, controls, things to try, what is simplified, the rule. On
-  phones it scrolls below the scene, which stays in view. The lab's question stands at its top.
+  with room for three lines, so the scene keeps its size when the words change. Where a lab has little width, the words
+  stand above the buttons. The scene also says how much time is slowed down.
+- **Left sidebar: where am I?** All labs and whether they are built. Inside a lab it closes to a strip with the way home and
+  to all labs. On small screens it is a menu button.
+- **Right sidebar: what can I do?** In this order: the lab's question, one sentence, controls, things to try, what is
+  simplified, the rule.
+- **Phones, from top to bottom:** the question, the tabs, the scene, what is happening, the panel, and the run buttons where
+  a thumb reaches. Only the panel scrolls. What the lines mean is a fold in the panel there, and in small embeds.
+- **Every value can be set in two ways:** a slider, and a number to type. A number outside the range goes to the nearest
+  end, and a line says what the range is. "Reset values" brings back the starting ones.
 - **The two parts are two wide tabs above the scene**, in the same place in every lab and at every size. The open tab takes
   the colour of the scene, and a finished part shows a tick. The tabs are links, because each part has its own address.
-- **A learner can start with either part.** When the first is finished, a button leads to the second.
-- **The next step is never below the fold**, and it never covers the control that was just used.
+- **A learner can start with either part.** When the first is finished, "Next part" leads to the second.
+- **The next step has one place: the end of the bar with the run buttons.** It is always in view and never covers anything.
 - **A goal counts only after the learner has done something.** What runs on arrival can't tick one.
 - **What isn't built yet says so.** Labs that don't exist are plain text with "Not built yet", never a link.
 - **The way in**, chosen by the owner: opening page, page of labs, lab. A lab has no start screen of its own.
 - **Opening page:** a live scene that runs by itself, with a pause button. For people who turn motion off it waits, paused.
   The words and the button never wait for the 3D.
-- **Page of labs:** one card per lab, all the same size: a picture of each part, the name, the question, and what is built.
+- **Page of labs**, chosen by the owner: "Ready to try" comes first, with one large card for each lab that works. The whole
+  card is the link. "Not built yet" follows, with a short row for each of the others. Stills of the running lab mean it is
+  ready, and drawings mean it isn't.
 - **Opening a lab:** the words and a still picture show at once, then the running lab takes their place without anything
   moving. For people who turn motion off it opens paused. Only a lab embedded in another site waits for a press.
 - **Loading:** procedural geometry first, authored apparatus when it arrives.

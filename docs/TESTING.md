@@ -122,7 +122,7 @@ These run on the built site. Any console error also fails a test.
 - The words and the way in work without JavaScript, without WebGL and after the graphics memory is taken away.
 - Pause stops all drawing and counting, and people who turn motion off start paused on the same picture every time.
 - The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
-- All cards are the same size, and only a lab that exists has a link.
+- Only a lab that works has a card and a link. The others are rows, and no words run out of the card.
 
 **Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
 
@@ -132,13 +132,16 @@ These run on the built site. Any console error also fails a test.
 - The still picture and the running lab line up, so nothing jumps when one replaces the other.
 - The page without JavaScript, and a failed download that is tried again.
 - No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
-- At every size, the note with the next step doesn't cover the slider, nothing moves sideways when it appears, and the scene
-  keeps its size when the words change, also with a wide font. Only the panel scrolls, never the page around it.
+- At every size, the next step, the run buttons and the words are in view without scrolling, nothing moves sideways when the
+  next step appears, and the scene keeps its size when the words change, also with a wide font. Only the panel scrolls, never
+  the page around it.
+- A number can be typed: Enter or leaving the box applies it, Escape doesn't, and one outside the range goes to the nearest
+  end and says so. "Reset values" is off until something has changed.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
 
 **Every page**, and both parts of lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720,
-768 × 1024, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
+1024 × 768, 768 × 1024, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
 **Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
 
