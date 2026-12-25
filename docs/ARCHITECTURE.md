@@ -1,7 +1,8 @@
 # ARCHITECTURE.md
 
-How Nablara's pieces fit together. Built so far: [`packages/sim`](../packages/sim/), a placeholder
-[`apps/web`](../apps/web/), and the asset tools in [`reference-kit/`](../reference-kit/). The rest is a design.
+How Nablara's pieces fit together. Built so far: the first half of [lab 1](../labs/charged-particle/), the packages it
+uses, its page in [`apps/web`](../apps/web/), and the asset tools in [`reference-kit/`](../reference-kit/). Loading apparatus into a
+lab, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
 **proposed** target until it is tested on a real Chromebook. The full investigation, with sources and test details, is in
@@ -62,7 +63,8 @@ It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompi
 
 To keep a later move to WebGPU small:
 
-- Every custom shader lives behind one `fieldMaterials` module, with a cap of about six.
+- Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about six.
+  There is one so far: the ribbon that draws a path.
 - `onBeforeCompile` is not used anywhere.
 - Solvers stay on the CPU until a lab proves it needs compute.
 
@@ -72,11 +74,11 @@ Folders marked *planned* don't exist yet. Create each one when its first real fi
 layout changes.
 
 ```
-apps/web              The website and its browser tests. Holds a placeholder page and a page that checks the stack
+apps/web              The website and its browser tests: one page per lab, and a placeholder home page
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
-packages/scene        planned. three.js: part loader, procedural geometry, field materials, camera presets. No React
-packages/controls     planned. Accessible DOM controls and state summaries (React)
-labs/<lab>            planned. One folder per lab: parameters, scene, copy. Its solver lives in packages/sim
+packages/scene        three.js: the stage, views, paths, arrows and their names. Later the part loader. No React
+packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
+labs/<lab>            One folder per lab: rules, scene, words. Its solver lives in packages/sim
 assets/<part>         planned. Blender script and manifest for one piece of apparatus
 tools/                Checks on our own source. Later also the asset optimiser, gate and contact sheets
 docs/                 Product and engineering docs
@@ -87,6 +89,20 @@ prototypes/           Throwaway, outside the workspace
 Dependencies point one way: `labs` may use every package, `scene` and `controls` may use types from `sim`, and `sim`
 uses nothing. Three things enforce that last part: pnpm hides packages that `sim` doesn't declare, its TypeScript config has
 no DOM types, and Biome rejects the imports and clocks by name. All three were tried with a file that breaks the rules.
+
+## How a lab page starts
+
+1. **The first screen is plain HTML.** The question, the button and the sidebar show before any script runs. The sidebar is
+   written into each page by the build, from one list: [`labs.ts`](../apps/web/src/labs.ts).
+2. **The lab's code loads quietly once the page is idle.** Nothing runs and no WebGL context exists yet.
+3. **The button swaps in the lab.** A press that comes before the script does is remembered. If the download fails, the page
+   says so and the button works again.
+
+Inside a lab, its rules are a plain object with no DOM and no three.js ([`model.ts`](../labs/charged-particle/src/model.ts)).
+React hears from it only when something changes in kind. The scene reads it every frame. The path is recorded at every solver
+step, not at every frame, so it is the same curve on a slow device.
+
+To add a page, list it in [`vite.config.ts`](../apps/web/vite.config.ts); to add a lab, also give it a `page` in `labs.ts`.
 
 ## The solver contract
 
@@ -146,8 +162,10 @@ loads.
 
 ### Drawing many things
 
-Use one instanced mesh per species for charges, atoms, arrows and dipoles. Set the frame loop to `demand` while paused, so
-an idle tab doesn't drain a battery.
+Use one instanced mesh per species for charges, atoms, arrows and dipoles.
+
+The stage draws only when something moves: not while paused, scrolled away or in a hidden tab, so an idle lab doesn't drain a
+battery.
 
 ## Embedding
 
@@ -210,10 +228,23 @@ All **proposed**. The low tier is modelled on a Kompanio 520 Chromebook, the mid
 | Download with Rapier (Brotli) | 1,500 KB | 1,500 KB | 1,500 KB |
 | Cold load to first interaction, 10 Mbps | 5 s | 3 s | 5 s |
 
-React and three.js take about 170 KB of the download budget, which leaves about 430 KB for a lab's code, text and assets.
+**Where lab 1 stands**, with only "The idea" built (**measured** 2026-12-25 on a Windows laptop with integrated Intel graphics,
+1440 × 900 at pixel ratio 1.5):
+
+| | Measured |
+| --- | --- |
+| Download, everything (Brotli) | 317 KB |
+| Of that, before the lab's own code | 135 KB, mostly the two pictures |
+| Draw calls | 17 |
+| Triangles | about 7,300 |
+| Our work per frame, median and slowest 1% | 0.2 ms and 0.5 ms |
+| The same with the processor slowed 6 times | 1 ms and 2 ms |
+| Growth in graphics memory over 300 launches | None |
+
+A slowed processor is not a Chromebook: its graphics chip is weaker too. The real test is still to come (S2).
 
 When frames run slow, reduce quality in this order: pixel ratio, shadows, glass, arrow and particle count, field-line
-count. **Never change the solver's step.**
+count. **Never change the solver's step.** Nothing does this yet: the pixel ratio is simply capped at 1.5 everywhere.
 
 ## Privacy
 

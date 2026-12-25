@@ -12,6 +12,6 @@ export default defineConfig({
   preview: { port: 5189, strictPort: true },
   build: {
     rolldownOptions: { input: PAGES.map((page) => path.resolve(import.meta.dirname, page)) },
-    chunkSizeWarningLimit: 800, // three.js is one 700 KB file before compression
+    chunkSizeWarningLimit: 900, // three.js, React and the lab are one 830 KB file before compression
   },
 });

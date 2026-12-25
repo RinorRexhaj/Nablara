@@ -3,7 +3,7 @@ import { preview } from 'vite';
 
 /**
  * Takes the pictures for the start screens from the real scenes, so they show what the learner will get.
- * Run `pnpm build`, then `pnpm stills`, after changing how a scene looks.
+ * After changing how a scene looks, run `pnpm build`, then `pnpm --filter @nablara/web stills`.
  */
 const server = await preview();
 const browser = await chromium.launch({

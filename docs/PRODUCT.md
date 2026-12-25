@@ -68,7 +68,7 @@ as a flat panel inside a 3D lab.
 
 | Class | Topic | Why it lands here | Default view |
 | --- | --- | --- | --- |
-| 3D | Charged particle in a magnetic field | Force is perpendicular to both v and B; the path is a helix | Along B, then isometric |
+| 3D | Charged particle in a magnetic field | Force is perpendicular to both v and B; the path is a helix | Isometric, with flat views from the side and along B |
 | 3D | Fields of loops, coils and magnets | Field wraps around and through the conductor | Isometric with a cut plane |
 | 3D | Electric field, flux, Gauss's law | Closed surfaces have no honest 2D version | Isometric |
 | 3D | Gyroscopes, torque, free rotation | Angular momentum and torque point in different directions | Isometric |

@@ -7,9 +7,10 @@ Guidance for AI coding agents working in this repository. Read this first, then 
 **Nablara** presents scientific simulations in 3D, in the browser. A learner changes a value and watches the physics
 respond. Every lab computes its physics live; nothing is played back.
 
-**Status: the workspace is set up; no lab is built yet.** `packages/sim` holds the runner and lab 1's solver, with tests.
-`apps/web` holds a placeholder page. `reference-kit/` still holds the asset tools and the part loader. The next step is
-Stage 1 in [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status: lab 1's first part, "The idea", works.** Its page is in `apps/web`, its rules, scene and words in
+`labs/charged-particle`, the shared pieces in `packages/scene` and `packages/controls`, and the physics in `packages/sim`.
+`reference-kit/` still holds the asset tools and the part loader. What comes next is in Stage 1 of
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Doc map
 
@@ -84,7 +85,7 @@ pnpm lint              # Biome: style, and the import and clock rules for packag
 pnpm typecheck
 pnpm test              # physics, and the source rules
 pnpm build
-pnpm test:browser      # Playwright and axe, on the built pages
+pnpm test:browser      # Playwright and axe, on the site it builds first
 pnpm format            # fixes what Biome can
 ```
 

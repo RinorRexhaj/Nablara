@@ -4,7 +4,8 @@ What gets checked, at what threshold, and what has actually been run. Gate on co
 last: a screenshot tells you something changed, not whether it is right.
 
 **Status:** GitHub runs these on every push ([checks.yml](../.github/workflows/checks.yml)): lint, types, physics tests, the
-asset gate, both prototypes' tests, and the browser tests. Commands are in [CLAUDE.md](../CLAUDE.md#commands).
+asset gate, both prototypes' tests, and the browser tests on the built site. Commands are in
+[CLAUDE.md](../CLAUDE.md#commands).
 
 **GitHub can't block a merge here.** Branch protection on a private repository needs a paid plan, so "blocks merge" below
 is our own rule: nothing merges while a check fails.
@@ -89,9 +90,14 @@ Three rules keep these honest:
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
-  rendering. Start at 0.1% of pixels changed and tune it from the noise between identical runs (U6). On the stack-check
-  page, GitHub's Linux machine and a Windows PC drew byte-identical pictures (**measured** 2026-12-25, one simple scene).
-- **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set.
+  rendering. Lab 1 has one saved picture per view, taken with all words hidden, because each system has its own font. At most
+  50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
+  2026-12-25). An earlier limit of 0.1% was too loose: it missed a push arrow drawn 10% too long, which
+  changed fewer than 170 pixels.
+- **After changing how a scene looks on purpose:** look at the new pictures, then save them with
+  `pnpm test:browser --update-snapshots`, and take the start screen's picture again (`apps/web/stills.ts`).
+- **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set. Lab 1's 3D view was looked at
+  in greyscale and with red-green colour-blindness on 2026-12-25: every arrow and path can still be told apart.
 - **Never gate frame time on CI machines.** Their software renderer says nothing about a Chromebook.
 
 ## Release checks
@@ -102,6 +108,21 @@ On physical devices:
 - Switch labs 20 times: `renderer.info.memory` returns to its first-cycle value and heap growth stays under 5 MB
   (proposed).
 - Finish the core task with the keyboard only, and again with a screen reader.
+
+## Lab 1 in the browser
+
+These run on the built site ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)). Any console error also
+fails a test.
+
+- From the home page to all three goals with the keyboard only.
+- The first screen without JavaScript, a press before the script arrives, and a failed download.
+- No WebGL, and graphics memory taken away: both say what to do, and starting again works.
+- Nothing is drawn while paused.
+- The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
+- Both screens at 1440 × 900, 1280 × 720, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and
+  no problem that axe can find.
+
+**Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
 
 ## Accessibility checks
 

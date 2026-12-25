@@ -5,8 +5,8 @@ device.
 
 The name comes from nabla (∇), the operator physicists use to describe how a field changes through space.
 
-**Status: the workspace is set up; no lab is built yet.** The first lab will be a charged particle in a magnetic field.
-Its physics is written and tested for an even field and for Earth's field.
+**Status: the first half of the first lab works.** You steer a charged particle with a magnet. The second half, the northern
+lights, comes next: its physics is written and tested, but not its scene.
 
 ## Where things are
 
@@ -21,7 +21,10 @@ Its physics is written and tested for an even field and for Earth's field.
 | [docs/DECISIONS.md](docs/DECISIONS.md) | What was decided, and why |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Stages, exit gates and open questions |
 | [packages/sim/](packages/sim/) | The physics: solver contract, fixed-step runner, solvers |
-| [apps/web/](apps/web/) | The website. A placeholder page for now |
+| [labs/charged-particle/](labs/charged-particle/) | Lab 1: its rules, its scene and its words |
+| [packages/scene/](packages/scene/) | Shared 3D parts: views, paths, arrows |
+| [packages/controls/](packages/controls/) | The frame around every lab: sliders, buttons, colours |
+| [apps/web/](apps/web/) | The website and its browser tests. The home page is a placeholder |
 | [reference-kit/](reference-kit/) | The asset tools and part loader, with a sample part |
 | [prototypes/charged-particle/](prototypes/charged-particle/) | Rough playable version of lab 1 |
 | [prototypes/platform-feel/](prototypes/platform-feel/) | Clickable version of the chosen look, page by page |
@@ -38,7 +41,9 @@ pnpm check                                                                 # eve
 pnpm dev                                                                   # http://localhost:5180
 ```
 
-To see something you can play with, run the look-and-feel prototype:
+Lab 1 is at http://localhost:5180/labs/charged-particle/.
+
+To see how the pages that aren't built yet should look, run the look-and-feel prototype:
 
 ```bash
 cd prototypes/platform-feel
