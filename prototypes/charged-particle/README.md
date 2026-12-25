@@ -9,8 +9,8 @@ npm run dev        # then open http://localhost:5181
 npm test           # checks the physics against exact answers
 ```
 
-1. **Steer it:** launch a proton in an even magnetic field. Change the aim, magnet strength, speed and charge.
-2. **Aim at Earth:** the same physics at Earth's true scale. Trap the particle, then make the sky glow.
+1. **The idea:** launch a proton in an even magnetic field. Change the aim, magnet strength, speed and charge.
+2. **In the real world:** the same physics at Earth's true scale. Trap the particle, then make the sky glow.
 
 ## What to watch when someone tries it
 

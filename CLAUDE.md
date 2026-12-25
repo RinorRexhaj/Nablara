@@ -34,6 +34,8 @@ Made by the owner. If a task seems to need one changed, stop and ask.
 - **Physics is computed live in the browser.** Each lab runs its own solver. No imported, recorded or precomputed
   results.
 - **The audience is anyone curious.** Assume no physics background, keep notation optional, and tie nothing to a course.
+- **Every lab has two parts:** "The idea", then "In the real world", one real example running live on the same physics
+  (docs/PRODUCT.md).
 - **PhET is a quality benchmark only.** Never copy its simulations, code, art or text, and keep its name out of our
   branding.
 

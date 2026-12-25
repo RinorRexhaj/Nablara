@@ -26,11 +26,12 @@ Tooling still to choose. The suggestions are conventional picks; the investigati
 ## Stage 1: One lab, end to end
 
 **Lab:** a charged particle in a uniform field and in a coil-pair field. Boris solver, procedural field arrows and trail,
-one Blender-built coil stand.
+one Blender-built coil stand. The real-world part uses Earth's magnetic field and ends in the northern lights.
 
 - [x] Rough [prototype](../prototypes/charged-particle/) to judge the idea. Not tried with anyone yet
 - [ ] Solver with its invariant and cyclotron-radius check
-- [ ] Scene: arrows, trail, camera presets, coil stand
+- [ ] The idea: arrows, trail, camera presets, coil stand
+- [ ] In the real world: Earth's field, trapping and the aurora
 - [ ] DOM controls, state summary, keyboard path
 - [ ] `/embed/` route with state in the URL
 - [ ] Spikes S2, S3 and S4; start S1
@@ -52,6 +53,8 @@ one Blender-built coil stand.
 | Lens and mirror bench | 2.5D | Analytic rays, parametric glass on authored mounts, orthographic measuring |
 | Collision track | 2.5D | Rapier adapter, lazy loading, collider contract |
 | Electric field and Gaussian surface | 3D | Field sampling in workers, instancing, flux check |
+
+Each lab ships with its real-world part; the examples are in [PRODUCT.md](PRODUCT.md#first-five-labs).
 
 **Exit gate:**
 

@@ -11,6 +11,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **Every lab has two parts: the idea, then a real-world example running on the same physics.** For lab 1 that is the northern lights. Rules are in PRODUCT.md. | The owner's idea. The real example gives curious people a reason to care, and part 1 gives them what they need to understand it. The cost: about two scenes per lab. |
 | 2026-12-25 | **The audience is anyone curious.** Less notation, no assumed physics background, no ties to a course. | Chosen by the owner over high school and first-year university. It widens the reach, and means labs must explain themselves without a teacher. |
 | 2026-12-25 | **The product is called Nablara**, from nabla (∇). | Chosen by the owner after "Vectra" clashed with Vectora, a browser-based STEM simulation product, and with trademark listings for software. A web search found no product called Nablara. The trademark registers have not been searched. |
 | 2026-12-25 | **Every lab computes its physics live in the browser**, with its own solver. No imported or precomputed results. | The learner can change any value and get a real answer. The cost: field labs need shapes with an axis of symmetry for now. |
