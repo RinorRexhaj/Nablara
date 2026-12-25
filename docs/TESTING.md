@@ -76,7 +76,7 @@ Thresholds are proposed starting points.
 | Replay | State hash after identical inputs | Bitwise, same build | Pass |
 | Frame-rate independence | Same tick, jittery against steady frames | Bitwise | Pass |
 | Cross-browser | Final state after 60 s | Relative 10⁻⁶, non-chaotic scenes only | Not run |
-| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Lab 1 chamber: pass |
+| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Lab 1 chamber: pass. Around Earth: every whole degree up to 20 reaches the air or turns back as it should |
 
 Three rules keep these honest:
 
@@ -90,16 +90,17 @@ Three rules keep these honest:
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
-  rendering. Lab 1 has one saved picture per view and the opening page has one, all taken with the words hidden,
-  because each system has its own font. At most
-  50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
+  rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, and one more
+  of the lights in 3D. The opening page has one. All are taken with the words hidden, because each system has its own font.
+  At most 50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
   2026-12-25). An earlier limit of 0.1% was too loose: it missed a push arrow drawn 10% too long, which
   changed fewer than 170 pixels.
 - **After changing how a scene looks on purpose:** look at the new pictures, then save them with
-  `pnpm test:browser --update-snapshots`. Then take the stills again, for the cards, the lab's first moment and browsers
+  `pnpm test:browser --update-snapshots`. Then take the stills again, for the cards, each part's first moment and browsers
   without 3D: `pnpm build && pnpm --filter @nablara/web stills`.
-- **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set. Lab 1's 3D view was looked at
-  in greyscale and with red-green colour-blindness on 2026-12-25: every arrow and path can still be told apart.
+- **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set. The 3D views of
+  both parts of lab 1 were looked at in greyscale and with red-green colour-blindness on 2026-12-25: every arrow and path,
+  and the light, can still be told apart.
 - **Never gate frame time on CI machines.** Their software renderer says nothing about a Chromebook.
 
 ## Release checks
@@ -125,15 +126,17 @@ These run on the built site. Any console error also fails a test.
 
 **Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
 
-- From the opening page to all three goals with the keyboard only.
+- From the opening page through both parts to the northern lights, with the keyboard only.
+- The tabs, Back and Forward switch parts without loading a page, each part opens by its own address, and ten rounds leave
+  one graphics context.
 - The still picture and the running lab line up, so nothing jumps when one replaces the other.
 - The page without JavaScript, and a failed download that is tried again.
 - No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
-- Nothing is drawn while paused.
+- Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
 
-**Every page**, and lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720, 640 × 400,
-375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
+**Every page**, and both parts of lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720,
+640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
 **Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
 

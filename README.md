@@ -5,8 +5,8 @@ device.
 
 The name comes from nabla (∇), the operator physicists use to describe how a field changes through space.
 
-**Status: the opening page, the page of labs and the first half of the first lab work.** In the lab you steer a charged
-particle with a magnet. Its second half, the northern lights, comes next.
+**Status: the opening page, the page of labs and the first lab work.** In the lab you steer a charged particle with a magnet,
+then aim one at Earth and make the northern lights.
 
 ## Where things are
 
@@ -21,7 +21,7 @@ particle with a magnet. Its second half, the northern lights, comes next.
 | [docs/DECISIONS.md](docs/DECISIONS.md) | What was decided, and why |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Stages, exit gates and open questions |
 | [packages/sim/](packages/sim/) | The physics: solver contract, fixed-step runner, solvers |
-| [labs/charged-particle/](labs/charged-particle/) | Lab 1: its rules, its scene and its words |
+| [labs/charged-particle/](labs/charged-particle/) | Lab 1: the rules, scenes and words of both parts |
 | [packages/scene/](packages/scene/) | Shared 3D parts: views, paths, arrows |
 | [packages/controls/](packages/controls/) | The frame around every lab: sliders, buttons, colours |
 | [apps/web/](apps/web/) | The website and its browser tests: opening page, page of labs, lab pages |
