@@ -1,5 +1,6 @@
 /* For pictures of a scene: hides the words on top of it, which each system draws with its own font. */
 .key,
+.slow,
 .views,
 .names,
 .wordmark,

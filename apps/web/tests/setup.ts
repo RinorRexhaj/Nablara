@@ -29,6 +29,7 @@ export async function accessibilityProblems(page: Page) {
 export const SIZES = [
   { width: 1440, height: 900 },
   { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
   { width: 768, height: 1024 },
   { width: 640, height: 400 },
   { width: 375, height: 812 },

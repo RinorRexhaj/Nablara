@@ -6,15 +6,14 @@ const LAB = '/labs/charged-particle/';
 test.describe('the page of labs', () => {
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
-    test('every lab has a card, and only a lab that works is a link', async ({ page }) => {
+    test('a lab that works has a card, which is a link, and the others are plain rows', async ({ page }) => {
       await page.goto(LABS);
-      const cards = page.locator('.card');
-      await expect(cards).toHaveCount(5);
-      await expect(cards.getByRole('link')).toHaveCount(1);
-      await expect(cards.filter({ hasText: 'Ready' }).getByRole('link')).toHaveText(/northern lights/);
-      await expect(cards.filter({ hasNot: page.getByRole('link') }).locator('.card-top b')).toHaveText(
-        Array(4).fill('Not built yet'),
-      );
+      const ready = page.locator('h2:text("Ready to try") + ul > li');
+      const later = page.locator('h2:text("Not built yet") + ul > li');
+      await expect(ready).toHaveCount(1);
+      await expect(ready.getByRole('link')).toHaveText(/northern lights/);
+      await expect(later).toHaveCount(4);
+      await expect(later.getByRole('link')).toHaveCount(0);
     });
   });
 
@@ -29,11 +28,9 @@ test.describe('the page of labs', () => {
     test(`it fits ${viewport.width} × ${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto(LABS);
-      await fits(page, ['h1', '.card h2', '.card dd'], viewport.width < 1400);
-      const sizes = await page
-        .locator('.card')
-        .evaluateAll((cards) => cards.map((card) => [card.clientWidth, card.clientHeight].join(' × ')));
-      expect(new Set(sizes).size, sizes.join(', ')).toBe(1);
+      await fits(page, ['h1', '.card h3', '.card .open', '.row h3', '.row p'], viewport.width < 1400);
+      const spill = await page.locator('.card').evaluate((card) => card.scrollHeight - card.clientHeight);
+      expect(spill, 'words that run out of the card').toBeLessThanOrEqual(0);
     });
 });
 
@@ -51,16 +48,16 @@ test.describe('the sidebar', () => {
     await expect(menu).toBeHidden();
   });
 
-  test('wide screens: open on the page of labs, a strip of numbers inside a lab', async ({ page }) => {
+  test('wide screens: open on the page of labs, a strip inside a lab', async ({ page }) => {
     await page.goto(LAB);
     await expect(page.getByText('Lenses and mirrors')).not.toBeInViewport();
-    await button(page, 'Show the names of the labs').click();
+    await button(page, 'Show the list of labs').click();
     await expect(page.getByText('Lenses and mirrors')).toBeInViewport();
-    await expect(button(page, 'Show only the numbers of the labs')).toHaveAttribute('aria-expanded', 'true');
+    await expect(button(page, 'Hide the list of labs')).toHaveAttribute('aria-expanded', 'true');
     expect(await accessibilityProblems(page)).toEqual([]);
     await page.getByRole('link', { name: 'All labs' }).click();
     await expect(page).toHaveURL(LABS);
-    await button(page, 'Show only the numbers of the labs').click();
+    await button(page, 'Hide the list of labs').click();
     await expect(page.locator('.side').getByText('Lenses and mirrors')).not.toBeInViewport();
   });
 });

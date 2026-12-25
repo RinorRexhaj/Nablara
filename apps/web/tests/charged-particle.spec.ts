@@ -48,19 +48,24 @@ async function step(page: Page, times: number) {
     for (let i = 0; i < more; i++) step.click();
   }, times - 1);
 }
+/** What the lines mean is a fold only where the key has no room in the scene. */
+async function openAllFolds(page: Page) {
+  for (const fold of await page.locator('.panel summary').all()) if (await fold.isVisible()) await fold.click();
+}
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   for (const [path, tab, title] of [
     [LAB, 'The idea', 'Magnets push sideways'],
     [WORLD, 'In the real world', 'Now the magnet is Earth'],
   ] as const)
-    test(`the question, a picture, both tabs and the names of the labs are already there: ${tab}`, async ({ page }) => {
+    test(`the question, a picture, both tabs and the way to all labs are already there: ${tab}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toContainText('northern lights');
       await expect(page.locator('.title')).toHaveText(title);
       await expect(page.locator('.still')).toBeVisible();
-      await expect(page.locator('noscript p')).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Charged particle' })).toHaveAttribute('aria-current', 'page');
+      await expect(now(page).locator('noscript span')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'All labs' })).toBeVisible();
       await expect(page.locator('.parts [aria-current=page]')).toContainText(tab);
       await expect(page.locator('.parts a')).toHaveCount(2);
     });
@@ -87,7 +92,9 @@ test.describe('opening the lab', () => {
       [LAB, 1280, 720, 0.01, ''],
       [LAB, 375, 812, 0.06, ''], // the live scene draws its ball and arrows bigger on small screens
       [LAB, 360, 740, 0.06, ''],
-      [LAB, 360, 740, 0.06, 'monospace'], // so wide that the buttons' labels need a second line
+      [LAB, 360, 740, 0.06, 'monospace'],
+      [LAB, 768, 1024, 0.03, ''],
+      [LAB, 640, 400, 0.06, ''],
       [WORLD, 1280, 720, 0.01, ''],
       [WORLD, 375, 812, 0.06, ''],
       [WORLD, 360, 740, 0.06, 'monospace'],
@@ -126,7 +133,7 @@ test.describe('opening the lab', () => {
   });
 });
 
-const ONLY_3D = '.key, .views, .names { display: none }';
+const ONLY_3D = '.key, .slow, .views, .names { display: none }';
 /** The share of all pixels that clearly differ between two pictures of the same size. */
 function difference(page: Page, a: string, b: string): Promise<number> {
   return page.evaluate(
@@ -165,7 +172,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await expect(page).toHaveTitle('Charged particle | Nablara');
   await expect(button(page, 'Pause')).toBeVisible();
   await press('Tab', 'Enter');
-  for (let i = 0; i < 10; i++) await press('Tab'); // two parts, three views, three run buttons, the panel, the first slider
+  for (let i = 0; i < 8; i++) await press('Tab'); // two parts, three views, the panel, the first number, its slider
   await expect(slider(page, 'Aim')).toBeFocused();
 
   await press('Home');
@@ -173,16 +180,19 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await expect(now(page)).toHaveText('Dead straight. Along the lines there is no push.', { timeout: 15_000 });
   await press('End');
   await expect(now(page)).toHaveText('Round and round. It never gets anywhere.', { timeout: 15_000 });
-  await press('ArrowLeft', 'Tab');
+  await press('ArrowLeft', 'Tab', 'Tab');
   await expect(slider(page, 'Magnet strength')).toBeFocused();
-  await press('End', 'Tab');
+  await press('End', 'Tab', 'Tab');
   await expect(slider(page, 'Speed')).toBeFocused();
   await press('Home');
-  await expect(now(page)).toHaveText('Strong magnet, slow particle: a tight spiral.', { timeout: 15_000 });
+  await expect(now(page)).toHaveText(/^Strong magnet, slow particle: a tight spiral\. Now try a magnet/, {
+    timeout: 15_000,
+  });
 
   await expect(page.getByText('(done)')).toHaveCount(4); // three goals and the tab
-  await expect(button(page, 'Go to In the real world')).toBeInViewport();
-  await press('Tab', 'Tab', 'Enter'); // past the charge
+  for (let i = 0; i < 8; i++) await press('Tab'); // the charge, reset, two folds, three run buttons, the next step
+  await expect(page.getByRole('link', { name: 'Next part' })).toBeFocused();
+  await press('Enter');
 
   await expect(page).toHaveURL(WORLD);
   await expect(page).toHaveTitle('The northern lights | Nablara');
@@ -192,8 +202,9 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await press('Home');
   await expect(now(page)).toHaveText(/^You made the northern lights\./, { timeout: 15_000 });
   await expect(page.getByText('(done)')).toHaveCount(4); // two goals and both tabs
-  await expect(page.getByText('That is why the northern lights appear near the poles')).toBeInViewport();
-  await press('Tab', 'Enter');
+  for (let i = 0; i < 7; i++) await press('Tab');
+  await expect(page.getByRole('link', { name: 'See all labs' })).toBeFocused();
+  await press('Enter');
   await expect(page).toHaveTitle('All labs | Nablara');
 });
 
@@ -250,6 +261,61 @@ test.describe('the two parts', () => {
   });
 });
 
+test.describe('setting a value', () => {
+  const box = (page: Page, name: string) => page.getByRole('textbox', { name });
+
+  test('a number can be typed, and Escape puts the old one back', async ({ page }) => {
+    await openPaused(page);
+    await box(page, 'Aim').click();
+    await page.keyboard.type('30'); // replaces what was there
+    await expect(slider(page, 'Aim')).toHaveValue('65'); // not before it is finished
+    await page.keyboard.press('Enter');
+    await expect(slider(page, 'Aim')).toHaveValue('30');
+    await expect(now(page)).toContainText('30° off the lines');
+    await box(page, 'Aim').fill('80');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    await expect(box(page, 'Aim')).toHaveValue('30');
+    await box(page, 'Speed').fill('7,3'); // many countries write it with a comma
+    await page.keyboard.press('Tab'); // leaving the box counts too
+    await expect(slider(page, 'Speed')).toHaveValue('7.3');
+    await expect(box(page, 'Speed')).toHaveValue('7.3');
+  });
+
+  test('a number that is too big goes to the end, and anything else changes nothing. Both times it says why', async ({
+    page,
+  }) => {
+    await openPaused(page);
+    const why = page.getByText('Aim goes from 0 to 90.');
+    await box(page, 'Aim').fill('200');
+    await page.keyboard.press('Enter');
+    await expect(box(page, 'Aim')).toHaveValue('90');
+    await expect(why).toBeVisible();
+    await slider(page, 'Aim').fill('50');
+    await expect(why).toBeHidden();
+    await box(page, 'Aim').fill('straight');
+    await page.keyboard.press('Enter');
+    await expect(box(page, 'Aim')).toHaveValue('50');
+    await expect(why).toBeVisible();
+    expect(await accessibilityProblems(page)).toEqual([]);
+  });
+
+  test('Reset values is off until something has changed, and keeps the keyboard where it is', async ({ page }) => {
+    await openPaused(page);
+    const reset = button(page, 'Reset values');
+    await expect(reset).toHaveAttribute('aria-disabled', 'true');
+    await slider(page, 'Magnet strength').press('ArrowRight');
+    await expect(box(page, 'Magnet strength')).toHaveValue('33');
+    await page.getByText('− Negative').click();
+    await expect(reset).toHaveAttribute('aria-disabled', 'false');
+    await reset.press('Enter');
+    await expect(box(page, 'Magnet strength')).toHaveValue('32');
+    await expect(page.getByRole('radio', { name: '+ Positive' })).toBeChecked();
+    await expect(reset).toHaveAttribute('aria-disabled', 'true');
+    await expect(reset).toBeFocused();
+  });
+});
+
 test('pause and step say where both arrows point, as seen from here', async ({ page }) => {
   await openPaused(page);
   await step(page, 10);
@@ -281,7 +347,7 @@ test('after changing the charge, the key shows the old path in the old colour', 
   await page.getByText('− Negative').click();
   const colour = (name: string) =>
     page
-      .locator('.key li', { hasText: name })
+      .locator('.stage .key li', { hasText: name })
       .locator('path')
       .evaluate((line) => getComputedStyle(line).stroke);
   expect(await colour('The path before')).not.toBe(await colour('Its path'));
@@ -310,13 +376,14 @@ test('once the last light is up, nothing is drawn any more, and it can be launch
   await button(page, 'Play').click();
   await expect(now(page)).toContainText('You made the northern lights', { timeout: 15_000 });
   await expect(button(page, 'Play')).toBeVisible({ timeout: 25_000 });
+  await expect(now(page)).toHaveText('That is why the northern lights appear near the poles, and almost nowhere else.');
   await page.waitForTimeout(200);
   const before = await framesAsked();
   await page.waitForTimeout(500);
   expect(await framesAsked()).toBe(before);
-  await expect(page.getByText('Where particles hit the air')).toBeVisible();
+  await expect(page.locator('.stage').getByText('Where particles hit the air')).toBeVisible();
   await button(page, 'Play').click();
-  await expect(page.getByText('Where particles hit the air')).toBeHidden();
+  await expect(page.locator('.stage').getByText('Where particles hit the air')).toBeHidden();
   await expect(now(page)).toHaveText('It flies along one of Earth’s lines, heading north.');
 });
 
@@ -356,7 +423,7 @@ test.describe('the picture', () => {
     await slider(page, 'Aim').fill('90');
     await step(page, 14); // just over one turn
     await page.getByText('− Negative').click(); // keeps the finished circle, as the thin line of "the path before"
-    const picture = await page.locator('.scene canvas').screenshot({ style: '.key, .names { display: none }' });
+    const picture = await page.locator('.scene canvas').screenshot({ style: '.key, .slow, .names { display: none }' });
     const { left, right, height } = await page.evaluate(async (base64) => {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
@@ -411,7 +478,7 @@ test.describe('when 3D fails', () => {
     await expect(slider(page, 'Aim')).toBeFocused();
     await expect(page.locator('.scene canvas')).toHaveCount(1);
     await expect(slider(page, 'Aim')).toHaveValue('40');
-    await expect(page.getByText('The path before')).toBeHidden(); // it went with the picture, so the key leaves it out
+    await expect(page.locator('.stage').getByText('The path before')).toBeHidden(); // it went with the picture, so the key leaves it out
     await expect(button(page, 'Pause')).toBeVisible();
   });
 });
@@ -434,14 +501,14 @@ for (const viewport of SIZES)
       await slider(page, 'Aim').fill('90');
       await step(page, 14);
       await slider(page, 'Aim').fill('65');
-      await slider(page, 'Magnet strength').fill('0.002');
-      await slider(page, 'Speed').fill('5000');
+      await slider(page, 'Magnet strength').fill('64');
+      await slider(page, 'Speed').fill('5');
       await step(page, 14);
       await expect(page.locator('.goals .done')).toHaveCount(3);
       await onlyThePanelScrolls(page);
-      await page.getByText('What’s simplified here?').click();
-      await page.getByText('The rule behind it').click();
-      await fits(page, ['.next-note', 'details p', 'details li'], true);
+      await openAllFolds(page);
+      await fits(page, ['.run button', '.go', '.now']); // still in view, without scrolling
+      await fits(page, ['details[open] p', 'details[open] li'], true);
     });
 
     test('the real world fits, first while it is trapped, then with the sky glowing and everything open', async ({
@@ -463,9 +530,8 @@ for (const viewport of SIZES)
       await onlyThePanelScrolls(page);
       expect(await stage()).toEqual(size); // longer words under it don't squeeze the scene
       expect(await panel.evaluate((panel) => panel.clientWidth)).toBe(width); // no scrollbar pushed the words together
-      await slider(page, 'Aim').click({ trial: true, timeout: 2000 }); // the note doesn't cover it
-      await page.getByText('What’s simplified here?').click();
-      await page.getByText('The rule behind it').click();
-      await fits(page, ['.next-note', 'details p', 'details li'], true);
+      await openAllFolds(page);
+      await fits(page, ['.run button', '.go', '.now']);
+      await fits(page, ['details[open] p', 'details[open] li'], true);
     });
   });
