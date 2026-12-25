@@ -12,8 +12,7 @@ defaults: no learner has tested them yet.
 
 ## The look: Drawn and real
 
-The opening page, the page of labs and [lab 1](../labs/charged-particle/) show it. The second part of a lab isn't built
-yet; [prototypes/platform-feel/](../prototypes/platform-feel/) shows how it should look. Exact values are in
+The opening page, the page of labs and both parts of [lab 1](../labs/charged-particle/) show it. Exact values are in
 [tokens.css](../packages/controls/src/tokens.css), and a test checks their contrast.
 
 **Chosen by the owner.** Ask before changing these:
@@ -42,7 +41,7 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 | Direct manipulation | Every handle has 1 or 2 degrees of freedom and shows its axis or plane while dragged | No drag moves an object along the view direction |
 | Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
 | Readouts in the scene | Only for a value tied to a place: probe, ruler, dial | Legible at the default preset on an 11.6-inch screen |
-| Arrows in the scene | Named at the tip in plain words. The name never covers its own arrow. Length is in proportion to the value. An arrow within 30° of the line of sight adds "toward you" or "away from you" | Names stay readable when the arrow points at the viewer |
+| Arrows in the scene | Named at the tip in plain words. The name never covers its own arrow. Length is in proportion to the value. If the values differ too much for that, the length grows more slowly and the lab says so. An arrow within 30° of the line of sight adds "toward you" or "away from you" | Names stay readable when the arrow points at the viewer |
 | Readouts in the HUD | Anything compared, recorded or plotted | Each in-scene value also has a text twin in the DOM |
 | Reset and scrub | Same seed and inputs give the same state | State hash matches after reset and after seek |
 
@@ -71,7 +70,7 @@ This is part of done, not a later pass.
 
 - **Each colour has one job in every lab.** Steel blue is a field. Pink with + is positive. Teal with − is negative. Orange
   is a push. Ink on the bench, or white in the dark, is the direction of travel.
-- **Green is only light from the sky.** It is never a button, a tick or land.
+- **Green is only light from the sky.** It is never a button, a tick or land. Every light marks one computed landing.
 - **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
 - **Magnitude** is carried by lightness and length.
 - **Line density never carries magnitude alone.** Flat slices of a 3D field get the spacing wrong, so learners would read
@@ -87,15 +86,19 @@ This is part of done, not a later pass.
 ## Layout and states
 
 - Everything works at 640 × 400, the smallest embed.
-- **The scene is the largest thing on the page.** What is happening is said directly under it.
+- **The scene is the largest thing on the page.** What is happening is said directly under it,
+  with room for three lines, so the scene keeps its size when the words change. Below 1000 px wide, except at the height of
+  the smallest embed, the words stand above the buttons.
 - **Left sidebar: where am I?** All labs and whether they are built. Inside a lab it closes to a strip of numbers. On small
   screens it is a menu button.
 - **Right sidebar: what can I do?** In this order: one sentence, controls, things to try, what is simplified, the rule. On
   phones it scrolls below the scene, which stays in view. The lab's question stands at its top.
 - **The two parts are two wide tabs above the scene**, in the same place in every lab and at every size. The open tab takes
-  the colour of the scene.
-- **The next step is never below the fold.**
-- **What isn't built yet says so.** Parts and labs that don't exist are plain text with "Not built yet", never a link.
+  the colour of the scene, and a finished part shows a tick. The tabs are links, because each part has its own address.
+- **A learner can start with either part.** When the first is finished, a button leads to the second.
+- **The next step is never below the fold**, and it never covers the control that was just used.
+- **A goal counts only after the learner has done something.** What runs on arrival can't tick one.
+- **What isn't built yet says so.** Labs that don't exist are plain text with "Not built yet", never a link.
 - **The way in**, chosen by the owner: opening page, page of labs, lab. A lab has no start screen of its own.
 - **Opening page:** a live scene that runs by itself, with a pause button. For people who turn motion off it waits, paused.
   The words and the button never wait for the 3D.

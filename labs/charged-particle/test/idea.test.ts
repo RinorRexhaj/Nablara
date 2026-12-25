@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { describe, describeArrows, GOALS, IdeaModel, pushOn, pushStrength, START, STEP_TICKS } from '../src/model.ts';
+import { describe, describeArrows, IdeaModel, pushStrength, START } from '../src/idea/model.ts';
 
 const FRAME = 1 / 60;
+const STEP_TICKS = new IdeaModel().rules.stepTicks;
 const play = (model: IdeaModel, seconds: number) => {
   for (let t = 0; t < seconds; t += FRAME) model.advance(FRAME);
 };
@@ -17,7 +18,7 @@ test('every goal can be reached with the controls on the page', () => {
   play(model, 2.5);
   model.change({ aim: 60, field: 2e-3, speed: 5e3 });
   play(model, 2.5);
-  assert.deepEqual([...model.getStatus().done].sort(), GOALS.map(({ id }) => id).sort());
+  assert.equal(model.finished, true);
 });
 
 test('the starting settings reach no goal by themselves, and the particle flies out', () => {
@@ -87,17 +88,10 @@ test('the push arrow is in proportion: twice the magnet or twice the speed, twic
 test('the arrows in words match the arrows, from any side', () => {
   const model = new IdeaModel();
   model.change({ aim: 90 }); // starts by moving along +z, with the push along +y
-  assert.ok(pushOn(START, model.state)[1] > 0);
-  const { params } = model.getStatus();
-  assert.equal(
-    describeArrows(params, model.state, FRONT),
-    'It is moving toward you, straight across the lines. The push points up.',
-  );
+  assert.ok(model.push[1] > 0);
+  assert.equal(describeArrows(model, FRONT), 'It is moving toward you, straight across the lines. The push points up.');
   const behind = { right: [-1, 0, 0], up: [0, 1, 0], toward: [0, 0, -1] } as const;
-  assert.match(describeArrows(params, model.state, behind), /moving away from you/);
+  assert.match(describeArrows(model, behind), /moving away from you/);
   model.change({ aim: 0 });
-  assert.equal(
-    describeArrows(model.getStatus().params, model.state, FRONT),
-    'It is moving to the right, along the lines. There is no push.',
-  );
+  assert.equal(describeArrows(model, FRONT), 'It is moving to the right, along the lines. There is no push.');
 });

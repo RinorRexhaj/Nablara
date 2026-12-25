@@ -1,21 +1,44 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 import { PauseIcon, PlayIcon, RestartIcon, StepIcon, TickIcon } from './icons.tsx';
 
-/** The tabs above every lab. The same words and order everywhere (docs/PRODUCT.md). */
-export function Parts({ ideaDone }: { ideaDone: boolean }) {
+export type PartName = 'idea' | 'world';
+/** The same words and order in every lab (docs/PRODUCT.md). */
+const PARTS = [
+  { part: 'idea', ground: 'bench', name: 'The idea' },
+  { part: 'world', ground: 'world', name: 'In the real world' },
+] as const;
+
+export interface PartsProps {
+  here: PartName;
+  pages: Record<PartName, { url: string }>;
+  done: Record<PartName, boolean>;
+  onOpen: (part: PartName) => void;
+}
+
+/** The two tabs above every lab. They are links, so each part can be opened in a new tab, shared and gone back to. */
+export function Parts({ here, pages, done, onOpen }: PartsProps) {
   return (
-    <ol className="parts" aria-label="Parts of this lab">
-      <li data-ground="bench" aria-current="step">
-        <span className="step">{ideaDone ? <TickIcon /> : 1}</span>
-        <span>The idea{ideaDone && <span className="sr"> (done)</span>}</span>
-      </li>
-      <li className="later">
-        <span className="step">2</span>
-        <span>
-          In the real world <small>Not built yet</small>
-        </span>
-      </li>
-    </ol>
+    <nav className="parts" aria-label="Parts of this lab">
+      {PARTS.map(({ part, ground, name }, i) => (
+        <a
+          key={part}
+          href={pages[part].url}
+          data-ground={ground}
+          aria-current={part === here ? 'page' : undefined}
+          onClick={(event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return; // the learner asked for a new tab
+            event.preventDefault();
+            onOpen(part);
+          }}
+        >
+          <span className="step">{done[part] ? <TickIcon /> : i + 1}</span>
+          <span>
+            {name}
+            {done[part] && <span className="sr"> (done)</span>}
+          </span>
+        </a>
+      ))}
+    </nav>
   );
 }
 

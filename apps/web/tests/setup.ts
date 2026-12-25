@@ -25,10 +25,11 @@ export async function accessibilityProblems(page: Page) {
   return violations.map(({ id, nodes }) => ({ id, where: nodes.map((node) => node.target) }));
 }
 
-/** From a large laptop down to a 1280 × 1024 screen zoomed to 400%, which WCAG asks for. 640 × 400 is the smallest embed. */
+/** From a large laptop and a tablet down to a 1280 × 1024 screen zoomed to 400%, which WCAG asks for. 640 × 400 is the smallest embed. */
 export const SIZES = [
   { width: 1440, height: 900 },
   { width: 1280, height: 720 },
+  { width: 768, height: 1024 },
   { width: 640, height: 400 },
   { width: 375, height: 812 },
   { width: 320, height: 256 },

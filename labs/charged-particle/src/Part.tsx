@@ -1,28 +1,68 @@
-import { Choice, Goals, Parts, RunBar, Slider, StageMessage, type ViewAxes } from '@nablara/controls';
-import { NoWebGL } from '@nablara/scene';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Choice, Goals, RunBar, Slider, StageMessage, type ViewAxes } from '@nablara/controls';
+import { NoWebGL, type View } from '@nablara/scene';
+import { type ComponentType, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { CHARGES, Key, Rule, SIMPLIFIED, SLIDERS } from './copy.tsx';
-import { describe, describeArrows, GOALS, IdeaModel } from './model.ts';
-import { IdeaScene, VIEWS } from './scene.ts';
+import type { SliderCopy } from './aim.ts';
+import type { FlightScene, SceneEvents } from './flight-scene.ts';
+import { Key } from './Key.tsx';
+import type { PartModel, Status } from './part-model.ts';
+
+/** Everything that differs between the two parts on the page. */
+export interface PartWords<M> {
+  ground: 'bench' | 'world';
+  title: string;
+  intro: string;
+  sliders: readonly SliderCopy[];
+  /** Whether the learner can choose the charge. */
+  charge: boolean;
+  /** Says what the scene would show, for a browser that can't draw it. */
+  unseen: string;
+  simplified: readonly string[];
+  Rule: ComponentType;
+  views: readonly View[];
+  Scene: new (host: HTMLElement, model: M, events: SceneEvents) => FlightScene;
+  /** What is happening. With a `view`, the part is paused and the words say where the arrows point from there. */
+  say: (model: M, view: ViewAxes | null) => string;
+  /** Whether there is light in the sky for the key to explain. */
+  light?: (model: M) => boolean;
+}
+
+export interface PartProps<S extends Status, M extends PartModel<S>> {
+  model: M;
+  words: PartWords<M>;
+  question: string;
+  /** What comes after this part, once the learner has got that far. */
+  next: ReactNode;
+  /** The learner came here with a button that is gone now, so the keyboard goes to the first control. */
+  focus: boolean;
+}
 
 type Trouble = 'no-webgl' | 'lost';
+const CHARGES = [
+  { value: 1, text: '+ Positive' },
+  { value: -1, text: '− Negative' },
+] as const;
 
-/** Part 1 of the lab: steer one particle in an even field. */
-export function Idea({ question }: { question: string }) {
-  const [model] = useState(() => new IdeaModel({ paused: matchMedia('(prefers-reduced-motion: reduce)').matches }));
+/** One part of the lab: its scene, the bar under it and the panel beside it. */
+export function Part<S extends Status, M extends PartModel<S>>({
+  model,
+  words,
+  question,
+  next,
+  focus,
+}: PartProps<S, M>) {
   const status = useSyncExternalStore(model.subscribe, model.getStatus);
   const [view, setView] = useState<{ index: number; axes: ViewAxes } | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [before, setBefore] = useState<1 | -1 | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const scene = useRef<IdeaScene>(null);
+  const scene = useRef<FlightScene>(null);
 
   useEffect(() => {
     if (trouble || !stage.current) return;
     try {
-      scene.current = new IdeaScene(stage.current, model, {
+      scene.current = new words.Scene(stage.current, model, {
         onView: (index, axes) => setView({ index, axes }),
         onPathBefore: setBefore,
         onLost: () => setTrouble('lost'),
@@ -35,24 +75,35 @@ export function Idea({ question }: { question: string }) {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [model, trouble]);
+  }, [model, words, trouble]);
+
+  const focusFirst = () => panel.current?.querySelector('input')?.focus({ preventScroll: true });
+  useEffect(() => {
+    if (focus) panel.current?.querySelector('input')?.focus();
+  }, [focus]);
+
+  // The note with the next step stays at the bottom of the panel. It must not cover the control that was just used.
+  const isDone = Boolean(next);
+  useEffect(() => {
+    if (!isDone) return;
+    const sliders = [...(panel.current?.querySelectorAll('.slider') ?? [])];
+    const used = sliders.find((slider) => slider.contains(document.activeElement)) ?? sliders[0];
+    used?.scrollIntoView({ block: 'nearest' });
+  }, [isDone]);
 
   const { params, paused, ended, praise, done } = status;
-  const finished = done.size === GOALS.length;
   const again = () => {
     flushSync(() => {
       setTrouble(null);
       setBefore(null);
     });
     model.launch();
-    panel.current?.querySelector('input')?.focus({ preventScroll: true }); // the button that was pressed is gone
+    focusFirst(); // the button that was pressed is gone
   };
 
   return (
-    <div className="lab">
-      <Parts ideaDone={finished} />
-
-      <section className="stage" data-ground="bench" data-sign={params.sign} aria-label="Simulation">
+    <>
+      <section className="stage" data-ground={words.ground} data-sign={params.sign} aria-label="Simulation">
         {/* The scene adds its own canvas and arrow names here. */}
         <div className="scene" ref={stage} />
         {trouble === 'no-webgl' && (
@@ -71,10 +122,10 @@ export function Idea({ question }: { question: string }) {
         )}
         {!trouble && (
           <>
-            <Key before={before} />
+            <Key before={before} light={words.light?.(model) ?? false} />
             <fieldset className="views">
               <legend className="sr">Look from</legend>
-              {VIEWS.map(({ name }, index) => (
+              {words.views.map(({ name }, index) => (
                 <button
                   key={name}
                   type="button"
@@ -97,27 +148,24 @@ export function Idea({ question }: { question: string }) {
           onPlayOrPause={() => model.playOrPause()}
           onStep={() => model.stepForward()}
         >
-          {praise ?? (paused && !ended && view ? describeArrows(params, model.state, view.axes) : describe(status))}
+          {praise ?? words.say(model, paused && !ended && view ? view.axes : null)}
         </RunBar>
       )}
 
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must be reachable from the keyboard */}
       <section className="panel" aria-label="Controls and goals" tabIndex={0} ref={panel}>
         <h1>{question}</h1>
-        <h2 className="title">Magnets push sideways</h2>
-        <p>The thin lines show which way the magnet points. Change one thing and see where the particle goes.</p>
+        <h2 className="title">{words.title}</h2>
+        <p>{words.intro}</p>
         {trouble ? (
           <>
             <h2>What you would see</h2>
-            <p>
-              Aim the particle along the lines and it flies straight. Aim it across them and it goes round in a circle.
-              Anything in between makes a spiral.
-            </p>
+            <p>{words.unseen}</p>
           </>
         ) : (
           <>
             <div className="controls">
-              {SLIDERS.map(({ key, ...slider }) => (
+              {words.sliders.map(({ key, ...slider }) => (
                 <Slider
                   key={key}
                   {...slider}
@@ -125,36 +173,34 @@ export function Idea({ question }: { question: string }) {
                   onChange={(value) => model.change({ [key]: value })}
                 />
               ))}
-              <Choice
-                label="Charge"
-                options={CHARGES}
-                value={params.sign}
-                onChange={(sign) => model.change({ sign })}
-              />
+              {words.charge && (
+                <Choice
+                  label="Charge"
+                  options={CHARGES}
+                  value={params.sign}
+                  onChange={(sign) => model.change({ sign })}
+                />
+              )}
             </div>
-            <Goals goals={GOALS} done={done} />
+            <Goals goals={model.rules.goals} done={done} />
           </>
         )}
         <div className="next" role="status">
-          {finished && (
-            <p className="next-note">
-              <b>You can steer it.</b> Next comes a magnet the size of Earth. That part isn’t built yet.
-            </p>
-          )}
+          {next && <div className="next-note">{next}</div>}
         </div>
         <details>
           <summary>What’s simplified here?</summary>
           <ul>
-            {SIMPLIFIED.map((text) => (
+            {words.simplified.map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
         </details>
         <details>
           <summary>The rule behind it</summary>
-          <Rule />
+          <words.Rule />
         </details>
       </section>
-    </div>
+    </>
   );
 }

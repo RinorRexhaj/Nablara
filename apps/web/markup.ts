@@ -1,12 +1,10 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import { LABS, type Lab } from './src/labs.ts';
-
-const ALL_LABS = '/labs/';
+import { ALL_LABS, LABS, type Lab, REAL_WORLD } from './src/labs.ts';
 
 /**
  * Fills in the parts of a page that come from the list of labs, so they are there before any script runs:
- * `<!-- sidebar -->`, `<!-- cards -->`, and `<!-- question -->` on a lab's own page.
+ * `<!-- sidebar -->`, `<!-- cards -->`, and on a lab's own pages `<!-- parts -->` and `<!-- question -->`.
  */
 export function markup(): Plugin {
   return {
@@ -15,10 +13,12 @@ export function markup(): Plugin {
       order: 'pre',
       handler(html, { path }) {
         const here = path.replace(/index\.html$/, '');
+        const lab = here.replace(REAL_WORLD, '');
         return html
-          .replace('<!-- sidebar -->', () => sidebar(here, /<body[^>]*side-open/.test(html)))
+          .replace('<!-- sidebar -->', () => sidebar(lab, /<body[^>]*side-open/.test(html)))
+          .replace('<!-- parts -->', () => parts(lab, here))
           .replace('<!-- cards -->', () => LABS.map(card).join(''))
-          .replace('<!-- question -->', () => `<h1>${LABS.find(({ page }) => page === here)?.question}</h1>`);
+          .replace('<!-- question -->', () => `<h1>${LABS.find(({ page }) => page === lab)?.question}</h1>`);
       },
     },
   };
@@ -64,10 +64,17 @@ function words(name: string, about: string, mark: string): string {
   return `<b class="num" aria-hidden="true">${mark}</b><span class="words"><span class="name">${name}</span>${about && ` <span class="sub">${about}</span>`}</span>`;
 }
 
-const STATE: Record<Lab['built'], string> = { nothing: 'Not built yet', idea: 'First part ready', both: 'Ready' };
+/** The two tabs of a lab, the same as the running lab draws them. */
+function parts(lab: string, here: string): string {
+  const tab = (url: string, ground: string, step: number, name: string) =>
+    `<a href="${url}" data-ground="${ground}"${url === here ? ' aria-current="page"' : ''}><span class="step">${step}</span><span>${name}</span></a>`;
+  return `<nav class="parts" aria-label="Parts of this lab">
+    ${tab(lab, 'bench', 1, 'The idea')}${tab(lab + REAL_WORLD, 'world', 2, 'In the real world')}
+  </nav>`;
+}
 
 /** One lab: its two scenes, its question and what each part is. Only a lab that works is a link. */
-function card({ name, question, idea, world, pictures, built, page }: Lab): string {
+function card({ name, question, idea, world, pictures, page }: Lab): string {
   const [ideaPicture, worldPicture] = pictures.map(picture);
   return `
     <li class="card${page ? '' : ' later'}">
@@ -75,11 +82,11 @@ function card({ name, question, idea, world, pictures, built, page }: Lab): stri
         <div data-ground="bench">${ideaPicture}</div>
         <div data-ground="world">${worldPicture}</div>
       </div>
-      <p class="card-top"><span>${name}</span> <b>${STATE[built]}</b></p>
+      <p class="card-top"><span>${name}</span> <b>${page ? 'Ready' : 'Not built yet'}</b></p>
       <h2>${page ? `<a href="${page}">${question}</a>` : question}</h2>
       <dl>
         <div><dt>The idea</dt><dd>${idea}</dd></div>
-        <div><dt>In the real world</dt><dd>${world}${built === 'idea' ? ' <small>Not built yet</small>' : ''}</dd></div>
+        <div><dt>In the real world</dt><dd>${world}</dd></div>
       </dl>
     </li>`;
 }

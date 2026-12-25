@@ -15,7 +15,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-.parts li {
+.parts a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -25,18 +25,20 @@
   border-bottom: 1px solid var(--ui-rule);
   font: 600 var(--t-body) / 1.15 var(--font-head);
   color: var(--ui-soft);
+  text-decoration: none;
 }
-.parts li[data-ground] {
+.parts a:hover {
+  color: var(--ui-text);
+}
+.parts a[aria-current] {
   background: var(--ground);
+  border-top-color: var(--on-ground-soft);
   border-bottom-color: transparent;
   color: var(--on-ground);
 }
-.parts li[aria-current] {
-  border-top-color: var(--on-ground-soft);
-}
-.parts small {
-  display: block;
-  font: 400 var(--t-small) / 1.15 var(--font-body);
+.parts a:focus-visible {
+  outline-offset: -5px;
+  box-shadow: none;
 }
 .step {
   flex: none;
@@ -48,9 +50,6 @@
   border-radius: 50%;
   font-size: var(--t-small);
   line-height: 1;
-}
-.later .step {
-  border-style: dashed;
 }
 .step svg {
   width: 12px;
@@ -181,18 +180,25 @@
   min-width: 100px;
 }
 .now {
+  --line: 1.4em;
+  align-content: center;
   max-width: 72ch;
-  line-height: 1.4;
+  /* Room for three lines, so nothing around it moves when the words change. The extra pixel hides how lines are rounded. */
+  min-height: calc(3 * var(--line) + 1px);
+  line-height: var(--line);
   text-wrap: pretty;
 }
 
 /* ---------- the panel: one sentence, controls, things to try, what is simplified, the rule */
 .panel {
   grid-area: panel;
+  position: relative; /* keeps words that are only for screen readers from making the whole page scroll */
   min-height: 0;
   overflow-y: auto;
-  scroll-padding-bottom: 96px; /* a focused control is never hidden behind .next */
-  padding: var(--s-5);
+  /* Room for the scrollbar is always kept, so nothing moves when the panel gets long enough to scroll. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: var(--s-5) var(--s-3) var(--s-5) var(--s-5);
   border-left: 1px solid var(--ui-rule);
   background: var(--ui-panel);
 }
@@ -255,10 +261,17 @@
   z-index: 2;
 }
 .next-note {
-  margin: var(--s-4) calc(-1 * var(--s-5)) 0;
-  padding: var(--s-3) var(--s-5);
+  margin: var(--s-4) calc(-1 * var(--s-3)) 0 calc(-1 * var(--s-5));
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5);
   border-top: 2px solid var(--ui-text);
   background: var(--ui-raised);
+}
+.next-note .btn {
+  margin-top: var(--s-2);
+}
+/* A focused control, or the last one used, is never hidden behind the note. */
+.panel:has(.next-note) .controls :is(.slider, input) {
+  scroll-margin-bottom: 140px;
 }
 .panel details {
   border-top: 1px solid var(--ui-rule);
@@ -328,6 +341,17 @@
 }
 
 /* ---------- short: phones on their side, and the 640 × 400 embed. The bar runs under the panel too, so its words fit. */
+/* Tablets and phones: too narrow for the words beside the buttons, so they go above them. */
+@media (max-width: 999px) and (min-height: 521px) {
+  .bar {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .now {
+    order: -1;
+    align-content: start;
+  }
+}
 @media (max-height: 520px) {
   .lab {
     grid-template:
@@ -335,13 +359,10 @@
       "stage panel" minmax(0, 1fr)
       "bar bar" auto / minmax(0, 1fr) var(--panel);
   }
-  .parts li {
+  .parts a {
     gap: var(--s-2);
     border-top-width: 3px;
     font-size: var(--t-small);
-  }
-  .parts small {
-    font-size: 0.75rem;
   }
   .step {
     width: 20px;
@@ -363,17 +384,21 @@
     min-height: 56px;
     padding: var(--s-2);
   }
+  .run {
+    gap: 6px;
+  }
   .bar .btn {
+    gap: 6px;
     min-height: 40px;
-    padding: 0 var(--s-3);
+    padding: 0 6px;
     font-size: var(--t-small);
   }
   .run .play {
     min-width: 84px;
   }
   .now {
+    --line: 1.3em;
     font-size: var(--t-small);
-    line-height: 1.3;
   }
   .panel {
     padding: var(--s-3);
@@ -425,7 +450,7 @@
       "bar" auto
       "panel" minmax(0, 1fr) / minmax(0, 1fr);
   }
-  .parts li {
+  .parts a {
     gap: var(--s-2);
     padding: 0 var(--s-2);
     font-size: 0.9375rem;
@@ -437,10 +462,6 @@
     left: var(--s-2);
     bottom: var(--s-2);
   }
-  .bar {
-    display: grid;
-    gap: var(--s-2);
-  }
   .bar .btn {
     flex: 1 1 auto;
     padding-inline: var(--s-2);
@@ -451,10 +472,6 @@
   }
   .loading .run {
     display: flex;
-  }
-  .now {
-    order: -1;
-    min-height: 4.2em; /* three lines, so the buttons don't jump when the words change */
   }
   .panel {
     padding: var(--s-4);

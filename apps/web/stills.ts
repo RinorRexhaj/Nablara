@@ -26,34 +26,38 @@ async function open(path: string, width: number, height: number, scale: number, 
 const save = (page: Page, name: string, clip?: { x: number; y: number; width: number; height: number }) =>
   page.screenshot({ path: `src/stills/${name}.jpg`, type: 'jpeg', quality: 82, clip });
 
-/** The lab's first moment, which its page shows until the lab has loaded. Twice as wide as high: see .still in lab.css. */
-const start = await open('labs/charged-particle/', 1400, 700, 1, '.scene', '.key, .views, .names');
-await start.addStyleTag({ content: '.scene { position: fixed !important; z-index: 9 }' });
-await start.waitForTimeout(500); // the canvas follows its new size one frame later
-await save(start, 'charged-particle-start');
+const LAB = 'labs/charged-particle/';
+const WORLD = `${LAB}real-world/`;
+const WORDS = '.key, .views, .names';
 
-/** For the lab's card: a spiral, close to the particle. */
-const idea = await open('labs/charged-particle/', 1336, 1136, 1.5, '.scene', '.key, .views, .names');
-await idea.getByRole('slider', { name: 'Aim' }).fill('70');
-for (let i = 0; i < 42; i++) await idea.getByRole('button', { name: 'Step' }).click();
-const scene = await idea.locator('.scene').boundingBox();
-if (!scene) throw new Error('The scene is not on the page');
-await save(idea, 'charged-particle-idea', { x: scene.x + 120, y: scene.y + 240, width: 600, height: 600 });
+/** Each part's first moment, which its page shows until the lab has loaded. Twice as wide as high: see .still in lab.css. */
+for (const [path, name] of [
+  [LAB, 'charged-particle-start'],
+  [WORLD, 'charged-particle-world-start'],
+] as const) {
+  const start = await open(path, 1400, 700, 1, '.scene', WORDS);
+  await start.addStyleTag({ content: '.scene { position: fixed !important; z-index: 9 }' });
+  await start.waitForTimeout(500); // the canvas follows its new size one frame later
+  await save(start, name);
+}
+
+/** A square of the lab's scene, from (x, y) on, after some presses of Step. */
+async function moment(path: string, name: string, aim: number, steps: number, x: number, y: number) {
+  const page = await open(path, 1336, 1136, 1.5, '.scene', WORDS);
+  await page.getByRole('slider', { name: 'Aim' }).fill(`${aim}`);
+  for (let i = 0; i < steps; i++) await page.getByRole('button', { name: 'Step' }).click();
+  const scene = await page.locator('.scene').boundingBox();
+  if (!scene) throw new Error('The scene is not on the page');
+  await save(page, name, { x: scene.x + x, y: scene.y + y, width: 600, height: 600 });
+}
+/** For the lab's card: a spiral close to the particle, and the sky glowing where many of them came down. */
+await moment(LAB, 'charged-particle-idea', 70, 42, 120, 240);
+await moment(WORLD, 'charged-particle-world', 13, 110, 270, 215);
 
 /** For browsers that can't draw the opening page's live scene. */
 const HIDE = '.wordmark, .words, .tools, .facts, .names, .line';
 const opening = await open('', 1440, 900, 1, '.ready .picture', HIDE);
 await save(opening, 'opening');
-
-/** For the card: the same moment, all of it as the real sky, around Earth. */
-await opening.addStyleTag({ content: '.picture::after { display: none }' });
-await opening.locator('#wipe').evaluate((wipe: HTMLInputElement) => {
-  wipe.min = '0'; // first, or the value can't go that low
-  wipe.value = '0';
-  wipe.dispatchEvent(new Event('input'));
-});
-await opening.waitForTimeout(300);
-await save(opening, 'charged-particle-world', { x: 493, y: 41, width: 800, height: 800 });
 
 await browser.close();
 await server.close();

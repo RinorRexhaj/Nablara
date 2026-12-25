@@ -1,7 +1,7 @@
 import { MathUtils, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-type Triple = [number, number, number];
+type Triple = readonly [number, number, number];
 
 export interface View {
   name: string;
@@ -13,12 +13,24 @@ export interface View {
   flat?: boolean;
 }
 
+export interface ViewpointOptions {
+  views: readonly View[];
+  /** What the camera always looks at. */
+  middle: Triple;
+  /** How close and how far the learner can zoom, in scene units from the middle. */
+  nearest?: number;
+  farthest?: number;
+  /** Whether the scene can be seen from under its middle. Not when it stands on a floor. */
+  fromBelow?: boolean;
+}
+
 /** What `current` is after the learner turns the scene by hand. */
 export const BY_HAND = -1;
+/** Degrees from top to bottom, on a stage wide enough for the view. */
 const FIELD_OF_VIEW = 34;
 const DISTANCE_FOR_FLAT = 10;
 
-/** The camera: a few named views, plus turning by hand. No roll, no sliding away, and never from under the floor. */
+/** The camera: a few named views, plus turning by hand. No roll and no sliding away. */
 export class Viewpoint {
   current = 0;
   /** CSS pixels per scene unit in the middle of the current named view. */
@@ -32,16 +44,21 @@ export class Viewpoint {
   private height = 1;
 
   /** `changed` runs when the picture must be drawn again, and `settled` when the viewer's directions are new. */
-  constructor(canvas: HTMLElement, views: readonly View[], middle: Triple, changed: () => void, settled: () => void) {
+  constructor(
+    canvas: HTMLElement,
+    { views, middle, nearest = 1, farthest = 12, fromBelow = false }: ViewpointOptions,
+    changed: () => void,
+    settled: () => void,
+  ) {
     this.views = views;
     this.changed = changed;
     this.orbit = new OrbitControls(this.deep, canvas);
     this.orbit.target.set(...middle);
     this.orbit.enablePan = false;
     this.orbit.minPolarAngle = 0.15;
-    this.orbit.maxPolarAngle = Math.PI / 2;
-    this.orbit.minDistance = 1;
-    this.orbit.maxDistance = 12;
+    this.orbit.maxPolarAngle = fromBelow ? Math.PI - 0.15 : Math.PI / 2;
+    this.orbit.minDistance = nearest;
+    this.orbit.maxDistance = farthest;
     this.orbit.addEventListener('start', () => this.takeOver());
     this.orbit.addEventListener('change', changed);
     this.orbit.addEventListener('end', settled);
@@ -58,7 +75,7 @@ export class Viewpoint {
     const [halfWidth, halfHeight] = view.fit;
     const half = Math.max(halfHeight, halfWidth / this.aspect);
     this.pixelsPerUnit = this.height / 2 / half;
-    this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half);
+    this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, halfHeight);
   }
 
   resize(width: number, height: number): void {
@@ -80,11 +97,19 @@ export class Viewpoint {
     this.orbit.dispose();
   }
 
-  /** Puts a camera where `half` scene units fit between the middle of the screen and its top edge. */
-  private place(camera: PerspectiveCamera | OrthographicCamera, from: Vector3, half: number): void {
+  /**
+   * Shows `half` scene units between the middle of the screen and its top edge. A narrow stage needs more than the view's
+   * own `halfHeight`. The camera then sees a wider angle and stays where it is, so the perspective, and with it the picture,
+   * is the same at every size.
+   */
+  private place(camera: PerspectiveCamera | OrthographicCamera, from: Vector3, half: number, halfHeight: number): void {
     this.orbit.object = camera;
-    const distance = camera === this.flat ? DISTANCE_FOR_FLAT : half / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
-    if (camera === this.flat) {
+    let distance = DISTANCE_FOR_FLAT;
+    if (camera === this.deep) {
+      distance = halfHeight / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+      this.deep.fov = 2 * MathUtils.radToDeg(Math.atan(half / distance));
+      this.deep.updateProjectionMatrix();
+    } else {
       this.flat.top = half;
       this.flat.bottom = -half;
       this.flat.right = half * this.aspect;
@@ -98,8 +123,9 @@ export class Viewpoint {
 
   /** Turning a flat view by hand would lose its point, so it becomes the 3D view, from the same side and at the same size. */
   private takeOver(): void {
-    if (this.camera === this.flat)
-      this.place(this.deep, this.flat.position.clone().sub(this.orbit.target), this.flat.top);
+    const view = this.views[this.current];
+    if (view?.flat)
+      this.place(this.deep, this.flat.position.clone().sub(this.orbit.target), this.flat.top, view.fit[1]);
     this.current = BY_HAND;
   }
 }

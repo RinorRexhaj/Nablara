@@ -74,7 +74,7 @@ Folders marked *planned* don't exist yet. Create each one when its first real fi
 layout changes.
 
 ```
-apps/web              The website and its browser tests: opening page, page of labs, one page per lab
+apps/web              The website and its browser tests: opening page, page of labs, two pages per lab
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
 packages/scene        three.js: the stage, views, paths, arrows and their names. Later the part loader. No React
 packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
@@ -99,9 +99,19 @@ no DOM types, and Biome rejects the imports and clocks by name. All three were t
    browser test compares the two.
 3. **If the download fails**, the page says so and offers "Try again".
 
-Inside a lab, its rules are a plain object with no DOM and no three.js ([`model.ts`](../labs/charged-particle/src/model.ts)).
+Each part of a lab is a page of its own, for example `/labs/charged-particle/real-world/`. Both load the same code. Once it
+runs, the tabs switch parts without loading a page: the address and the title change, the old scene is disposed and the new
+one is made. Back and Forward work the same way.
+
+Inside a lab, a part's rules are a plain object with no DOM and no three.js. Both parts of lab 1 share one base for the rules
+([`part-model.ts`](../labs/charged-particle/src/part-model.ts)), one for the scene
+([`flight-scene.ts`](../labs/charged-particle/src/flight-scene.ts)) and one page component
+([`Part.tsx`](../labs/charged-particle/src/Part.tsx)). What differs is in the folders `idea` and `world`.
 React hears from it only when something changes in kind. The scene reads it every frame. The path is recorded at every solver
 step, not at every frame, so it is the same curve on a slow device.
+
+**The still only lines up because the camera keeps its distance.** On a stage too narrow for a view, the camera sees a wider
+angle instead of moving back. So the perspective, and the picture, is the same at every size.
 
 To add a page, list it in [`vite.config.ts`](../apps/web/vite.config.ts); to add a lab, also give it a `page` in `labs.ts`.
 
@@ -140,7 +150,8 @@ export interface Solver<P, S> {
   instead of spiralling.
 - **Interpolation:** `advance()` returns a blend factor from 0 to 1. Blend positions linearly and rotations with slerp.
   Skip blending on the frame after a reset, a seek or a teleport.
-- **Scrubbing:** it stores a snapshot every 240 steps and re-simulates from the nearest one. Parameter changes are logged
+- **Scrubbing:** it stores a snapshot every 240 steps and re-simulates from the nearest one. After 512 snapshots it drops
+  every second one and stores half as often, so a run that never ends doesn't fill the memory. Parameter changes are logged
   with their tick and replayed. Editing the past discards the old future.
 
 The runner lives on the main thread. Move it into a worker only when a solver breaks its time budget: a worker keeps
@@ -241,21 +252,21 @@ All **proposed**. The low tier is modelled on a Kompanio 520 Chromebook, the mid
 | Download with Rapier (Brotli) | 1,500 KB | 1,500 KB | 1,500 KB |
 | Cold load to first interaction, 10 Mbps | 5 s | 3 s | 5 s |
 
-**Where the pages stand**, with only "The idea" of lab 1 built (**measured** 2026-12-25 on a Windows laptop with integrated
+**Where the pages stand** (**measured** 2026-12-25 on a Windows laptop with integrated
 Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
-| | Opening page | Lab 1 |
-| --- | --- | --- |
-| Download, everything (Brotli) | 158 KB | 273 KB |
-| Draw calls | 30 | 16 |
-| Triangles | about 78,000 | about 7,300 |
-| Texture memory | 22 MB | None |
-| Our work per frame, median and slowest 1% | 0.2 ms and 0.6 ms | 0.1 ms and 0.3 ms |
-| The same with the processor slowed 6 times | 1.8 ms and 5.4 ms | 1 ms and 2 ms |
-| From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s |
+| | Opening page | Lab 1, The idea | Lab 1, In the real world |
+| --- | --- | --- | --- |
+| Download, everything (Brotli) | 158 KB | 287 KB | 281 KB |
+| Draw calls | 30 | 16 | 15 |
+| Triangles | about 78,000 | about 7,300 | up to about 28,000 |
+| Texture memory | 22 MB | None | 11 MB |
+| Our work per frame, median and slowest 1% | 0.2 ms and 0.6 ms | 0.1 ms and 0.3 ms | 0.3 ms and 0.7 ms |
+| The same with the processor slowed 6 times | 1.8 ms and 5.4 ms | 1 ms and 2 ms | 1.2 ms and 3.6 ms |
+| From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s | 1.0 s |
 
-The page of labs downloads 162 KB, mostly its two pictures, and runs no 3D. After 300 launches in lab 1, as many graphics
-objects were alive as before them (**measured** before the opening page was added).
+The page of labs downloads 159 KB, mostly its two pictures, and runs no 3D. Going from one part of lab 1 to the other needs
+no download. After 120 switches the page used as much memory as after 20, 6.9 MB, with one graphics context (**measured**).
 
 A slowed processor is not a Chromebook: its graphics chip is weaker too. The real test is still to come (S2).
 

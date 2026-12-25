@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>The northern lights | Nablara</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/site.css" />
+  </head>
+  <body class="platform">
+    <a class="skip" href="#main">Skip to the lab</a>
+    <!-- sidebar -->
+    <main id="main" tabindex="-1">
+      <!-- The same frame as the running lab, so nothing moves when it takes over. -->
+      <div class="lab loading">
+        <!-- parts -->
+        <div class="stage" data-ground="world" style="--fit: 1.5682">
+          <img class="still" src="/src/stills/charged-particle-world-start.jpg" alt="" fetchpriority="low" />
+        </div>
+        <div class="bar">
+          <p class="now" id="note" role="status"></p>
+          <div class="run" aria-hidden="true">
+            <span class="btn"><svg viewBox="0 0 16 16" aria-hidden="true"></svg>Launch again</span>
+            <span class="btn play"><svg viewBox="0 0 16 16" aria-hidden="true"></svg>Pause</span>
+            <span class="btn"><svg viewBox="0 0 16 16" aria-hidden="true"></svg>Step</span>
+          </div>
+          <button type="button" class="btn" id="reload" hidden>Try again</button>
+          <noscript><p class="now">The lab needs JavaScript, because it works out the physics on your device.</p></noscript>
+        </div>
+        <section class="panel" aria-label="About this lab">
+          <!-- question -->
+          <h2 class="title">Now the magnet is Earth</h2>
+          <p>The particle starts high above the equator. Aim it so that it reaches the air.</p>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/charged-particle.ts"></script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-import { CHARGED_PARTICLE } from './labs.ts';
+import { ALL_LABS, CHARGED_PARTICLE, REAL_WORLD } from './labs.ts';
 import './sidebar.ts';
 
 /**
@@ -12,8 +12,17 @@ const reload = document.querySelector<HTMLButtonElement>('#reload');
 if (main && note && reload) {
   note.textContent = 'Setting up the 3D scene…';
   const lab = await import('@nablara/lab-charged-particle').catch(() => null);
-  if (lab) lab.start(main, CHARGED_PARTICLE.question);
-  else {
+  if (lab) {
+    const { question, page, name, world } = CHARGED_PARTICLE;
+    lab.start(main, {
+      question,
+      pages: {
+        idea: { url: page, title: `${name} | Nablara` },
+        world: { url: page + REAL_WORLD, title: `${world} | Nablara` },
+      },
+      allLabs: ALL_LABS,
+    });
+  } else {
     note.textContent = 'The lab didn’t load. Check your connection, then try again.';
     document.querySelector('.loading .run')?.remove();
     reload.hidden = false;
