@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "retort_stand",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": { "script": "build_stand.py", "blender": "5.2.1" },
+  "glb": { "path": "retort_stand.glb", "maxBytes": 60000 },
+  "bounds": { "min": [-0.08, 0, -0.125], "max": [0.08, 0.62, 0.125], "tolerance": 0.001 },
+  "budget": { "triangles": 3000, "primitives": 8, "materials": 4, "textureVramBytes": 0 },
+  "parts": [
+    { "node": "stand_root", "role": "static", "pivot": [0, 0, 0] },
+    { "node": "base", "role": "static", "parent": "stand_root", "pivot": [0, 0, 0] },
+    { "node": "rod", "role": "static", "parent": "stand_root", "pivot": [0, 0.02, -0.09] },
+    { "node": "clamp_slide", "role": "moving", "parent": "stand_root", "pivot": [0, 0.42, -0.09],
+      "joint": { "type": "prismatic", "axis": [0, 1, 0], "limits": [0.08, 0.58], "drivenBy": "clampHeight" } },
+    { "node": "jaw_l", "role": "moving", "parent": "clamp_slide", "pivot": [-0.012, 0.42, -0.075],
+      "joint": { "type": "revolute", "axis": [0, 1, 0], "limits": [-0.4, 0.1], "drivenBy": "jawAngle" } },
+    { "node": "jaw_r", "role": "moving", "parent": "clamp_slide", "pivot": [0.012, 0.42, -0.075],
+      "joint": { "type": "revolute", "axis": [0, 1, 0], "limits": [-0.1, 0.4], "drivenBy": "jawAngle" } },
+    { "node": "knob", "role": "static", "parent": "clamp_slide", "pivot": [0, 0.42, -0.105] },
+    { "node": "anchor_grip", "role": "anchor", "parent": "clamp_slide", "pivot": [0, 0.42, 0] },
+    { "node": "col_base", "role": "collider", "parent": "stand_root", "pivot": [0, 0.01, 0],
+      "collider": { "shape": "cuboid", "halfExtents": [0.08, 0.01, 0.125] } },
+    { "node": "col_rod", "role": "collider", "parent": "stand_root", "pivot": [0, 0.32, -0.09],
+      "collider": { "shape": "cylinder", "halfHeight": 0.3, "radius": 0.006 } }
+  ]
+}

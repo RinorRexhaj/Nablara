@@ -1,0 +1,106 @@
+# TESTING.md
+
+What gets checked, at what threshold, and what has actually been run. Gate on contracts and physics first, and use pixels
+last: a screenshot tells you something changed, not whether it is right.
+
+**Status:** the asset gate and the runner tests exist in [`reference-kit/`](../reference-kit/) and pass. There is **no CI
+yet**. Setting it up is part of Stage 1.
+
+## What runs when
+
+| Strategy | Catches | Misses | Role |
+| --- | --- | --- | --- |
+| Static asset checks | Scale, names, pivots, winding, budgets | Ugly but valid shapes | **Blocks merge** |
+| Physics invariants and replay | Wrong solver, wrong step, non-determinism | Correct physics drawn wrongly | **Blocks merge** |
+| Screenshot diffs | Broken materials, missing parts, camera regressions | Anything wrong since the first baseline | Blocks merge on shipped labs |
+| Vision-model review of contact sheets | Wrong proportions, floating parts | Millimetre errors; varies between runs | Advisory, never a gate |
+| Real-device profiling | Slow frames, memory growth | Correctness | **Blocks release**, not merge |
+| Educator and learner sessions | Confusing views and controls | Regressions | Blocks a lab's first release |
+
+Merge checks should finish in under 5 minutes and need no GPU (proposed).
+
+## Asset gates
+
+Two layers, because each misses faults the other catches. glTF splits vertices at hard edges, so holes can only be judged
+on the source mesh.
+
+| Check | Threshold | Where | Gate code | Status |
+| --- | --- | --- | --- | --- |
+| Manifest matches the schema | Valid | Manifest | `SCHEMA` | Tested |
+| Open or non-manifold edges, flipped or zero-area faces | 0 on parts marked `closed` | Blender | `TOPOLOGY` | Tested |
+| Triangles shipped against the evaluated source | Within 2% | Both | `FIDELITY` | Tested |
+| Khronos validator | 0 errors | Final GLB | `KHRONOS` | Tested |
+| Named parts present, under the right parent | All | Final GLB | `NODE`, `PARENT` | Tested |
+| Pivots | Within 0.5 mm | Final GLB | `PIVOT` | Tested |
+| Bounding box | Within 1 mm of the manifest | Final GLB | `BOUNDS` | Tested |
+| World scale of named parts | 1 ± 0.0001 | Final GLB | `SCALE` | Tested |
+| Signed volume | Above 0 | Final GLB | `WINDING` | Tested |
+| Triangles, primitives, materials, bytes | The manifest's budget | Final GLB | `TRIS`, `PRIMS`, `MATERIALS`, `BYTES` | Tested |
+| Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Not exercised: the sample has no textures |
+| Shader node allowlist | No other node types | Blender | None yet | Proposed |
+| Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine |
+
+How the gate did on assets that were broken on purpose:
+
+| Asset | GLB check alone | With Blender's source report |
+| --- | --- | --- |
+| Correct stand | Pass | Pass |
+| Scaled 100× | `BOUNDS`, `SCALE`, `PIVOT` | Same |
+| Part renamed to `jaw_l.001` | `NODE` | Same |
+| Base inside-out | `WINDING` | Same |
+| Clamp pivot moved, geometry unchanged | `PIVOT` | Same |
+| Face missing from the rod | **Pass (missed)** | `TOPOLOGY` |
+| Exported with default options | **Pass (missed)** | `FIDELITY` |
+| Default `gltf-transform optimize` | `NODE`, `PIVOT`, `SCALE`, `PARENT` | Same, plus `FIDELITY` |
+| Quantised without isolating pivots | `PIVOT`, `SCALE` | Same |
+
+Always pass the source report to `gate.mjs`. Without it, the two missed faults ship.
+
+## Physics gates
+
+Thresholds are proposed starting points.
+
+| Gate | Check | Threshold | Result so far |
+| --- | --- | --- | --- |
+| Energy, conservative labs | Largest drift over 10 simulated minutes | 0.5% | Orbit 0.27% over 1,000 orbits, pendulum 0.06% |
+| Speed in pure B | Relative drift over 100,000 steps | 10⁻¹⁰ | Pass |
+| Momentum, contact labs | Before and after each collision | 0.1% | Not run |
+| Energy, contact labs | Rise only; losses are expected | 1% | Free spin rose 0.36% at 120 Hz |
+| Gauss's law | Flux through a random closed surface against enclosed charge | 0.1% with 500 samples | 0.0014% |
+| Convergence order | Halve the step, compare errors | Within 0.2 of theory | Leapfrog 2.00 |
+| Replay | State hash after identical inputs | Bitwise, same build | Pass |
+| Frame-rate independence | Same tick, jittery against steady frames | Bitwise | Pass |
+| Cross-browser | Final state after 60 s | Relative 10⁻⁶, non-chaotic scenes only | Not run |
+| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Not run |
+
+Three rules keep these honest:
+
+- **Don't test convergence order on a closed orbit.** After exactly one revolution, a first-order method measured as order
+  2.00 because errors cancel. At 0.37 of an orbit it measured 0.99, the true value.
+- **Don't gate Rapier scenes on energy conservation.** Gate momentum, and a bounded energy rise.
+- **Keep an exact answer beside each solver**, and test against that instead of against a saved copy of its own output.
+
+## Visual gates
+
+- **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An
+  inside-out base looked fine when lit and showed up only in the normals pass.
+- **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
+  rendering. Start at 0.1% of pixels changed and tune it from the noise between identical runs (U6).
+- **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set.
+- **Never gate frame time on CI machines.** Their software renderer says nothing about a Chromebook.
+
+## Release checks
+
+On physical devices:
+
+- Frame-rate and load-time budgets from [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets).
+- Switch labs 20 times: `renderer.info.memory` returns to its first-cycle value and heap growth stays under 5 MB
+  (proposed).
+- Finish the core task with the keyboard only, and again with a screen reader.
+
+## Accessibility checks
+
+- Every action has a DOM control that is reachable by keyboard and has a name and a value.
+- The state summary matches the solver state at fixed ticks. It is a pure function, so unit-test it.
+- Automated accessibility checks run on every lab page. They find only some problems, so they don't replace the manual
+  pass.

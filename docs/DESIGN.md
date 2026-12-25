@@ -1,0 +1,80 @@
+# DESIGN.md
+
+How a lab looks, behaves and stays usable by everyone. These are working defaults: no lab has been built and no learner
+has tested them yet.
+
+## Principles
+
+1. **Guide by what the scene allows, not by instructions.** If a learner needs a tutorial, fix the lab.
+2. **Constrain the camera and the handles.** Free movement in 3D is where learners get lost.
+3. **Show one idea at a time.** Everything on screen helps explain it or gets removed.
+4. **Never let 3D distort a measurement.** Compare and measure in flat views or in the HUD.
+
+## Interaction rules
+
+| Element | Rule | How to check it |
+| --- | --- | --- |
+| Camera | 3 to 5 named presets per lab. Orbit has no roll and a clamped pitch. Dragging an object never orbits | The core task can be finished without orbiting |
+| Projection | Orthographic for measuring, perspective for depth, one toggle | In orthographic presets, on-screen lengths match state within 1 px |
+| Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
+| Direct manipulation | Every handle has 1 or 2 degrees of freedom and shows its axis or plane while dragged | No drag moves an object along the view direction |
+| Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
+| Readouts in the scene | Only for a value tied to a place: probe, ruler, dial | Legible at the default preset on an 11.6-inch screen |
+| Readouts in the HUD | Anything compared, recorded or plotted | Each in-scene value also has a text twin in the DOM |
+| Reset and scrub | Same seed and inputs give the same state | State hash matches after reset and after seek |
+
+Whether learners do better with presets only, orbit only, or both is unknown (U1). Presets are the default until the
+camera study runs.
+
+## Accessibility contract
+
+A canvas exposes nothing to a keyboard or a screen reader, so **every lab ships a parallel set of real DOM controls**.
+This is part of done, not a later pass.
+
+- **Keyboard:** each draggable is a focusable slider or 2D-move control with arrow keys, larger steps on Page Up and Page
+  Down, and a text value.
+- **Pointer:** every drag also has a single-pointer alternative, as
+  [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) requires.
+- **State summary:** a pure function turns solver state into a sentence, for example "Proton moving right at 2.0 m/s.
+  Field points toward you. Force points down." It updates a polite live region when the situation changes in kind, not on
+  every frame.
+- **Directions:** summaries name directions relative to the current preset and also as axes, because "left" changes when
+  the camera moves.
+- **Motion:** every lab can be paused and stepped. Respect `prefers-reduced-motion` for anything decorative.
+- **Target:** WCAG 2.2 AA for all controls and text.
+
+## Colour and field visuals
+
+- **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
+- **Magnitude** is carried by lightness and length.
+- **Line density never carries magnitude alone.** Flat slices of a 3D field get the spacing wrong, so learners would read
+  a false strength.
+- Every field view must still read in greyscale and with common colour-vision differences.
+
+## Materials
+
+- Plain material colours with no textures by default.
+- One shared library of 8 to 12 materials across all labs, so they look like one product.
+- Apparatus stays quiet and neutral. The physics gets the colour.
+
+## Layout and states
+
+- Everything works at 640 × 400, the smallest embed.
+- **Before start:** a still image and a start button. Nothing runs until it is pressed.
+- **Loading:** procedural geometry first, authored apparatus when it arrives.
+- **Errors:** WebGL unavailable, WebGL context lost, and asset failed to load each need a plain message that says what the
+  learner can do next.
+
+## Writing
+
+- Plain language, short sentences, no unexplained symbols.
+- Every quantity shows its unit.
+- Labels name the thing ("Magnetic field"), not the variable, with the symbol beside it where the course uses it.
+- The product is written **Nablara**, never "nablara" or "NABLARA".
+
+## Not decided yet
+
+- [ ] Logo. The ∇ triangle is an obvious candidate. Wait for the trademark check before paying for one.
+- [ ] Brand colours, typeface, light and dark themes.
+- [ ] The material library itself.
+- [ ] Sound. Sonification helps some learners, but it needs its own design.

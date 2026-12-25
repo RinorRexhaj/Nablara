@@ -1,0 +1,18 @@
+{
+  "name": "apparatus-reference-kit",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "blender --background --factory-startup --python-exit-code 1 --python build_stand.py -- out/raw.glb",
+    "optimize": "node optimize.mjs out/raw.glb retort_stand.glb",
+    "gate": "node gate.mjs retort_stand.manifest.json retort_stand.glb out/raw.source.json",
+    "test": "node --test simulation.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1", "@gltf-transform/extensions": "^4.5.1", "@gltf-transform/functions": "^4.5.1",
+    "@react-three/fiber": "^9.8.2", "@types/node": "^24", "@types/react": "^19", "@types/three": "*", "ajv": "^8",
+    "draco3dgltf": "^1.5.9", "gltf-validator": "2.0.0-dev.3.10", "meshoptimizer": "^1.3.0", "react": "^19", "react-dom": "^19",
+    "three": "^0.188.0", "typescript": "^5"
+  }
+}

@@ -1,0 +1,119 @@
+# PRODUCT.md
+
+What Nablara is, which topics belong in it, and what is still undecided.
+
+## Pitch
+
+Nablara presents scientific simulations in 3D. Each lab is a small, bounded scene with one idea in it: a proton
+spiralling along a magnetic field, a gyroscope that refuses to fall, a surface wrapped around a charge. The learner
+changes a value and sees the physics respond, because it is being computed live on their device.
+
+3D is the point, but only where it earns its place. Many ideas in science point out of the page, and a flat drawing hides
+exactly the direction the learner has to predict.
+
+## What makes it Nablara
+
+1. **Live, never played back.** Every lab runs its own solver in the browser, so any value the learner can reach gives a
+   real answer.
+2. **Honest physics.** If a lab teaches that energy is conserved, the simulation conserves it. Every solver is checked
+   against an exact answer.
+3. **3D where it teaches.** A topic has to pass the rule below.
+4. **Bounded, not open-world.** A few good camera views and simple handles, so learners explore the idea and not the
+   camera.
+5. **Works at school.** On modest laptops, from a link, with no login, and from the keyboard.
+
+## Who it is for
+
+**Not decided yet.** The technical plan assumes school learners on Chromebooks, and teachers who share a link or embed a
+lab in their learning platform. That assumption sets the performance budgets and the embedding rules. It has not been
+confirmed by the owner or tested with anyone.
+
+## Which topics belong
+
+A topic earns full 3D if any one of these holds:
+
+- The governing relation has a cross product, or a direction that leaves the plane.
+- The learner has to predict motion out of the plane.
+- The concept is a volume or a closed surface: flux, unit cells, symmetry.
+
+Otherwise it is 2.5D (a flat setup shown with real apparatus) or 2D. Leave 2D topics out of the catalogue, or show them
+as a flat panel inside a 3D lab.
+
+| Class | Topic | Why it lands here | Default view |
+| --- | --- | --- | --- |
+| 3D | Charged particle in a magnetic field | Force is perpendicular to both v and B; the path is a helix | Along B, then isometric |
+| 3D | Fields of loops, coils and magnets | Field wraps around and through the conductor | Isometric with a cut plane |
+| 3D | Electric field, flux, Gauss's law | Closed surfaces have no honest 2D version | Isometric |
+| 3D | Gyroscopes, torque, free rotation | Angular momentum and torque point in different directions | Isometric |
+| 3D | Crystal lattices, molecular geometry | Coordination and planes are spatial | Down a crystal axis |
+| 3D | Polarisation and EM waves | E, B and k are mutually perpendicular | Isometric |
+| 3D | Inclined orbits, seasons, eclipses | The tilt is the concept | Edge-on and pole-on |
+| 2.5D | Lens and mirror bench | Rays lie in one plane; 3D only shows the apparatus | Side, orthographic |
+| 2.5D | Ripple tank, double slit | A height field on a plane; full 3D hides the far fringes | Top, orthographic |
+| 2.5D | Capacitors, dielectrics, induction coils | The interior matters, so cut it open | Section cut |
+| 2.5D | Carts, pendulums, inclines, buoyancy | Motion is planar; the apparatus gives context | Side, orthographic |
+| 2.5D | Two-body coplanar orbits | Planar motion | Top, orthographic |
+| 2D | Circuits | Topology matters, not position | None |
+| 2D | Graphs, energy bars, 1D kinematics | Perspective distorts lengths the learner compares | None |
+| 2D | Projectiles without spin or wind | Motion stays in a vertical plane | None |
+| 2D | Gas laws, decay, pH, equation balancing | Counts and ratios, not geometry | None |
+
+**Limit set by live computation:** field labs need shapes with an axis of symmetry (spheres, discs, rods). Lopsided 3D
+shapes have no live solver yet, so they stay out of the first catalogue. See [PHYSICS.md](PHYSICS.md#field-grids).
+
+## First five labs
+
+Working default, in build order. Gates are in [ROADMAP.md](ROADMAP.md).
+
+1. **Charged particle in a magnetic field** (3D)
+2. **Gyroscope and free rotation** (3D)
+3. **Lens and mirror bench** (2.5D)
+4. **Collision track** (2.5D)
+5. **Electric field and Gaussian surface** (3D)
+
+## PhET as the benchmark
+
+PhET is the quality bar for clarity and ease of use, not a source of content. Every Nablara lab is original: its own
+model, code, art and text. Where PhET has a simulation on a similar topic, compare the two on:
+
+- Time from opening the link to the first meaningful interaction
+- Share of learners who reach the core idea without instructions
+- Keyboard and screen-reader coverage
+- Whether it runs on the same school Chromebook
+
+PhET is a [registered trademark](https://phet.colorado.edu/en/licensing). Don't use the name in branding, page titles or
+marketing.
+
+## Not planned
+
+- Copies or ports of existing simulations
+- Imported or precomputed simulation data
+- Accounts or logins inside a lab
+- A free-roaming 3D world
+
+## When to stop or change course
+
+- **3D doesn't teach better.** If the 2.5D version of lab 1 does as well with learners, make 2.5D the default and keep
+  full 3D for the topics that need it.
+- **Weak laptops can't run it.** If lab 1 misses its frame-rate gate with glass and shadows off, simplify the scenes or
+  drop that tier openly. Don't ship a lab that stutters.
+- **The shared kit doesn't generalise.** If the lab that closes Stage 2 reuses less than half its code from the kit,
+  stop adding labs and fix the kit.
+
+## Open questions
+
+Owner's call:
+
+- [ ] **Audience:** which ages and levels first? Learners on their own, or classes led by a teacher?
+- [ ] **Subjects:** all five first labs are physics. When do chemistry, biology or astronomy start?
+- [ ] **Business model:** free, paid, or free for learners and paid for schools?
+- [ ] **Languages** at launch.
+- [ ] **First schools or testers**, which also decides the learning platforms we must support.
+- [ ] **Licence** for the code and for the lab content. Until this is chosen, neither is licensed to anyone.
+
+Before the name is used in public:
+
+- [ ] Search the trademark registers for "Nablara" and close spellings, in software and education. Not done yet; a web
+  search on 2026-12-25 found no product using it.
+- [ ] Register `nablara.com`, then `nablara.org` and `nablara.app`. All three were unregistered on 2026-12-25.
+- [ ] Get a legal review of student-privacy rules before collecting any usage data.

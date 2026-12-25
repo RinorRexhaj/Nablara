@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "apparatus.schema.json",
+  "title": "Apparatus manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "units", "upAxis", "source", "glb", "bounds", "budget", "parts"],
+  "definitions": {
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "nodeName": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+  },
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "id": { "$ref": "#/definitions/nodeName" },
+    "units": { "const": "m" },
+    "upAxis": { "const": "+Y" },
+    "source": {
+      "type": "object", "additionalProperties": false, "required": ["script", "blender"],
+      "properties": { "script": { "type": "string" }, "blender": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "seed": { "type": "integer" } }
+    },
+    "glb": {
+      "type": "object", "additionalProperties": false, "required": ["path", "maxBytes"],
+      "properties": { "path": { "type": "string", "pattern": "\\.glb$" }, "maxBytes": { "type": "integer", "minimum": 1 } }
+    },
+    "bounds": {
+      "type": "object", "additionalProperties": false, "required": ["min", "max", "tolerance"],
+      "properties": { "min": { "$ref": "#/definitions/vec3" }, "max": { "$ref": "#/definitions/vec3" }, "tolerance": { "type": "number", "exclusiveMinimum": 0 } }
+    },
+    "budget": {
+      "type": "object", "additionalProperties": false, "required": ["triangles", "primitives", "materials", "textureVramBytes"],
+      "properties": { "triangles": { "type": "integer" }, "primitives": { "type": "integer" }, "materials": { "type": "integer" }, "textureVramBytes": { "type": "integer" } }
+    },
+    "parts": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["node", "role", "pivot"],
+        "properties": {
+          "node": { "$ref": "#/definitions/nodeName" },
+          "role": { "enum": ["static", "moving", "anchor", "collider"] },
+          "parent": { "$ref": "#/definitions/nodeName" },
+          "pivot": { "$ref": "#/definitions/vec3", "description": "World position in metres at rest, glTF axes" },
+          "closed": { "type": "boolean", "default": true },
+          "joint": {
+            "type": "object", "additionalProperties": false, "required": ["type", "axis", "limits", "drivenBy"],
+            "properties": {
+              "type": { "enum": ["prismatic", "revolute"] },
+              "axis": { "$ref": "#/definitions/vec3" },
+              "limits": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+              "drivenBy": { "type": "string" }
+            }
+          },
+          "collider": {
+            "type": "object", "required": ["shape"],
+            "properties": { "shape": { "enum": ["cuboid", "ball", "cylinder", "capsule", "convexHull"] }, "halfExtents": { "$ref": "#/definitions/vec3" }, "halfHeight": { "type": "number" }, "radius": { "type": "number" } }
+          }
+        }
+      }
+    }
+  }
+}

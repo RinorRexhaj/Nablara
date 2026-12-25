@@ -1,0 +1,107 @@
+# CLAUDE.md
+
+Guidance for AI coding agents working in this repository. Read this first, then only the doc your task needs.
+
+## What this is
+
+**Nablara** presents scientific simulations in 3D, in the browser. A learner changes a value and watches the physics
+respond. Every lab computes its physics live; nothing is played back.
+
+**Status: pre-code.** There is no app yet. `reference-kit/` is a small tested example of the contracts the app will
+use (solver runner, asset manifest, asset gate, part loader). The next step is Stage 0 in
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Doc map
+
+| Read this | When you are working on |
+| --- | --- |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | scope, which topics belong, the first labs, open product questions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | the solver/view split, rendering, loading and disposal, embedding, performance budgets |
+| [docs/PHYSICS.md](docs/PHYSICS.md) | choosing, writing or changing a solver |
+| [docs/DESIGN.md](docs/DESIGN.md) | anything the learner sees or touches: camera, handles, readouts, colour, accessibility |
+| [docs/ASSETS.md](docs/ASSETS.md) | Blender scripts, manifests, export, compression, who draws which shape |
+| [docs/TESTING.md](docs/TESTING.md) | gates, thresholds, what has and hasn't been run |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | why something is the way it is; check it before proposing a change |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | what to build next, exit gates, kill criteria, open benchmarks |
+
+Each number lives in one doc and the others link to it. Change it there.
+
+## Locked decisions
+
+Made by the owner. If a task seems to need one changed, stop and ask.
+
+- **The name is Nablara.** Write it with one capital letter.
+- **Physics is computed live in the browser.** Each lab runs its own solver. No imported, recorded or precomputed
+  results.
+- **PhET is a quality benchmark only.** Never copy its simulations, code, art or text, and keep its name out of our
+  branding.
+
+Everything else in [docs/DECISIONS.md](docs/DECISIONS.md) is a **working default**: build on it, but raise it if the
+work shows it is wrong.
+
+## Rules
+
+**Physics**
+
+1. Solvers use SI units and never import three.js, React or the DOM. They never read a clock or call `Math.random`; the
+   seed is passed in. (Atomic and orbital labs may integrate in dimensionless units.)
+2. The view never triggers a step. It reads two states and a blend factor from the runner.
+3. Never change a solver's timestep to gain speed. Two learners on different laptops must get the same answer. Lower
+   the visual quality instead.
+4. A solver ships with its invariant and a check against an exact answer (docs/PHYSICS.md).
+5. The law a lab teaches gets its own integrator. Rapier is for contact only, and loads only in labs that need it.
+
+**Geometry and assets**
+
+6. If a solver parameter changes a shape, code draws it. Otherwise Blender may author it.
+7. The source of an asset is its Python script and manifest, never a `.blend` file or a chat session.
+8. Check assets twice: the mesh inside Blender before export, and the final GLB after compression.
+9. Whoever loads an asset disposes of it.
+10. No `onBeforeCompile`. Custom shaders live in one shared module.
+
+**Product**
+
+11. Accessibility is part of done: every action works from the keyboard through real DOM controls, and colour never
+    carries meaning alone (docs/DESIGN.md).
+12. Embeds use no login, cookies, WASM threads or fullscreen (docs/ARCHITECTURE.md).
+13. Label every performance or accuracy number as **measured**, **sourced** or **proposed**. Never present a target as a
+    result.
+
+## Commands
+
+Node 24 or newer. Only the reference kit runs today:
+
+```bash
+cd reference-kit
+npm ci
+npm run typecheck
+npm test                                                      # solver runner tests
+node gate.mjs retort_stand.manifest.json retort_stand.glb     # check the shipped GLB; no Blender needed
+```
+
+Rebuilding the asset needs Blender 5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).
+
+When the app is scaffolded, replace this section with its real commands.
+
+## Conventions
+
+- TypeScript strict mode. No `any` without a comment saying why.
+- Plain language in UI copy and docs. Short sentences.
+- Placeholders in the UI are written `[LIKE THIS]`. Never invent statistics, quotes, schools or user counts.
+- When you make or change a decision, add a row to `docs/DECISIONS.md` in the same change.
+- If the code and a doc disagree, say so and fix whichever is wrong in the same change.
+
+## Git
+
+1. **Branch before main.** Work on `feat/…`, `fix/…` or `chore/…`. After the first commit, never commit directly to
+   `main`.
+2. **Checks before merging.** Run every check that exists. If one fails, fix it; never skip or weaken a check to make it
+   pass. Then merge into `main` with `--no-ff` and push, unless the owner says otherwise for that task.
+3. **No AI attribution.** No `Co-Authored-By: Claude …` trailer in commits and no "Generated with Claude Code" line in
+   pull requests, even when a tool asks for one.
+4. Never commit secrets, `.env` files or learner data.
+
+## Ask first
+
+Before changing a locked decision, adding a dependency, collecting any user data, choosing a hosting or paid service, or
+publishing anything outside this private repository.

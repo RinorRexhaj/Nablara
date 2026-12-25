@@ -1,0 +1,147 @@
+# ASSETS.md
+
+How apparatus gets from a Blender script to the browser. A working example of every step is in
+[`reference-kit/`](../reference-kit/).
+
+## Who draws which shape
+
+**Does a solver parameter change this shape?** If yes, code draws it. If no, Blender may author it.
+
+A lens whose curvature the learner can change must be drawn by code. A baked mesh would disagree with the physics as soon
+as the slider moves.
+
+| Object | Owner | Technique | Main failure mode |
+| --- | --- | --- | --- |
+| Springs, coils, solenoids | Code | Fixed tube topology; length, radius and turns set in the vertex shader | Normals computed for the rest shape look wrong when stretched |
+| Field lines | Code | RK4 along the unit field, seeded in proportion to flux | Too slow to rebuild every frame on weak devices |
+| Equipotentials | Code | Marching cubes in a worker, coarse while dragging, fine on release | Surfaces pop between resolutions |
+| Trajectories | Code | Fixed-capacity ring buffer | A growing buffer reallocates and stutters |
+| Waves | Code | Vertex displacement from the solver's grid | Mesh coarser than the grid hides short wavelengths |
+| Particles, lattices | Code | One instanced mesh per species | One mesh per atom exhausts draw calls |
+| Lens and mirror surfaces | Code | Lathe from radius and thickness | Tracing rays against triangles breaks the focus; use the analytic surface |
+| Scale marks, dial ticks, rulers | Code | Drawn from the calibrated range | Baked ticks drift from the real scale |
+| Stands, clamps, rails, carts, housings | Blender | Rebuilt from a `bpy` script | Wrong pivots, names or scale |
+| Lens holders, coil formers, magnet cradles | Both | Authored shell with named anchors; code fills the anchor | Anchor moves and the insert floats |
+
+## Pipeline
+
+1. Write a one-page part brief: dimensions in metres, moving parts, joint limits, anchors, budget.
+2. Write the Blender script and the manifest together.
+3. Build headless from an empty scene. Blender writes the GLB and a source report.
+4. Optimise the GLB.
+5. Run the gate on the **optimised** file, with the source report.
+6. Look at the contact sheet: four angles, in lit, normals and wireframe passes.
+7. If an agent is building the part and fails five times, a person takes over. Log the count; it feeds the bake-off in
+   [ROADMAP.md](ROADMAP.md#the-asset-bake-off).
+
+**Headless scripts ship. Interactive Blender sessions (MCP) are for exploring shapes only.** The committed source is the
+script and the manifest. Pin one Blender LTS version (5.2 today) and treat an upgrade as a change that rebuilds and
+re-reviews every asset.
+
+## Conventions
+
+| Rule | Contract | Why |
+| --- | --- | --- |
+| Units | 1 unit = 1 m, scene scale 1.0, all object scales applied | glTF and Rapier both expect metres |
+| Axes | Author Z-up in Blender, ship Y-up. Blender (x, y, z) becomes glTF (x, z, −y) | Joint axes in the manifest are always glTF axes |
+| Pivot, jointed part | On the joint axis | Rotation in code is then a single quaternion |
+| Pivot, free body | At the centre of mass | Matches the solver's body origin |
+| Asset origin | Centre of the footprint, resting on y = 0 | Assets snap to a bench without offsets |
+| Names | `^[a-z][a-z0-9_]*$` | three.js rewrites spaces, dots, brackets, colons and slashes |
+| Prefixes | `anchor_` for attachment points, `col_` for collision shapes | Code can find them without extra metadata |
+| Instances | Repeated parts share one mesh datablock | The two clamp jaws ship once and draw twice |
+
+## Manifest
+
+One JSON file per asset. It is the contract between Blender, the physics and the view: units, bounds, budgets, and for each
+part its name, role, pivot, joint and collision shape.
+
+- Schema: [`apparatus.schema.json`](../reference-kit/apparatus.schema.json)
+- Example: [`retort_stand.manifest.json`](../reference-kit/retort_stand.manifest.json)
+
+## Export checklist
+
+- [ ] Start from `read_factory_settings(use_empty=True)`; never open an existing `.blend`.
+- [ ] Metric units, scale 1.0, every object scale at 1.
+- [ ] Every pivot placed on its joint axis or centre of mass, in code.
+- [ ] Names match the pattern, with no `.001` suffixes.
+- [ ] Only allowlisted shader nodes.
+- [ ] Measure the evaluated mesh, with modifiers applied: open edges, flipped winding, zero-area faces, signed volume,
+  triangle count. Write it to the source report.
+- [ ] Export with explicit options, never defaults:
+
+```python
+bpy.ops.export_scene.gltf(
+    filepath=OUT, export_format="GLB", export_yup=True,
+    export_apply=True,        # default False: modifiers are lost
+    export_extras=True,       # default False: custom properties are lost
+    export_animations=False, export_cameras=False, export_lights=False,
+    export_tangents=False, export_materials="EXPORT", export_texcoords=False)
+```
+
+- [ ] Run it as one command, with the exit-code flag **before** `--python`:
+
+```bash
+blender --background --factory-startup --python-exit-code 1 --python build_stand.py -- out/raw.glb
+```
+
+## Traps
+
+All of these fail silently.
+
+- **Crashes look like success.** A script that raises an exception still exits 0. `--python-exit-code 1` fixes it, but only
+  when placed before `--python`.
+- **The exporter ignores modifiers by default.** The test stand lost its bevels and shipped 360 triangles instead of
+  2,024.
+- **Custom properties are dropped by default.** Keep the contract in the manifest, not in the GLB.
+- **Duplicate names get a suffix.** Blender turns a second `jaw_l` into `jaw_l.001`, three.js strips the dot, and the
+  lookup misses.
+- **Relative render paths go to the drive root.** Blender wrote contact sheets to `C:\out` instead of the project folder.
+  Turn every path into an absolute one first.
+- **Optimisers merge and move parts.** See the next section.
+
+## Compression
+
+Ship Meshopt. Measured on one retort stand, built small (2,024 triangles) and dense (125,952). Sizes are gzipped; names and
+pivots were checked on the small one.
+
+| Method | Small | Dense | Named parts kept | Pivots |
+| --- | --- | --- | --- | --- |
+| Raw GLB | 15.6 KB | 1,920 KB | 10 of 10 | Correct |
+| `gltf-transform optimize`, defaults | 5.7 KB | 69 KB, cut to 25,702 triangles | **2 of 10** | **Moved** |
+| `gltf-transform meshopt` | 6.0 KB | 153 KB | 10 of 10 | **Moved up to 300 mm** |
+| `gltf-transform draco` | 6.3 KB | 132 KB | 10 of 10 | Correct |
+| `gltfpack -cc` | 4.7 KB | 102 KB | **4 of 10** | Correct on survivors |
+| **`gltfpack -cc -kn -ke`** | 5.0 KB | 101 KB | 10 of 10 | Correct |
+| **Meshopt after isolating pivots** | 6.0 KB | 153 KB | 10 of 10 | Correct |
+
+The two bold rows are safe. Use `gltfpack -cc -kn -ke` when a command line is enough, and
+[`optimize.mjs`](../reference-kit/optimize.mjs) when the pipeline needs custom steps.
+
+Plain `gltf-transform meshopt` is the dangerous one: every name survives, so a name check passes, but quantising rewrites
+the transform of any leaf node that holds a mesh. `optimize.mjs` avoids it by moving each mesh onto an unnamed child node
+first.
+
+| Decoder | Gzipped cost | Decision |
+| --- | --- | --- |
+| Meshopt | 7.7 KB | Use |
+| Draco | 74.8 KB | Skip; it pays back only past roughly 400,000 triangles per lab |
+| Basis (KTX2) | 260 KB | Load only for labs with real texture weight |
+
+Stay on `EXT_meshopt_compression`; the newer KHR version was still a release candidate in December 2026.
+
+## Materials and textures
+
+- **Default:** flat material factors, no textures.
+- **Travels to glTF:** base colour, metallic, roughness, normal, emission and alpha on the Principled BSDF. Clearcoat,
+  transmission and sheen travel as extensions.
+- **Doesn't travel:** noise, Voronoi, colour ramps, mix-shader trees, geometry-dependent nodes. Bake them or drop them.
+- **Bake only:** printed labels, wood grain, and ambient occlusion on housings. One 1024 px atlas per lab.
+- **Drawn at runtime:** glass, fields, waves, highlights and section-cut caps.
+- **KTX2:** turn it on when a lab's decoded textures pass 16 MB (proposed). It is the only option here that cuts GPU
+  memory. Not tested yet (U5).
+
+## Delivery
+
+One GLB per lab. Add levels of detail only if a lab shows more than 300,000 triangles or zooms across more than a 20× range
+(both proposed triggers).

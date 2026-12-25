@@ -1,0 +1,41 @@
+# DECISIONS.md
+
+What was decided, why, and what would change it. Add new rows at the top of the right table.
+
+- **Owner decided:** made by the owner. Don't change it without asking.
+- **From the brief:** the owner's starting assumption. Treat it as fixed unless there is a strong reason to raise it.
+- **Working default:** recommended by the December 2026 architecture investigation and not separately approved by the
+  owner. Build on it, and raise it if the evidence changes.
+
+## Owner decided
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-25 | **The product is called Nablara**, from nabla (∇). | Chosen by the owner after "Vectra" clashed with Vectora, a browser-based STEM simulation product, and with trademark listings for software. A web search found no product called Nablara. The trademark registers have not been searched. |
+| 2026-12-25 | **Every lab computes its physics live in the browser**, with its own solver. No imported or precomputed results. | The learner can change any value and get a real answer. The cost: field labs need shapes with an axis of symmetry for now. |
+| 2026-12-25 | **PhET is a quality benchmark only.** Nablara presents scientific simulations in 3D and copies nothing from PhET. | Different product, original content. Its licence is therefore not a constraint; its trademark still is. |
+
+## From the brief
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12 | **TypeScript in the browser, with three.js** (React Three Fiber or plain). | The owner's assumed stack. |
+| 2026-12 | **Apparatus comes from an automated Blender pipeline**, scripted or driven by an agent. | The owner's assumed asset pipeline. The bake-off in ROADMAP can still stop agent-made modelling. |
+
+## Working defaults
+
+| Date | Decision | Why | What would change it |
+| --- | --- | --- | --- |
+| 2026-12-25 | **Repo docs are the working source.** The investigation in Claude Docs is background and is not kept in sync. | One place to edit. Agents working here can't always open the private doc. | Nothing foreseeable |
+| 2026-12-25 | **Fields with dielectrics or conductors are solved live on one axisymmetric slice**, in a worker. | Replaces a precomputed field, which the live-only decision rules out. Measured: 43 to 68 ms per change, within 1% of exact at ordinary permittivities. | It is too slow on a Chromebook |
+| 2026-12 | **A topic earns full 3D only by the rule in PRODUCT.md.** | Flat slices of 3D fields mislead, but 3D adds nothing to circuits or graphs. | Learners do as well with the 2.5D version |
+| 2026-12 | **Lab 1 is a charged particle in a magnetic field.** | Large gain from 3D, an exact answer to test against, and no need for Rapier. | The chosen audience doesn't study it |
+| 2026-12 | **Code draws any shape a solver parameter changes; Blender authors the rest.** | A baked mesh disagrees with the physics as soon as a slider moves. | Bake-off shows code primitives look as good everywhere |
+| 2026-12 | **Headless Blender scripts for production, MCP for exploring only.** | Repeatable, reviewable and runs in CI. The same script gave byte-identical files on one machine. | Nothing foreseeable |
+| 2026-12 | **Meshopt compression with pivots protected**; KTX2 only for texture-heavy labs. | Smallest decoder by far (7.7 KB). Default optimiser settings broke part names and moved a hinge by 45 mm. | A lab passes about 400,000 triangles |
+| 2026-12 | **Two asset checks:** in Blender before export, and on the final GLB. | The GLB check alone missed a hole and lost bevels. | Nothing foreseeable |
+| 2026-12 | **Small custom solvers for the taught law; Rapier only for contact.** | A frictionless pendulum in Rapier lost 47% of its energy in a minute. Rapier is also 1,169 KB gzipped. | A lab needs many coupled joints |
+| 2026-12 | **A headless fixed-step runner owns time**, with snapshots and replay. | Same answer at any frame rate, scrubbing, and tests without a GPU. | Nothing foreseeable |
+| 2026-12 | **WebGL 2 with React Three Fiber first**, WebGPU later. | Works on every target today. React provides the accessible DOM controls. | WebGPU proves faster on mid-tier devices |
+| 2026-12 | **Embeds are single-threaded, need no login, and keep state in the URL.** | Learning platforms sandbox iframes and block third-party cookies. | A platform partner offers cross-origin isolation |
+| 2026-12 | **Agent-made meshes continue only if they beat a hand-built kit on human minutes.** | One part passing every gate is not a trend. | The bake-off result |
