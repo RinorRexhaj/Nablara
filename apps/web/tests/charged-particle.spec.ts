@@ -13,6 +13,7 @@ import {
 } from './setup.ts';
 
 const LAB = '/labs/charged-particle/';
+const WORLD = `${LAB}real-world/`;
 const slider = (page: Page, name: string) => page.getByRole('slider', { name });
 const now = (page: Page) => page.locator('.now');
 
@@ -27,18 +28,33 @@ async function openPaused(page: Page) {
   await step(page, 10);
   await slider(page, 'Aim').fill('65');
 }
+/** The same for part 2. */
+async function openWorldPaused(page: Page, aim: number) {
+  await page.goto(WORLD);
+  await button(page, 'Pause').click();
+  await slider(page, 'Aim').fill('45');
+  await step(page, 10);
+  await slider(page, 'Aim').fill(`${aim}`);
+}
 async function step(page: Page, times: number) {
   for (let i = 0; i < times; i++) await button(page, 'Step').click();
 }
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
-  test('the question, a picture and the names of the labs are already there', async ({ page }) => {
-    await page.goto(LAB);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('northern lights');
-    await expect(page.locator('.still')).toBeVisible();
-    await expect(page.locator('noscript p')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Charged particle' })).toHaveAttribute('aria-current', 'page');
-  });
+  for (const [path, tab, title] of [
+    [LAB, 'The idea', 'Magnets push sideways'],
+    [WORLD, 'In the real world', 'Now the magnet is Earth'],
+  ] as const)
+    test(`the question, a picture, both tabs and the names of the labs are already there: ${tab}`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('northern lights');
+      await expect(page.locator('.title')).toHaveText(title);
+      await expect(page.locator('.still')).toBeVisible();
+      await expect(page.locator('noscript p')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Charged particle' })).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator('.parts [aria-current=page]')).toContainText(tab);
+      await expect(page.locator('.parts a')).toHaveCount(2);
+    });
 });
 
 test.describe('opening the lab', () => {
@@ -58,20 +74,25 @@ test.describe('opening the lab', () => {
       await expect(now(page)).toContainText('It spirals.');
     });
 
-    for (const [width, height, change, font] of [
-      [1280, 720, 0.01, ''],
-      [375, 812, 0.06, ''], // the live scene draws its ball and arrows bigger on small screens
-      [360, 740, 0.06, ''],
-      [360, 740, 0.06, 'monospace'], // so wide that the buttons' labels need a second line
+    for (const [path, width, height, change, font] of [
+      [LAB, 1280, 720, 0.01, ''],
+      [LAB, 375, 812, 0.06, ''], // the live scene draws its ball and arrows bigger on small screens
+      [LAB, 360, 740, 0.06, ''],
+      [LAB, 360, 740, 0.06, 'monospace'], // so wide that the buttons' labels need a second line
+      [WORLD, 1280, 720, 0.01, ''],
+      [WORLD, 375, 812, 0.06, ''],
+      [WORLD, 360, 740, 0.06, 'monospace'],
     ] as const)
-      test(`nothing moves when the live scene replaces the still: ${width} × ${height} ${font}`, async ({ page }) => {
+      test(`nothing moves when the live scene replaces the still: ${path} ${width} × ${height} ${font}`, async ({
+        page,
+      }) => {
         await page.setViewportSize({ width, height });
         const arrive = await holdScripts(page);
-        await page.goto(LAB, { waitUntil: 'commit' });
+        await page.goto(path, { waitUntil: 'commit' });
         await page.locator('.title').waitFor();
         if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important }` });
         const places = async () => {
-          const items = ['.parts li:first-child', '.parts li:last-child', '.stage', '.panel', 'h1', '.title'];
+          const items = ['.parts a:first-child', '.parts a:last-child', '.stage', '.panel', 'h1', '.title'];
           return Promise.all(items.map((item) => page.locator(item).boundingBox()));
         };
         const picture = async () => (await page.locator('.stage').screenshot({ style: ONLY_3D })).toString('base64');
@@ -121,7 +142,7 @@ function difference(page: Page, a: string, b: string): Promise<number> {
   );
 }
 
-test('from the opening page to all three goals, with the keyboard only', async ({ page }) => {
+test('from the opening page to the northern lights, with the keyboard only', async ({ page }) => {
   const press = async (...keys: string[]) => {
     for (const key of keys) await page.keyboard.press(key);
   };
@@ -134,7 +155,7 @@ test('from the opening page to all three goals, with the keyboard only', async (
   await expect(page).toHaveTitle('Charged particle | Nablara');
   await expect(button(page, 'Pause')).toBeVisible();
   await press('Tab', 'Enter');
-  for (let i = 0; i < 8; i++) await press('Tab'); // three views, three run buttons, the panel, the first slider
+  for (let i = 0; i < 10; i++) await press('Tab'); // two parts, three views, three run buttons, the panel, the first slider
   await expect(slider(page, 'Aim')).toBeFocused();
 
   await press('Home');
@@ -150,7 +171,72 @@ test('from the opening page to all three goals, with the keyboard only', async (
   await expect(now(page)).toHaveText('Strong magnet, slow particle: a tight spiral.', { timeout: 15_000 });
 
   await expect(page.getByText('(done)')).toHaveCount(4); // three goals and the tab
-  await expect(page.getByText('That part isn’t built yet.')).toBeInViewport();
+  await expect(button(page, 'Go to In the real world')).toBeInViewport();
+  await press('Tab', 'Tab', 'Enter'); // past the charge
+
+  await expect(page).toHaveURL(WORLD);
+  await expect(page).toHaveTitle('The northern lights | Nablara');
+  await expect(slider(page, 'Aim')).toBeFocused();
+  await expect(now(page)).toHaveText(/^Trapped\./, { timeout: 20_000 });
+  await press('Home');
+  await expect(now(page)).toHaveText(/^You made the northern lights\./, { timeout: 15_000 });
+  await expect(page.getByText('(done)')).toHaveCount(4); // two goals and both tabs
+  await expect(page.getByText('That is why the northern lights appear near the poles')).toBeInViewport();
+  await press('Tab', 'Enter');
+  await expect(page).toHaveTitle('All labs | Nablara');
+});
+
+test.describe('the two parts', () => {
+  const tab = (page: Page, name: string) => page.locator('.parts').getByRole('link', { name });
+  const here = (page: Page) => page.locator('.parts [aria-current=page]');
+
+  test('the tabs switch parts without loading a page, and Back and Forward work', async ({ page }) => {
+    await page.goto(LAB);
+    await slider(page, 'Aim').fill('30');
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
+    await tab(page, 'In the real world').click();
+    await expect(page).toHaveURL(WORLD);
+    await expect(here(page)).toHaveText(/In the real world/);
+    await expect(tab(page, 'In the real world')).toBeFocused();
+    await expect(page.locator('.title')).toHaveText('Now the magnet is Earth');
+    await expect(page.locator('.scene canvas')).toHaveCount(1); // the other part's scene is gone
+    await page.goBack();
+    await expect(page).toHaveTitle('Charged particle | Nablara');
+    await expect(here(page)).toHaveText(/The idea/);
+    await expect(slider(page, 'Aim')).toHaveValue('30');
+    await page.goForward();
+    await expect(here(page)).toHaveText(/In the real world/);
+    expect(await page.evaluate(() => 'samePage' in window)).toBe(true);
+  });
+
+  test('going back and forth many times leaves nothing behind', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.getContext;
+      const contexts = new Set<WebGL2RenderingContext>();
+      Object.assign(window, { alive: () => [...contexts].filter((gl) => !gl.isContextLost()).length });
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+        const context = Reflect.apply(real, this, args);
+        if (args[0] === 'webgl2' && context) contexts.add(context);
+        return context;
+      } as typeof real;
+    });
+    await page.goto(LAB);
+    for (let i = 0; i < 10; i++) {
+      await tab(page, 'In the real world').click();
+      await tab(page, 'The idea').click();
+    }
+    await expect(button(page, 'Pause')).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { alive(): number }).alive())).toBe(1);
+  });
+
+  test('the second part can be opened by its own address', async ({ page }) => {
+    await page.goto(WORLD);
+    await expect(button(page, 'Pause')).toBeVisible();
+    await expect(now(page)).toHaveText('It spirals along one of Earth’s lines, heading north.');
+    await tab(page, 'The idea').click();
+    await expect(page).toHaveURL(LAB);
+    await expect(now(page)).toContainText('It spirals.');
+  });
 });
 
 test('pause and step say where both arrows point, as seen from here', async ({ page }) => {
@@ -167,6 +253,17 @@ test('pause and step say where both arrows point, as seen from here', async ({ p
   await expect(button(page, 'Play')).toBeVisible(); // changing something doesn't start it again
 });
 
+test('around Earth, pause and step say how high it is and where the arrows point', async ({ page }) => {
+  await openWorldPaused(page, 50);
+  await step(page, 6);
+  const words = /^It is [\d,]+ km above the ground, moving .+\. The push points .+\.$/;
+  await expect(now(page)).toHaveText(words);
+  const from3D = await now(page).textContent();
+  await button(page, 'Above the pole').click();
+  await expect(now(page)).toHaveText(words);
+  await expect(now(page)).not.toHaveText(from3D ?? '');
+});
+
 test('after changing the charge, the key shows the old path in the old colour', async ({ page }) => {
   await openPaused(page);
   await step(page, 20);
@@ -179,16 +276,36 @@ test('after changing the charge, the key shows the old path in the old colour', 
   expect(await colour('The path before')).not.toBe(await colour('Its path'));
 });
 
-test('nothing is drawn while paused', async ({ page }) => {
+for (const [part, open] of [
+  ['The idea', openPaused],
+  ['In the real world', (page: Page) => openWorldPaused(page, 50)],
+] as const)
+  test(`nothing is drawn while paused: ${part}`, async ({ page }) => {
+    const framesAsked = await countFrames(page);
+    await open(page);
+    await step(page, 1);
+    await page.waitForTimeout(200);
+    const before = await framesAsked();
+    await page.waitForTimeout(500);
+    expect(await framesAsked()).toBe(before);
+    await button(page, 'Play').click();
+    await expect.poll(framesAsked).toBeGreaterThan(before + 3);
+  });
+
+test('once the last light is up, nothing is drawn any more, and it can be launched again', async ({ page }) => {
   const framesAsked = await countFrames(page);
-  await openPaused(page);
-  await step(page, 1);
+  await openWorldPaused(page, 0);
+  await button(page, 'Play').click();
+  await expect(now(page)).toContainText('You made the northern lights', { timeout: 15_000 });
+  await expect(button(page, 'Play')).toBeVisible({ timeout: 25_000 });
   await page.waitForTimeout(200);
   const before = await framesAsked();
   await page.waitForTimeout(500);
   expect(await framesAsked()).toBe(before);
+  await expect(page.getByText('Where particles hit the air')).toBeVisible();
   await button(page, 'Play').click();
-  await expect.poll(framesAsked).toBeGreaterThan(before + 3);
+  await expect(page.getByText('Where particles hit the air')).toBeHidden();
+  await expect(now(page)).toHaveText('It flies along one of Earth’s lines, heading north.');
 });
 
 test.describe('the picture', () => {
@@ -203,6 +320,21 @@ test.describe('the picture', () => {
       await step(page, 40);
       await expect(page.locator('.scene canvas')).toHaveScreenshot(`charged-particle-${name}.png`, {
         stylePath: 'tests/only-the-scene.css', // words are drawn with each system's own font
+      });
+    });
+
+  for (const [view, aim, steps, name] of [
+    ['3D', 50, 25, 'world-3d'],
+    ['From the side', 50, 60, 'world-side'],
+    ['3D', 13, 110, 'aurora-3d'],
+    ['Above the pole', 13, 110, 'aurora-pole'],
+  ] as const)
+    test(`looks right around Earth: ${name}`, async ({ page }) => {
+      await openWorldPaused(page, aim);
+      await button(page, view).click();
+      await step(page, steps);
+      await expect(page.locator('.scene canvas')).toHaveScreenshot(`charged-particle-${name}.png`, {
+        stylePath: 'tests/only-the-scene.css',
       });
     });
 
@@ -243,18 +375,19 @@ test.describe('the picture', () => {
 });
 
 test.describe('when 3D fails', () => {
-  test('without WebGL it says what to do, and trying again works', async ({ page }) => {
-    const allow3D = await forbid3D(page);
-    await page.goto(LAB);
-    await expect(page.getByRole('alert')).toContainText('This browser can’t show the 3D scene');
-    await expect(page.getByText('What you would see')).toBeVisible();
-    await expect(button(page, 'Try again')).toBeFocused();
-    expect(await accessibilityProblems(page)).toEqual([]);
-    await allow3D();
-    await button(page, 'Try again').click();
-    await expect(page.locator('.scene canvas')).toBeVisible();
-    await expect(slider(page, 'Aim')).toBeFocused();
-  });
+  for (const path of [LAB, WORLD])
+    test(`without WebGL it says what to do, and trying again works: ${path}`, async ({ page }) => {
+      const allow3D = await forbid3D(page);
+      await page.goto(path);
+      await expect(page.getByRole('alert')).toContainText('This browser can’t show the 3D scene');
+      await expect(page.getByText('What you would see')).toBeVisible();
+      await expect(button(page, 'Try again')).toBeFocused();
+      expect(await accessibilityProblems(page)).toEqual([]);
+      await allow3D();
+      await button(page, 'Try again').click();
+      await expect(page.locator('.scene canvas')).toBeVisible();
+      await expect(slider(page, 'Aim')).toBeFocused();
+    });
 
   test('when the browser takes the graphics memory, it starts again with the same settings', async ({ page }) => {
     await openPaused(page);
@@ -278,7 +411,7 @@ for (const viewport of SIZES)
     test('the lab fits', async ({ page }) => {
       await openPaused(page);
       await step(page, 33);
-      await fits(page, ['.parts li', '.views button', '.run button', '.now']);
+      await fits(page, ['.parts a', '.views button', '.run button', '.now']);
     });
 
     test('it still fits with every goal done, both explanations open and a negative charge', async ({ page }) => {
@@ -293,6 +426,21 @@ for (const viewport of SIZES)
       await slider(page, 'Speed').fill('5000');
       await step(page, 14);
       await expect(page.locator('.goals .done')).toHaveCount(3);
+      await page.getByText('What’s simplified here?').click();
+      await page.getByText('The rule behind it').click();
+      await fits(page, ['.next-note', 'details p', 'details li'], true);
+    });
+
+    test('the real world fits, first while it is trapped, then with the sky glowing and everything open', async ({
+      page,
+    }) => {
+      await openWorldPaused(page, 80);
+      await step(page, 85); // it turns back in the north at the 28th press, and in the south at the 83rd
+      await expect(page.locator('.goals .done')).toHaveCount(1);
+      await fits(page, ['.parts a', '.views button', '.run button', '.now']);
+      await slider(page, 'Aim').fill('13');
+      await step(page, 70);
+      await expect(page.locator('.goals .done')).toHaveCount(2);
       await page.getByText('What’s simplified here?').click();
       await page.getByText('The rule behind it').click();
       await fits(page, ['.next-note', 'details p', 'details li'], true);

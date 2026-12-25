@@ -11,7 +11,7 @@ test.describe('the page of labs', () => {
       const cards = page.locator('.card');
       await expect(cards).toHaveCount(5);
       await expect(cards.getByRole('link')).toHaveCount(1);
-      await expect(cards.filter({ hasText: 'First part ready' }).getByRole('link')).toHaveText(/northern lights/);
+      await expect(cards.filter({ hasText: 'Ready' }).getByRole('link')).toHaveText(/northern lights/);
       await expect(cards.filter({ hasNot: page.getByRole('link') }).locator('.card-top b')).toHaveText(
         Array(4).fill('Not built yet'),
       );
