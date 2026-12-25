@@ -20,7 +20,11 @@ export interface Live {
 interface Half {
   going: Arrow;
   push: Arrow;
-  scene: { children: { scale: { setScalar(size: number): void } }[] };
+  scene: { children: Part[] };
+}
+interface Part {
+  scale: { setScalar(size: number): void };
+  material: { transparent: boolean; opacity: number; needsUpdate: boolean };
 }
 interface Arrow {
   point(at: unknown, radius: number, direction: unknown, length: number): void;
@@ -159,8 +163,8 @@ const SWEEP = 470;
 const CONVERGE = { from: 280, to: 640 };
 
 /**
- * 4. The line sweeps the whole page while Earth stays where it is. As it reaches the end, the magnet's lines and the
- * particles sink into Earth. Then the browser carries Earth to its place in the card, and the page of labs comes in around it.
+ * 4. The line sweeps the whole page while Earth stays where it is. As it reaches the end, the magnet's lines fade and
+ * the particles sink into Earth. Then the browser carries Earth to its place in the card, and the page of labs comes in around it.
  */
 async function byLineThenEarth(opening: Page, live: Live, animate: Animate): Promise<void> {
   const { picture, page, narrow } = opening;
@@ -168,13 +172,15 @@ async function byLineThenEarth(opening: Page, live: Live, animate: Animate): Pro
   const from = live.split;
   const { x, y, radius } = opening.place(band.width, band.height);
   const earth = { x: x + band.left, y: y + band.top, radius };
+  const turn = turnToCard(live);
   if (narrow.matches) {
     // The picture takes the whole screen, with Earth where it was. Outside its old place it shows only behind the line.
     live.options.place = () => earth;
     picture.classList.add('whole-screen');
   }
   const { left, top, width, height } = picture.getBoundingClientRect();
-  sessionStorage.earth = JSON.stringify({ ...earth, box: { left, top, width, height } });
+  const outline = radius * outlineOf(live.stage.height / (2 * Math.tan(Math.PI / 12) * radius));
+  sessionStorage.earth = JSON.stringify({ ...earth, radius: outline, box: { left, top, width, height } });
   const mark = page.querySelector('.wordmark')?.getBoundingClientRect().left ?? 0;
   const shrinkArrows = arrowsOf(live);
   const sink = converge(live);
@@ -195,23 +201,66 @@ async function byLineThenEarth(opening: Page, live: Live, animate: Animate): Pro
     page.style.setProperty('--passed', `${line * width - mark}px`);
     page.classList.toggle('swept', swept);
     shrinkArrows(1 - Math.min(1, now / 220));
-    sink(Math.max(0, (now - CONVERGE.from) / (CONVERGE.to - CONVERGE.from)));
+    const share = Math.max(0, (now - CONVERGE.from) / (CONVERGE.to - CONVERGE.from));
+    sink(share);
+    turn(smooth(share));
   });
 }
 
 /**
- * What flies around Earth, by its place in both scenes: the inner and the outer lines of the magnet, their cones, and after
+ * What is around Earth, by its place in both scenes: the inner and the outer lines of the magnet with their cones, and after
  * Earth itself the paths and the particles. Private in OpeningScene: a real version would give them a proper way in.
  */
-const AROUND_EARTH = [0, 1, 2, 7, 8, 9];
-/** The outer lines reach three Earth radii out, so at this size all of it is under the ground. */
+const LINES = [0, 1, 2];
+const PARTICLES = [7, 8, 9];
+/** The particles are up to three Earth radii out, so at this size all of them are under the ground. */
 const UNDER_GROUND = 0.25;
 
-/** Draws all of it into Earth, faster and faster. Call the result with 0 to 1. */
+/** Fades the magnet's lines and draws the particles into Earth, faster and faster. Call the result with 0 to 1. */
 function converge({ drawn, real }: Live): (t: number) => void {
-  const parts = [drawn, real].flatMap(({ scene }) => AROUND_EARTH.map((index) => scene.children[index]));
+  const pick = (places: number[]) =>
+    [drawn, real].flatMap(({ scene }) => places.flatMap((place) => scene.children[place] ?? []));
+  const particles = pick(PARTICLES);
+  const lines = pick(LINES).map(({ material }) => {
+    if (!material.transparent) material.needsUpdate = true;
+    material.transparent = true;
+    return { material, opacity: material.opacity };
+  });
   return (t) => {
-    for (const part of parts) part?.scale.setScalar(between(1, UNDER_GROUND, t ** 1.7));
+    for (const part of particles) part.scale.setScalar(between(1, UNDER_GROUND, t ** 1.7));
+    for (const { material, opacity } of lines) material.opacity = opacity * (1 - smooth(Math.min(1, t / 0.7)));
+  };
+}
+
+/** Where the card's picture was taken from: radians to the side, and Earth radii from the middle of Earth. */
+const CARD_SIDE = -0.1;
+const CARD_DISTANCE = 2.2 / Math.tan((17 * Math.PI) / 180);
+/** A ball seen from nearby looks a little larger than its radius: by this much, from this many radii away. */
+const outlineOf = (distance: number) => distance / Math.sqrt(distance ** 2 - 1);
+
+/**
+ * The opening page's camera swings slowly from side to side. This brings it to where the card's picture was taken, so that both
+ * show the same side of Earth. Earth keeps its place and size meanwhile. Call the result with 0 to 1.
+ */
+function turnToCard({ camera }: Live): (share: number) => void {
+  const lookAt = Object.getPrototypeOf(camera).lookAt as Camera['lookAt'];
+  const field = Math.tan((camera.fov * Math.PI) / 360);
+  let share = 0;
+  // The scene puts the camera in its usual place and then calls this, once per frame.
+  camera.lookAt = () => {
+    const { x, y, z } = camera.position;
+    const distance = Math.hypot(x, y, z);
+    const next = between(distance, CARD_DISTANCE, share);
+    const side = between(Math.atan2(x, z), CARD_SIDE, share);
+    const level = (Math.hypot(x, z) / distance) * next;
+    camera.position.set(Math.sin(side) * level, (y / distance) * next, Math.cos(side) * level);
+    const wider = (distance * outlineOf(next)) / (next * outlineOf(distance));
+    camera.fov = (Math.atan(field * wider) * 360) / Math.PI;
+    camera.updateProjectionMatrix();
+    lookAt.call(camera, 0, 0, 0);
+  };
+  return (next) => {
+    share = next;
   };
 }
 

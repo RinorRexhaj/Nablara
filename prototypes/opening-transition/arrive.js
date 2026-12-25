@@ -22,12 +22,12 @@
     if (!still || !sessionStorage.earth) return;
     const { x, y, radius, box } = JSON.parse(sessionStorage.earth);
     const card = still.getBoundingClientRect();
-    // Earth in charged-particle-world.jpg, as shares of the still. Measured on it. The still covers its box from the middle.
+    // Earth in charged-particle-world.jpg, as shares of the still. The still covers its box from the middle.
     const size = Math.max(card.width, card.height);
     const inCard = {
       x: card.left + card.width / 2 + (0.33 - 0.5) * size,
-      y: card.top + card.height / 2 + (0.467 - 0.5) * size,
-      radius: 0.229 * size,
+      y: card.top + card.height / 2 + (0.4673 - 0.5) * size,
+      radius: 0.2283 * size,
     };
     const set = (name, value) => root.style.setProperty(`--${name}`, value);
     for (const side of ['left', 'top', 'width', 'height']) {

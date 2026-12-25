@@ -10,11 +10,14 @@ const here = (file: string) => `/@fs/${fileURLToPath(new URL(file, import.meta.u
 const PAGES = ['/index.html', '/labs/index.html'];
 
 /**
- * The lab has the sun in front of Earth on the left, and the opening page has it behind Earth on the right. Here the lab's
- * sun stands where the opening page's does, seen from the camera, so that the light stays the same when Earth reaches the card.
+ * The lab has the sun in front of Earth on the left, and the opening page has it behind Earth on the right. Here both have the
+ * opening page's sun, so that the light stays the same when Earth reaches the card.
  */
-const LAB_SUN = ['new Vector3(-6, 2.5, 3)', 'new Vector3(4.55, 2.2, -6.2)'] as const;
-/** Retaken with that sun, the way apps/web/stills.ts takes them. */
+const LAB_SUN = ['new Vector3(-6, 2.5, 3)', 'new Vector3(7, 2.2, -3.2)'] as const;
+/**
+ * Retaken with that sun, the way apps/web/stills.ts takes them. The card's picture is also taken from the opening page's side
+ * of Earth: 0.1 radians to the left of the front, which is the middle of its swing, and 0.4 above the equator.
+ */
 const STILLS = /^\/src\/stills\/(charged-particle-world(?:-start)?\.jpg)/;
 
 /** The part of Vite's server that is used here. This folder installs nothing, so it can't import Vite's own type. */
