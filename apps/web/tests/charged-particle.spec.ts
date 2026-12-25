@@ -5,12 +5,16 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const slider = (page: Page, name: string) => page.getByRole('slider', { name });
 const now = (page: Page) => page.locator('.now');
 
-/** Opens the lab, paused at the start, so that every press of Step reaches the same moment on any machine. */
+/**
+ * Opens the lab, paused at the start, so that every press of Step reaches the same moment on any machine. The first flight
+ * lasts as long as this machine takes to press Pause, so a second one of a fixed length replaces it as "the path before".
+ */
 async function openPaused(page: Page) {
   await page.goto(LAB);
   await button(page, 'Launch a particle').click();
   await button(page, 'Pause').click();
-  await slider(page, 'Aim').fill('64');
+  await slider(page, 'Aim').fill('40');
+  await step(page, 10);
   await slider(page, 'Aim').fill('65');
 }
 async function step(page: Page, times: number) {
@@ -90,6 +94,18 @@ test('pause and step say where both arrows point, as seen from here', async ({ p
   await page.getByText('− Negative').click();
   await expect(page.getByRole('radio', { name: '− Negative' })).toBeChecked();
   await expect(button(page, 'Play')).toBeVisible(); // changing something doesn't start it again
+});
+
+test('after changing the charge, the key shows the old path in the old colour', async ({ page }) => {
+  await openPaused(page);
+  await step(page, 20);
+  await page.getByText('− Negative').click();
+  const colour = (name: string) =>
+    page
+      .locator('.key li', { hasText: name })
+      .locator('path')
+      .evaluate((line) => getComputedStyle(line).stroke);
+  expect(await colour('The path before')).not.toBe(await colour('Its path'));
 });
 
 test('nothing is drawn while paused', async ({ page }) => {
@@ -177,11 +193,12 @@ test.describe('when 3D fails', () => {
     await button(page, 'Launch a particle').click();
     await expect(page.getByRole('alert')).toContainText('This browser can’t show the 3D scene');
     await expect(page.getByText('What you would see')).toBeVisible();
+    await expect(button(page, 'Try again')).toBeFocused();
     expect(await accessibilityProblems(page)).toEqual([]);
     await page.evaluate(() => Object.assign(window, { broken: false }));
     await button(page, 'Try again').click();
     await expect(page.locator('.scene canvas')).toBeVisible();
-    await expect(slider(page, 'Aim')).toBeVisible();
+    await expect(slider(page, 'Aim')).toBeFocused();
   });
 
   test('when the browser takes the graphics memory, it starts again with the same settings', async ({ page }) => {
@@ -193,9 +210,12 @@ test.describe('when 3D fails', () => {
         canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
       );
     await expect(page.getByRole('alert')).toContainText('Your settings are safe');
-    await button(page, 'Start it again').click();
+    await expect(button(page, 'Start it again')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(slider(page, 'Aim')).toBeFocused();
     await expect(page.locator('.scene canvas')).toHaveCount(1);
     await expect(slider(page, 'Aim')).toHaveValue('40');
+    await expect(page.getByText('The path before')).toBeHidden(); // it went with the picture, so the key leaves it out
     await expect(button(page, 'Pause')).toBeVisible();
   });
 });
@@ -210,12 +230,11 @@ for (const [width, height] of [
   test.describe(`${width} × ${height}`, () => {
     test.use({ viewport: { width, height } });
     /** Everything is on the page, nothing makes it scroll sideways and no text is cut off. */
-    async function fits(page: Page, mustSee: string[]) {
-      const tiny = height < 300;
+    async function fits(page: Page, mustSee: string[], mayScroll = height < 300) {
       for (const selector of mustSee)
         for (const item of await page.locator(selector).all()) {
-          if (tiny) await item.scrollIntoViewIfNeeded();
-          await expect(item, selector).toBeInViewport({ ratio: 0.99 });
+          if (mayScroll) await item.scrollIntoViewIfNeeded();
+          await expect(item, selector).toBeInViewport({ ratio: mayScroll ? 0.9 : 0.99 });
         }
       const problems = await page.evaluate(() => {
         const cut = [...document.querySelectorAll<HTMLElement>('button, .btn, li, h1, p, output, label')]
@@ -236,6 +255,23 @@ for (const [width, height] of [
       await openPaused(page);
       await step(page, 33);
       await fits(page, ['.parts li', '.views button', '.run button', '.now']);
+    });
+
+    test('it still fits with every goal done, both explanations open and a negative charge', async ({ page }) => {
+      await openPaused(page);
+      await page.getByText('− Negative').click();
+      await slider(page, 'Aim').fill('0');
+      await step(page, 11);
+      await slider(page, 'Aim').fill('90');
+      await step(page, 14);
+      await slider(page, 'Aim').fill('65');
+      await slider(page, 'Magnet strength').fill('0.002');
+      await slider(page, 'Speed').fill('5000');
+      await step(page, 14);
+      await expect(page.locator('.goals .done')).toHaveCount(3);
+      await page.getByText('What’s simplified here?').click();
+      await page.getByText('The rule behind it').click();
+      await fits(page, ['.next-note', 'details p', 'details li'], true);
     });
   });
 

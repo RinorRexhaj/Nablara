@@ -44,16 +44,19 @@ test('chamber: the orbit radius is within 0.1% of the exact answer at the slider
   const state = makeParticleState();
   for (const field of [5e-4, 2e-3])
     for (const speed of [5e3, 1.5e4])
-      for (const sign of [1, -1] as const) {
-        const params = chamber({ field, speed, sign });
-        const solver = launch(params);
-        const exact = orbitRadius(params, field);
-        for (let i = 0; i < 4000; i++) {
-          solver.step();
-          const [, y, z] = solver.read(state).position;
-          assert.ok(Math.abs(Math.hypot(y, z) / exact - 1) < 1e-3);
+      for (const aim of [1, 30, 65, 90])
+        for (const sign of [1, -1] as const) {
+          const params = chamber({ field, speed, aim, sign });
+          const solver = launch(params);
+          const exact = orbitRadius(params, field);
+          let steps = 0;
+          for (; steps < 4000 && solver.read(state).status === 'flying'; steps++) {
+            solver.step();
+            const [, y, z] = solver.read(state).position;
+            assert.ok(Math.abs(Math.hypot(y, z) / exact - 1) < 1e-3);
+          }
+          assert.ok(steps > 500);
         }
-      }
 });
 
 test('chamber: opposite charges turn opposite ways', () => {

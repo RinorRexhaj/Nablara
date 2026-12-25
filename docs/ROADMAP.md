@@ -34,7 +34,7 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 **Exit gate:**
 
 - [ ] All merge-blocking checks in [TESTING.md](TESTING.md) run on GitHub, and nothing merges while one fails
-- [x] Simulated orbit radius matches theory within 0.1% across the slider ranges (tested at their corners)
+- [x] Simulated orbit radius matches theory within 0.1% across the slider ranges (tested at their ends, and at four aims)
 - [ ] Keyboard-only and screen-reader users can finish the core task
 - [ ] A physical low-tier Chromebook meets the 1% low frame rate in
   [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets)

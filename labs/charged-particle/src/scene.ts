@@ -13,8 +13,8 @@ import {
   Viewpoint,
 } from '@nablara/scene';
 import { orbitRadius, type ParticleState } from '@nablara/sim/charged-particle';
-import { BufferGeometry, type Color, Mesh, MeshBasicMaterial, Scene, SphereGeometry, Vector3 } from 'three';
-import { type IdeaModel, pushOn, pushStrength } from './model.ts';
+import { BufferGeometry, Mesh, MeshBasicMaterial, Scene, SphereGeometry, Vector3 } from 'three';
+import { type IdeaModel, pushOn, pushStrength, START } from './model.ts';
 import { bench, FLOOR, magnet } from './setting.ts';
 
 /** One scene unit is one metre. The lines run along +x, and up is +y. */
@@ -41,6 +41,8 @@ export const VIEWS: readonly View[] = [
 export interface SceneEvents {
   /** The viewer now looks from somewhere else. `view` is an index in VIEWS, or BY_HAND. */
   onView(view: number, axes: ViewAxes): void;
+  /** The path of the launch before this one is now drawn as a thin line, in the colour of its own charge. */
+  onPathBefore(sign: 1 | -1): void;
   onLost(): void;
 }
 
@@ -64,6 +66,7 @@ export class IdeaScene {
   private readonly dropLine = new DropLine(FLOOR, 0.05, token('--bench-shade'));
   private readonly unsubscribe: () => void;
   private launches = 0;
+  private pathSign: 1 | -1 = 1;
   /** The path keeps points this far apart, m. Close enough that a turn looks round. */
   private spacing = 0;
   private readonly lastPoint = new Vector3();
@@ -136,10 +139,11 @@ export class IdeaScene {
     const { params } = this.model.getStatus();
     if (this.path.pieces > WORTH_KEEPING) {
       this.pathBefore.copyPath(this.path);
-      const color = this.path.material.uniforms.color?.value as Color;
-      this.pathBefore.setColor(color.clone().lerp(this.ground, FADE));
+      this.pathBefore.setColor(this.signColor[this.pathSign].clone().lerp(this.ground, FADE));
+      this.events.onPathBefore(this.pathSign);
     }
     this.launches = launches;
+    this.pathSign = params.sign;
     this.path.empty();
     this.path.setColor(this.signColor[params.sign]);
     this.ball.material.color.copy(this.signColor[params.sign]);
@@ -182,8 +186,9 @@ export class IdeaScene {
     this.sign.sprite.position.copy(at);
     this.dropLine.follow(at);
     this.path.setLiveEnd(this.lastPoint, at);
-    this.going.point(at, velocity, (GOING_LENGTH * params.speed) / 1e4);
-    this.push.point(at, pushing, PUSH_LENGTH * pushStrength(params));
+    const ballRadius = BALL_RADIUS * this.ball.scale.x;
+    this.going.point(at, ballRadius, velocity, (GOING_LENGTH * params.speed) / START.speed);
+    this.push.point(at, ballRadius, pushing, PUSH_LENGTH * pushStrength(params));
     this.aim.visible = model.runner.tick < AIM_SHOWN_FOR;
 
     const { camera } = this.viewpoint;

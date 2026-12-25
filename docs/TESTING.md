@@ -116,11 +116,11 @@ fails a test.
 
 - From the home page to all three goals with the keyboard only.
 - The first screen without JavaScript, a press before the script arrives, and a failed download.
-- No WebGL, and graphics memory taken away: both say what to do, and starting again works.
+- No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
 - Nothing is drawn while paused.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
-- Both screens at 1440 × 900, 1280 × 720, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and
-  no problem that axe can find.
+- The first screen, the lab, and the lab with every goal done and both explanations open, at 1440 × 900,
+  1280 × 720, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
 **Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
 

@@ -66,10 +66,10 @@
   background: var(--ground);
   color: var(--on-ground);
 }
-.stage[data-sign="1"] {
+[data-sign="1"] {
   --sign: var(--plus);
 }
-.stage[data-sign="-1"] {
+[data-sign="-1"] {
   --sign: var(--minus);
 }
 .scene {

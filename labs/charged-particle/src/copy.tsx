@@ -64,8 +64,8 @@ export function Rule() {
   );
 }
 
-/** Drawn with the same line styles as the scene. */
-export function Key() {
+/** Drawn with the same line styles as the scene. `before` is the charge of the launch before this one, once there is one to see. */
+export function Key({ before }: { before: 1 | -1 | null }) {
   return (
     <ul className="key" aria-label="What the lines and arrows mean">
       <li>
@@ -95,12 +95,14 @@ export function Key() {
         </svg>
         Its path
       </li>
-      <li>
-        <svg viewBox="0 0 30 12" aria-hidden="true">
-          <path d="M0 8q7-8 15-2t15-2" stroke="var(--sign)" strokeWidth="1.5" fill="none" opacity=".85" />
-        </svg>
-        The path before
-      </li>
+      {before && (
+        <li data-sign={before}>
+          <svg viewBox="0 0 30 12" aria-hidden="true">
+            <path d="M0 8q7-8 15-2t15-2" stroke="var(--sign)" strokeWidth="1.5" fill="none" opacity=".85" />
+          </svg>
+          The path before
+        </li>
+      )}
     </ul>
   );
 }

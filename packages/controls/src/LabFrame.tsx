@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { PauseIcon, PlayIcon, RestartIcon, StepIcon, TickIcon } from './icons.tsx';
 
 /** The tabs above every lab. The same words and order everywhere (docs/PRODUCT.md). */
@@ -74,13 +74,20 @@ export function Goals({ goals, done }: { goals: readonly { id: string; text: str
   );
 }
 
-/** Something went wrong with the picture. Says what the learner can do next. */
+/**
+ * Something went wrong with the picture. Says what the learner can do next. If the control they were on has gone, the
+ * keyboard moves to the button here.
+ */
 export function StageMessage({ title, button, onPress, children }: MessageProps) {
+  const action = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body) action.current?.focus();
+  }, []);
   return (
     <div className="message" role="alert">
       <h2>{title}</h2>
       {children}
-      <button type="button" className="btn main" onClick={onPress}>
+      <button type="button" className="btn main" onClick={onPress} ref={action}>
         {button}
       </button>
     </div>

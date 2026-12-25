@@ -239,7 +239,7 @@ All **proposed**. The low tier is modelled on a Kompanio 520 Chromebook, the mid
 | Triangles | about 7,300 |
 | Our work per frame, median and slowest 1% | 0.2 ms and 0.5 ms |
 | The same with the processor slowed 6 times | 1 ms and 2 ms |
-| Growth in graphics memory over 300 launches | None |
+| Graphics objects alive after 300 launches | As many as before them |
 
 A slowed processor is not a Chromebook: its graphics chip is weaker too. The real test is still to come (S2).
 

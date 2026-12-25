@@ -1,6 +1,7 @@
 import { Choice, Goals, Parts, RunBar, Slider, StageMessage, type ViewAxes } from '@nablara/controls';
 import { NoWebGL } from '@nablara/scene';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import { CHARGES, Key, Rule, SIMPLIFIED, SLIDERS } from './copy.tsx';
 import { describe, describeArrows, GOALS, IdeaModel } from './model.ts';
 import { IdeaScene, VIEWS } from './scene.ts';
@@ -13,7 +14,9 @@ export function Idea() {
   const status = useSyncExternalStore(model.subscribe, model.getStatus);
   const [view, setView] = useState<{ index: number; axes: ViewAxes } | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
+  const [before, setBefore] = useState<1 | -1 | null>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const scene = useRef<IdeaScene>(null);
 
   useEffect(() => {
@@ -21,6 +24,7 @@ export function Idea() {
     try {
       scene.current = new IdeaScene(stage.current, model, {
         onView: (index, axes) => setView({ index, axes }),
+        onPathBefore: setBefore,
         onLost: () => setTrouble('lost'),
       });
     } catch (error) {
@@ -36,8 +40,12 @@ export function Idea() {
   const { params, paused, ended, praise, done } = status;
   const finished = done.size === GOALS.length;
   const again = () => {
-    setTrouble(null);
+    flushSync(() => {
+      setTrouble(null);
+      setBefore(null);
+    });
     model.launch();
+    panel.current?.querySelector('input')?.focus({ preventScroll: true }); // the button that was pressed is gone
   };
 
   return (
@@ -63,7 +71,7 @@ export function Idea() {
         )}
         {!trouble && (
           <>
-            <Key />
+            <Key before={before} />
             <fieldset className="views">
               <legend className="sr">Look from</legend>
               {VIEWS.map(({ name }, index) => (
@@ -94,7 +102,7 @@ export function Idea() {
       )}
 
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must be reachable from the keyboard */}
-      <section className="panel" aria-label="Controls and goals" tabIndex={0}>
+      <section className="panel" aria-label="Controls and goals" tabIndex={0} ref={panel}>
         <h1>Magnets push sideways</h1>
         <p>The thin lines show which way the magnet points. Change one thing and see where the particle goes.</p>
         {trouble ? (

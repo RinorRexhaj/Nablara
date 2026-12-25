@@ -3,7 +3,7 @@ import { type Color, ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMat
 const UP = new Vector3(0, 1, 0);
 
 /**
- * An arrow whose length means something, so nothing here stretches or cuts it. The head is narrower than the thing it
+ * An arrow whose length means something, so nothing here stretches, cuts or hides it. The head is narrower than the ball it
  * starts from: pointing at the viewer it looks like a dot inside a ring, and pointing away it is hidden behind.
  */
 export class Arrow extends Group {
@@ -27,8 +27,8 @@ export class Arrow extends Group {
     this.add(this.shaft, this.head);
   }
 
-  /** `direction` is a unit vector. A length of 0 hides the arrow. */
-  point(from: Vector3, direction: Vector3, length: number): void {
+  /** Starts at the surface of a ball, so all of its length can be seen. `direction` is a unit vector. A length of 0 hides it. */
+  point(middle: Vector3, ballRadius: number, direction: Vector3, length: number): void {
     this.visible = length > 0;
     if (!this.visible) return;
     // A short arrow gets a smaller head, never a false length.
@@ -38,8 +38,8 @@ export class Arrow extends Group {
     this.head.position.y = shaft + head / 2;
     this.shaft.scale.set(this.thickness, shaft, this.thickness);
     this.shaft.position.y = shaft / 2;
-    this.position.copy(from);
+    this.position.copy(middle).addScaledVector(direction, ballRadius);
     this.quaternion.setFromUnitVectors(UP, direction);
-    this.tip.copy(from).addScaledVector(direction, length);
+    this.tip.copy(this.position).addScaledVector(direction, length);
   }
 }
