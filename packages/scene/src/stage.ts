@@ -1,0 +1,107 @@
+import { type Camera, type Color, type Scene, WebGLRenderer } from 'three';
+
+/** This browser can't draw 3D at all. */
+export class NoWebGL extends Error {}
+
+export interface StageEvents {
+  /** Draw one frame. `seconds` is 0 when nothing should move, for example after a resize. */
+  frame(seconds: number): void;
+  resize(width: number, height: number): void;
+  /** The browser took the graphics memory away. Dispose of the stage and make a new one to start again. */
+  lost(): void;
+}
+
+/** Above this the picture gets slower, not visibly sharper. */
+const MAX_PIXEL_RATIO = 1.5;
+
+/** One scene's canvas and frame loop. It runs only while playing, on screen and in a visible tab. */
+export class Stage {
+  /** Made here and never reused: a canvas that lost its context can't get another one. */
+  readonly canvas = document.createElement('canvas');
+  width = 1;
+  height = 1;
+  private readonly host: HTMLElement;
+  private readonly events: StageEvents;
+  private readonly renderer: WebGLRenderer;
+  private readonly sizes: ResizeObserver;
+  private readonly sight: IntersectionObserver;
+  private request = 0;
+  /** Time of the last frame, or null after a break, so that a break doesn't count as a long frame. */
+  private last: number | null = null;
+  private running = false;
+  private onScreen = true;
+  private disposed = false;
+
+  constructor(host: HTMLElement, events: StageEvents) {
+    this.host = host;
+    this.events = events;
+    // Ask for the context first, because three.js logs an error of its own when there is none.
+    const context = this.canvas.getContext('webgl2', { antialias: true, alpha: false });
+    if (!context) throw new NoWebGL('WebGL 2 is not available');
+    this.renderer = new WebGLRenderer({ canvas: this.canvas, context });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
+    this.canvas.setAttribute('aria-hidden', 'true'); // the page says the same in words
+    this.canvas.addEventListener('webglcontextlost', this.lose);
+    host.prepend(this.canvas);
+    this.sizes = new ResizeObserver(() => this.fit());
+    this.sizes.observe(host);
+    this.sight = new IntersectionObserver(([entry]) => {
+      this.onScreen = entry?.isIntersecting ?? true;
+      this.invalidate();
+    });
+    this.sight.observe(host);
+    document.addEventListener('visibilitychange', this.invalidate);
+  }
+
+  set playing(playing: boolean) {
+    this.running = playing;
+    this.invalidate();
+  }
+
+  /** Draws one more frame, even while paused. */
+  readonly invalidate = (): void => {
+    if (!this.request && !this.disposed) this.request = requestAnimationFrame(this.tick);
+  };
+
+  render(scene: Scene, camera: Camera, ground: Color): void {
+    this.renderer.setClearColor(ground);
+    this.renderer.render(scene, camera);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    cancelAnimationFrame(this.request);
+    this.sizes.disconnect();
+    this.sight.disconnect();
+    document.removeEventListener('visibilitychange', this.invalidate);
+    this.canvas.removeEventListener('webglcontextlost', this.lose);
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.canvas.remove();
+  }
+
+  private readonly tick = (now: number): void => {
+    this.request = 0;
+    const seconds = this.running && this.last !== null ? (now - this.last) / 1000 : 0;
+    this.events.frame(seconds);
+    const goOn = this.running && this.onScreen && !document.hidden;
+    this.last = goOn ? now : null;
+    if (goOn) this.invalidate();
+  };
+
+  private fit(): void {
+    const { clientWidth, clientHeight } = this.host;
+    if (!clientWidth || !clientHeight) return;
+    this.width = clientWidth;
+    this.height = clientHeight;
+    this.renderer.setSize(clientWidth, clientHeight, false);
+    this.events.resize(clientWidth, clientHeight);
+    this.events.frame(0); // at once: resizing clears the canvas, and waiting a frame would flash
+  }
+
+  private readonly lose = (event: Event): void => {
+    event.preventDefault();
+    this.running = false;
+    this.events.lost();
+  };
+}

@@ -1,0 +1,99 @@
+/* Every colour, type size, space and corner. Pages and 3D scenes both read from here.
+
+   --ui-*    the interface. No hue: black, white and greys only.
+   --phys-*  the physics. Colour is allowed here and nowhere else.
+
+   A "ground" is what a scene is drawn on. Each physics colour has one value per ground, so it stays readable on both. */
+
+/* Barlow is under the Open Font License: fonts/OFL.txt. */
+@font-face {
+  font-family: Barlow;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/barlow-600.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: dark;
+
+  /* interface */
+  --ui-room: #15171a;
+  --ui-panel: #1d2023;
+  --ui-raised: #2b2f34;
+  --ui-rule: #3a4046; /* decorative lines only */
+  --ui-edge: #8a9299; /* outlines of controls: at least 3:1 */
+  --ui-text: #f3f4f2;
+  --ui-soft: #b9bfc4;
+  --ui-solid: #f3f4f2; /* main button, chosen option */
+  --ui-on-solid: #15171a;
+  --ui-focus: #ffffff;
+  --ui-focus-gap: #15171a;
+
+  /* grounds */
+  --bench: #e1e5e6; /* The idea: a pale work surface */
+  --bench-line: #b3bcc0;
+  --bench-shade: #969da1; /* shadows and drop lines */
+  --bench-body: #c6ced1; /* quiet apparatus */
+  --bench-ink: #15171a;
+  --bench-soft: #465057;
+  --world: #070a0f; /* In the real world: lab 1's night sky */
+  --world-ink: #f3f4f2;
+  --world-soft: #b9bfc4;
+
+  /* physics, one value per ground */
+  --phys-field-bench: #587692;
+  --phys-field-world: #7d9cc2;
+  --phys-going-bench: #15171a;
+  --phys-going-world: #ffffff;
+  --phys-push-bench: #a84200;
+  --phys-push-world: #ffab33;
+  --phys-plus-bench: #b0125e;
+  --phys-plus-world: #ff7fb3;
+  --phys-minus-bench: #006d7a;
+  --phys-minus-world: #4fd3e4;
+
+  /* type */
+  --font-head: Barlow, Bahnschrift, "DIN Alternate", Roboto, system-ui, sans-serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --weight-head: 600;
+  --t-title: clamp(1.75rem, 3.2vw, 2.75rem);
+  --t-1: 1.375rem;
+  --t-2: 1.125rem;
+  --t-body: 1rem;
+  --t-small: 0.875rem;
+
+  /* space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+
+  /* corners and layout */
+  --r-control: 4px;
+  --tap: 44px;
+}
+
+[data-ground="bench"] {
+  --ground: var(--bench);
+  --on-ground: var(--bench-ink);
+  --on-ground-soft: var(--bench-soft);
+  --field: var(--phys-field-bench);
+  --going: var(--phys-going-bench);
+  --push: var(--phys-push-bench);
+  --plus: var(--phys-plus-bench);
+  --minus: var(--phys-minus-bench);
+  --ui-focus: #15171a;
+  --ui-focus-gap: #ffffff;
+}
+
+[data-ground="world"] {
+  --ground: var(--world);
+  --on-ground: var(--world-ink);
+  --on-ground-soft: var(--world-soft);
+  --field: var(--phys-field-world);
+  --going: var(--phys-going-world);
+  --push: var(--phys-push-world);
+  --plus: var(--phys-plus-world);
+  --minus: var(--phys-minus-world);
+}

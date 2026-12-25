@@ -34,6 +34,10 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2026-12-25 | **A lab's first screen is plain HTML.** React and three.js load behind it and take over when the learner presses the button. | The question and the button show at once, even on a slow connection, and a page never runs 3D nobody asked for. | A lab whose first screen must react to the learner |
+| 2026-12-25 | **Flat views are drawn to scale, and the lab opens in 3D.** Lab 1's planned order was the other way round: along the lines first. | The spiral is the thing to see, and along the lines it looks like a circle. Lengths can be trusted in the flat views. | The camera study (S3) |
+| 2026-12-25 | **What isn't built yet is shown as text, never as a link.** | People see where Nablara is going and never reach a dead end. | The first public release, if it hurts trust |
+| 2026-12-25 | **One saved picture per view for every system**, with words hidden and at most 50 pixels different. | One set of pictures to look after. GitHub's machine and a Windows PC both stay within that. | A scene that the two draw differently |
 | 2026-12-25 | **New package versions wait three days** before we accept them. GitHub Actions are pinned to a commit. | Gives a hijacked release time to be caught. | An urgent security fix: allow that one version by name |
 | 2026-12-25 | **Every solver lives in `packages/sim`**, not in its lab's folder. | That is the one place where importing three.js or React fails. | Nothing foreseeable |
 | 2026-12-25 | **The opening headline is "Science you can steer".** The owner called it fine for now. | It says what is different here in four words. | A better line |

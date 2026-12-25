@@ -1,7 +1,7 @@
 # DESIGN.md
 
 How a lab looks, behaves and stays usable by everyone. Apart from the choices marked as the owner's, these are working
-defaults: only prototypes exist, and no learner has tested them yet.
+defaults: no learner has tested them yet.
 
 ## Principles
 
@@ -12,8 +12,8 @@ defaults: only prototypes exist, and no learner has tested them yet.
 
 ## The look: Drawn and real
 
-[prototypes/platform-feel/](../prototypes/platform-feel/) shows it on every page. Exact values are in its
-[tokens.css](../prototypes/platform-feel/src/tokens.css) until the app has its own.
+[Lab 1](../labs/charged-particle/) shows it, and [prototypes/platform-feel/](../prototypes/platform-feel/) shows the pages that
+aren't built yet. Exact values are in [tokens.css](../packages/controls/src/tokens.css), and a test checks their contrast.
 
 **Chosen by the owner.** Ask before changing these:
 
@@ -36,12 +36,12 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 | Element | Rule | How to check it |
 | --- | --- | --- |
 | Camera | 3 to 5 named presets per lab. Orbit has no roll and a clamped pitch. Dragging an object never orbits | The core task can be finished without orbiting |
-| Projection | Orthographic for measuring, perspective for depth, one toggle | In orthographic presets, on-screen lengths match state within 1 px |
+| Projection | Set by the preset: "3D" has perspective, and the flat views are orthographic and to scale. Turning a flat view by hand goes back to 3D | In orthographic presets, on-screen lengths match state within 1 px |
 | Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
 | Direct manipulation | Every handle has 1 or 2 degrees of freedom and shows its axis or plane while dragged | No drag moves an object along the view direction |
 | Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
 | Readouts in the scene | Only for a value tied to a place: probe, ruler, dial | Legible at the default preset on an 11.6-inch screen |
-| Arrows in the scene | Named at the tip in plain words. The name never covers its own arrow | Names stay readable when the arrow points at the viewer |
+| Arrows in the scene | Named at the tip in plain words. The name never covers its own arrow. Length is in proportion to the value. An arrow within 30° of the line of sight adds "toward you" or "away from you" | Names stay readable when the arrow points at the viewer |
 | Readouts in the HUD | Anything compared, recorded or plotted | Each in-scene value also has a text twin in the DOM |
 | Reset and scrub | Same seed and inputs give the same state | State hash matches after reset and after seek |
 
@@ -62,7 +62,8 @@ This is part of done, not a later pass.
   every frame.
 - **Directions:** summaries name directions relative to the current preset and also as axes, because "left" changes when
   the camera moves.
-- **Motion:** every lab can be paused and stepped. Respect `prefers-reduced-motion` for anything decorative.
+- **Motion:** every lab can be paused and stepped. One press of Step moves by an amount the learner can see, not by one solver
+  step. Respect `prefers-reduced-motion` for anything decorative.
 - **Target:** WCAG 2.2 AA for all controls and text.
 
 ## Colour and field visuals
@@ -93,6 +94,7 @@ This is part of done, not a later pass.
 - **The two parts are two wide tabs above the scene**, in the same place in every lab and at every size. The open tab takes
   the colour of the scene.
 - **The next step is never below the fold.**
+- **What isn't built yet says so.** Parts and labs that don't exist are plain text with "Not built yet", never a link.
 - **Opening page:** a live scene that runs by itself, with a pause button. People who turn motion off get a still picture.
   The words and the button never wait for the 3D.
 - **Before a lab starts:** a still image and a start button. Nothing runs until it is pressed.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Charged particle | Nablara</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/site.css" />
+  </head>
+  <body class="platform">
+    <a class="skip" href="#main">Skip to the lab</a>
+    <!-- sidebar -->
+    <main id="main" tabindex="-1">
+      <div class="lab start">
+        <ol class="parts" aria-label="Parts of this lab">
+          <li data-ground="bench"><span class="step">1</span><span>The idea</span></li>
+          <li class="later" data-ground="world">
+            <span class="step">2</span><span>In the real world <small>Not built yet</small></span>
+          </li>
+        </ol>
+        <div class="stage">
+          <div data-ground="bench">
+            <img src="/src/stills/charged-particle-idea.jpg" alt="A particle winding along a magnet’s lines" />
+          </div>
+          <div data-ground="world">
+            <img src="/src/stills/charged-particle-world.jpg" alt="Earth with a glowing ring around each pole" />
+          </div>
+        </div>
+        <section class="panel">
+          <h1>Why do the northern lights appear near the poles, and almost nowhere else?</h1>
+          <p>Tiny charged particles from space light up the sky. Launch one and find out what steers it.</p>
+          <!-- Remembers a press that comes before the script does. -->
+          <button type="button" class="btn main" id="launch" onclick="this.dataset.pressed = true">
+            Launch a particle
+          </button>
+          <p id="launch-note" role="status"></p>
+          <noscript><p>The lab needs JavaScript, because it works out the physics on your device.</p></noscript>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/src/charged-particle.ts"></script>
+  </body>
+</html>

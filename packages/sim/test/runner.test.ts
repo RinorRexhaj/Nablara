@@ -120,3 +120,16 @@ test('reset repeats the same run, and can take new starting params', () => {
   steps(runner, 500);
   assert.notEqual(hash(solver), first);
 });
+
+test('onStep sees every step once, in order, at any frame rate', () => {
+  const paths = [1 / 60, 0.09].map((frame) => {
+    const { runner } = make();
+    const path: number[] = [];
+    runner.onStep = (state) => path.push(state.position[1]);
+    runTo(runner, 600, () => frame);
+    runner.seek(300);
+    return path;
+  });
+  assert.equal(paths[0]?.length, 600);
+  assert.deepEqual(paths[0], paths[1]);
+});

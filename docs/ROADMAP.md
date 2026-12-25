@@ -22,18 +22,19 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 
 - [x] Rough [prototype](../prototypes/charged-particle/) to judge the idea. Not tried with anyone yet
 - [x] Solver for the even field and for Earth, with its invariant and exact-answer checks, in `packages/sim`
+- [x] Lab frame: sidebar, start screen, the two tabs, controls, goals
+- [x] The idea, in an even field: arrows, trail, three views, controls, text summary, keyboard path
+- [ ] In the real world: Earth's field, trapping and the aurora, with the same controls, summary and keyboard path
+- [ ] Opening page and Explore, written fresh to match the look-and-feel prototype
 - [ ] Coil-pair field
-- [ ] Opening page, Explore and the lab frame, written fresh to match the look-and-feel prototype
-- [ ] The idea: arrows, trail, camera presets, coil stand
-- [ ] In the real world: Earth's field, trapping and the aurora
-- [ ] DOM controls, state summary, keyboard path
+- [ ] Coil stand built in Blender. Code draws plain rings for now
 - [ ] `/embed/` route with state in the URL
 - [ ] Spikes S2, S3 and S4; start S1
 
 **Exit gate:**
 
 - [ ] All merge-blocking checks in [TESTING.md](TESTING.md) run on GitHub, and nothing merges while one fails
-- [ ] Simulated orbit radius matches theory within 0.1% across the slider ranges
+- [x] Simulated orbit radius matches theory within 0.1% across the slider ranges (tested at their ends, and at four aims)
 - [ ] Keyboard-only and screen-reader users can finish the core task
 - [ ] A physical low-tier Chromebook meets the 1% low frame rate in
   [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets)

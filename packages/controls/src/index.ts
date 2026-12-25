@@ -1,0 +1,4 @@
+export { Choice } from './Choice.tsx';
+export { type Direction, directionWords, type ViewAxes } from './directions.ts';
+export { Goals, Parts, RunBar, StageMessage } from './LabFrame.tsx';
+export { Slider, type SliderProps } from './Slider.tsx';

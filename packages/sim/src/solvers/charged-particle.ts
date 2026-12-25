@@ -61,6 +61,22 @@ export function fieldAt(place: Place, chamberField: number, x: number, y: number
   return out;
 }
 
+/**
+ * The magnet's push on the particle divided by its mass, m/s². It is always at right angles to the motion and to the field,
+ * so it turns the particle and never speeds it up.
+ */
+export function magneticAcceleration(
+  place: Place,
+  { field, sign }: Pick<ParticleParams, 'field' | 'sign'>,
+  position: Vec3,
+  velocity: Vec3,
+): Vec3 {
+  const b = fieldAt(place, field, ...position, [0, 0, 0]);
+  const [x, y, z] = velocity;
+  const k = sign * CHARGE_TO_MASS;
+  return [k * (y * b[2] - z * b[1]), k * (z * b[0] - x * b[2]), k * (x * b[1] - y * b[0])];
+}
+
 const STEP: Record<Place, number> = { chamber: 2.5e-7, earth: 3e-5 };
 
 /**

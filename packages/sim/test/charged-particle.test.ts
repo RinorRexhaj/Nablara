@@ -5,6 +5,7 @@ import {
   ChargedParticleSolver,
   EARTH_RADIUS,
   fieldAt,
+  magneticAcceleration,
   makeParticleState,
   orbitRadius,
   type ParticleParams,
@@ -43,16 +44,19 @@ test('chamber: the orbit radius is within 0.1% of the exact answer at the slider
   const state = makeParticleState();
   for (const field of [5e-4, 2e-3])
     for (const speed of [5e3, 1.5e4])
-      for (const sign of [1, -1] as const) {
-        const params = chamber({ field, speed, sign });
-        const solver = launch(params);
-        const exact = orbitRadius(params, field);
-        for (let i = 0; i < 4000; i++) {
-          solver.step();
-          const [, y, z] = solver.read(state).position;
-          assert.ok(Math.abs(Math.hypot(y, z) / exact - 1) < 1e-3);
+      for (const aim of [1, 30, 65, 90])
+        for (const sign of [1, -1] as const) {
+          const params = chamber({ field, speed, aim, sign });
+          const solver = launch(params);
+          const exact = orbitRadius(params, field);
+          let steps = 0;
+          for (; steps < 4000 && solver.read(state).status === 'flying'; steps++) {
+            solver.step();
+            const [, y, z] = solver.read(state).position;
+            assert.ok(Math.abs(Math.hypot(y, z) / exact - 1) < 1e-3);
+          }
+          assert.ok(steps > 500);
         }
-      }
 });
 
 test('chamber: opposite charges turn opposite ways', () => {
@@ -101,6 +105,24 @@ test('chamber: 200 points across the sliders stay finite and keep their speed', 
     const { position } = solver.read(makeParticleState());
     assert.ok(position.every(Number.isFinite), JSON.stringify(params));
     assert.ok(Math.abs(solver.invariants().speed / params.speed - 1) < 1e-10, JSON.stringify(params));
+  }
+});
+
+test('the push matches the turn measured from the path, and is square to the motion', () => {
+  for (const place of ['chamber', 'earth'] as const) {
+    const solver = new ChargedParticleSolver(place);
+    const params = { ...chamber({ aim: 50 }), speed: place === 'earth' ? EARTH_SPEED : 1e4 };
+    solver.reset(params);
+    for (let i = 0; i < 300; i++) solver.step();
+    const before = solver.read(makeParticleState());
+    const push = magneticAcceleration(place, params, before.position, before.velocity);
+    solver.step();
+    const after = solver.read(makeParticleState());
+    const seen = after.velocity.map((v, i) => (v - (before.velocity[i] ?? 0)) / solver.dt);
+    const miss = Math.hypot(...seen.map((a, i) => a - (push[i] ?? 0))) / Math.hypot(...push);
+    assert.ok(miss < 0.05, `${place}: off by ${miss}`);
+    const along = push.reduce((sum, a, i) => sum + a * (before.velocity[i] ?? 0), 0);
+    assert.ok(Math.abs(along) / (Math.hypot(...push) * params.speed) < 1e-12, place);
   }
 });
 
