@@ -93,7 +93,7 @@ no DOM types, and Biome rejects the imports and clocks by name. All three were t
 ## How a lab page starts
 
 1. **The words and a still picture are plain HTML.** The question, the sidebar and the frame of the lab show before any script
-   runs. The build writes the sidebar, the cards and the question into each page from one list:
+   runs. The build writes the sidebar, the list of labs and the question into each page from one list:
    [`labs.ts`](../apps/web/src/labs.ts).
 2. **The lab's code loads at once and takes over.** The still has the same layout as the running lab, so nothing jumps. A
    browser test compares the two.
@@ -257,7 +257,7 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
 | | Opening page | Lab 1, The idea | Lab 1, In the real world |
 | --- | --- | --- | --- |
-| Download, everything (Brotli) | 158 KB | 287 KB | 281 KB |
+| Download, everything (Brotli) | 158 KB | 288 KB | 283 KB |
 | Draw calls | 30 | 16 | 15 |
 | Triangles | about 78,000 | about 7,300 | up to about 28,000 |
 | Texture memory | 22 MB | None | 11 MB |

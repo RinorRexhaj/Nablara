@@ -1,6 +1,6 @@
-import { Choice, Goals, RunBar, Slider, StageMessage, type ViewAxes } from '@nablara/controls';
+import { Choice, Goals, type NextStep, RunBar, Slider, StageMessage, type ViewAxes } from '@nablara/controls';
 import { NoWebGL, type View } from '@nablara/scene';
-import { type ComponentType, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ComponentType, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import type { SliderCopy } from './aim.ts';
 import type { FlightScene, SceneEvents } from './flight-scene.ts';
@@ -32,7 +32,7 @@ export interface PartProps<S extends Status, M extends PartModel<S>> {
   words: PartWords<M>;
   question: string;
   /** What comes after this part, once the learner has got that far. */
-  next: ReactNode;
+  next: NextStep | null;
   /** The learner came here with a button that is gone now, so the keyboard goes to the first control. */
   focus: boolean;
 }
@@ -43,7 +43,10 @@ const CHARGES = [
   { value: -1, text: '− Negative' },
 ] as const;
 
-/** One part of the lab: its scene, the bar under it and the panel beside it. */
+/**
+ * One part of the lab: its scene, the panel beside it and the bar under both. The bar comes last, so the keyboard goes from
+ * the controls to the next step.
+ */
 export function Part<S extends Status, M extends PartModel<S>>({
   model,
   words,
@@ -77,29 +80,27 @@ export function Part<S extends Status, M extends PartModel<S>>({
     };
   }, [model, words, trouble]);
 
-  const focusFirst = () => panel.current?.querySelector('input')?.focus({ preventScroll: true });
+  const firstSlider = () => panel.current?.querySelector<HTMLElement>('[type=range]');
   useEffect(() => {
-    if (focus) panel.current?.querySelector('input')?.focus();
+    if (focus) firstSlider()?.focus();
   }, [focus]);
 
-  // The note with the next step stays at the bottom of the panel. It must not cover the control that was just used.
-  const isDone = Boolean(next);
-  useEffect(() => {
-    if (!isDone) return;
-    const sliders = [...(panel.current?.querySelectorAll('.slider') ?? [])];
-    const used = sliders.find((slider) => slider.contains(document.activeElement)) ?? sliders[0];
-    used?.scrollIntoView({ block: 'nearest' });
-  }, [isDone]);
-
   const { params, paused, ended, praise, done } = status;
+  const { start, slowdown, goals } = model.rules;
+  const atStart =
+    params.sign === start.sign &&
+    words.sliders.every(({ key, size, step }) => Math.abs(params[key] - start[key]) < (size * step) / 2);
   const again = () => {
     flushSync(() => {
       setTrouble(null);
       setBefore(null);
     });
     model.launch();
-    focusFirst(); // the button that was pressed is gone
+    firstSlider()?.focus({ preventScroll: true }); // the button that was pressed is gone
   };
+
+  /** In the scene, or in the panel on screens too small for that. */
+  const key = <Key before={before} light={words.light?.(model) ?? false} />;
 
   return (
     <>
@@ -122,7 +123,8 @@ export function Part<S extends Status, M extends PartModel<S>>({
         )}
         {!trouble && (
           <>
-            <Key before={before} light={words.light?.(model) ?? false} />
+            {key}
+            <p className="slow">Slowed {slowdown.toLocaleString('en')} times</p>
             <fieldset className="views">
               <legend className="sr">Look from</legend>
               {words.views.map(({ name }, index) => (
@@ -140,18 +142,6 @@ export function Part<S extends Status, M extends PartModel<S>>({
         )}
       </section>
 
-      {!trouble && (
-        <RunBar
-          again="Launch again"
-          playing={!paused && !ended}
-          onAgain={() => model.launch()}
-          onPlayOrPause={() => model.playOrPause()}
-          onStep={() => model.stepForward()}
-        >
-          {praise ?? words.say(model, paused && !ended && view ? view.axes : null)}
-        </RunBar>
-      )}
-
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must be reachable from the keyboard */}
       <section className="panel" aria-label="Controls and goals" tabIndex={0} ref={panel}>
         <h1>{question}</h1>
@@ -165,12 +155,12 @@ export function Part<S extends Status, M extends PartModel<S>>({
         ) : (
           <>
             <div className="controls">
-              {words.sliders.map(({ key, ...slider }) => (
+              {words.sliders.map(({ key, size, ...slider }) => (
                 <Slider
                   key={key}
                   {...slider}
-                  value={params[key]}
-                  onChange={(value) => model.change({ [key]: value })}
+                  value={params[key] / size}
+                  onChange={(value) => model.change({ [key]: value * size })}
                 />
               ))}
               {words.charge && (
@@ -181,13 +171,25 @@ export function Part<S extends Status, M extends PartModel<S>>({
                   onChange={(sign) => model.change({ sign })}
                 />
               )}
+              <button
+                type="button"
+                className="text-btn"
+                aria-disabled={atStart}
+                title={atStart ? 'These are the starting values' : undefined}
+                onClick={() => atStart || model.change(start)}
+              >
+                Reset values
+              </button>
             </div>
-            <Goals goals={model.rules.goals} done={done} />
+            <Goals goals={goals} done={done} />
+            <details className="key-fold">
+              <summary>What the lines mean</summary>
+              <div data-ground={words.ground} data-sign={params.sign}>
+                {key}
+              </div>
+            </details>
           </>
         )}
-        <div className="next" role="status">
-          {next && <div className="next-note">{next}</div>}
-        </div>
         <details>
           <summary>What’s simplified here?</summary>
           <ul>
@@ -201,6 +203,19 @@ export function Part<S extends Status, M extends PartModel<S>>({
           <words.Rule />
         </details>
       </section>
+
+      {!trouble && (
+        <RunBar
+          launch="Launch"
+          playing={!paused && !ended}
+          onAgain={() => model.launch()}
+          onPlayOrPause={() => model.playOrPause()}
+          onStep={() => model.stepForward()}
+          next={next}
+        >
+          {praise ?? words.say(model, paused && !ended && view ? view.axes : null)}
+        </RunBar>
+      )}
     </>
   );
 }

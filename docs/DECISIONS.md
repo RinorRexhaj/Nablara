@@ -11,6 +11,8 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **Only a lab that works gets a card on the page of labs.** The others are short rows under "Not built yet". | Chosen by the owner from sketches of this and of equal cards. What can be opened leads, "Not built yet" is said once, and the page is half as long on a phone (**measured**: 1,027 px instead of 2,027 px). |
+| 2026-12-25 | **One look for the controls, and the next step in the bar under the scene.** Details are in DESIGN.md. | Chosen by the owner from sketches. A note in the panel used to cover the controls, and on a phone no control was fully in view when a lab opened. |
 | 2026-12-25 | **The way in: opening page, then a page of preview cards, then straight into the lab.** A lab has no start screen of its own. | Chosen by the owner. The cards already show what a lab is, so a second preview was one press too many. Click to start stays only for labs embedded in someone else's page. |
 | 2026-12-25 | **Scenes are plain three.js; React draws the controls.** No React Three Fiber. | Approved by the owner. It saves about 70 KB per lab page (measured), and both prototypes worked without it. Replaces the earlier default of React Three Fiber. |
 | 2026-12-25 | **The tools:** pnpm, Vite, TypeScript 7, Node's test runner, Playwright with axe, Biome, and GitHub Actions. | Approved by the owner. pnpm keeps 3D and page code out of the physics package. Node already ran our tests, so no test library was needed. All are free to use. |
@@ -35,6 +37,9 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2026-12-25 | **On small screens the lab's question takes the place of the Nablara name** in the top bar. The name is in the menu. | The question gives the lab its meaning, and there is room for one of them. | People say they don't know whose site they are on, or embeds need the name |
+| 2026-12-25 | **The sidebar has no lab numbers.** Folded, it shows only the way home and to all labs. | A number says nothing about a lab, and a strip of them stops working at 50 labs. | People who switch between labs a lot |
+| 2026-12-25 | **The praise for the last goal ends with what to do now**, and the closing answer of lab 1 comes when the last light is up. | One place for words, and the learner sees the whole ring before reading why it is there. | Learners leave before the last light, about six seconds after the first (**measured**) |
 | 2026-12-25 | **Each part of a lab has its own address**, and the tabs are links. Inside the lab they switch parts without loading a page. | A teacher can share the northern lights directly, and Back works. The words of each part show before any script runs. | More parts per lab, or the two ways of opening a part drift apart |
 | 2026-12-25 | **Around Earth the learner changes only the aim.** Speed and strength stay fixed, and the charge is always positive. | Earth's magnet can't be changed, and the aim is what decides between trapped and through. It is also what part 1 teaches. | People ask what a faster particle would do |
 | 2026-12-25 | **After the learner's particle lands, 56 more follow from every side**, aimed no wider than the learner's. | One landing is a spot, and the question is about a ring. Every one is computed, so all of them reach the air for the same reason. | Learners think they launched all of them |

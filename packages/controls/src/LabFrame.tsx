@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useRef } from 'react';
 import { PauseIcon, PlayIcon, RestartIcon, StepIcon, TickIcon } from './icons.tsx';
 
 export type PartName = 'idea' | 'world';
@@ -25,11 +25,7 @@ export function Parts({ here, pages, done, onOpen }: PartsProps) {
           href={pages[part].url}
           data-ground={ground}
           aria-current={part === here ? 'page' : undefined}
-          onClick={(event) => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey) return; // the learner asked for a new tab
-            event.preventDefault();
-            onOpen(part);
-          }}
+          onClick={(event) => followHere(event, () => onOpen(part))}
         >
           <span className="step">{done[part] ? <TickIcon /> : i + 1}</span>
           <span>
@@ -42,25 +38,47 @@ export function Parts({ here, pages, done, onOpen }: PartsProps) {
   );
 }
 
+/** Follows a link without loading a page, unless the learner asked for a new tab. */
+function followHere(event: MouseEvent, open?: () => void) {
+  if (!open || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  open();
+}
+
+export interface NextStep {
+  label: string;
+  url: string;
+  /** Goes there without loading a page. */
+  onOpen?: () => void;
+}
+
 export interface RunBarProps {
-  /** What the first button does in this lab, such as "Launch again". */
-  again: string;
+  /** What the first button does in this lab, such as "Launch". Where there is room it says "again" too. */
+  launch: string;
   playing: boolean;
   onAgain: () => void;
   onPlayOrPause: () => void;
   onStep: () => void;
+  /** Where to go now, once the learner has got that far. */
+  next: NextStep | null;
   /** Says what is happening. Screen readers hear it when it changes, so change it only when something changes in kind. */
   children: ReactNode;
 }
 
-/** Under the scene: run it, stop it, move it on a little, and what is happening in words. */
-export function RunBar({ again, playing, onAgain, onPlayOrPause, onStep, children }: RunBarProps) {
+/**
+ * Under the scene: run it, stop it, move it on a little, what is happening in words, and where to go next. Phones show the
+ * words under the scene and the rest at the bottom of the screen, where a thumb reaches.
+ */
+export function RunBar({ launch, playing, onAgain, onPlayOrPause, onStep, next, children }: RunBarProps) {
   return (
     <div className="bar">
       <div className="run">
         <button type="button" className="btn" onClick={onAgain}>
           <RestartIcon />
-          {again}
+          <span>
+            {launch}
+            <span className="more"> again</span>
+          </span>
         </button>
         <button type="button" className="btn play" onClick={onPlayOrPause}>
           {playing ? <PauseIcon /> : <PlayIcon />}
@@ -74,6 +92,11 @@ export function RunBar({ again, playing, onAgain, onPlayOrPause, onStep, childre
       <p className="now" role="status">
         {children}
       </p>
+      {next && (
+        <a className="btn main go" href={next.url} onClick={(event) => followHere(event, next.onOpen)}>
+          {next.label} <span aria-hidden="true">→</span>
+        </a>
+      )}
     </div>
   );
 }
@@ -81,7 +104,13 @@ export function RunBar({ again, playing, onAgain, onPlayOrPause, onStep, childre
 export function Goals({ goals, done }: { goals: readonly { id: string; text: string }[]; done: ReadonlySet<string> }) {
   return (
     <section className="goals">
-      <h2>Try to</h2>
+      <h2>
+        Try to{' '}
+        <span className="count">
+          {done.size} of {goals.length}
+          <span className="sr"> done</span>
+        </span>
+      </h2>
       <ul>
         {goals.map(({ id, text }) => (
           <li key={id} className={done.has(id) ? 'done' : undefined}>

@@ -24,7 +24,7 @@ if (main && note && reload) {
     });
   } else {
     note.textContent = 'The lab didn’t load. Check your connection, then try again.';
-    document.querySelector('.loading .run')?.remove();
+    for (const place of document.querySelectorAll('.loading .run > span')) place.remove();
     reload.hidden = false;
     reload.addEventListener('click', () => location.reload());
   }

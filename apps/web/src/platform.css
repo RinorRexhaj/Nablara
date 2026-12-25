@@ -47,12 +47,11 @@ body.side-open {
   color: var(--ui-soft);
 }
 .side li > * {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  display: flex;
   gap: var(--s-3);
   align-items: center;
   min-height: var(--tap);
-  padding: var(--s-1);
+  padding: var(--s-1) 7px;
   border-radius: var(--r-control);
   text-decoration: none;
 }
@@ -63,28 +62,28 @@ body.side-open {
 .side li a[aria-current] {
   background: var(--ui-raised);
 }
+.side li a:active {
+  background: var(--ui-press);
+}
 .side li a[aria-current] {
   box-shadow: inset 3px 0 0 var(--ui-text);
 }
 .side li a:focus-visible {
   box-shadow: 0 0 0 7px var(--ui-focus-gap);
 }
-.num {
+.icon {
+  flex: none;
   display: grid;
   place-items: center;
   width: 32px;
   height: 32px;
   border: 1px solid var(--ui-edge);
   border-radius: 50%;
-  font: 600 var(--t-body) / 1 var(--font-head);
 }
-[aria-current] .num {
+[aria-current] .icon {
   background: var(--ui-solid);
   border-color: var(--ui-solid);
   color: var(--ui-on-solid);
-}
-.later .num {
-  border-style: dashed;
 }
 .name,
 .sub {
@@ -117,6 +116,9 @@ body.side-open {
   background: var(--ui-raised);
   color: var(--ui-text);
 }
+.fold:active {
+  background: var(--ui-press);
+}
 .fold svg,
 .menu svg {
   width: 18px;
@@ -127,11 +129,10 @@ body.side-open {
   display: none;
 }
 
-/* closed: only the numbers */
+/* closed: home, all labs, and the button that opens it */
 @media (min-width: 1000px) and (min-height: 521px) {
-  body:not(.side-open) .side li > * {
-    grid-template-columns: 32px;
-    justify-content: center;
+  body:not(.side-open) .names-of-labs {
+    display: none;
   }
   body:not(.side-open) .side .wordmark {
     text-align: center;
@@ -152,15 +153,15 @@ body.side-open {
 @media (max-width: 999px), (max-height: 520px) {
   body.platform {
     grid-template:
-      "top" 48px
+      "top" minmax(48px, auto)
       "main" minmax(0, 1fr) / minmax(0, 1fr);
   }
   .topbar {
     grid-area: top;
     display: flex;
     align-items: center;
-    gap: var(--s-3);
-    padding: 0 var(--s-2);
+    gap: var(--s-1);
+    padding: 0 var(--s-3) 0 var(--s-2);
     border-bottom: 1px solid var(--ui-rule);
   }
   .topbar .wordmark {
@@ -179,11 +180,9 @@ body.side-open {
     font: 600 var(--t-small) / 1 var(--font-body);
     cursor: pointer;
   }
-  .where {
-    margin-left: auto;
-    padding-right: var(--s-2);
-    font-size: var(--t-small);
-    color: var(--ui-soft);
+  .topbar .question {
+    font: 600 var(--t-small) / 1.25 var(--font-head);
+    text-wrap: pretty;
   }
   .side:not(:popover-open) {
     display: none;
@@ -214,7 +213,7 @@ body.side-open {
   body.platform {
     height: auto;
     overflow: visible;
-    grid-template-rows: 48px auto;
+    grid-template-rows: minmax(48px, auto) auto;
   }
 }
 

@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import { ALL_LABS, LABS, type Lab, REAL_WORLD } from './src/labs.ts';
+import { ALL_LABS, BUILT, type BuiltLab, type Lab, NOT_BUILT, REAL_WORLD } from './src/labs.ts';
 
 /**
  * Fills in the parts of a page that come from the list of labs, so they are there before any script runs:
- * `<!-- sidebar -->`, `<!-- cards -->`, and on a lab's own pages `<!-- parts -->` and `<!-- question -->`.
+ * `<!-- sidebar -->`, `<!-- labs -->`, and on a lab's own pages `<!-- parts -->` and `<!-- question -->`.
  */
 export function markup(): Plugin {
   return {
@@ -14,41 +14,44 @@ export function markup(): Plugin {
       handler(html, { path }) {
         const here = path.replace(/index\.html$/, '');
         const lab = here.replace(REAL_WORLD, '');
+        const question = BUILT.find(({ page }) => page === lab)?.question;
         return html
-          .replace('<!-- sidebar -->', () => sidebar(lab, /<body[^>]*side-open/.test(html)))
+          .replace('<!-- sidebar -->', () => sidebar(lab, question, /<body[^>]*side-open/.test(html)))
           .replace('<!-- parts -->', () => parts(lab, here))
-          .replace('<!-- cards -->', () => LABS.map(card).join(''))
-          .replace('<!-- question -->', () => `<h1>${LABS.find(({ page }) => page === lab)?.question}</h1>`);
+          .replace('<!-- labs -->', labs)
+          .replace('<!-- question -->', () => `<h1>${question}</h1>`);
       },
     },
   };
 }
 
-/** The same on every page. On small screens the browser's own popover turns it into a menu, which also needs no script. */
-function sidebar(here: string, open: boolean): string {
-  const link = (page: string, name: string, about: string, mark: string) =>
-    `<li><a href="${page}" title="${name}"${page === here ? ' aria-current="page"' : ''}>${words(name, about, mark)}</a></li>`;
-  const labs = LABS.map(({ name, idea, page }, i) =>
-    page
-      ? link(page, name, idea, `${i + 1}`)
-      : `<li class="later" title="${name}: not built yet"><span>${words(name, 'Not built yet', `${i + 1}`)}</span></li>`,
-  );
-  const where = here === ALL_LABS ? 'All labs' : LABS.find(({ page }) => page === here)?.name;
-  const fold = open ? 'Show only the numbers of the labs' : 'Show the names of the labs';
+/**
+ * The same on every page. On small screens the browser's own popover turns it into a menu, which also needs no script.
+ * There a lab's question stands in the top bar. Its page has the same words as a heading, so screen readers skip these.
+ */
+function sidebar(here: string, question: string | undefined, open: boolean): string {
+  const link = (page: string, inside: string, title = '') =>
+    `<li><a href="${page}"${page === here ? ' aria-current="page"' : ''}${title && ` title="${title}"`}>${inside}</a></li>`;
+  const names = [
+    ...BUILT.map(({ name, idea, page }) => link(page, words(name, idea))),
+    ...NOT_BUILT.map(({ name }) => `<li class="later"><span>${words(name, 'Not built yet')}</span></li>`),
+  ];
+  const fold = open ? 'Hide the list of labs' : 'Show the list of labs';
   return `
     <header class="topbar">
       <button type="button" class="menu" popovertarget="side">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1.5 4h13M1.5 8h13M1.5 12h13"/></svg>Menu
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1.5 4h13M1.5 8h13M1.5 12h13"/></svg><span${question ? ' class="sr"' : ''}>Menu</span>
       </button>
-      <a class="wordmark" href="/">Nablara</a>
-      <span class="where">${where ?? ''}</span>
+      ${question ? `<p class="question" aria-hidden="true">${question}</p>` : '<a class="wordmark" href="/">Nablara</a>'}
     </header>
     <div class="side" id="side" popover>
       <nav aria-label="Nablara">
         <a class="wordmark" href="/" title="Nablara, home"><span class="words">Nablara</span><span class="initial" aria-hidden="true">N</span></a>
-        <ul>${link(ALL_LABS, 'All labs', '', GRID)}</ul>
-        <h2 class="words" id="subject">Physics</h2>
-        <ul aria-labelledby="subject">${labs.join('')}</ul>
+        <ul>${link(ALL_LABS, `${GRID}${words('All labs')}`, 'All labs')}</ul>
+        <div class="names-of-labs">
+          <h2 id="subject">Physics</h2>
+          <ul aria-labelledby="subject">${names.join('')}</ul>
+        </div>
       </nav>
       <button type="button" class="btn close" popovertarget="side" popovertargetaction="hide">Close menu</button>
       <button type="button" class="fold" aria-controls="side" aria-expanded="${open}" aria-label="${fold}" title="${fold}">
@@ -58,10 +61,10 @@ function sidebar(here: string, open: boolean): string {
 }
 
 const GRID =
-  '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg>';
+  '<b class="icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></b>';
 
-function words(name: string, about: string, mark: string): string {
-  return `<b class="num" aria-hidden="true">${mark}</b><span class="words"><span class="name">${name}</span>${about && ` <span class="sub">${about}</span>`}</span>`;
+function words(name: string, about?: string): string {
+  return `<span class="words"><span class="name">${name}</span>${about ? ` <span class="sub">${about}</span>` : ''}</span>`;
 }
 
 /** The two tabs of a lab, the same as the running lab draws them. */
@@ -73,22 +76,41 @@ function parts(lab: string, here: string): string {
   </nav>`;
 }
 
-/** One lab: its two scenes, its question and what each part is. Only a lab that works is a link. */
-function card({ name, question, idea, world, pictures, page }: Lab): string {
-  const [ideaPicture, worldPicture] = pictures.map(picture);
+/** What can be opened comes first and large. The rest is a list of what is coming, and nothing in it is a link. */
+function labs(): string {
   return `
-    <li class="card${page ? '' : ' later'}">
-      <div class="pair" aria-hidden="true">
-        <div data-ground="bench">${ideaPicture}</div>
-        <div data-ground="world">${worldPicture}</div>
-      </div>
-      <p class="card-top"><span>${name}</span> <b>${page ? 'Ready' : 'Not built yet'}</b></p>
-      <h2>${page ? `<a href="${page}">${question}</a>` : question}</h2>
-      <dl>
-        <div><dt>The idea</dt><dd>${idea}</dd></div>
-        <div><dt>In the real world</dt><dd>${world}</dd></div>
-      </dl>
-    </li>`;
+      <h2>Ready to try</h2>
+      <ul>${BUILT.map(card).join('')}</ul>
+      <h2>Not built yet</h2>
+      <ul>${NOT_BUILT.map(row).join('')}</ul>`;
+}
+
+function card({ name, question, idea, andThen, pictures, page }: BuiltLab): string {
+  return `
+        <li class="card">
+          ${pair(pictures)}
+          <div>
+            <p class="lab-name">${name}</p>
+            <h3><a href="${page}">${question}</a></h3>
+            <p>${idea}, then ${andThen}.</p>
+            <p class="open" aria-hidden="true">Open the lab →</p>
+          </div>
+        </li>`;
+}
+
+function row({ name, question, pictures }: Lab): string {
+  return `
+        <li class="row">
+          ${pair(pictures)}
+          <h3>${question}</h3>
+          <p class="lab-name">${name}</p>
+        </li>`;
+}
+
+/** Every lab has this pair: the drawing on the left, the real place on the right. */
+function pair(pictures: Lab['pictures']): string {
+  const [idea, world] = pictures.map(picture);
+  return `<div class="pair" aria-hidden="true"><div data-ground="bench">${idea}</div><div data-ground="world">${world}</div></div>`;
 }
 
 /** Drawings go into the page itself, because they take their colours from tokens.css. */

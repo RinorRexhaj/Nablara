@@ -28,6 +28,9 @@ function contrast(a: string, b: string) {
 test('text has at least 4.5 to 1 contrast, and outlines and marks in the scene 3 to 1', () => {
   const pairs: [string, string, number][] = [
     ['--ui-on-solid', '--ui-solid', 4.5],
+    ['--ui-on-solid', '--ui-solid-hover', 4.5],
+    ['--ui-on-solid', '--ui-solid-press', 4.5],
+    ['--ui-text', '--ui-press', 4.5],
     ['--ui-edge', '--ui-room', 3],
     ['--ui-edge', '--ui-panel', 3],
   ];

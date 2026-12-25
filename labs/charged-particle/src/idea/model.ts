@@ -35,7 +35,14 @@ export class IdeaModel extends PartModel {
   constructor({ paused = false } = {}) {
     super(
       // One press of Step is about a twelfth of a turn at the starting settings.
-      { place: 'chamber', start: START, slowdown: 30_000, stepTicks: 20, goals: GOALS },
+      {
+        place: 'chamber',
+        start: START,
+        slowdown: 30_000,
+        stepTicks: 20,
+        goals: GOALS,
+        whatNow: 'Now try a magnet the size of Earth.',
+      },
       { params: START, paused, ended: false, launches: 1, praise: null, done: new Set() },
       paused,
     );
@@ -65,7 +72,7 @@ export function describe({ params: { aim }, ended }: Pick<Status, 'params' | 'en
 }
 
 export const aimWords = (aim: number): string =>
-  aim === 0 ? 'along the lines' : aim === 90 ? 'straight across the lines' : `${aim}° off the lines`;
+  aim === 0 ? 'along the lines' : aim === 90 ? 'across the lines' : `${aim}° off the lines`;
 
 /** Where the two arrows point, for the moment the lab is paused at. Directions are as the viewer sees them. */
 export function describeArrows(model: IdeaModel, view: ViewAxes): string {
