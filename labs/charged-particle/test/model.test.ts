@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { describe, describeArrows, GOALS, IdeaModel, pushOn, pushStrength, START, STEP_TICKS } from '../src/model.ts';
+
+const FRAME = 1 / 60;
+const play = (model: IdeaModel, seconds: number) => {
+  for (let t = 0; t < seconds; t += FRAME) model.advance(FRAME);
+};
+/** Looking along -z, from in front. */
+const FRONT = { right: [1, 0, 0], up: [0, 1, 0], toward: [0, 0, 1] } as const;
+
+test('every goal can be reached with the controls on the page', () => {
+  const model = new IdeaModel();
+  model.change({ aim: 0 });
+  play(model, 2);
+  model.change({ aim: 90 });
+  play(model, 2.5);
+  model.change({ aim: 60, field: 2e-3, speed: 5e3 });
+  play(model, 2.5);
+  assert.deepEqual([...model.getStatus().done].sort(), GOALS.map(({ id }) => id).sort());
+});
+
+test('the starting settings reach no goal by themselves, and the particle flies out', () => {
+  const model = new IdeaModel();
+  play(model, 20);
+  const status = model.getStatus();
+  assert.equal(status.done.size, 0);
+  assert.equal(status.ended, true);
+  assert.match(describe(status), /out of the far end/);
+});
+
+test('changing a setting launches again with it, and stays paused if it was paused', () => {
+  const model = new IdeaModel();
+  play(model, 1);
+  model.playOrPause();
+  model.change({ aim: 30 });
+  const status = model.getStatus();
+  assert.equal(status.paused, true);
+  assert.equal(model.runner.tick, 0);
+  assert.ok(Math.abs(model.state.velocity[0] - START.speed * Math.cos(Math.PI / 6)) < 1e-9, 'uses the new aim');
+  play(model, 1);
+  assert.equal(model.runner.tick, 0, 'time stands still while paused');
+});
+
+test('stepping pauses and always lands on the same tick', () => {
+  const ticks = [0.3, 0.7].map((seconds) => {
+    const model = new IdeaModel();
+    play(model, seconds);
+    model.stepForward();
+    assert.equal(model.getStatus().paused, true);
+    model.change({ aim: 80 });
+    for (let i = 0; i < 3; i++) model.stepForward();
+    return [model.runner.tick, ...model.state.position];
+  });
+  assert.equal(ticks[0]?.[0], 3 * STEP_TICKS);
+  assert.deepEqual(ticks[0], ticks[1]);
+});
+
+test('after the end, Play launches again and Step starts over', () => {
+  for (const press of ['playOrPause', 'stepForward'] as const) {
+    const model = new IdeaModel();
+    play(model, 20);
+    model[press]();
+    assert.equal(model.getStatus().ended, false);
+    assert.equal(model.getStatus().paused, press === 'stepForward');
+    assert.equal(model.runner.tick, press === 'stepForward' ? STEP_TICKS : 0);
+  }
+});
+
+test('the page is told only when something changes in kind', () => {
+  const model = new IdeaModel();
+  let told = 0;
+  model.subscribe(() => told++);
+  play(model, 5);
+  assert.equal(told, 0);
+  play(model, 15);
+  assert.equal(told, 1);
+});
+
+test('the push arrow is in proportion: twice the magnet or twice the speed, twice the push', () => {
+  assert.equal(pushStrength({ ...START, aim: 90 }), 1);
+  assert.equal(pushStrength({ ...START, aim: 90, field: 2 * START.field }), 2);
+  assert.equal(pushStrength({ ...START, aim: 90, speed: 2 * START.speed }), 2);
+  assert.equal(pushStrength({ ...START, aim: 0 }), 0);
+});
+
+test('the arrows in words match the arrows, from any side', () => {
+  const model = new IdeaModel();
+  model.change({ aim: 90 }); // starts by moving along +z, with the push along +y
+  assert.ok(pushOn(START, model.state)[1] > 0);
+  const { params } = model.getStatus();
+  assert.equal(
+    describeArrows(params, model.state, FRONT),
+    'It is moving toward you, straight across the lines. The push points up.',
+  );
+  const behind = { right: [-1, 0, 0], up: [0, 1, 0], toward: [0, 0, -1] } as const;
+  assert.match(describeArrows(params, model.state, behind), /moving away from you/);
+  model.change({ aim: 0 });
+  assert.equal(
+    describeArrows(model.getStatus().params, model.state, FRONT),
+    'It is moving to the right, along the lines. There is no push.',
+  );
+});

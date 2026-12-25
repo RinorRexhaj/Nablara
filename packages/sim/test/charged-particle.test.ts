@@ -5,6 +5,7 @@ import {
   ChargedParticleSolver,
   EARTH_RADIUS,
   fieldAt,
+  magneticAcceleration,
   makeParticleState,
   orbitRadius,
   type ParticleParams,
@@ -101,6 +102,24 @@ test('chamber: 200 points across the sliders stay finite and keep their speed', 
     const { position } = solver.read(makeParticleState());
     assert.ok(position.every(Number.isFinite), JSON.stringify(params));
     assert.ok(Math.abs(solver.invariants().speed / params.speed - 1) < 1e-10, JSON.stringify(params));
+  }
+});
+
+test('the push matches the turn measured from the path, and is square to the motion', () => {
+  for (const place of ['chamber', 'earth'] as const) {
+    const solver = new ChargedParticleSolver(place);
+    const params = { ...chamber({ aim: 50 }), speed: place === 'earth' ? EARTH_SPEED : 1e4 };
+    solver.reset(params);
+    for (let i = 0; i < 300; i++) solver.step();
+    const before = solver.read(makeParticleState());
+    const push = magneticAcceleration(place, params, before.position, before.velocity);
+    solver.step();
+    const after = solver.read(makeParticleState());
+    const seen = after.velocity.map((v, i) => (v - (before.velocity[i] ?? 0)) / solver.dt);
+    const miss = Math.hypot(...seen.map((a, i) => a - (push[i] ?? 0))) / Math.hypot(...push);
+    assert.ok(miss < 0.05, `${place}: off by ${miss}`);
+    const along = push.reduce((sum, a, i) => sum + a * (before.velocity[i] ?? 0), 0);
+    assert.ok(Math.abs(along) / (Math.hypot(...push) * params.speed) < 1e-12, place);
   }
 });
 

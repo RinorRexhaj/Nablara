@@ -19,5 +19,5 @@ test('solvers never call Math.random: the seed is passed in', () => {
 });
 
 test('nothing uses onBeforeCompile: custom shaders live in one shared module', () => {
-  assert.deepEqual(using([...sources('packages'), ...sources('apps')], /onBeforeCompile/), []);
+  assert.deepEqual(using([...sources('packages'), ...sources('labs'), ...sources('apps')], /onBeforeCompile/), []);
 });

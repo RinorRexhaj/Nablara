@@ -13,6 +13,8 @@ export class FixedStepRunner<P extends object, S> {
   playing = true;
   prev: S;
   curr: S;
+  /** Called after every step, so a drawn path is the same at any frame rate. Seeking does not call it. */
+  onStep: ((state: S) => void) | null = null;
 
   private readonly solver: Solver<P, S>;
   private readonly seed: number;
@@ -69,6 +71,7 @@ export class FixedStepRunner<P extends object, S> {
     this.tick++;
     this.solver.read(this.curr);
     if (this.tick % KEYFRAME_EVERY === 0) this.keyframes.set(this.tick, this.solver.snapshot());
+    this.onStep?.(this.curr);
   }
 
   /** Jumps to a tick, past or future. Afterwards `prev` and `curr` are the same, so there is nothing to blend. */

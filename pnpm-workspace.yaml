@@ -1,6 +1,16 @@
 packages:
   - apps/*
+  - labs/*
   - packages/*
+
+# One version of each shared package, so two copies of three.js or React can never load.
+catalog:
+  "@types/react": ^19.3.4
+  "@types/react-dom": ^19.3.0
+  "@types/three": ^0.188.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  three: ^0.188.0
 
 # Wait three days before accepting a new package version, so a hijacked release has time to be caught.
 minimumReleaseAge: 4320
