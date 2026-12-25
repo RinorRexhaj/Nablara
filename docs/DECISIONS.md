@@ -11,6 +11,8 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **Scenes are plain three.js; React draws the controls.** No React Three Fiber. | Approved by the owner. It saves about 70 KB per lab page (measured), and both prototypes worked without it. Replaces the earlier default of React Three Fiber. |
+| 2026-12-25 | **The tools:** pnpm, Vite, TypeScript 7, Node's test runner, Playwright with axe, Biome, and GitHub Actions. | Approved by the owner. pnpm keeps 3D and page code out of the physics package. Node already ran our tests, so no test library was needed. All are free to use. |
 | 2026-12-25 | **The look is Drawn and real:** a pale drawing for "The idea", the real place for "In the real world", and an interface with no colour. Rules are in DESIGN.md. | Chosen by the owner from three prototypes. It makes the two-part rule visible on every page, and leaves colour free to mean physics. The cost: every lab needs two scene designs. |
 | 2026-12-25 | **One dark interface at launch.** No light theme yet. | One theme to build and test. The two parts already give a light scene and a dark one. |
 | 2026-12-25 | **Headings use Barlow**, one weight, served from our own files. | Without a font file, headings looked different on every device. It is under the Open Font License, which allows this. |
@@ -32,6 +34,8 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2026-12-25 | **New package versions wait three days** before we accept them. GitHub Actions are pinned to a commit. | Gives a hijacked release time to be caught. | An urgent security fix: allow that one version by name |
+| 2026-12-25 | **Every solver lives in `packages/sim`**, not in its lab's folder. | That is the one place where importing three.js or React fails. | Nothing foreseeable |
 | 2026-12-25 | **The opening headline is "Science you can steer".** The owner called it fine for now. | It says what is different here in four words. | A better line |
 | 2026-12-25 | **The map is turned to fit the magnet**, not the other way round. | The solver's magnet stands straight up. Turning the map by [NOAA's 2025 pole position](https://www.ncei.noaa.gov/products/wandering-geomagnetic-poles) puts the magnet's poles in the right place and leaves the solver alone. The lights still land too far from the poles: 54° magnetic latitude (**measured**), against an edge of about 66° on a calm night (**sourced**, [NOAA](https://www.swpc.noaa.gov/content/tips-viewing-aurora)). The lab says so. | A lab about Earth's spin, or a start point farther out |
 | 2026-12-25 | **Aurora light is drawn only where computed particles land.** | A painted ring would break "nothing is played back". | It is too slow on a Chromebook |
@@ -45,6 +49,6 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 | 2026-12 | **Two asset checks:** in Blender before export, and on the final GLB. | The GLB check alone missed a hole and lost bevels. | Nothing foreseeable |
 | 2026-12 | **Small custom solvers for the taught law; Rapier only for contact.** | A frictionless pendulum in Rapier lost 47% of its energy in a minute. Rapier is also 1,169 KB gzipped. | A lab needs many coupled joints |
 | 2026-12 | **A headless fixed-step runner owns time**, with snapshots and replay. | Same answer at any frame rate, scrubbing, and tests without a GPU. | Nothing foreseeable |
-| 2026-12 | **WebGL 2 with React Three Fiber first**, WebGPU later. | Works on every target today. React provides the accessible DOM controls. | WebGPU proves faster on mid-tier devices |
+| 2026-12 | **WebGL 2 first**, WebGPU later. | Works on every target today. | WebGPU proves faster on mid-tier devices |
 | 2026-12 | **Embeds are single-threaded, need no login, and keep state in the URL.** | Learning platforms sandbox iframes and block third-party cookies. | A platform partner offers cross-origin isolation |
 | 2026-12 | **Agent-made meshes continue only if they beat a hand-built kit on human minutes.** | One part passing every gate is not a trend. | The bake-off result |

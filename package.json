@@ -1,0 +1,24 @@
+{
+  "name": "nablara",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @nablara/web dev",
+    "build": "pnpm --filter @nablara/web build",
+    "lint": "biome check --error-on-warnings",
+    "format": "biome check --write",
+    "typecheck": "pnpm -r typecheck",
+    "test": "node --test \"packages/*/test/*.test.ts\" \"tools/*.test.ts\"",
+    "test:browser": "pnpm --filter @nablara/web test:browser",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:browser"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

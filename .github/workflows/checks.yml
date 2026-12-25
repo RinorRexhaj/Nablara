@@ -1,0 +1,59 @@
+name: Checks
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+# Actions are pinned to a commit, because a tag can be moved to different code.
+jobs:
+  code:
+    name: Code, physics and assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Asset gate and reference kit
+        working-directory: reference-kit
+        run: npm ci && npm run typecheck && npm test && npm run gate
+      - name: Lab 1 prototype
+        working-directory: prototypes/charged-particle
+        run: npm ci && npm run typecheck && npm test
+      - name: Look-and-feel prototype
+        working-directory: prototypes/platform-feel
+        run: npm ci && npm run typecheck && npm test && npm run build
+
+  browser:
+    name: Pages in a real browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm --filter @nablara/web exec playwright install --with-deps --only-shell chromium
+      - run: pnpm test:browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-tests
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

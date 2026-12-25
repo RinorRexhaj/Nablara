@@ -1,0 +1,43 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!**/*.md", "!reference-kit", "!prototypes", "!.claude"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": { "rules": { "suspicious": { "noExplicitAny": "error" } } },
+  "overrides": [
+    {
+      "includes": ["packages/sim/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "three": "Solvers never import three.js.",
+                  "react": "Solvers never import React.",
+                  "react-dom": "Solvers never import React."
+                }
+              }
+            },
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Date": "Solvers never read a clock. The runner owns time.",
+                  "performance": "Solvers never read a clock. The runner owns time.",
+                  "setTimeout": "Solvers never read a clock. The runner owns time.",
+                  "setInterval": "Solvers never read a clock. The runner owns time.",
+                  "requestAnimationFrame": "Solvers never read a clock. The runner owns time.",
+                  "window": "Solvers never touch the DOM.",
+                  "document": "Solvers never touch the DOM."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

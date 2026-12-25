@@ -1,0 +1,12 @@
+{
+  "name": "@nablara/sim",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./charged-particle": "./src/solvers/charged-particle.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . && tsc -p test"
+  }
+}

@@ -1,7 +1,7 @@
 # ARCHITECTURE.md
 
-How Nablara's pieces fit together. This is a design: nothing here is built yet except the contracts in
-[`reference-kit/`](../reference-kit/).
+How Nablara's pieces fit together. Built so far: [`packages/sim`](../packages/sim/), a placeholder
+[`apps/web`](../apps/web/), and the asset tools in [`reference-kit/`](../reference-kit/). The rest is a design.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
 **proposed** target until it is tested on a real Chromebook. The full investigation, with sources and test details, is in
@@ -39,47 +39,58 @@ Three ideas hold it together:
 | Layer | Choice | Status |
 | --- | --- | --- |
 | Language | TypeScript, strict | From the owner's brief |
-| Rendering | three.js `WebGLRenderer` (WebGL 2) with React Three Fiber | Working default |
+| 3D scenes | Plain three.js, `WebGLRenderer` (WebGL 2) | Approved by the owner |
+| Controls and page parts that change | React | Approved by the owner |
+| Pages | One plain HTML file each, built by Vite. No router | Approved by the owner |
 | Rigid-body contact | `rapier3d-deterministic`, loaded only by labs that need it | Working default |
 | Taught physics | Small custom integrators ([PHYSICS.md](PHYSICS.md)) | Working default |
 | Assets | Headless Blender scripts to Meshopt GLB ([ASSETS.md](ASSETS.md)) | Working default |
-| Package manager, bundler, test runner, linter, hosting | Not chosen | [ROADMAP Stage 0](ROADMAP.md#stage-0-set-up) |
+| Tools | pnpm, TypeScript 7, Node's test runner, Playwright with axe, Biome, GitHub Actions | Approved by the owner |
+| Hosting | Not chosen | Needed for the embed test; see [Hosting](#hosting) |
 
-| Rendering option | Bundle, gzipped (Brotli), measured | For | Against |
-| --- | --- | --- | --- |
-| three.js, `WebGLRenderer` | 172 KB (142 KB) | Mature, works on every target | Custom GLSL must be ported later |
-| three.js, `WebGPURenderer` | 298 KB (240 KB) | Compute, one shader language | Still labelled experimental; no `ShaderMaterial` or `onBeforeCompile` |
-| **`WebGLRenderer` + React + R3F** | 348 KB (280 KB) | Shared state with DOM controls, declarative cleanup | 176 KB more than plain three.js |
+What each choice adds to a page, **measured** on 2026-12-25 on small test pages that draw two shapes with an orbit camera:
 
-React is there mainly for the DOM controls that accessibility needs. To keep a later move to WebGPU small:
+| Rendering option | Gzip | Brotli |
+| --- | --- | --- |
+| three.js only | 136 KB | 112 KB |
+| **three.js + React for the controls** | 204 KB | 170 KB |
+| three.js + React + React Three Fiber | 311 KB | 240 KB |
+
+React Three Fiber costs about 70 KB more (Brotli) and both prototypes worked without it, so scenes talk to three.js
+directly. `WebGPURenderer` was measured earlier, on a different test page, at 126 KB more than `WebGLRenderer` (gzip).
+It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompile`.
+
+To keep a later move to WebGPU small:
 
 - Every custom shader lives behind one `fieldMaterials` module, with a cap of about six.
 - `onBeforeCompile` is not used anywhere.
 - Solvers stay on the CPU until a lab proves it needs compute.
 
-## Planned repository layout
+## Repository layout
 
-**None of these folders exist yet.** Create each one when its first real file lands, and correct this section if the
+Folders marked *planned* don't exist yet. Create each one when its first real file lands, and correct this section if the
 layout changes.
 
 ```
-apps/web              Catalogue, lab pages and the /embed/ route (React)
-packages/sim          Solver contract, fixed-step runner, solvers. No three.js, React or DOM
-packages/scene        three.js: part loader, procedural geometry, field materials, camera presets. No React
-packages/controls     Accessible DOM controls and state summaries (React)
-labs/<lab>            One folder per lab: parameters, solver, scene, copy, checks against exact answers
-assets/<part>         Blender script and manifest for one piece of apparatus
-tools/assets          Optimiser, gate, contact sheets
+apps/web              The website and its browser tests. Holds a placeholder page and a page that checks the stack
+packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
+packages/scene        planned. three.js: part loader, procedural geometry, field materials, camera presets. No React
+packages/controls     planned. Accessible DOM controls and state summaries (React)
+labs/<lab>            planned. One folder per lab: parameters, scene, copy. Its solver lives in packages/sim
+assets/<part>         planned. Blender script and manifest for one piece of apparatus
+tools/                Checks on our own source. Later also the asset optimiser, gate and contact sheets
 docs/                 Product and engineering docs
-reference-kit/        The tested example. Retire it once its contracts live in packages/
+reference-kit/        Asset tools and part loader, outside the workspace. Retire it once they have moved
+prototypes/           Throwaway, outside the workspace
 ```
 
 Dependencies point one way: `labs` may use every package, `scene` and `controls` may use types from `sim`, and `sim`
-uses nothing.
+uses nothing. Three things enforce that last part: pnpm hides packages that `sim` doesn't declare, its TypeScript config has
+no DOM types, and Biome rejects the imports and clocks by name. All three were tried with a file that breaks the rules.
 
 ## The solver contract
 
-Defined and tested in [`reference-kit/simulation.ts`](../reference-kit/simulation.ts).
+Defined in [`packages/sim`](../packages/sim/src/solver.ts), with the runner beside it.
 
 ```ts
 export interface Solver<P, S> {
@@ -124,14 +135,14 @@ stand.dispose();
 
 ### Disposal
 
-Removing an object from a scene frees nothing on the GPU, and R3F's `<primitive>` doesn't dispose what it holds.
+Removing an object from a scene frees nothing on the GPU, so nothing is cleaned up for you.
 
 - Whoever loads an asset calls `dispose()`, including when a lab unmounts during loading.
 - Shared resources, such as the material library, are owned by the app shell and left out of that cleanup.
 - Rapier worlds live in WASM memory. Call `world.free()` in the same place.
 
 Measured in Chromium: 50 mount and dispose cycles returned to 0 geometries; removing without disposing left 50 after 10
-loads. The R3F wrapper (`ApparatusView.tsx`) is type-checked but has never been run.
+loads.
 
 ### Drawing many things
 
@@ -172,6 +183,15 @@ Messages carry no personal data, so the host may be any origin. Serve only `/emb
 
 **Not tested:** none of this has been tried in a real learning platform (spike S4).
 
+## Hosting
+
+Not chosen, and nothing needs it before the embed test (spike S4). Whatever we pick must:
+
+- serve plain files, and give a private preview address for testing on real devices;
+- set headers per path, because only `/embed/` may be framed by other sites. Check how the host combines rules: on
+  Cloudflare, [matching rules add up](https://developers.cloudflare.com/workers/static-assets/headers/), so a strict
+  site-wide `frame-ancestors` would also block `/embed/` unless it is removed there.
+
 ## Performance budgets
 
 All **proposed**. The low tier is modelled on a Kompanio 520 Chromebook, the mid tier on an Intel N150 or Kompanio 540.
@@ -190,7 +210,7 @@ All **proposed**. The low tier is modelled on a Kompanio 520 Chromebook, the mid
 | Download with Rapier (Brotli) | 1,500 KB | 1,500 KB | 1,500 KB |
 | Cold load to first interaction, 10 Mbps | 5 s | 3 s | 5 s |
 
-React, R3F and three.js take 280 KB of the download budget, which leaves 320 KB for a lab's code, text and assets.
+React and three.js take about 170 KB of the download budget, which leaves about 430 KB for a lab's code, text and assets.
 
 When frames run slow, reduce quality in this order: pixel ratio, shadows, glass, arrow and particle count, field-line
 count. **Never change the solver's step.**

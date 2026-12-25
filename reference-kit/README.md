@@ -1,7 +1,8 @@
 # Reference kit
 
 A small working example of Nablara's core contracts, built around one piece of lab apparatus: a retort stand with a
-sliding clamp. It is an example to copy from, not app code. Retire it once these contracts live in `packages/`.
+sliding clamp. It is an example to copy from, not app code. The runner now lives in `packages/sim`; the copy here is frozen, and only
+the prototypes use it. Retire the rest once the asset tools and the part loader have moved too.
 
 | File | What it shows |
 | --- | --- |
@@ -13,6 +14,7 @@ sliding clamp. It is an example to copy from, not app code. Retire it once these
 | `optimize.mjs` | Meshopt compression that keeps part names and pivots |
 | `gate.mjs` | The asset gate. Exit code 0 is a pass |
 | `retort_stand.glb` | The optimised asset |
+| `retort_stand.source.json` | Blender's report on the source mesh. The gate needs it to see holes and lost modifiers |
 | `mountApparatus.ts` | Loads an asset, checks it against its manifest, drives joints, cleans up |
 | `ApparatusView.tsx` | React Three Fiber wrapper. Type-checked only; it has never been run |
 | `contact_sheet.py` | Renders four angles in three passes, on the CPU |
@@ -26,7 +28,7 @@ Node 24 or newer:
 npm ci
 npm run typecheck
 npm test
-node gate.mjs retort_stand.manifest.json retort_stand.glb
+npm run gate         # checks the shipped asset; no Blender needed
 ```
 
 ## Rebuild the asset
@@ -36,12 +38,11 @@ Needs Blender 5.2 LTS with `blender` on your PATH. On Windows it is usually in
 
 ```bash
 npm run build       # writes out/raw.glb and out/raw.source.json
-npm run optimize    # writes retort_stand.glb
+npm run optimize    # writes retort_stand.glb and copies its source report beside it
 npm run gate        # checks it, including the source report
 ```
 
-`npm run gate` needs the source report from `npm run build`, so it fails in a fresh clone. Use the `node gate.mjs …`
-command above if you don't have Blender. That version can't see holes in a mesh or modifiers lost at export.
+Commit the GLB and its source report together. GitHub has no Blender, so its gate reads the committed report.
 
 To see the gate fail, build a broken variant and check it against the manifest:
 

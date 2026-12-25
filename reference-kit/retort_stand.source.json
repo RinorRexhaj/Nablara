@@ -1,0 +1,74 @@
+{
+ "base": {
+  "tris": 188,
+  "nonManifoldEdges": 0,
+  "inconsistentWinding": 0,
+  "signedVolume_m3": 0.000796175935,
+  "degenerateFaces": 0,
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "rod": {
+  "tris": 764,
+  "nonManifoldEdges": 0,
+  "inconsistentWinding": 0,
+  "signedVolume_m3": 6.7624989e-05,
+  "degenerateFaces": 0,
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "clamp_slide": {
+  "tris": 188,
+  "nonManifoldEdges": 0,
+  "inconsistentWinding": 0,
+  "signedVolume_m3": 3.0690967e-05,
+  "degenerateFaces": 0,
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "jaw_l": {
+  "tris": 188,
+  "nonManifoldEdges": 0,
+  "inconsistentWinding": 0,
+  "signedVolume_m3": 1.394162e-05,
+  "degenerateFaces": 0,
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "jaw_r": {
+  "tris": 188,
+  "nonManifoldEdges": 0,
+  "inconsistentWinding": 0,
+  "signedVolume_m3": 1.394162e-05,
+  "degenerateFaces": 0,
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ },
+ "knob": {
+  "tris": 508,
+  "nonManifoldEdges": 0,
+  "inconsistentWinding": 0,
+  "signedVolume_m3": 3.478799e-06,
+  "degenerateFaces": 0,
+  "scale": [
+   1.0,
+   1.0,
+   1.0
+  ]
+ }
+}

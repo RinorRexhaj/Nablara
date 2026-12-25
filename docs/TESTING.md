@@ -3,8 +3,11 @@
 What gets checked, at what threshold, and what has actually been run. Gate on contracts and physics first, and use pixels
 last: a screenshot tells you something changed, not whether it is right.
 
-**Status:** the asset gate and the runner tests exist in [`reference-kit/`](../reference-kit/) and pass. There is **no CI
-yet**. Setting it up is part of Stage 1.
+**Status:** GitHub runs these on every push ([checks.yml](../.github/workflows/checks.yml)): lint, types, physics tests, the
+asset gate, both prototypes' tests, and the browser tests. Commands are in [CLAUDE.md](../CLAUDE.md#commands).
+
+**GitHub can't block a merge here.** Branch protection on a private repository needs a paid plan, so "blocks merge" below
+is our own rule: nothing merges while a check fails.
 
 ## What runs when
 
@@ -54,7 +57,8 @@ How the gate did on assets that were broken on purpose:
 | Default `gltf-transform optimize` | `NODE`, `PIVOT`, `SCALE`, `PARENT` | Same, plus `FIDELITY` |
 | Quantised without isolating pivots | `PIVOT`, `SCALE` | Same |
 
-Always pass the source report to `gate.mjs`. Without it, the two missed faults ship.
+Always pass the source report to `gate.mjs`. Without it, the two missed faults ship. The report is committed beside the
+GLB, because GitHub has no Blender: rebuild both together.
 
 ## Physics gates
 
@@ -71,7 +75,7 @@ Thresholds are proposed starting points.
 | Replay | State hash after identical inputs | Bitwise, same build | Pass |
 | Frame-rate independence | Same tick, jittery against steady frames | Bitwise | Pass |
 | Cross-browser | Final state after 60 s | Relative 10⁻⁶, non-chaotic scenes only | Not run |
-| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Not run |
+| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Lab 1 chamber: pass |
 
 Three rules keep these honest:
 
@@ -85,7 +89,8 @@ Three rules keep these honest:
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
-  rendering. Start at 0.1% of pixels changed and tune it from the noise between identical runs (U6).
+  rendering. Start at 0.1% of pixels changed and tune it from the noise between identical runs (U6). On the stack-check
+  page, GitHub's Linux machine and a Windows PC drew byte-identical pictures (**measured** 2026-12-25, one simple scene).
 - **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set.
 - **Never gate frame time on CI machines.** Their software renderer says nothing about a Chromebook.
 

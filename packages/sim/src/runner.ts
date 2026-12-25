@@ -1,0 +1,98 @@
+import type { Solver } from './solver.ts';
+
+/** Steps between stored snapshots. Seeking re-simulates from the nearest one. */
+const KEYFRAME_EVERY = 240;
+/** A longer frame drops time, so a slow device lags instead of falling further and further behind. */
+const LONGEST_FRAME_SECONDS = 0.1;
+
+/** Owns time. The view asks for two states and a blend factor, never for a step. */
+export class FixedStepRunner<P extends object, S> {
+  tick = 0;
+  /** Simulated seconds per real second. */
+  timeScale = 1;
+  playing = true;
+  prev: S;
+  curr: S;
+
+  private readonly solver: Solver<P, S>;
+  private readonly seed: number;
+  private params: P;
+  private accumulated = 0;
+  private readonly keyframes = new Map<number, Uint8Array>();
+  private inputs: { tick: number; params: Partial<P> }[] = [];
+
+  constructor(solver: Solver<P, S>, params: P, seed: number, makeState: () => S) {
+    this.solver = solver;
+    this.params = params;
+    this.seed = seed;
+    this.prev = makeState();
+    this.curr = makeState();
+    this.reset();
+  }
+
+  /** Starts again from tick 0, with the same starting params unless new ones are given. */
+  reset(params: P = this.params): void {
+    this.params = params;
+    this.solver.reset(params, this.seed);
+    this.tick = 0;
+    this.accumulated = 0;
+    this.inputs = [];
+    this.keyframes.clear();
+    this.keyframes.set(0, this.solver.snapshot());
+    this.readBoth();
+  }
+
+  /** Changes params at the current tick. Changing the past discards the old future. */
+  setParams(params: Partial<P>): void {
+    this.inputs = this.inputs.filter((input) => input.tick <= this.tick);
+    for (const tick of this.keyframes.keys()) if (tick > this.tick) this.keyframes.delete(tick);
+    this.inputs.push({ tick: this.tick, params });
+    this.solver.setParams(params);
+  }
+
+  /** Takes the whole steps that fit in this frame. Returns the blend factor between `prev` and `curr`, in [0, 1). */
+  advance(frameSeconds: number): number {
+    if (this.playing) {
+      this.accumulated += Math.min(frameSeconds, LONGEST_FRAME_SECONDS) * this.timeScale;
+      while (this.accumulated >= this.solver.dt) {
+        this.stepOnce();
+        this.accumulated -= this.solver.dt;
+      }
+    }
+    return this.accumulated / this.solver.dt;
+  }
+
+  stepOnce(): void {
+    this.applyInputs();
+    this.solver.read(this.prev);
+    this.solver.step();
+    this.tick++;
+    this.solver.read(this.curr);
+    if (this.tick % KEYFRAME_EVERY === 0) this.keyframes.set(this.tick, this.solver.snapshot());
+  }
+
+  /** Jumps to a tick, past or future. Afterwards `prev` and `curr` are the same, so there is nothing to blend. */
+  seek(target: number): void {
+    let from = 0;
+    for (const tick of this.keyframes.keys()) if (tick <= target && tick > from) from = tick;
+    const snapshot = this.keyframes.get(from);
+    if (!snapshot) throw new Error(`No snapshot at tick ${from}`);
+    this.solver.restore(snapshot);
+    this.accumulated = 0;
+    for (this.tick = from; this.tick < target; this.tick++) {
+      this.applyInputs();
+      this.solver.step();
+    }
+    this.applyInputs();
+    this.readBoth();
+  }
+
+  private applyInputs(): void {
+    for (const input of this.inputs) if (input.tick === this.tick) this.solver.setParams(input.params);
+  }
+
+  private readBoth(): void {
+    this.solver.read(this.prev);
+    this.solver.read(this.curr);
+  }
+}
