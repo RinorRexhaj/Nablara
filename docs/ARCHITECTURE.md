@@ -1,7 +1,7 @@
 # ARCHITECTURE.md
 
 How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
-labs, the first half of [lab 1](../labs/charged-particle/), the packages they use, and the asset tools in
+labs, both parts of [lab 1](../labs/charged-particle/), the packages they use, and the asset tools in
 [`reference-kit/`](../reference-kit/). Loading apparatus into a lab, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
@@ -129,11 +129,13 @@ geometry; only materials differ.
 
 **The way to the page of labs is one movement across two pages** (the steps are in [DESIGN.md](DESIGN.md)):
 
-1. [`leave.ts`](../apps/web/src/leave.ts) runs on the opening page. It moves the line and sets `gathered` on the scene, which
-   takes everything but Earth out of the picture and turns the camera to where the card's picture was taken from.
-2. The browser then loads the page of labs and animates from one page to the other. This is its own feature, a
+1. [`leave.ts`](../apps/web/src/leave.ts) runs on the opening page. It first fetches the page of labs and the picture on its card,
+   because the movement takes the opening page's words away. If that takes more than a second, the link simply opens.
+2. It then moves the line and sets `gathered` on the scene, which takes everything but Earth out of the picture and turns the
+   camera to where the card's picture was taken from. The scene is drawn in the same frame as the page around it.
+3. The browser opens the page of labs and animates from one page to the other. This is its own feature, a
    cross-document view transition, so there is no page router and no extra library.
-3. [`arrive.ts`](../apps/web/src/arrive.ts) runs in the page's head, before anything is drawn. It works out where Earth is
+4. [`arrive.ts`](../apps/web/src/arrive.ts) runs in the page's head, before anything is drawn. It works out where Earth is
    coming from and where it belongs, and [`arrive.css`](../apps/web/src/arrive.css) does the moving.
 
 - **[`card-picture.ts`](../apps/web/src/card-picture.ts) holds where the card's picture is taken from and where Earth is in
@@ -141,7 +143,8 @@ geometry; only materials differ.
 - **Only this trip animates.** Both pages need a rule that allows it. The opening page adds it on the way out, and the page
   of labs drops it once Earth has arrived. If only one of two pages has the rule, the browser reports an error.
 - **In a browser that can't animate between pages**, the first half plays and the page of labs then simply opens.
-- **The page left behind puts itself back** when the visitor returns to it, because a browser may keep it as it was.
+- **The page left behind puts itself back** when the visitor returns to it, because a browser may keep it as it was. It also
+  does so after three seconds, in case the visitor stopped the next page. The keyboard is then on the link again.
 
 ## The solver contract
 
@@ -282,8 +285,9 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 | From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s | 1.0 s |
 
 The page of labs downloads 149 KB, mostly its two pictures, and runs no 3D. The opening page fetches its card's picture
-on the way there. That movement takes 1.4 s, and no frame of it took longer than 17 ms, also at a phone's size
-(**measured**).
+on the way there. That movement takes 1.4 s. In a browser that has been open for a moment, its longest frame took 12 to
+18 ms, also at a phone's size. Right after the browser starts, single frames took up to about 160 ms, mostly in the first
+tenth of a second on the page of labs (**measured** 2026-12-26, while the laptop was doing other work).
 
 Going from one part of lab 1 to the other needs no download. After 120 switches the page used as much memory as after
 20, 6.9 MB, with one graphics context (**measured**).

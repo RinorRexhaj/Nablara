@@ -38,6 +38,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2026-12-26 | **The movement to the page of labs starts only once that page and its picture are here.** If that takes more than a second, the page opens without the movement. | The movement takes the words away. On a slow connection it left Earth alone on a dark page for up to 8 seconds, with nothing to press (**measured**). The cost: the button answers later, by the time it takes to fetch the page and the picture. | People press the button twice because nothing seems to happen |
 | 2026-12-25 | **Earth has the same sun everywhere**, behind it on the right. In lab 1 it used to come from the front left. | The Earth that leaves the opening page has to be the one on the card, and the card shows the lab. The lights also stand out more on the darker side. | A view in which too much of Earth is in the dark |
 | 2026-12-25 | **The browser animates between the two pages.** They stay two separate pages. | No page router and no library, and every page still opens by its own address. | A browser many visitors use can't do it, and they miss it |
 | 2026-12-25 | **On small screens the lab's question takes the place of the Nablara name** in the top bar. The name is in the menu. | The question gives the lab its meaning, and there is room for one of them. | People say they don't know whose site they are on, or embeds need the name |

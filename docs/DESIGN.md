@@ -117,8 +117,9 @@ This is part of done, not a later pass.
   3. Earth goes to its place in the lab's card, where it is the Earth in the picture: same side, same light, same size.
   4. The rest of the page comes in while Earth is still on its way.
 
-  A press or a key goes straight to the end. For people who turn motion off, without 3D and in a new tab, the page simply
-  opens. No other link has a transition like this one.
+  The words never leave before the next page is here. A press or a key goes straight to the end. For people who turn motion
+  off, without 3D, in a new tab and when the next page is slow to come, it simply opens. No other link has a transition like
+  this one.
 - **One sun:** Earth is lit from the same side on the opening page, on the card and in the lab.
 - **Page of labs**, chosen by the owner: "Ready to try" comes first, with one large card for each lab that works. The whole
   card is the link. "Not built yet" follows, with a short row for each of the others. Stills of the running lab mean it is

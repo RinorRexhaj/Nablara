@@ -90,8 +90,9 @@ Three rules keep these honest:
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
-  rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, and one more
-  of the lights in 3D. The opening page has one. All are taken with the words hidden, because each system has its own font.
+  rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, one more
+  of the lights in 3D, and one of a flat view turned by hand. The opening page has one, and two of Earth alone, at the end of
+  the movement on a wide and on a narrow page. All are taken with the words hidden, because each system has its own font.
   At most 50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
   2026-12-25). An earlier limit of 0.1% was too loose: it missed a push arrow drawn 10% too long, which
   changed fewer than 170 pixels.
@@ -119,24 +120,33 @@ These run on the built site. Any console error also fails a test.
 **The opening page and the page of labs** ([opening.spec.ts](../apps/web/tests/opening.spec.ts),
 [labs.spec.ts](../apps/web/tests/labs.spec.ts)):
 
-- The words and the way in work without JavaScript, without WebGL and after the graphics memory is taken away.
-- Pause stops all drawing and counting, and people who turn motion off start paused on the same picture every time.
+- The words and the way in work without JavaScript, without WebGL, after a failed download and after the graphics memory is
+  taken away, also while the scene is still starting. Each time the page says why, and the keyboard keeps a place.
+- Pause stops all drawing and counting, and people who turn motion off start paused on the same picture every time, with the
+  same numbers beside it. Nothing is drawn while the picture is out of sight or the tab is hidden.
+- The picture is as sharp as the screen, up to the cap of 1.5, also after the window moves to another screen. The test
+  browser has three screens for this. The same is tested in lab 1.
 - The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
 - Only a lab that works has a card and a link. The others are rows, and no words run out of the card.
+- Turning a tablet closes an open menu, on the page of labs and in a lab.
 
 **The way between them** ([way-in.spec.ts](../apps/web/tests/way-in.spec.ts)), at 1440 × 900 and 375 × 812 where size matters:
 
-- Earth becomes the one on the card. The browser's animation is stopped at its last moment and the two Earths are laid on
-  each other: at most 1.5 pixels apart, and nearly the same colours. The card's earlier picture, taken from another side,
-  fails this.
-- A key goes straight on, from either half. Back, and coming back to a page the browser kept, finds everything as it was.
-- With motion off nothing is animated, and into a new tab it is an ordinary link.
+- Earth stays where it is while the line sweeps the page, and at the end nothing else is left. The line, the words and the
+  name change in the same place.
+- Earth becomes the one on the card. The browser's animation is stopped at its first and at its last moment, and the two
+  Earths are laid on each other: at most 1.5 pixels apart, and nearly the same colours. The card's earlier picture, taken from
+  another side, fails this.
+- A key goes straight on, from either half. Back, coming back to a page the browser kept, and stopping the next page find
+  everything as it was, with the keyboard on the link.
+- While the page of labs or the picture on its card is slow to come, the opening page stays as it is.
+- With motion off nothing is animated, into a new tab it is an ordinary link, and no other link animates.
 
 **Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
 
 - From the opening page through both parts to the northern lights, with the keyboard only.
 - The tabs, Back and Forward switch parts without loading a page, each part opens by its own address, and ten rounds leave
-  one graphics context.
+  one graphics context. The keyboard never loses its place.
 - The still picture and the running lab line up, so nothing jumps when one replaces the other.
 - The page without JavaScript, and a failed download that is tried again.
 - No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
@@ -144,7 +154,8 @@ These run on the built site. Any console error also fails a test.
   next step appears, and the scene keeps its size when the words change, also with a wide font. Only the panel scrolls, never
   the page around it.
 - A number can be typed: Enter or leaving the box applies it, Escape doesn't, and one outside the range goes to the nearest
-  end and says so. "Reset values" is off until something has changed.
+  end and says so. "Reset values" is off until something has changed, and takes that sentence away.
+- Dragging a flat view turns it into the 3D one.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
 
