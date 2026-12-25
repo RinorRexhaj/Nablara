@@ -13,29 +13,27 @@
 .labs h1 {
   font-size: var(--t-title);
 }
-.labs h1 + p {
+.labs > p {
   margin-top: var(--s-2);
   color: var(--ui-soft);
 }
 
-/* Equal cards. Each picture is the pair every lab has: the drawing on the left, the real place on the right. */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
-  grid-auto-rows: 1fr; /* every row as tall as the tallest, so all cards are the same size */
-  gap: var(--s-5);
-  margin-top: var(--s-5);
-}
-.card {
-  position: relative;
+/* A heading and a line. It says once what holds for everything under it. */
+.labs h2 {
   display: flex;
-  flex-direction: column;
-  background: var(--ui-panel);
-  outline: 1px solid var(--ui-edge);
+  align-items: center;
+  gap: var(--s-4);
+  margin-block: 28px 14px;
+  font-size: var(--t-body);
+  color: var(--ui-soft);
 }
-.card.later {
-  outline: 1px dashed var(--ui-rule);
+.labs h2::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--ui-rule);
 }
+
+/* The drawing on the left, the real place on the right. */
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -59,29 +57,40 @@
   height: 84%;
   overflow: visible;
 }
-.card-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--s-3);
-  padding: var(--s-3) var(--s-4) 0;
-  font-size: var(--t-small);
+
+.lab-name {
   color: var(--ui-soft);
+  font-size: var(--t-small);
 }
-.card-top b {
-  font-weight: 400;
+
+/* ---------- a lab that works: one large card, and all of it is the link */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 62fr 38fr;
+  background: var(--ui-panel);
+  outline: 1px solid var(--ui-edge);
 }
-.card:not(.later) .card-top b {
+.card .pair {
+  /* As tall as the words beside it, if those need more room, and never wider than its column. */
+  place-self: stretch;
+  min-width: 0;
+}
+.card + .card {
+  margin-top: var(--s-5);
+}
+.card > :last-child {
+  align-content: center;
+  padding: var(--s-4) var(--s-5);
+}
+.card h3 {
+  margin: var(--s-1) 0 var(--s-3);
+  font-size: var(--t-1);
+}
+.card .open {
+  margin-top: var(--s-3);
   font-weight: 600;
-  color: var(--ui-text);
 }
-.card h2 {
-  flex: 1;
-  padding: var(--s-1) var(--s-4) var(--s-3);
-  font-size: var(--t-2);
-  line-height: 1.25;
-}
-/* The whole card is the link. */
 .card a {
   text-decoration: none;
 }
@@ -90,9 +99,14 @@
   position: absolute;
   inset: 0;
 }
-.card:hover a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+@media (hover: hover) {
+  .card:hover {
+    background: var(--ui-raised);
+    outline-color: var(--ui-text);
+  }
+}
+.card:active {
+  background: var(--ui-press);
 }
 .card a:focus-visible {
   outline: none;
@@ -102,29 +116,46 @@
   outline: 3px solid var(--ui-focus);
   outline-offset: 3px;
 }
-.card dl {
+
+/* ---------- a lab that isn't built yet: a short row */
+.row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: 0;
-  border-top: 1px solid var(--ui-rule);
-  font-size: var(--t-small);
-  line-height: 1.35;
+  grid-template-columns: 112px minmax(0, 1fr) 170px;
+  gap: 2px 20px;
+  align-items: center;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--ui-rule);
 }
-.card dl > div {
-  padding: var(--s-2) var(--s-4) var(--s-3);
+.row:first-child {
+  padding-top: 0;
 }
-.card dl > div + div {
-  border-left: 1px solid var(--ui-rule);
-}
-.card dt {
-  color: var(--ui-soft);
-}
-.card dd {
-  margin: 0;
+.row h3 {
+  font-size: var(--t-body);
+  line-height: 1.3;
 }
 
 @media (max-width: 599px) {
   .labs {
     padding-top: var(--s-5);
+  }
+  .card {
+    grid-template-columns: 1fr;
+  }
+  .card > :last-child {
+    padding: var(--s-3) var(--s-4) var(--s-4);
+  }
+  .row {
+    grid-template-columns: 84px minmax(0, 1fr);
+    column-gap: 14px;
+  }
+  .row .pair {
+    grid-row: 1 / 3;
+  }
+  .row h3 {
+    align-self: end;
+    font-size: 0.9375rem;
+  }
+  .row .lab-name {
+    align-self: start;
   }
 }

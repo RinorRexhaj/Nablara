@@ -28,7 +28,7 @@ const save = (page: Page, name: string, clip?: { x: number; y: number; width: nu
 
 const LAB = 'labs/charged-particle/';
 const WORLD = `${LAB}real-world/`;
-const WORDS = '.key, .views, .names';
+const WORDS = '.key, .slow, .views, .names';
 
 /** Each part's first moment, which its page shows until the lab has loaded. Twice as wide as high: see .still in lab.css. */
 for (const [path, name] of [

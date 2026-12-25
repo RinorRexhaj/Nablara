@@ -15,6 +15,9 @@ body {
   --ui-on-solid: #fff;
   --ui-edge: var(--bench-soft);
   --ui-raised: #cfd6d9;
+  --ui-press: #b9c2c6;
+  --ui-solid-hover: #32373c;
+  --ui-solid-press: #4a5157;
   position: relative;
   height: 100dvh;
   min-height: 400px;
@@ -175,11 +178,13 @@ input.wipe {
 .tools .btn {
   background: var(--bench);
 }
-.words .btn:hover {
-  background: var(--bench);
+@media (hover: hover) {
+  .tools .btn:hover {
+    background: var(--ui-raised);
+  }
 }
-.tools .btn:hover {
-  background: var(--ui-raised);
+.tools .btn:active {
+  background: var(--ui-press);
 }
 #play {
   min-width: 100px;
