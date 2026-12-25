@@ -1,8 +1,8 @@
 # How Nablara should look and feel
 
-25 December 2026. Throwaway prototype for the owner to review; nothing here is approved yet.
+25 December 2026. Throwaway prototype.
 
-**Recommendation: "Drawn and real".** It shows one calculation two ways: as a pale drawing on a workbench, and as the
+**Chosen by the owner: "Drawn and real".** It shows one calculation two ways: as a pale drawing on a workbench, and as the
 real place. Your two-part rule becomes the look of the whole platform, so people can see where they are without
 reading a label.
 
@@ -13,7 +13,7 @@ three directions and every page and state. Pictures are in [screenshots/](screen
 
 | | What it is | For | Against |
 | --- | --- | --- | --- |
-| **1. Drawn and real** (recommended) | One calculation, split down the middle: a drawing on the left, the night sky on the right. Every page repeats that pair. The interface has no colour, so colour always means physics. | Explains the product in one picture. The two parts can't be confused. Works for any topic. | Two scenes to design for every lab. The plain interface depends on good scenes. |
+| **1. Drawn and real** (chosen) | One calculation, split down the middle: a drawing on the left, the night sky on the right. Every page repeats that pair. The interface has no colour, so colour always means physics. | Explains the product in one picture. The two parts can't be confused. Works for any topic. | Two scenes to design for every lab. The plain interface depends on good scenes. |
 | **2. Filings** | A daylight poster: huge black type and thousands of compass needles that swing into line with Earth's field. One red. Controls sit in a tray under the scene, with no sidebars. | The boldest first impression, and the brightest. | Tied to magnets. The two parts look alike. The tray eats height on small screens. |
 | **3. Tracks** | An old particle-detector photograph: dotted tracks on black, typed labels, one amber. The scene fills the page. | The most atmosphere. | Feels like a research archive, which can put off beginners. Typed text is slow to read. |
 
@@ -59,8 +59,7 @@ landed.
 - **The interface is black, white and grey.** If something is coloured, it is physics.
 - **Reserved colours:** steel blue for the field, pink with + for positive, teal with − for negative, orange for a push,
   and ink or white for direction of travel. **Green is only the light of the sky.** It is never a button or a tick.
-- **Type:** a road-sign style for headings (Bahnschrift on Windows) and the system font for text. No font file was
-  added, so headings will look different on Macs and Chromebooks. See question 2.
+- **Type:** Barlow, a road-sign style, for headings on every device. Text uses the device's own font.
 - **Layout:** the scene is always the largest thing. Corners are 4 px on controls and square on scenes. Every value is
   in one file, [src/tokens.css](src/tokens.css), which the pages and 3D scenes share.
 
@@ -71,50 +70,31 @@ number is **measured** unless marked.
 
 | Check | Result |
 | --- | --- |
-| Download, compressed with Brotli | Opening page 137 KB; Explore 97 KB; running lab 195 KB. The budget in ARCHITECTURE.md is 600 KB (**proposed**) |
+| Download, compressed with Brotli | Opening page 169 KB; Explore 126 KB; running lab 227 KB. The budget in ARCHITECTURE.md is 600 KB (**proposed**) |
 | Words and button on the opening page | 8 KB (gzip), before any 3D loads |
-| Frame time at 1440 × 900 | 6.1 ms on all five live scenes (pixel ratio 1), the limit of this screen. Our code uses 0.1 to 0.3 ms of it |
-| Same, processor slowed 6 times | Still 6.1 ms; our code uses 1.4 to 1.7 ms. This does not slow the graphics chip, so it is **not** a Chromebook result |
+| Frame time at 1440 × 900 | 6.1 ms on all five live scenes (pixel ratio 1), the limit of this screen. Our code uses 0.1 to 0.3 ms of it (median) |
+| Same, processor slowed 6 times | Still 6.1 ms; our code uses 1.9 to 2.4 ms (median). This does not slow the graphics chip, so it is **not** a Chromebook result |
 | Text contrast | Lowest colour pair 4.81 to 1. Against the real pixels behind it, all page text passes. Labels that move inside the scene can dip for a moment when they cross something |
 | Keyboard only | Opening page to glowing sky works, with focus always visible |
 | Greyscale | Signs, arrow names, arrow shapes and the two parts still tell apart without colour |
 | Other states | Reduced motion, no WebGL and a lost 3D scene all behave. Nothing is drawn when paused, off screen or in a hidden tab |
 | Sizes | 20 pages and states at 1440 × 900, 1280 × 720, 640 × 400 and 375 × 812: no sideways scroll, cut-off text or console errors |
-| Tests | Type check passes. 9 tests pass, including lab 1's 4 physics tests |
+| Tests | Type check passes. 12 tests pass, including lab 1's 4 physics tests and 3 for the map |
 
 **Not done or not checked:** no learner has tried it. No Chromebook, real phone, Mac, Firefox or Safari was used. No
 screen reader was run. The embed was tried in a test page, not in a real learning platform. The lab can pause but not
-step, and its spoken summary doesn't give directions yet; DESIGN.md asks for both. Earth has no coastlines, because
-that needs map data. Pictures for labs 2 to 5 are drawings, not
+step, and its spoken summary doesn't give directions yet; DESIGN.md asks for both. Pictures for labs 2 to 5 are drawings, not
 simulations. Lab 4 shows a Newton's cradle only as a stand-in; PRODUCT.md still leaves that choice open.
 
-## Proposed changes to the docs (not made)
+## What the owner decided
 
-**DESIGN.md**
+All on 25 December 2026. The rules are now in [DESIGN.md](../../docs/DESIGN.md#the-look-drawn-and-real) and the reasons in
+[DECISIONS.md](../../docs/DECISIONS.md).
 
-1. Add a "Look" section: Drawn and real, the pale bench for "The idea", the real place for "In the real world".
-2. In "Colour", add the reserved colours above and the rule that the interface has none.
-3. In "Layout and states", add what each sidebar holds, the fixed place of the part tabs, and "the next step is never
-   below the fold".
-4. Say that the opening page may run on its own, with a pause button and a still version. Labs still wait for Start.
-5. Under "Direct manipulation", add: arrows are named at their tip, and a label never covers its arrow.
-6. Tick off brand colours and themes. Keep the logo open.
-
-**DECISIONS.md** (new rows once you choose)
-
-| Decision | Why | What would change it |
+| Question | Answer | What changed |
 | --- | --- | --- |
-| The look is Drawn and real | It makes the two-part rule visible on every page | Learners can't say which part they are in |
-| The interface has no colour | Colour can then always mean physics | People miss the main button |
-| One dark interface at launch | One theme to build and test | Learners ask for a light one |
-| Aurora light is drawn only where computed particles land | Keeps "nothing is played back" true | It is too slow on a Chromebook |
-
-## Questions for you
-
-1. **Which direction?** I recommend 1, Drawn and real.
-2. **May we add one free, open-licence heading font, such as Barlow?** I recommend yes. Without it, headings differ
-   from device to device.
-3. **Is one dark interface enough for launch?** I recommend yes.
-4. **May Earth show coastlines from free map data, such as Natural Earth?** I recommend yes, after checking the licence.
-   Without them, Earth looks like a blue ball.
-5. **Is "Science you can steer" the headline?** I recommend yes. It says what makes Nablara different in four words.
+| Which direction? | Drawn and real | Filings and Tracks stay here to look at, and go no further |
+| One free heading font? | Yes | Barlow, one 23 KB file, under the [Open Font License](src/fonts/OFL.txt) |
+| One dark interface at launch? | Yes | Nothing to change |
+| Coastlines on Earth? | Yes | Land from Natural Earth, which is public domain. The map is turned so that the poles of Earth's magnet are in the right place |
+| "Science you can steer"? | Fine for now | Kept as a working default |

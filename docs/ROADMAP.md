@@ -7,6 +7,7 @@ Stages end when their gate passes, not on a date. Check items off as they land.
 - [x] Architecture investigation and a tested reference kit.
 - [x] Private repository and base docs.
 - [x] Audience chosen: anyone curious. See [PRODUCT.md](PRODUCT.md#who-it-is-for).
+- [x] Look chosen: Drawn and real. See [DESIGN.md](DESIGN.md#the-look-drawn-and-real).
 - [ ] Trademark check, then register the domains.
 - [ ] Settle the tooling below, then scaffold the workspace with real commands in `CLAUDE.md`.
 - [ ] CI that runs the asset gate and the physics tests on every pull request.

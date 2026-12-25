@@ -11,6 +11,10 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **The look is Drawn and real:** a pale drawing for "The idea", the real place for "In the real world", and an interface with no colour. Rules are in DESIGN.md. | Chosen by the owner from three prototypes. It makes the two-part rule visible on every page, and leaves colour free to mean physics. The cost: every lab needs two scene designs. |
+| 2026-12-25 | **One dark interface at launch.** No light theme yet. | One theme to build and test. The two parts already give a light scene and a dark one. |
+| 2026-12-25 | **Headings use Barlow**, one weight, served from our own files. | Without a font file, headings looked different on every device. It is under the Open Font License, which allows this. |
+| 2026-12-25 | **Earth is drawn from Natural Earth's outlines** (1:110m land). | Without coastlines it looked like a blue ball. The data is [public domain](https://www.naturalearthdata.com/about/terms-of-use/). It is a drawing, not a physics result, so the live-only rule still holds. |
 | 2026-12-25 | **Every lab has two parts: the idea, then a real-world example running on the same physics.** For lab 1 that is the northern lights. Rules are in PRODUCT.md. | The owner's idea. The real example gives curious people a reason to care, and part 1 gives them what they need to understand it. The cost: about two scenes per lab. |
 | 2026-12-25 | **The audience is anyone curious.** Less notation, no assumed physics background, no ties to a course. | Chosen by the owner over high school and first-year university. It widens the reach, and means labs must explain themselves without a teacher. |
 | 2026-12-25 | **The product is called Nablara**, from nabla (∇). | Chosen by the owner after "Vectra" clashed with Vectora, a browser-based STEM simulation product, and with trademark listings for software. A web search found no product called Nablara. The trademark registers have not been searched. |
@@ -28,6 +32,9 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2026-12-25 | **The opening headline is "Science you can steer".** The owner called it fine for now. | It says what is different here in four words. | A better line |
+| 2026-12-25 | **The map is turned to fit the magnet**, not the other way round. | The solver's magnet stands straight up. Turning the map by [NOAA's 2025 pole position](https://www.ncei.noaa.gov/products/wandering-geomagnetic-poles) puts the lights over the right places and leaves the solver alone. | A lab about Earth's spin |
+| 2026-12-25 | **Aurora light is drawn only where computed particles land.** | A painted ring would break "nothing is played back". | It is too slow on a Chromebook |
 | 2026-12-25 | **Repo docs are the working source.** The investigation in Claude Docs is background and is not kept in sync. | One place to edit. Agents working here can't always open the private doc. | Nothing foreseeable |
 | 2026-12-25 | **Fields with dielectrics or conductors are solved live on one axisymmetric slice**, in a worker. | Replaces a precomputed field, which the live-only decision rules out. Measured: 43 to 68 ms per change, within 1% of exact at ordinary permittivities. | It is too slow on a Chromebook |
 | 2026-12 | **A topic earns full 3D only by the rule in PRODUCT.md.** | Flat slices of 3D fields mislead, but 3D adds nothing to circuits or graphs. | Learners do as well with the 2.5D version |

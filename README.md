@@ -22,6 +22,7 @@ contracts. The first lab will be a charged particle in a magnetic field.
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Stages, exit gates and open questions |
 | [reference-kit/](reference-kit/) | Working example: solver runner, asset manifest, asset gate, part loader |
 | [prototypes/charged-particle/](prototypes/charged-particle/) | Rough playable version of lab 1 |
+| [prototypes/platform-feel/](prototypes/platform-feel/) | Clickable version of the chosen look, page by page |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI coding agents |
 
 ## Try the reference kit

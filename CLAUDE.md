@@ -72,7 +72,7 @@ work shows it is wrong.
 
 ## Commands
 
-Node 24 or newer. Only the reference kit and a prototype run today:
+Node 24 or newer. Only the reference kit and two prototypes run today:
 
 ```bash
 cd reference-kit
@@ -88,6 +88,14 @@ The lab 1 prototype is throwaway code for judging the idea; don't build the app 
 cd prototypes/charged-particle
 npm ci && npm test && npm run typecheck
 npm run dev                                                   # http://localhost:5181
+```
+
+The look-and-feel prototype is throwaway too. It shows the chosen look on every page:
+
+```bash
+cd prototypes/platform-feel
+npm ci && npm test && npm run typecheck
+npm run dev                                                   # http://localhost:5182
 ```
 
 Rebuilding the asset needs Blender 5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).

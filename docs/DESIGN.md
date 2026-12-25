@@ -10,6 +10,19 @@ has tested them yet.
 3. **Show one idea at a time.** Everything on screen helps explain it or gets removed.
 4. **Never let 3D distort a measurement.** Compare and measure in flat views or in the HUD.
 
+## The look: Drawn and real
+
+Chosen by the owner. [prototypes/platform-feel/](../prototypes/platform-feel/) shows it on every page. Exact values are in
+its [tokens.css](../prototypes/platform-feel/src/tokens.css) until the app has its own.
+
+- **One calculation, shown two ways.** "The idea" is always a drawing on a pale workbench. "In the real world" is always
+  the real place, such as the night sky in lab 1. Cards, start screens and the opening page repeat that pair.
+- **Only the scene changes between the parts.** Controls keep their place and their look.
+- **The interface is black, white and grey.** If something is coloured, it is physics.
+- **One dark interface.** There is no light theme at launch.
+- **Headings use Barlow**, served from our own files. Text uses the device's own font.
+- **Corners** are 4 px on controls and square on scenes.
+
 ## Interaction rules
 
 | Element | Rule | How to check it |
@@ -20,6 +33,7 @@ has tested them yet.
 | Direct manipulation | Every handle has 1 or 2 degrees of freedom and shows its axis or plane while dragged | No drag moves an object along the view direction |
 | Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
 | Readouts in the scene | Only for a value tied to a place: probe, ruler, dial | Legible at the default preset on an 11.6-inch screen |
+| Arrows in the scene | Named at the tip in plain words. The name never covers its own arrow | Names stay readable when the arrow points at the viewer |
 | Readouts in the HUD | Anything compared, recorded or plotted | Each in-scene value also has a text twin in the DOM |
 | Reset and scrub | Same seed and inputs give the same state | State hash matches after reset and after seek |
 
@@ -45,6 +59,9 @@ This is part of done, not a later pass.
 
 ## Colour and field visuals
 
+- **Each colour has one job in every lab.** Steel blue is a field. Pink with + is positive. Teal with − is negative. Orange
+  is a push. Ink on the bench, or white in the dark, is the direction of travel.
+- **Green is only light from the sky.** It is never a button, a tick or land.
 - **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
 - **Magnitude** is carried by lightness and length.
 - **Line density never carries magnitude alone.** Flat slices of a 3D field get the spacing wrong, so learners would read
@@ -53,14 +70,24 @@ This is part of done, not a later pass.
 
 ## Materials
 
-- Plain material colours with no textures by default.
+- Plain material colours with no textures by default. A map drawn from outline data, like Earth's land, is the exception.
 - One shared library of 8 to 12 materials across all labs, so they look like one product.
 - Apparatus stays quiet and neutral. The physics gets the colour.
 
 ## Layout and states
 
 - Everything works at 640 × 400, the smallest embed.
-- **Before start:** a still image and a start button. Nothing runs until it is pressed.
+- **The scene is the largest thing on the page.** What is happening is said directly under it.
+- **Left sidebar: where am I?** All labs and whether they are built. Inside a lab it closes to a strip of numbers. On small
+  screens it is a menu button.
+- **Right sidebar: what can I do?** In this order: one sentence, controls, things to try, what is simplified, the rule. On
+  phones it scrolls below the scene, which stays in view.
+- **The two parts are two wide tabs above the scene**, in the same place in every lab and at every size. The open tab takes
+  the colour of the scene.
+- **The next step is never below the fold.**
+- **Opening page:** a live scene that runs by itself, with a pause button. People who turn motion off get a still picture.
+  The words and the button never wait for the 3D.
+- **Before a lab starts:** a still image and a start button. Nothing runs until it is pressed.
 - **Loading:** procedural geometry first, authored apparatus when it arrives.
 - **Errors:** WebGL unavailable, WebGL context lost, and asset failed to load each need a plain message that says what the
   learner can do next.
@@ -78,6 +105,7 @@ This is part of done, not a later pass.
 ## Not decided yet
 
 - [ ] Logo. The ∇ triangle is an obvious candidate. Wait for the trademark check before paying for one.
-- [ ] Brand colours, typeface, light and dark themes.
+- [ ] A light theme. Wait until learners ask for one.
+- [ ] The text font. Each device uses its own today, so line lengths differ a little.
 - [ ] The material library itself.
 - [ ] Sound. Sonification helps some learners, but it needs its own design.

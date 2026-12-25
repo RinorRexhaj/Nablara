@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CHAMBER, EARTH_R, START_L, fieldAt, gyroRadius, type State } from '../../../charged-particle/solver.ts';
 import { airMaterial, needleMaterial } from '../scene/materials.ts';
-import { Arrow, Labels, Ribbon, Stage, dipoleLine, disposeScene, graticule, heads, lines, token, updateShaders } from '../scene/kit.ts';
+import { Arrow, Labels, Ribbon, Stage, dipoleLine, disposeScene, heads, lines, token, updateShaders } from '../scene/kit.ts';
 import { Fleet, seeded } from '../scene/fleet.ts';
+import { globe } from '../scene/globe.ts';
 import { Glow } from '../scene/glow.ts';
 import type { Lab1, Part } from './model.ts';
 
@@ -78,7 +79,7 @@ export class LabView {
 
   private buildWorld(): Set {
     const set = this.base('world', 'world'), { scene } = set, field = token('--phys-field-world'), sun = v(-6, 2.5, 3);
-    scene.add(...earth(sun));
+    scene.add(...earth(sun, 15));
     const inner = Array.from({ length: 8 }, (_, k) => dipoleLine(2, k * Math.PI / 4)), outer = Array.from({ length: 8 }, (_, k) => dipoleLine(START_L, k * Math.PI / 4));
     scene.add(lines(inner, field, 0.35), lines(outer.slice(1), field, 0.6), heads(outer.map(l => [l[36], l[37].clone().sub(l[36])] as [THREE.Vector3, THREE.Vector3]), 0.15, field));
     const own = new Ribbon(80); outer[0].forEach((p, i, l) => { if (i) own.add(l[i - 1].x, l[i - 1].y, l[i - 1].z, p.x, p.y, p.z); }); scene.add(own.mesh({ color: field, width: 2 })); // the line this particle follows
@@ -90,7 +91,8 @@ export class LabView {
   private enter() {
     this.sets[this.lab.part] ??= this.lab.part === 'idea' ? this.buildIdea() : this.buildWorld();
     this.labels.clear(); this.labels.add('Going', 'going', () => this.showGoing ? this.set.going.beyond : null, { from: this.set.going.group.position }); this.labels.add('Push', 'push', () => this.showPush ? this.set.push.beyond : null, { from: this.set.push.group.position });
-    if (this.lab.part === 'world') { const N = v(0, 1.3, 0), S = v(0, -1.3, 0); this.labels.add('North', 'place', () => N); this.labels.add('South', 'place', () => S); }
+    if (this.lab.part === 'world') { const N = v(0, 1.3, 0), S = v(0, -1.3, 0); const seen = (p: THREE.Vector3) => { const c = this.stage.camera.position, d = p.clone().sub(c).normalize(), along = -c.dot(d); return c.distanceTo(p) > along && c.clone().addScaledVector(d, along).length() < 1 ? null : p; }; // not through the Earth
+      this.labels.add('North', 'place', () => seen(N)); this.labels.add('South', 'place', () => seen(S)); }
     this.set.trail.clear(); this.set.ghost.clear(); this.setView(0);
   }
   private launch() {
@@ -140,10 +142,11 @@ export class LabView {
 }
 
 /** Earth at night: a plain sphere, its grid, and the lit edge of the air. */
-export function earth(sun: THREE.Vector3) {
-  const globe = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.MeshLambertMaterial({ color: token('--world-lit'), emissive: token('--world-body'), emissiveIntensity: 0.55 })), light = new THREE.DirectionalLight(0xffffff, 2.2); light.position.copy(sun);
+/** `facing` is the line of longitude turned toward the viewer when the camera looks along -z. */
+export function earth(sun: THREE.Vector3, facing: number) {
+  const ball = globe({ facing, sea: token('--world-lit'), land: token('--world-land'), edge: token('--world-coast'), grid: token('--world-lit'), gridOpacity: 0.38, paint: map => new THREE.MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.07 }) }), light = new THREE.DirectionalLight(0xffffff, 2.2); light.position.copy(sun);
   const air = new THREE.Mesh(new THREE.SphereGeometry(1.07, 64, 40), airMaterial(token('--world-lit'), sun));
-  return [globe, light, air, graticule(1.002, token('--world-lit'), 0.38)];
+  return [ball, light, air];
 }
 export function needles(at: number[], angle: number[], weight: number[], color: THREE.Color) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0, -0.5, 0, 0.5, 0, 0, 0, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);

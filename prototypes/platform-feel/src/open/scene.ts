@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { EARTH_R, START_L, fieldAt, type Params } from '../../../charged-particle/solver.ts';
 import { earth } from '../lab/view.ts';
 import { Fleet, seeded, type Flyer } from '../scene/fleet.ts';
+import { globe } from '../scene/globe.ts';
 import { Glow } from '../scene/glow.ts';
-import { Arrow, Labels, Ribbon, Stage, dipoleLine, disposeScene, graticule, heads, lines, token, updateShaders } from '../scene/kit.ts';
+import { Arrow, Labels, Ribbon, Stage, dipoleLine, disposeScene, heads, lines, token, updateShaders } from '../scene/kit.ts';
 
 const COUNT = 38, WARM_UP = 8;               // particles in flight; seconds of flight worked out before the first picture
 type Half = { scene: THREE.Scene; ground: THREE.Color; going: Arrow; push: Arrow };
@@ -24,9 +25,9 @@ export class OpenScene {
     this.fleet.onLand = (_, at) => this.glow.add(at, this.now);
     const a = this.half('bench'), b = this.half('world'); this.drawn = a; this.real = b;
 
-    const ink = token('--bench-ink'), hull = new THREE.Mesh(new THREE.SphereGeometry(1.014, 64, 40), new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide })), body = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.MeshBasicMaterial({ color: token('--bench-body') }));
-    a.scene.add(hull, body, graticule(1.003, token('--bench-soft'), 0.45), this.glow.mesh(ink, ink, { ink: true, life: 22 }));
-    b.scene.add(...earth(new THREE.Vector3(7, 2.2, -3.2)), this.glow.mesh(token('--phys-glow'), token('--phys-glow-high'), { life: 22 }));
+    const ink = token('--bench-ink'), hull = new THREE.Mesh(new THREE.SphereGeometry(1.014, 64, 40), new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide })), facing = 15, body = globe({ facing, sea: token('--bench-body'), land: token('--bench-land'), edge: ink, grid: token('--bench-soft'), gridOpacity: 0.35, paint: map => new THREE.MeshBasicMaterial({ map }) });
+    a.scene.add(hull, body, this.glow.mesh(ink, ink, { ink: true, life: 22 }));
+    b.scene.add(...earth(new THREE.Vector3(7, 2.2, -3.2), facing), this.glow.mesh(token('--phys-glow'), token('--phys-glow-high'), { life: 22 }));
     this.labelEls = [this.labels.add('Going', 'going', () => this.first.live ? this.real.going.beyond : null, { from: this.real.going.group.position }), this.labels.add('Push', 'push', () => this.first.live ? this.real.push.beyond : null, { from: this.real.push.group.position })];
     this.stage.onFrame = dt => this.frame(dt);
   }
