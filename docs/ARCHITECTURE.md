@@ -140,7 +140,7 @@ an idle tab doesn't drain a battery.
 
 ## Embedding
 
-Labs will be placed in learning platforms, inside iframes we don't control. That forces four rules:
+Labs may be embedded in other sites and learning platforms, inside iframes we don't control. That forces four rules:
 
 - **No WASM threads.** They need cross-origin isolation on every frame in the chain. Use single-threaded WASM and ordinary
   workers.

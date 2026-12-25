@@ -33,6 +33,7 @@ Made by the owner. If a task seems to need one changed, stop and ask.
 - **The name is Nablara.** Write it with one capital letter.
 - **Physics is computed live in the browser.** Each lab runs its own solver. No imported, recorded or precomputed
   results.
+- **The audience is anyone curious.** Assume no physics background, keep notation optional, and tie nothing to a course.
 - **PhET is a quality benchmark only.** Never copy its simulations, code, art or text, and keep its name out of our
   branding.
 
