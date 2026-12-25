@@ -12,12 +12,26 @@ const FRONT = { right: [1, 0, 0], up: [0, 1, 0], toward: [0, 0, 1] } as const;
 
 test('both goals can be reached with the one control on the page', () => {
   const model = new WorldModel();
-  play(model, 8);
-  assert.deepEqual([...model.getStatus().done], ['trap'], 'the starting aim traps it, once it has turned at both ends');
+  model.change({ aim: 40 });
+  play(model, 9);
+  assert.deepEqual([...model.getStatus().done], ['trap'], 'once it has turned at both ends');
   model.change({ aim: 6 });
   play(model, 4);
   assert.equal(model.finished, true);
   assert.match(model.getStatus().praise ?? '', /You made the northern lights/);
+});
+
+test('the flight that runs on arrival is trapped, but reaches no goal until the learner does something', () => {
+  const model = new WorldModel();
+  play(model, 9);
+  model.startOver(); // what coming back to this part does
+  play(model, 9);
+  assert.equal(model.getStatus().turns, 2);
+  assert.equal(model.getStatus().done.size, 0);
+  assert.match(describe(model.getStatus()), /^It was turned back\./);
+  model.launch();
+  play(model, 9);
+  assert.deepEqual([...model.getStatus().done], ['trap']);
 });
 
 test('every aim up to 13 degrees reaches the air, and wider aims turn back', () => {

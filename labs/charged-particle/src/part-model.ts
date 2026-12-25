@@ -44,6 +44,8 @@ export abstract class PartModel<S extends Status = Status> {
   readonly runner: FixedStepRunner<ParticleParams, ParticleState>;
   readonly rules: Rules<S>;
   protected status: S;
+  /** Goals count from the learner's first launch or change, so the flight they find on arrival can't reach one. */
+  private steered = false;
   /** Simulated seconds in one solver step. */
   private readonly dt: number;
   private readonly listeners = new Set<() => void>();
@@ -92,11 +94,18 @@ export abstract class PartModel<S extends Status = Status> {
 
   /** Launches with the current settings, and plays. */
   launch(): void {
+    this.steered = true;
     this.restart({ ...this.status, paused: false });
   }
 
-  /** Sends the particle back to the start. If the part is paused, it stays paused. */
-  change(params: Partial<ParticleParams> = {}): void {
+  /** Starts again with a new setting. If the part is paused, it stays paused. */
+  change(params: Partial<ParticleParams>): void {
+    this.steered = true;
+    this.startOver(params);
+  }
+
+  /** Sends the particle back to the start without the learner having done anything. */
+  startOver(params: Partial<ParticleParams> = {}): void {
     this.restart({ ...this.status, params: { ...this.status.params, ...params } });
   }
 
@@ -136,7 +145,8 @@ export abstract class PartModel<S extends Status = Status> {
     if (this.status.ended) return;
     const change = this.notice();
     const status = { ...this.status, ...change };
-    const goal = this.rules.goals.find(({ id, reached }) => !status.done.has(id) && reached(status, this.time));
+    const goal =
+      this.steered && this.rules.goals.find(({ id, reached }) => !status.done.has(id) && reached(status, this.time));
     if (goal) this.update({ ...status, praise: goal.praise, done: new Set([...status.done, goal.id]) });
     else if (change) this.update(status);
   }

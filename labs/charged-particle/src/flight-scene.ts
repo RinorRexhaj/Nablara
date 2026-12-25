@@ -128,7 +128,7 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
   /** Call this last, when everything is in the scene. */
   protected begin(): void {
     // The path is drawn while it is flown. A flight that began before this scene did would have half a path.
-    if (this.model.runner.tick > 0) this.model.change();
+    if (this.model.runner.tick > 0) this.model.startOver();
     this.model.runner.onStep = this.trace;
     this.unsubscribe = this.model.subscribe(this.follow);
     this.show(0);
