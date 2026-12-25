@@ -34,8 +34,7 @@ Directions 2 and 3 have an opening page and one lab screen each. Their part swit
 | [PhET](https://phet.colorado.edu) (quality benchmark) | The same frame every time, good filters, keyboard support | The catalogue is mostly nouns; many controls at once | Same frame, but questions first and fewer controls |
 | [oPhysics](https://ophysics.com/em7.html) (same topic as lab 1) | Covers the same idea in full | Symbols and powers of ten first; nothing moves until Start | What to avoid for beginners |
 
-**Lab 1, seen as a first-time visitor.** *Good:* the opening question, instant answers when a slider moves, and one
-skill ("Aim") that carries from part 1 to part 2. *Confusing:* green means button, success and aurora; the two parts
+**Lab 1, seen as a first-time visitor.** *Good:* the opening question and one skill ("Aim") that carries across both parts. *Confusing:* green means button, success and aurora; the two parts
 look the same; the explanation is far from the action; the goals are below the fold on phones; and the ending never
 returns to the question. The aurora was a painted ring. In this prototype every light marks where a computed particle
 landed.
@@ -78,14 +77,16 @@ number is **measured** unless marked.
 | Same, processor slowed 6 times | Still 6.1 ms; our code uses 1.4 to 1.7 ms. This does not slow the graphics chip, so it is **not** a Chromebook result |
 | Text contrast | Lowest colour pair 4.81 to 1. Against the real pixels behind it, all page text passes. Labels that move inside the scene can dip for a moment when they cross something |
 | Keyboard only | Opening page to glowing sky works, with focus always visible |
+| Greyscale | Signs, arrow names, arrow shapes and the two parts still tell apart without colour |
 | Other states | Reduced motion, no WebGL and a lost 3D scene all behave. Nothing is drawn when paused, off screen or in a hidden tab |
-| Sizes | 18 pages and states at 1440 × 900, 1280 × 720, 640 × 400 and 375 × 812: no sideways scroll, cut-off text or console errors |
+| Sizes | 20 pages and states at 1440 × 900, 1280 × 720, 640 × 400 and 375 × 812: no sideways scroll, cut-off text or console errors |
 | Tests | Type check passes. 9 tests pass, including lab 1's 4 physics tests |
 
 **Not done or not checked:** no learner has tried it. No Chromebook, real phone, Mac, Firefox or Safari was used. No
 screen reader was run. The embed was tried in a test page, not in a real learning platform. The lab can pause but not
 step, and its spoken summary doesn't give directions yet; DESIGN.md asks for both. Earth has no coastlines, because
-that needs map data. Pictures for labs 2 to 5 are drawings, not simulations.
+that needs map data. Pictures for labs 2 to 5 are drawings, not
+simulations. Lab 4 shows a Newton's cradle only as a stand-in; PRODUCT.md still leaves that choice open.
 
 ## Proposed changes to the docs (not made)
 
