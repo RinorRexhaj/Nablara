@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Wait three days before accepting a new package version, so a hijacked release has time to be caught.
+minimumReleaseAge: 4320
