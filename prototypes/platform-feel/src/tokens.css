@@ -78,7 +78,7 @@
   --ui-focus: #ffffff; --ui-focus-gap: #15171a;
 }
 
-/* Direction 1, Filings: black needles on white card, one red. Daylight, poster type, square corners. */
+/* Direction 2, Filings: black needles on white card, one red. Daylight, poster type, square corners. */
 [data-direction="filings"] {
   color-scheme: light;
   --ui-room: #ffffff; --ui-panel: #ffffff; --ui-raised: #ececea; --ui-rule: #0c0c0c; --ui-edge: #0c0c0c;
@@ -89,7 +89,7 @@
   --weight-head: 900; --t-hero: clamp(2.4rem, 7.6vw, 7rem); --r-control: 0px;
 }
 
-/* Direction 2, Tracks: a photographic plate from a particle detector. Black, grain, typed labels, one amber. */
+/* Direction 3, Tracks: a photographic plate from a particle detector. Black, grain, typed labels, one amber. */
 [data-direction="tracks"] {
   --ui-room: #0a0908; --ui-panel: #0a0908; --ui-raised: #24211d; --ui-rule: #57514a; --ui-edge: #a39b8f;
   --ui-text: #f2ece1; --ui-soft: #c0b7a8; --ui-solid: #f2ece1; --ui-on-solid: #0a0908; --ui-focus: #f2ece1; --ui-focus-gap: #0a0908;

@@ -1,4 +1,4 @@
-/* Direction 2, Tracks: the scene is a photographic plate that fills the page. Labels sit on it like notes typed on a print. */
+/* Direction 3, Tracks: the scene is a photographic plate that fills the page. Labels sit on it like notes typed on a print. */
 body { background: var(--world); overflow: hidden; }
 .plate { position: relative; height: 100dvh; min-height: 400px; overflow: hidden; background: var(--world); color: var(--world-ink); }
 .plate canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #picture { position: absolute; inset: 0; }

@@ -18,7 +18,7 @@ document.title = `${info.name} | Nablara prototype`;
 if (embed) document.body.classList.add('embed'); else { mountShell({ here: info.id, startOpen: false }); document.querySelector('.where')!.textContent = info.name; }
 
 const parts = (current?: Part) => `<nav class="parts" aria-label="Parts of this lab">${(['idea', 'world'] as Part[]).map((p, i) => `<a href="${address(p)}" data-part="${p}" data-ground="${ground(p)}" ${current === p ? 'aria-current="page"' : ''}><span class="step" aria-hidden="true">${lab?.partDone(p) ? TICK : i + 1}</span>${NAME[p]}${lab?.partDone(p) ? '<span class="sr"> (done)</span>' : ''}</a>`).join('')}</nav>`;
-function address(p?: Part, state?: State) { const u = new URLSearchParams({ lab: String(info.id) }); if (p) u.set('part', p); if (state && state !== 'start') u.set('state', state); if (embed) u.set('embed', '1'); return `./lab.html?${u}`; }
+function address(p?: Part, state?: State) { const u = new URLSearchParams({ lab: String(info.id) }); if (p) u.set('part', p); if (state && state !== 'start') u.set('state', state); if (embed) u.set('embed', '1'); if (new URLSearchParams(location.search).has('timing')) u.set('timing', '1'); return `./lab.html?${u}`; }
 const home = `<p class="home"><b>Nablara</b><a href="./lab.html?lab=${info.id}" target="_blank" rel="noopener">Open in new tab<span class="sr"> (the full lab)</span></a></p>`;
 
 function start() {
