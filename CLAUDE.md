@@ -103,7 +103,8 @@ cd prototypes/platform-feel && npm ci && npm run typecheck && npm test       # n
 pnpm --filter @nablara/web exec vite --config ../../prototypes/opening-transition/vite.config.ts     # http://localhost:5183
 ```
 
-GitHub runs all of this on every push ([checks.yml](.github/workflows/checks.yml)). Rebuilding the asset needs Blender
+The last one runs on top of the real pages, so it installs nothing and GitHub doesn't check it. GitHub runs all the rest on
+every push ([checks.yml](.github/workflows/checks.yml)). Rebuilding the asset needs Blender
 5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).
 
 ## Conventions
