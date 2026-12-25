@@ -2,7 +2,7 @@
 
 25 December 2026. Throwaway prototype. **Not chosen yet.**
 
-Three ways to get from "Explore the labs" to the page of labs. They run on the real pages: nothing in `apps/web` changes.
+Four ways to get from "Explore the labs" to the page of labs. They run on the real pages: nothing in `apps/web` changes.
 From the root of the repository:
 
 ```bash
@@ -12,7 +12,7 @@ pnpm --filter @nablara/web exec vite --config ../../prototypes/opening-transitio
 Open <http://localhost:5183>, choose one in the strip at the bottom, and press "Explore the labs". "Slow" plays it four
 times slower.
 
-## The three
+## The four
 
 Times are **measured** at 1440 × 900 and at normal speed on the owner's computer.
 
@@ -21,6 +21,7 @@ Times are **measured** at 1440 × 900 and at normal speed on the owner's compute
 | **1. The line** | The line sweeps left, and the drawing turns into the real sky. It stops as the edge of the sidebar. | 0.8 s | 1.5 s | Uses the page's own idea. The calculation runs on until the page changes. | On phones there is no sidebar to stop at, so a level edge rises over the page instead. |
 | **2. The card** | The whole picture shrinks into the lab's card. | 0.4 s | 1.2 s | Shows where you are going: the opening picture is that lab. The same move could open the lab from its card. | Only works while a lab about Earth comes first. |
 | **3. The ride** | The camera flies past Earth and through the northern lights, and the page comes out of them. | 2.0 s | 2.8 s | The most memorable. | Five times the card's wait. The strongest movement, so it is the one most likely to make people feel sick. Fun once, slow the tenth time. |
+| **4. Line + card** | The line sweeps the words and the drawing away, turns round and brings the drawing back to the middle, while Earth glides to its place in the card. Then the picture shrinks into the card. | 0.9 s | 1.5 s | Asked for by the owner: the first two in one movement. The most to look at without moving the camera. | Twice the card's wait before the page shows. Like the card, it needs a lab about Earth to come first. |
 
 ## What holds for all of them
 
@@ -39,6 +40,7 @@ Times are **measured** at 1440 × 900 and at normal speed on the owner's compute
 
 | Idea | Why not |
 | --- | --- |
+| The line, a short ride and the card in one | Built and filmed. The owner took the ride out, and the fourth way is what was left |
 | The magnet's lines straighten into the lines of the page | They would have to meet the page's lines at every screen size, and those change with each lab |
 | Earth becomes one of many small worlds, one per lab | The next labs are about lenses and carts, not planets |
 | A fade, a slide or a page turn | Would suit any website |

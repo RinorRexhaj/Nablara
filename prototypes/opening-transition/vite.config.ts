@@ -13,7 +13,13 @@ const early = `{
   const root = document.documentElement, asked = new URLSearchParams(location.search);
   for (const key of ['way', 'slow']) if (asked.has(key)) sessionStorage[key] = asked.get(key);
   root.style.setProperty('--slow', sessionStorage.slow || 1);
-  if (sessionStorage.arriving && location.pathname === '/labs/') root.dataset.arriving = sessionStorage.arriving;
+  if (sessionStorage.arriving && location.pathname === '/labs/') {
+    // The fourth way arrives like the second, only quicker.
+    const quick = sessionStorage.arriving === 'all';
+    root.dataset.arriving = quick ? 'card' : sessionStorage.arriving;
+    root.classList.toggle('quick', quick);
+    if (quick) root.style.setProperty('--slow', 0.66 * (sessionStorage.slow || 1));
+  }
   sessionStorage.removeItem('arriving');
   addEventListener('pagereveal', async ({ viewTransition }) => {
     await viewTransition?.finished;

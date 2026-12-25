@@ -47,7 +47,10 @@
 .all-real .wordmark {
   color: var(--world-ink);
 }
-.by-card .picture {
+.words-gone :is(.words, .tools) {
+  visibility: hidden;
+}
+:is(.by-card, .by-all) .picture {
   view-transition-name: picture;
 }
 
@@ -173,6 +176,10 @@
   animation-duration: calc(680ms * var(--slow));
   animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
 }
+/* Earth and the line have only just arrived, so the picture is on the move from the start. */
+.quick[data-arriving="card"]::view-transition-group(picture) {
+  animation-timing-function: cubic-bezier(0.25, 0.3, 0.1, 1);
+}
 [data-arriving="card"]::view-transition-image-pair(picture) {
   isolation: auto;
 }
@@ -259,6 +266,10 @@
 /* On upright phones the picture stands below the words, so the line has nothing left to pass. The first way then ends with a
    level edge that rises over the whole page, with the finished page of labs under it. */
 @media (max-width: 599px) {
+  .by-all :is(.words, .tools) {
+    opacity: 0;
+    transition: opacity calc(300ms * var(--slow));
+  }
   @keyframes lift {
     from {
       clip-path: inset(0);

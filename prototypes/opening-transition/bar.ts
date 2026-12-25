@@ -1,5 +1,5 @@
 /** The strip for choosing a prototype. It isn't part of any design. */
-const WAYS = { line: '1 The line', card: '2 The card', ride: '3 The ride' };
+const WAYS = { line: '1 Line', card: '2 Card', ride: '3 Ride', all: '4 Line + card' };
 const opening = location.pathname === '/';
 const bar = document.querySelector('.proto') as HTMLElement;
 
@@ -17,7 +17,7 @@ const draw = () => {
       document.documentElement.style.setProperty('--slow', sessionStorage.slow);
       draw();
     }),
-    ...(opening ? [] : [button('↺ Again', false, () => (location.href = '/'))]),
+    ...(opening ? [] : [button('↺', false, () => (location.href = '/'))]),
   );
 };
 

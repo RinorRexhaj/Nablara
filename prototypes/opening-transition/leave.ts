@@ -9,7 +9,7 @@ export interface Place {
 export interface Live {
   split: number;
   redraw(): void;
-  options: { place(width: number, height: number): Place };
+  options: { place(width: number, height: number): Place; onDraw(): void };
   resize(width: number, height: number): void;
   camera: Camera;
   markedScale: number;
@@ -67,9 +67,22 @@ export function setUp(opening: Page): void {
     leaving = true;
     const way = sessionStorage.way ?? 'line';
     opening.page.classList.add('leaving', `by-${way}`);
-    await { line: byLine, card: byCard, ride: byRide }[way as 'line' | 'card' | 'ride'](opening, live, animate);
-    sessionStorage.arriving = way;
-    location.href = link.href;
+    // The line on the page follows the picture that was just drawn, or it would run a frame ahead of it.
+    const { onDraw } = live.options;
+    live.options.onDraw = () => {
+      onDraw();
+      opening.page.style.setProperty('--split', `${live.split * 100}%`);
+    };
+    let gone = false;
+    const go = () => {
+      if (gone) return;
+      gone = true;
+      sessionStorage.arriving = way;
+      location.href = link.href;
+    };
+    const ways = { line: byLine, card: byCard, ride: byRide, all: byLineAndCard };
+    await ways[way as keyof typeof ways](opening, live, animate, go);
+    go();
   });
 
   // A press or a key while it plays goes straight on.
@@ -96,11 +109,6 @@ export function setUp(opening: Page): void {
 
 type Animate = (milliseconds: number, draw: (t: number) => void) => Promise<void>;
 
-function moveLine({ page }: Page, live: Live, split: number): void {
-  live.split = split;
-  page.style.setProperty('--split', `${split * 100}%`);
-}
-
 /** What the line has passed is gone, and what is left of the words fades, so that none of them stops half cut. */
 function wipeWords({ page, picture }: Page, split: number, end: number): void {
   const { left, width } = picture.getBoundingClientRect();
@@ -119,7 +127,7 @@ async function byLine(opening: Page, live: Live, animate: Animate): Promise<void
   const to = hasSidebar.matches ? SIDEBAR / opening.picture.clientWidth : 0;
   await animate(opening.narrow.matches ? 420 : 640, (t) => {
     const split = between(from, to, quick(t));
-    moveLine(opening, live, split);
+    live.split = split;
     if (!opening.narrow.matches) wipeWords(opening, split, to);
     if (!opening.narrow.matches && split * innerWidth < NAME) opening.page.classList.add('all-real');
   });
@@ -128,6 +136,16 @@ async function byLine(opening: Page, live: Live, animate: Animate): Promise<void
 /** 2. The line goes to the middle and Earth to its place in the card. The browser then shrinks the picture into the card. */
 async function byCard(opening: Page, live: Live, animate: Animate): Promise<void> {
   const from = live.split;
+  const toCard = glide(opening, live);
+  await animate(280, (t) => {
+    const s = quick(t);
+    live.split = between(from, 0.5, s);
+    toCard(s);
+  });
+}
+
+/** Moves Earth from its place on the opening page (0) to its place in the card's picture (1). */
+function glide(opening: Page, live: Live): (share: number) => void {
   const { width, height } = live.stage;
   const start = opening.place(width, height);
   const end = {
@@ -135,15 +153,40 @@ async function byCard(opening: Page, live: Live, animate: Animate): Promise<void
     y: height / 2 + EARTH_IN_CARD.belowMiddle * width,
     radius: EARTH_IN_CARD.radius * width,
   };
-  await animate(280, (t) => {
-    const s = quick(t);
-    moveLine(opening, live, between(from, 0.5, s));
+  return (s) => {
     live.options.place = () => ({
       x: between(start.x, end.x, s),
       y: between(start.y, end.y, s),
       radius: between(start.radius, end.radius, s),
     });
     live.resize(width, height);
+  };
+}
+
+/** How long the fourth way takes on the opening page. The browser then needs about half a second for the card. */
+const LINE_AND_CARD = 900;
+/** The next page is asked for this many milliseconds before the end, so that the movement never waits for it. */
+const AHEAD = 70;
+
+/**
+ * 4. The first two in one movement. The line sweeps the drawing and the words away, turns round and brings the drawing back
+ * to the middle. All the while Earth glides to its place in the card, so the picture only has to shrink.
+ */
+async function byLineAndCard(opening: Page, live: Live, animate: Animate, go: () => void): Promise<void> {
+  const from = live.split;
+  const toCard = glide(opening, live);
+  const ask = 1 - AHEAD / (LINE_AND_CARD * Number(sessionStorage.slow ?? 1));
+  await animate(LINE_AND_CARD, (t) => {
+    const back = quick(Math.min(1, Math.max(0, (t - 0.46) / 0.5)));
+    const split = back > 0 ? between(0, 0.5, back) : between(from, 0, quick(Math.min(1, t / 0.46)));
+    live.split = split;
+    toCard(smooth(t));
+    if (!opening.narrow.matches) {
+      if (back > 0) opening.page.classList.add('words-gone');
+      else wipeWords(opening, split, 0);
+      opening.page.classList.toggle('all-real', split * innerWidth < NAME);
+    }
+    if (t >= ask) go();
   });
 }
 
@@ -170,7 +213,7 @@ async function byRide(opening: Page, live: Live, animate: Animate): Promise<void
   await animate(1900, (t) => {
     const sweep = quick(Math.min(1, t / 0.36));
     const split = between(from, 0, sweep);
-    moveLine(opening, live, split);
+    live.split = split;
     if (opening.narrow.matches) {
       picture.style.clipPath = `inset(${box.top * (1 - sweep)}px 0 ${Math.max(0, bottom - box.bottom) * (1 - sweep)}px 0)`;
     } else wipeWords(opening, split, 0);
