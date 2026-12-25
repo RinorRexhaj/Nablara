@@ -6,7 +6,7 @@ Stages end when their gate passes, not on a date. Check items off as they land.
 
 - [x] Architecture investigation and a tested reference kit.
 - [x] Private repository and base docs.
-- [ ] Owner answers the audience question in [PRODUCT.md](PRODUCT.md#open-questions). It shapes lab 1's wording and level.
+- [x] Audience chosen: anyone curious. See [PRODUCT.md](PRODUCT.md#who-it-is-for).
 - [ ] Trademark check, then register the domains.
 - [ ] Settle the tooling below, then scaffold the workspace with real commands in `CLAUDE.md`.
 - [ ] CI that runs the asset gate and the physics tests on every pull request.
@@ -41,7 +41,7 @@ one Blender-built coil stand.
 - [ ] Keyboard-only and screen-reader users can finish the core task
 - [ ] A physical low-tier Chromebook meets the 1% low frame rate in
   [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets)
-- [ ] At least 5 of 6 learners in think-aloud sessions reach the core idea without help with the camera
+- [ ] At least 5 of 6 people without a physics background in think-aloud sessions reach the core idea without help with the camera
 
 ## Stage 2: Four labs that stress the shared kit
 
@@ -67,9 +67,9 @@ one Blender-built coil stand.
 
 **Exit gate:**
 
-- [ ] Embeds work in the three learning platforms the first schools use
+- [ ] Embeds work on the sites and platforms chosen in [PRODUCT.md](PRODUCT.md#open-questions)
 - [ ] Crash-free sessions exceed 99.5%
-- [ ] At least 10 teachers have used a lab in class twice
+- [ ] A measure that people come back to the labs by choice. The owner sets it before Stage 3 starts
 
 ## Spikes
 

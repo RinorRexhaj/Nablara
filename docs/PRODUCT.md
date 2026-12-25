@@ -20,13 +20,22 @@ exactly the direction the learner has to predict.
 3. **3D where it teaches.** A topic has to pass the rule below.
 4. **Bounded, not open-world.** A few good camera views and simple handles, so learners explore the idea and not the
    camera.
-5. **Works at school.** On modest laptops, from a link, with no login, and from the keyboard.
+5. **Works for everyone.** On modest laptops and phones, from a link, with no login, and from the keyboard.
 
 ## Who it is for
 
-**Not decided yet.** The technical plan assumes school learners on Chromebooks, and teachers who share a link or embed a
-lab in their learning platform. That assumption sets the performance budgets and the embedding rules. It has not been
-confirmed by the owner or tested with anyone.
+**Anyone curious.** The owner chose a general audience on 2026-12-25. Labs are not tied to a course, exam board, age or
+school year.
+
+What that means for every lab:
+
+- **Assume no physics background.** Say what is happening in everyday words before naming the concept.
+- **Less notation.** No equation is needed to use or understand a lab. Symbols and formulas are optional extra detail.
+- **Start from a question or something surprising**, not from a learning objective.
+- **Simple, never wrong.** Plain wording doesn't lower the accuracy of the physics.
+
+Teachers are welcome to use and embed labs, but labs are not written for a syllabus. The performance budgets still target
+low-end Chromebooks, because a general audience includes people with slow devices.
 
 ## Which topics belong
 
@@ -79,7 +88,7 @@ model, code, art and text. Where PhET has a simulation on a similar topic, compa
 - Time from opening the link to the first meaningful interaction
 - Share of learners who reach the core idea without instructions
 - Keyboard and screen-reader coverage
-- Whether it runs on the same school Chromebook
+- Whether it runs on the same low-end Chromebook
 
 PhET is a [registered trademark](https://phet.colorado.edu/en/licensing). Don't use the name in branding, page titles or
 marketing.
@@ -104,11 +113,11 @@ marketing.
 
 Owner's call:
 
-- [ ] **Audience:** which ages and levels first? Learners on their own, or classes led by a teacher?
 - [ ] **Subjects:** all five first labs are physics. When do chemistry, biology or astronomy start?
-- [ ] **Business model:** free, paid, or free for learners and paid for schools?
+- [ ] **Business model:** free, paid, or a mix?
 - [ ] **Languages** at launch.
-- [ ] **First schools or testers**, which also decides the learning platforms we must support.
+- [ ] **First testers:** where do we find people without a physics background?
+- [ ] **Embedding:** which sites or learning platforms should we support first, if any?
 - [ ] **Licence** for the code and for the lab content. Until this is chosen, neither is licensed to anyone.
 
 Before the name is used in public:

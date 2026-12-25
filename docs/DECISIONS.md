@@ -11,6 +11,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **The audience is anyone curious.** Less notation, no assumed physics background, no ties to a course. | Chosen by the owner over high school and first-year university. It widens the reach, and means labs must explain themselves without a teacher. |
 | 2026-12-25 | **The product is called Nablara**, from nabla (∇). | Chosen by the owner after "Vectra" clashed with Vectora, a browser-based STEM simulation product, and with trademark listings for software. A web search found no product called Nablara. The trademark registers have not been searched. |
 | 2026-12-25 | **Every lab computes its physics live in the browser**, with its own solver. No imported or precomputed results. | The learner can change any value and get a real answer. The cost: field labs need shapes with an axis of symmetry for now. |
 | 2026-12-25 | **PhET is a quality benchmark only.** Nablara presents scientific simulations in 3D and copies nothing from PhET. | Different product, original content. Its licence is therefore not a constraint; its trademark still is. |
@@ -29,7 +30,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 | 2026-12-25 | **Repo docs are the working source.** The investigation in Claude Docs is background and is not kept in sync. | One place to edit. Agents working here can't always open the private doc. | Nothing foreseeable |
 | 2026-12-25 | **Fields with dielectrics or conductors are solved live on one axisymmetric slice**, in a worker. | Replaces a precomputed field, which the live-only decision rules out. Measured: 43 to 68 ms per change, within 1% of exact at ordinary permittivities. | It is too slow on a Chromebook |
 | 2026-12 | **A topic earns full 3D only by the rule in PRODUCT.md.** | Flat slices of 3D fields mislead, but 3D adds nothing to circuits or graphs. | Learners do as well with the 2.5D version |
-| 2026-12 | **Lab 1 is a charged particle in a magnetic field.** | Large gain from 3D, an exact answer to test against, and no need for Rapier. | The chosen audience doesn't study it |
+| 2026-12 | **Lab 1 is a charged particle in a magnetic field.** | Large gain from 3D, an exact answer to test against, and no need for Rapier. | People without a physics background can't reach the core idea |
 | 2026-12 | **Code draws any shape a solver parameter changes; Blender authors the rest.** | A baked mesh disagrees with the physics as soon as a slider moves. | Bake-off shows code primitives look as good everywhere |
 | 2026-12 | **Headless Blender scripts for production, MCP for exploring only.** | Repeatable, reviewable and runs in CI. The same script gave byte-identical files on one machine. | Nothing foreseeable |
 | 2026-12 | **Meshopt compression with pivots protected**; KTX2 only for texture-heavy labs. | Smallest decoder by far (7.7 KB). Default optimiser settings broke part names and moved a hinge by 45 mm. | A lab passes about 400,000 triangles |

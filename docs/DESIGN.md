@@ -69,7 +69,10 @@ This is part of done, not a later pass.
 
 - Plain language, short sentences, no unexplained symbols.
 - Every quantity shows its unit.
-- Labels name the thing ("Magnetic field"), not the variable, with the symbol beside it where the course uses it.
+- Labels name the thing ("Magnetic field"), not the variable, and leave the symbol to
+  the optional detail.
+- Assume no physics background. Explain in everyday words first, then name the concept.
+- Keep equations out of the main view. Offer them as optional detail.
 - The product is written **Nablara**, never "nablara" or "NABLARA".
 
 ## Not decided yet
