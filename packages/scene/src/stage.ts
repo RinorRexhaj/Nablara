@@ -63,6 +63,13 @@ export class Stage {
     if (!this.request && !this.disposed) this.request = requestAnimationFrame(this.tick);
   };
 
+  /** Draws this frame at once, for a page that moves together with the picture. `now` is the time the browser gave its frame. */
+  drawNow(now: number): void {
+    if (this.disposed) return;
+    cancelAnimationFrame(this.request);
+    this.tick(now);
+  }
+
   /** Draws a scene on its ground. `from` and `to` limit it to an upright strip, as shares of the width from the left. */
   render(scene: Scene, camera: Camera, ground: Color, from = 0, to = 1): void {
     this.renderer.setScissorTest(from > 0 || to < 1);
