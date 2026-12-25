@@ -34,11 +34,15 @@ Made by the owner. If a task seems to need one changed, stop and ask.
 - **Physics is computed live in the browser.** Each lab runs its own solver. No imported, recorded or precomputed
   results.
 - **The audience is anyone curious.** Assume no physics background, keep notation optional, and tie nothing to a course.
+- **Every lab has two parts:** "The idea", then "In the real world", one real example running live on the same physics
+  (docs/PRODUCT.md).
+- **The look is Drawn and real:** a pale drawing for "The idea", the real place for "In the real world", and an interface
+  with no colour. One dark interface at launch, and headings in Barlow (docs/DESIGN.md).
 - **PhET is a quality benchmark only.** Never copy its simulations, code, art or text, and keep its name out of our
   branding.
 
-Everything else in [docs/DECISIONS.md](docs/DECISIONS.md) is a **working default**: build on it, but raise it if the
-work shows it is wrong.
+Every row under "Owner decided" in [docs/DECISIONS.md](docs/DECISIONS.md) is locked too, even if it isn't listed here.
+The rows under "Working defaults" are different: build on them, but raise it if the work shows one is wrong.
 
 ## Rules
 
@@ -70,7 +74,7 @@ work shows it is wrong.
 
 ## Commands
 
-Node 24 or newer. Only the reference kit runs today:
+Node 24 or newer. Only the reference kit and two prototypes run today:
 
 ```bash
 cd reference-kit
@@ -78,6 +82,22 @@ npm ci
 npm run typecheck
 npm test                                                      # solver runner tests
 node gate.mjs retort_stand.manifest.json retort_stand.glb     # check the shipped GLB; no Blender needed
+```
+
+The lab 1 prototype is throwaway code for judging the idea; don't build the app on it:
+
+```bash
+cd prototypes/charged-particle
+npm ci && npm test && npm run typecheck
+npm run dev                                                   # http://localhost:5181
+```
+
+The look-and-feel prototype is throwaway too. It shows the chosen look on every page:
+
+```bash
+cd prototypes/platform-feel
+npm ci && npm test && npm run typecheck
+npm run dev                                                   # http://localhost:5182
 ```
 
 Rebuilding the asset needs Blender 5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).

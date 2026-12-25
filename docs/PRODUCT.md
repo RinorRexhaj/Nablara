@@ -37,6 +37,24 @@ What that means for every lab:
 Teachers are welcome to use and embed labs, but labs are not written for a syllabus. The performance budgets still target
 low-end Chromebooks, because a general audience includes people with slow devices.
 
+## The shape of every lab
+
+Every lab has two parts, in this order:
+
+1. **The idea:** the physics on its own, in a clean and simple setting.
+2. **In the real world:** one real example of the same physics, which the learner operates too.
+
+Rules:
+
+- **Same physics in both.** The real example runs live on the same solver or law. It is never a video or a fact box.
+- **Open with the real-world question** and let the learner answer it themselves in part 2.
+- **What you learn in part 1 is what you need in part 2.**
+- **Say what is simplified**, in both parts.
+- **One example per lab, done well.** If a topic has no real example that can run live on the same physics, leave it out
+  of the first catalogue.
+
+Call the parts "The idea" and "In the real world" in the product, never "theoretical simulation".
+
 ## Which topics belong
 
 A topic earns full 3D if any one of these holds:
@@ -72,13 +90,18 @@ shapes have no live solver yet, so they stay out of the first catalogue. See [PH
 
 ## First five labs
 
-Working default, in build order. Gates are in [ROADMAP.md](ROADMAP.md).
+The labs and their order are a working default, and so are the real-world examples after lab 1. Gates are in
+[ROADMAP.md](ROADMAP.md).
 
-1. **Charged particle in a magnetic field** (3D)
-2. **Gyroscope and free rotation** (3D)
-3. **Lens and mirror bench** (2.5D)
-4. **Collision track** (2.5D)
-5. **Electric field and Gaussian surface** (3D)
+| # | Lab | Class | The idea | In the real world |
+| --- | --- | --- | --- | --- |
+| 1 | Charged particle in a magnetic field | 3D | Steer it in an even field | The northern lights |
+| 2 | Gyroscope and free rotation | 3D | Spin a wheel and push it | Turning a space telescope without fuel |
+| 3 | Lens and mirror bench | 2.5D | Bend light with one lens | Correcting short sight with glasses |
+| 4 | Collision track | 2.5D | Two carts on a track | A Newton's cradle, or curling stones |
+| 5 | Electric field and Gaussian surface | 3D | Charges and a surface around them | Why a car protects you from lightning |
+
+Lab 5's car is a lopsided shape with no live solver yet, so it needs a simplified rounded shell that says it is one.
 
 ## PhET as the benchmark
 
