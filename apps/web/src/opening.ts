@@ -1,4 +1,6 @@
 import type { OpeningScene, Place } from '@nablara/lab-charged-particle/opening';
+import { TAKEN_FROM } from './card-picture.ts';
+import { leave } from './leave.ts';
 
 /** The words and the button are plain HTML and never wait for this file, which adds the live picture behind them. */
 const find = <T extends HTMLElement>(id: string): T => {
@@ -8,6 +10,7 @@ const find = <T extends HTMLElement>(id: string): T => {
 };
 const page = document.querySelector<HTMLElement>('.opening') ?? document.body;
 const picture = find('picture');
+const wayIn = find<HTMLAnchorElement>('way-in');
 const wipe = find<HTMLInputElement>('wipe');
 const play = find('play');
 const about = find<HTMLDetailsElement>('about');
@@ -26,14 +29,18 @@ let scene: OpeningScene | null = null;
 let playing = !reducedMotion;
 /** The learner has moved the line, so a change of size leaves it alone. */
 let moved = false;
+/** On the way to the page of labs. The line then moves by itself, and Earth may have to stay in one place. */
+let leaving = false;
+let heldEarth: Place | null = null;
 
 function place(width: number, height: number): Place {
+  if (heldEarth) return heldEarth;
   if (narrow.matches) return { x: width / 2, y: height * 0.52, radius: Math.min(width * 0.21, height * 0.29) };
   return { x: width * 0.62, y: height * (height < 520 ? 0.47 : 0.49), radius: Math.min(height * 0.19, width * 0.125) };
 }
 
 function drawLine(): void {
-  page.style.setProperty('--split', `${wipe.value}%`);
+  if (leaving) return;
   page.style.setProperty('--middle', `${place(picture.clientWidth, picture.clientHeight).y}px`);
   if (!scene) return;
   scene.split = Number(wipe.value) / 100;
@@ -100,7 +107,11 @@ async function start(): Promise<void> {
     scene = new OpeningScene(picture, {
       place,
       markedTurn: narrow.matches ? -1 : 0.42, // where it stays in view for its whole flight
-      onDraw: writeFacts,
+      goodbye: TAKEN_FROM,
+      onDraw: () => {
+        writeFacts();
+        if (scene) page.style.setProperty('--split', `${scene.split * 100}%`); // with the picture, never a frame ahead
+      },
       onLost: giveUp,
     });
   } catch {
@@ -124,6 +135,30 @@ async function start(): Promise<void> {
   });
   picture.addEventListener('pointermove', (event) => event.buttons && moveLine(event));
   new ResizeObserver(setLimits).observe(picture);
+  wayIn.addEventListener('click', wayOut);
+}
+
+/** Without motion, without 3D or into a new tab, the way in stays an ordinary link. */
+function wayOut(event: MouseEvent): void {
+  if (!scene || reducedMotion || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  if (leaving) return;
+  leaving = true;
+  about.open = false;
+  void leave(wayIn.href, {
+    page,
+    picture,
+    scene,
+    narrow: narrow.matches,
+    holdEarth(place) {
+      heldEarth = place;
+    },
+    comeBack() {
+      leaving = false;
+      heldEarth = null;
+      setLimits();
+    },
+  });
 }
 
 // The explanation closes with Escape or a press outside it, like any other pop-up.

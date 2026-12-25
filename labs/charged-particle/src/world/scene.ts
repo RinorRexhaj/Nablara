@@ -16,9 +16,6 @@ export const VIEWS: readonly View[] = [
   { name: 'From the side', from: [0, 0, 1], fit: [3.45, 1.75], flat: true },
   { name: 'Above the pole', from: [0, 1, 0], fit: [3.45, 3.65], flat: true },
 ];
-/** The longitude in the middle of the picture. */
-const FACING = 15;
-const SUN = new Vector3(-6, 2.5, 3);
 const GOING_LENGTH = 0.8;
 /**
  * Near a pole the push can be more than 40 times as strong as at the start, so an arrow in proportion would leave the
@@ -59,7 +56,7 @@ export class WorldScene extends FlightScene<WorldModel> {
       this.from.copy(point);
     }
     this.scene.add(
-      ...realEarth(FACING, SUN),
+      ...realEarth(),
       ...magnetLines(2, field, 0.35),
       ...magnetLines(START_RADIUS, field, 0.6, true),
       this.ownLine,

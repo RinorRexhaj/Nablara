@@ -1,6 +1,7 @@
 @import "@nablara/controls/tokens.css";
 @import "@nablara/controls/base.css";
 @import "./platform.css";
+@import "./arrive.css";
 
 .labs {
   overflow-y: auto;

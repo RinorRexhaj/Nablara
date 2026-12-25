@@ -400,6 +400,44 @@ summary::-webkit-details-marker {
   }
 }
 
+/* ---------- on the way to the page of labs, first half (leave.ts). The line sweeps the page, and only Earth is left. */
+.leaving {
+  pointer-events: none;
+}
+.leaving .picture::after {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0); /* the pale mist goes with the pale side */
+}
+.leaving :is(.facts, .names, .line b, .line i) {
+  opacity: 0;
+  transition: opacity 180ms;
+}
+.leaving .picture {
+  view-transition-name: picture;
+}
+.leaving .wordmark {
+  /* dark on the pale side and light on the dark one, exactly where the line is */
+  z-index: 2;
+  background: linear-gradient(90deg, var(--bench-ink) var(--passed), var(--world-ink) var(--passed));
+  background-clip: text;
+  color: transparent;
+  view-transition-name: wordmark;
+}
+.swept :is(.words, .tools, .line) {
+  visibility: hidden;
+}
+@media (max-width: 599px) {
+  .opening.leaving .picture {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  .leaving .wordmark {
+    width: fit-content;
+    margin: var(--s-4) var(--s-4) 0;
+    padding: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .picture canvas,
   .picture .names {

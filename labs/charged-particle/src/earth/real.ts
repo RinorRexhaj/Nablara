@@ -1,12 +1,17 @@
 import { airMaterial, token } from '@nablara/scene';
-import { DirectionalLight, Mesh, MeshLambertMaterial, type Object3D, SphereGeometry, type Vector3 } from 'three';
+import { DirectionalLight, Mesh, MeshLambertMaterial, type Object3D, SphereGeometry, Vector3 } from 'three';
 import { globe } from './globe.ts';
 
-/** Earth as it is: day and night, and a thin bright edge of air. The longitude `facing` is toward +z. */
-export function realEarth(facing: number, sunlight: Vector3): Object3D[] {
+/** The longitude toward +z, which is in the middle of the picture when nobody has turned it. */
+export const FACING = 15;
+/** Behind Earth on the right. The opening page hands its Earth over to the lab's card, so every scene has the same sun. */
+const SUN = new Vector3(7, 2.2, -3.2);
+
+/** Earth as it is: day and night, and a thin bright edge of air. */
+export function realEarth(): Object3D[] {
   const sky = token('--world-lit');
   const earth = globe({
-    facing,
+    facing: FACING,
     sea: sky,
     land: token('--world-land'),
     coast: token('--world-coast'),
@@ -16,6 +21,6 @@ export function realEarth(facing: number, sunlight: Vector3): Object3D[] {
     surface: (map) => new MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.07 }),
   });
   const sun = new DirectionalLight(0xffffff, 2.2);
-  sun.position.copy(sunlight);
-  return [earth, sun, new Mesh(new SphereGeometry(1.07, 64, 40), airMaterial(sky, sunlight))];
+  sun.position.copy(SUN);
+  return [earth, sun, new Mesh(new SphereGeometry(1.07, 64, 40), airMaterial(sky, SUN))];
 }

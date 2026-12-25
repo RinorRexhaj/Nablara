@@ -1,10 +1,13 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
-import { ALL_LABS, BUILT, type BuiltLab, type Lab, NOT_BUILT, REAL_WORLD } from './src/labs.ts';
+import { arrive } from './src/arrive.ts';
+import { EARTH_IN_PICTURE } from './src/card-picture.ts';
+import { ALL_LABS, BUILT, type BuiltLab, CHARGED_PARTICLE, type Lab, NOT_BUILT, REAL_WORLD } from './src/labs.ts';
 
 /**
  * Fills in the parts of a page that come from the list of labs, so they are there before any script runs:
- * `<!-- sidebar -->`, `<!-- labs -->`, and on a lab's own pages `<!-- parts -->` and `<!-- question -->`.
+ * `<!-- sidebar -->`, `<!-- labs -->`, and on a lab's own pages `<!-- parts -->` and `<!-- question -->`. `<!-- arrive -->`
+ * is what the page of labs needs for the way in from the opening page.
  */
 export function markup(): Plugin {
   return {
@@ -19,6 +22,7 @@ export function markup(): Plugin {
           .replace('<!-- sidebar -->', () => sidebar(lab, question, /<body[^>]*side-open/.test(html)))
           .replace('<!-- parts -->', () => parts(lab, here))
           .replace('<!-- labs -->', labs)
+          .replace('<!-- arrive -->', arrival)
           .replace('<!-- question -->', () => `<h1>${question}</h1>`);
       },
     },
@@ -74,6 +78,12 @@ function parts(lab: string, here: string): string {
   return `<nav class="parts" aria-label="Parts of this lab">
     ${tab(lab, 'bench', 1, 'The idea')}${tab(lab + REAL_WORLD, 'world', 2, 'In the real world')}
   </nav>`;
+}
+
+/** Both have to be in the page itself. From a file they come after the page is drawn for the first time, which is too late. */
+function arrival(): string {
+  return `<style id="may-animate">@view-transition { navigation: auto }</style>
+    <script>(${arrive})(${JSON.stringify(CHARGED_PARTICLE.page)}, ${JSON.stringify(EARTH_IN_PICTURE)})</script>`;
 }
 
 /** What can be opened comes first and large. The rest is a list of what is coming, and nothing in it is a link. */

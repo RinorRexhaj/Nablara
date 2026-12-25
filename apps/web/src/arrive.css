@@ -1,0 +1,160 @@
+/* From the opening page to the page of labs, second half (arrive.ts). Only Earth is left of the opening page. It goes to its
+   place in the lab's card, and the page comes in around it. It is two pictures: the last of the opening page's scene, and the
+   one on the card. They stay on top of each other all the way while one fades into the other. */
+[data-arriving] {
+  --go: 700ms cubic-bezier(0.4, 0, 0.25, 1) both;
+  --change: 300ms 370ms linear both;
+}
+[data-arriving]::view-transition {
+  background: var(--world);
+}
+[data-arriving]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+[data-arriving]::view-transition-new(root) {
+  animation: come-up 500ms both;
+}
+/* Whatever is lighter shows. The sky around Earth is darker than the page, so Earth has no box around it. */
+[data-arriving]::view-transition-group(picture) {
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  animation: none;
+  mix-blend-mode: lighten;
+}
+[data-arriving]::view-transition-old(picture) {
+  inset: auto;
+  left: var(--old-left);
+  top: var(--old-top);
+  width: var(--old-width);
+  height: var(--old-height);
+  transform-origin: var(--old-earth);
+  animation:
+    to-the-card var(--go),
+    go-out var(--change);
+  mix-blend-mode: plus-lighter;
+}
+[data-arriving]::view-transition-new(picture) {
+  inset: auto;
+  left: var(--new-left);
+  top: var(--new-top);
+  width: var(--new-width);
+  height: var(--new-height);
+  transform-origin: var(--new-earth);
+  animation:
+    from-the-scene var(--go),
+    come-up var(--change);
+  mix-blend-mode: plus-lighter;
+}
+@keyframes to-the-card {
+  to {
+    transform: translate(var(--go-x), var(--go-y)) scale(var(--shrink));
+  }
+}
+@keyframes from-the-scene {
+  from {
+    transform: translate(calc(-1 * var(--go-x)), calc(-1 * var(--go-y))) scale(calc(1 / var(--shrink)));
+  }
+}
+@keyframes come-up {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes go-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The name goes from its place on one page to its place on the other. The space around it is outside its box here, so that
+   only the letters travel. */
+[data-arriving] .wordmark {
+  view-transition-name: wordmark;
+  width: fit-content;
+  padding: 0;
+}
+[data-arriving] .side .wordmark {
+  margin: var(--s-3) var(--s-2) var(--s-4);
+}
+[data-arriving] .topbar .wordmark {
+  margin: var(--s-3) var(--s-1);
+}
+[data-arriving]::view-transition-group(wordmark) {
+  z-index: 2;
+  animation-duration: 520ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+[data-arriving]::view-transition-old(wordmark),
+[data-arriving]::view-transition-new(wordmark) {
+  width: auto;
+  height: auto;
+}
+
+/* The rest of the page, from top to bottom while Earth is still on its way. */
+[data-arriving] :is(.side, .topbar) {
+  view-transition-name: side;
+}
+[data-arriving] .labs > h1 {
+  view-transition-name: title;
+}
+[data-arriving] .labs > p {
+  view-transition-name: intro;
+}
+[data-arriving] .labs > h2:first-of-type {
+  view-transition-name: ready;
+}
+[data-arriving] .labs > ul:first-of-type {
+  view-transition-name: cards;
+}
+[data-arriving] .labs > h2:last-of-type {
+  view-transition-name: later;
+}
+[data-arriving] .labs > ul:last-of-type {
+  view-transition-name: rows;
+}
+[data-arriving]::view-transition-new(side) {
+  animation: from-the-left 400ms 130ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving]::view-transition-new(title) {
+  animation: rise 400ms 130ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving]::view-transition-new(intro) {
+  animation: rise 400ms 166ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving]::view-transition-new(ready) {
+  animation: rise 400ms 202ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving]::view-transition-new(cards) {
+  animation: come-up 400ms 238ms both; /* it stays in place, because Earth is on its way there */
+}
+[data-arriving]::view-transition-new(later) {
+  animation: rise 400ms 274ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving]::view-transition-new(rows) {
+  animation: rise 400ms 310ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes from-the-left {
+  from {
+    translate: -100% 0;
+  }
+}
+/* Small screens have a bar at the top instead of the sidebar. The same sizes are in platform.css. */
+@media (max-width: 999px), (max-height: 520px) {
+  [data-arriving]::view-transition-new(side) {
+    animation-name: from-above;
+  }
+  @keyframes from-above {
+    from {
+      translate: 0 -100%;
+    }
+  }
+}
