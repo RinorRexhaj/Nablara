@@ -49,18 +49,7 @@ export function Lab({ question, pages, allLabs }: LabProps) {
           words={IDEA}
           question={question}
           focus={focus}
-          next={
-            idea.finished && (
-              <>
-                <p>
-                  <b>You can steer it.</b> Now try it with a magnet the size of Earth.
-                </p>
-                <button type="button" className="btn main" onClick={() => open('world', true)}>
-                  Go to In the real world
-                </button>
-              </>
-            )
-          }
+          next={idea.finished ? { label: 'Next part', url: pages.world.url, onOpen: () => open('world', true) } : null}
         />
       ) : (
         <Part
@@ -69,18 +58,7 @@ export function Lab({ question, pages, allLabs }: LabProps) {
           words={WORLD}
           question={question}
           focus={focus}
-          next={
-            done.has('glow') && (
-              <>
-                <p>
-                  <b>That is why</b> the northern lights appear near the poles, and almost nowhere else.
-                </p>
-                <a className="btn main" href={allLabs}>
-                  See all labs
-                </a>
-              </>
-            )
-          }
+          next={done.has('glow') ? { label: 'See all labs', url: allLabs } : null}
         />
       )}
     </div>

@@ -16,6 +16,7 @@ body {
 }
 h1,
 h2,
+h3,
 p,
 ul,
 ol,
@@ -29,7 +30,8 @@ ol {
   list-style: none;
 }
 h1,
-h2 {
+h2,
+h3 {
   font-family: var(--font-head);
   font-weight: var(--weight-head);
   line-height: 1.12;
@@ -93,55 +95,93 @@ img {
   text-decoration: none;
   cursor: pointer;
 }
-.btn:hover {
-  background: var(--ui-raised);
-}
 .btn.main {
   background: var(--ui-solid);
   border-color: var(--ui-solid);
   color: var(--ui-on-solid);
 }
-.btn.main:hover {
-  background: transparent;
-  border-color: var(--ui-text);
+/* A quiet button, for something that is rarely needed. */
+.text-btn {
+  position: relative;
+  justify-self: start;
+  margin-inline: calc(-1 * var(--s-2));
+  padding: var(--s-1) var(--s-2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
   color: var(--ui-text);
-}
-.btn svg {
-  flex: none;
-  width: 16px;
-  height: 16px;
+  font: 600 var(--t-small) / 1.6 var(--font-body);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 .slider {
   display: grid;
   grid-template-columns: 1fr auto;
+  align-items: center;
   gap: 0 var(--s-3);
-}
-.slider label {
   font-weight: 600;
 }
-.slider output {
+/* The number and its unit. Pressing anywhere on them starts typing. */
+.slider .value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-block: -8px;
+  padding-block: 8px;
   color: var(--ui-soft);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  font-weight: 400;
 }
-.slider input,
-.slider .ends {
+.slider .number {
+  width: 3.4em;
+  min-height: 28px;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--ui-edge);
+  border-radius: var(--r-control);
+  background: var(--ui-room);
+  color: var(--ui-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media (hover: hover) {
+  .slider .value:hover .number {
+    background: var(--ui-raised);
+  }
+}
+@media (pointer: coarse) {
+  .slider .number {
+    font-size: max(1em, 16px); /* phones zoom in on anything smaller */
+  }
+}
+.slider > :not(label) {
   grid-column: 1 / -1;
+  font-weight: 400;
+}
+.slider .ends,
+.slider .limits {
+  margin-top: -7px;
+  font-size: var(--t-small);
+  color: var(--ui-soft);
+  pointer-events: none; /* the slider's touch area reaches down here */
 }
 .slider .ends {
   display: flex;
   justify-content: space-between;
-  margin-top: -4px;
-  font-size: var(--t-small);
-  color: var(--ui-soft);
+}
+.slider .limits {
+  color: var(--ui-text);
+}
+.slider .limits:empty {
+  margin: 0;
 }
 input[type="range"] {
   --track: linear-gradient(90deg, var(--ui-text) var(--at, 50%), var(--ui-edge) var(--at, 50%));
   appearance: none;
   width: 100%;
-  height: 32px;
-  margin: var(--s-1) 0 0;
+  height: var(--tap);
+  margin: -2px 0 0;
   background: transparent;
   cursor: pointer;
 }
@@ -173,6 +213,28 @@ input[type="range"]::-moz-range-thumb {
   background: var(--ui-text);
   box-shadow: 0 0 0 2px var(--ui-text);
 }
+@media (hover: hover) {
+  input[type="range"]:hover::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 2px var(--ui-text),
+      0 0 0 8px var(--ui-raised);
+  }
+  input[type="range"]:hover::-moz-range-thumb {
+    box-shadow:
+      0 0 0 2px var(--ui-text),
+      0 0 0 8px var(--ui-raised);
+  }
+}
+input[type="range"]:active::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--ui-text),
+    0 0 0 8px var(--ui-press);
+}
+input[type="range"]:active::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--ui-text),
+    0 0 0 8px var(--ui-press);
+}
 /* The ring goes round the thumb, so it never covers the words at the ends of the slider. */
 input[type="range"]:focus-visible {
   outline: none;
@@ -201,7 +263,7 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: var(--tap-small);
   border: 1px solid var(--ui-edge);
   border-radius: var(--r-control);
   cursor: pointer;
@@ -215,6 +277,49 @@ input[type="range"]:focus-visible::-moz-range-thumb {
   opacity: 0;
   cursor: pointer;
 }
+
+/* Every control answers in the same way: one step lighter under the mouse, two steps when pressed. Nothing moves. Touch
+   screens keep the last thing touched "under the mouse", so only a real mouse gets that look. */
+@media (hover: hover) {
+  .btn:hover,
+  .text-btn:hover,
+  .choice label:hover {
+    background: var(--ui-raised);
+  }
+  .btn.main:hover {
+    background: var(--ui-solid-hover);
+    border-color: var(--ui-solid-hover);
+  }
+}
+.btn:active,
+.text-btn:active,
+.choice label:active {
+  background: var(--ui-press);
+}
+.btn.main:active {
+  background: var(--ui-solid-press);
+  border-color: var(--ui-solid-press);
+}
+/* Off: it still takes the keyboard, so nobody loses their place, and its title says why. */
+.text-btn[aria-disabled="true"] {
+  background: none;
+  color: var(--ui-edge);
+  text-decoration: none;
+  cursor: default;
+}
+/* Small controls take a touch a little outside their edge. */
+.text-btn::after,
+.choice label::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.btn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
 .choice label:has(:checked) {
   background: var(--ui-solid);
   border-color: var(--ui-solid);

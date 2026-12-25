@@ -94,7 +94,7 @@ export class WorldModel extends PartModel<WorldStatus> {
 
   protected notice(): Partial<WorldStatus> | null {
     const { params, turns, landed } = this.status;
-    if (landed) return this.others && this.others.quietFor > REST ? { ended: true } : null;
+    if (landed) return this.others && this.others.quietFor > REST ? { ended: true, praise: null } : null;
     if (this.state.status === 'air') {
       this.others = moreLikeIt(params.aim);
       return { landed: true, praise: null };
@@ -125,7 +125,8 @@ function moreLikeIt(aim: number): Swarm {
 }
 
 /** What is going on, in everyday words. */
-export function describe({ params: { aim }, turns, landed }: WorldStatus): string {
+export function describe({ params: { aim }, turns, landed, ended }: WorldStatus): string {
+  if (ended) return 'That is why the northern lights appear near the poles, and almost nowhere else.';
   if (landed)
     return 'It hit the air, and the air glows. More follow, and the lines bring them all down near the poles.';
   if (aim > CIRCLES_ABOVE)

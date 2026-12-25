@@ -19,12 +19,15 @@
   /* interface */
   --ui-room: #15171a;
   --ui-panel: #1d2023;
-  --ui-raised: #2b2f34;
+  --ui-raised: #2b2f34; /* also a control under the mouse */
+  --ui-press: #3a4046; /* a control being pressed */
   --ui-rule: #3a4046; /* decorative lines only */
   --ui-edge: #8a9299; /* outlines of controls: at least 3:1 */
   --ui-text: #f3f4f2;
   --ui-soft: #b9bfc4;
   --ui-solid: #f3f4f2; /* main button, chosen option */
+  --ui-solid-hover: #d5d9db;
+  --ui-solid-press: #b9bfc4;
   --ui-on-solid: #15171a;
   --ui-focus: #ffffff;
   --ui-focus-gap: #15171a;
@@ -81,7 +84,8 @@
 
   /* corners and layout */
   --r-control: 4px;
-  --tap: 44px;
+  --tap: 44px; /* buttons you press often */
+  --tap-small: 36px; /* everything else. Its touch area still reaches 44 px */
 }
 
 [data-ground="bench"] {

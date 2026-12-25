@@ -37,6 +37,8 @@ export interface Rules<S extends Status> {
   /** Solver steps in one press of Step. A single one is too small to see. */
   stepTicks: number;
   goals: readonly Goal<S>[];
+  /** Said after the praise for the last goal: what to do now. */
+  whatNow?: string;
 }
 
 /** What both parts of the lab do, with no DOM and no three.js: launch one particle, watch it, and look for goals. */
@@ -147,8 +149,12 @@ export abstract class PartModel<S extends Status = Status> {
     const status = { ...this.status, ...change };
     const goal =
       this.steered && this.rules.goals.find(({ id, reached }) => !status.done.has(id) && reached(status, this.time));
-    if (goal) this.update({ ...status, praise: goal.praise, done: new Set([...status.done, goal.id]) });
-    else if (change) this.update(status);
+    if (goal) {
+      const done = new Set([...status.done, goal.id]);
+      const { goals, whatNow } = this.rules;
+      const praise = whatNow && done.size === goals.length ? `${goal.praise} ${whatNow}` : goal.praise;
+      this.update({ ...status, praise, done });
+    } else if (change) this.update(status);
   }
 
   private restart(status: S): void {

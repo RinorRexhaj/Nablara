@@ -16,9 +16,11 @@ test('every goal can be reached with the controls on the page', () => {
   play(model, 2);
   model.change({ aim: 90 });
   play(model, 2.5);
+  assert.doesNotMatch(model.getStatus().praise ?? '', /size of Earth/);
   model.change({ aim: 60, field: 2e-3, speed: 5e3 });
   play(model, 2.5);
   assert.equal(model.finished, true);
+  assert.match(model.getStatus().praise ?? '', /a tight spiral\. Now try a magnet the size of Earth\.$/);
 });
 
 test('the starting settings reach no goal by themselves, and the particle flies out', () => {
@@ -89,7 +91,7 @@ test('the arrows in words match the arrows, from any side', () => {
   const model = new IdeaModel();
   model.change({ aim: 90 }); // starts by moving along +z, with the push along +y
   assert.ok(model.push[1] > 0);
-  assert.equal(describeArrows(model, FRONT), 'It is moving toward you, straight across the lines. The push points up.');
+  assert.equal(describeArrows(model, FRONT), 'It is moving toward you, across the lines. The push points up.');
   const behind = { right: [-1, 0, 0], up: [0, 1, 0], toward: [0, 0, -1] } as const;
   assert.match(describeArrows(model, behind), /moving away from you/);
   model.change({ aim: 0 });
