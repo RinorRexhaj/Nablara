@@ -180,8 +180,12 @@
   min-width: 100px;
 }
 .now {
+  --line: 1.4em;
+  align-content: center;
   max-width: 72ch;
-  line-height: 1.4;
+  /* Room for three lines, so nothing around it moves when the words change. The extra pixel hides how lines are rounded. */
+  min-height: calc(3 * var(--line) + 1px);
+  line-height: var(--line);
   text-wrap: pretty;
 }
 
@@ -378,8 +382,8 @@
     min-width: 84px;
   }
   .now {
+    --line: 1.3em;
     font-size: var(--t-small);
-    line-height: 1.3;
   }
   .panel {
     padding: var(--s-3);
@@ -460,7 +464,7 @@
   }
   .now {
     order: -1;
-    min-height: 4.2em; /* three lines, so the buttons don't jump when the words change */
+    align-content: start;
   }
   .panel {
     padding: var(--s-4);
