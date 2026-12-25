@@ -92,6 +92,32 @@ export async function forbid3D(page: Page) {
   return () => page.evaluate(() => Object.assign(window, { broken: false }));
 }
 
+/** What the browser tells a page about its way in: whether it animates from the page before. Call it before opening the page. */
+export async function watchForAnimation(page: Page) {
+  await page.addInitScript(() =>
+    addEventListener('pagereveal', ({ viewTransition }) => Object.assign(window, { animated: !!viewTransition })),
+  );
+  // The browser says so with the first frame, after the address has changed.
+  return () => page.evaluate(() => (window as unknown as { animated?: boolean }).animated);
+}
+
+/** The screens in playwright.config.ts, from left to right: how many pixels each has for one CSS pixel. */
+const SCREENS = [1, 2, 1.25];
+/**
+ * Moves the window to another screen. Playwright's own way to change the number of pixels doesn't tell the page about it, so
+ * this needs `viewport: null`.
+ */
+export async function moveToScreen(page: Page, pixels: number) {
+  const devtools = await page.context().newCDPSession(page);
+  const { windowId } = await devtools.send('Browser.getWindowForTarget');
+  const left = SCREENS.indexOf(pixels) * 1600 + 50;
+  await devtools.send('Browser.setWindowBounds', { windowId, bounds: { left, top: 50 } });
+  await expect.poll(() => page.evaluate(() => devicePixelRatio)).toBe(pixels);
+}
+/** How many pixels a canvas has for each CSS pixel. */
+export const sharpness = (canvas: Locator) =>
+  canvas.evaluate((canvas: HTMLCanvasElement) => canvas.width / canvas.clientWidth);
+
 /** What the browser does when something else needs the graphics card. */
 export const loseGraphicsMemory = (canvas: Locator) =>
   canvas.evaluate((canvas: HTMLCanvasElement) =>

@@ -231,6 +231,19 @@ test.describe('the two parts', () => {
     expect(await page.evaluate(() => 'samePage' in window)).toBe(true);
   });
 
+  test('Back from inside a part puts the keyboard on the first control of the other', async ({ page }) => {
+    await page.goto(LAB);
+    await tab(page, 'In the real world').click();
+    await slider(page, 'Aim').focus();
+    await page.goBack();
+    await expect(here(page)).toHaveText(/The idea/);
+    await expect(slider(page, 'Aim')).toBeFocused();
+    await tab(page, 'The idea').focus(); // the tabs stay, so the keyboard does too
+    await page.goForward();
+    await expect(here(page)).toHaveText(/In the real world/);
+    await expect(tab(page, 'The idea')).toBeFocused();
+  });
+
   test('going back and forth many times leaves nothing behind', async ({ page }) => {
     await page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
@@ -258,6 +271,9 @@ test.describe('the two parts', () => {
     await tab(page, 'The idea').click();
     await expect(page).toHaveURL(LAB);
     await expect(now(page)).toContainText('It spirals.');
+    await page.goto(`${WORLD}index.html`);
+    await expect(button(page, 'Pause')).toBeVisible();
+    await expect(here(page)).toHaveText(/In the real world/);
   });
 });
 
@@ -313,6 +329,14 @@ test.describe('setting a value', () => {
     await expect(page.getByRole('radio', { name: '+ Positive' })).toBeChecked();
     await expect(reset).toHaveAttribute('aria-disabled', 'true');
     await expect(reset).toBeFocused();
+
+    await box(page, 'Aim').fill('200');
+    await page.keyboard.press('Enter');
+    const why = page.getByText('Aim goes from 0 to 90.');
+    await expect(why).toBeVisible();
+    await reset.click();
+    await expect(box(page, 'Aim')).toHaveValue('65');
+    await expect(why).toBeHidden();
   });
 });
 
@@ -417,6 +441,22 @@ test.describe('the picture', () => {
       });
     });
 
+  test('dragging a flat view turns it into the 3D one, seen from where the drag ends', async ({ page }) => {
+    await openPaused(page);
+    await button(page, 'From the side').click();
+    await step(page, 40);
+    const scene = await page.locator('.scene canvas').boundingBox();
+    const [x, y] = [(scene?.x ?? 0) + 200, (scene?.y ?? 0) + 200];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y + 60, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator('.views [aria-pressed=true]')).toHaveCount(0);
+    await expect(page.locator('.scene canvas')).toHaveScreenshot('charged-particle-turned.png', {
+      stylePath: 'tests/only-the-scene.css',
+    });
+  });
+
   test('a flat view is true to scale: the circle on screen has the exact radius, within a pixel', async ({ page }) => {
     await openPaused(page);
     await button(page, 'Along the lines').click();
@@ -447,7 +487,7 @@ test.describe('the picture', () => {
       const arrow = 25; // the push arrow crosses the middle of the row
       return { left: crossing(0, width / 2 - arrow), right: crossing(width / 2 + arrow, width), height };
     }, picture.toString('base64'));
-    const radius = 1e4 / (9.5788e7 * 1e-3); // m: speed / (charge-to-mass × field)
+    const radius = 1e4 / (9.5788e7 * 32 * 3.1e-5); // m: speed / (charge-to-mass × field), at 32 times Earth's
     const pixelsPerMetre = height / 2 / 0.76; // this view fits 0.76 m from the middle to the top
     expect(Math.abs((right - left) / 2 - radius * pixelsPerMetre)).toBeLessThan(0.5); // so the width is within a pixel
   });
