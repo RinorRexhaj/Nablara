@@ -188,10 +188,13 @@
 /* ---------- the panel: one sentence, controls, things to try, what is simplified, the rule */
 .panel {
   grid-area: panel;
+  position: relative; /* keeps words that are only for screen readers from making the whole page scroll */
   min-height: 0;
   overflow-y: auto;
-  scroll-padding-bottom: 96px; /* a focused control is never hidden behind .next */
-  padding: var(--s-5);
+  /* Room for the scrollbar is always kept, so nothing moves when the panel gets long enough to scroll. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  padding: var(--s-5) var(--s-3) var(--s-5) var(--s-5);
   border-left: 1px solid var(--ui-rule);
   background: var(--ui-panel);
 }
@@ -254,13 +257,17 @@
   z-index: 2;
 }
 .next-note {
-  margin: var(--s-4) calc(-1 * var(--s-5)) 0;
-  padding: var(--s-3) var(--s-5);
+  margin: var(--s-4) calc(-1 * var(--s-3)) 0 calc(-1 * var(--s-5));
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5);
   border-top: 2px solid var(--ui-text);
   background: var(--ui-raised);
 }
 .next-note .btn {
   margin-top: var(--s-2);
+}
+/* A focused control, or the last one used, is never hidden behind the note. */
+.panel:has(.next-note) .controls :is(.slider, input) {
+  scroll-margin-bottom: 140px;
 }
 .panel details {
   border-top: 1px solid var(--ui-rule);

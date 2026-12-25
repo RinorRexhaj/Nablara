@@ -132,6 +132,8 @@ These run on the built site. Any console error also fails a test.
 - The still picture and the running lab line up, so nothing jumps when one replaces the other.
 - The page without JavaScript, and a failed download that is tried again.
 - No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
+- At every size, the note with the next step doesn't cover the slider and nothing moves sideways when it appears. Only the
+  panel scrolls, never the page around it.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
 

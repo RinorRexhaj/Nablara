@@ -36,6 +36,11 @@ async function openWorldPaused(page: Page, aim: number) {
   await step(page, 10);
   await slider(page, 'Aim').fill(`${aim}`);
 }
+/** On all but the tiniest screens only the panel scrolls, never the page around it. */
+async function onlyThePanelScrolls(page: Page) {
+  const beyond = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  if ((page.viewportSize()?.height ?? 0) > 320) expect(beyond).toBe(0);
+}
 async function step(page: Page, times: number) {
   for (let i = 0; i < times; i++) await button(page, 'Step').click();
 }
@@ -177,6 +182,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await expect(page).toHaveURL(WORLD);
   await expect(page).toHaveTitle('The northern lights | Nablara');
   await expect(slider(page, 'Aim')).toBeFocused();
+  await press('ArrowRight');
   await expect(now(page)).toHaveText(/^Trapped\./, { timeout: 20_000 });
   await press('Home');
   await expect(now(page)).toHaveText(/^You made the northern lights\./, { timeout: 15_000 });
@@ -426,6 +432,7 @@ for (const viewport of SIZES)
       await slider(page, 'Speed').fill('5000');
       await step(page, 14);
       await expect(page.locator('.goals .done')).toHaveCount(3);
+      await onlyThePanelScrolls(page);
       await page.getByText('What’s simplified here?').click();
       await page.getByText('The rule behind it').click();
       await fits(page, ['.next-note', 'details p', 'details li'], true);
@@ -439,8 +446,13 @@ for (const viewport of SIZES)
       await expect(page.locator('.goals .done')).toHaveCount(1);
       await fits(page, ['.parts a', '.views button', '.run button', '.now']);
       await slider(page, 'Aim').fill('13');
+      const panel = page.locator('.panel');
+      const width = await panel.evaluate((panel) => panel.clientWidth);
       await step(page, 70);
       await expect(page.locator('.goals .done')).toHaveCount(2);
+      await onlyThePanelScrolls(page);
+      expect(await panel.evaluate((panel) => panel.clientWidth)).toBe(width); // no scrollbar pushed the words together
+      await slider(page, 'Aim').click({ trial: true, timeout: 2000 }); // the note doesn't cover it
       await page.getByText('What’s simplified here?').click();
       await page.getByText('The rule behind it').click();
       await fits(page, ['.next-note', 'details p', 'details li'], true);

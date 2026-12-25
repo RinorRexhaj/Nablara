@@ -94,7 +94,8 @@ This is part of done, not a later pass.
 - **The two parts are two wide tabs above the scene**, in the same place in every lab and at every size. The open tab takes
   the colour of the scene, and a finished part shows a tick. The tabs are links, because each part has its own address.
 - **A learner can start with either part.** When the first is finished, a button leads to the second.
-- **The next step is never below the fold.**
+- **The next step is never below the fold**, and it never covers the control that was just used.
+- **A goal counts only after the learner has done something.** What runs on arrival can't tick one.
 - **What isn't built yet says so.** Labs that don't exist are plain text with "Not built yet", never a link.
 - **The way in**, chosen by the owner: opening page, page of labs, lab. A lab has no start screen of its own.
 - **Opening page:** a live scene that runs by itself, with a pause button. For people who turn motion off it waits, paused.

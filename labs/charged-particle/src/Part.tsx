@@ -82,6 +82,15 @@ export function Part<S extends Status, M extends PartModel<S>>({
     if (focus) panel.current?.querySelector('input')?.focus();
   }, [focus]);
 
+  // The note with the next step stays at the bottom of the panel. It must not cover the control that was just used.
+  const isDone = Boolean(next);
+  useEffect(() => {
+    if (!isDone) return;
+    const sliders = [...(panel.current?.querySelectorAll('.slider') ?? [])];
+    const used = sliders.find((slider) => slider.contains(document.activeElement)) ?? sliders[0];
+    used?.scrollIntoView({ block: 'nearest' });
+  }, [isDone]);
+
   const { params, paused, ended, praise, done } = status;
   const again = () => {
     flushSync(() => {
