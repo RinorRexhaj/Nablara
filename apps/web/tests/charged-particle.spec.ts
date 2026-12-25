@@ -1,4 +1,16 @@
-import { accessibilityProblems, button, expect, fits, type Page, SIZES, test } from './setup.ts';
+import {
+  accessibilityProblems,
+  button,
+  countFrames,
+  expect,
+  fits,
+  forbid3D,
+  holdScripts,
+  loseGraphicsMemory,
+  type Page,
+  SIZES,
+  test,
+} from './setup.ts';
 
 const LAB = '/labs/charged-particle/';
 const slider = (page: Page, name: string) => page.getByRole('slider', { name });
@@ -18,19 +30,6 @@ async function openPaused(page: Page) {
 async function step(page: Page, times: number) {
   for (let i = 0; i < times; i++) await button(page, 'Step').click();
 }
-/** Holds back every script until the returned function is called. */
-async function holdScripts(page: Page) {
-  let arrive = () => {};
-  const arrived = new Promise<void>((resolve) => {
-    arrive = resolve;
-  });
-  await page.route(/\.js$/, async (route) => {
-    await arrived;
-    await route.continue();
-  });
-  return () => arrive();
-}
-
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('the question, a picture and the names of the labs are already there', async ({ page }) => {
@@ -177,23 +176,15 @@ test('after changing the charge, the key shows the old path in the old colour', 
 });
 
 test('nothing is drawn while paused', async ({ page }) => {
-  await page.addInitScript(() => {
-    const ask = window.requestAnimationFrame.bind(window);
-    Object.assign(window, { asked: 0 });
-    window.requestAnimationFrame = (callback) => {
-      (window as unknown as { asked: number }).asked++;
-      return ask(callback);
-    };
-  });
-  const asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+  const framesAsked = await countFrames(page);
   await openPaused(page);
   await step(page, 1);
   await page.waitForTimeout(200);
-  const before = await asked();
+  const before = await framesAsked();
   await page.waitForTimeout(500);
-  expect(await asked()).toBe(before);
+  expect(await framesAsked()).toBe(before);
   await button(page, 'Play').click();
-  await expect.poll(asked).toBeGreaterThan(before + 3);
+  await expect.poll(framesAsked).toBeGreaterThan(before + 3);
 });
 
 test.describe('the picture', () => {
@@ -249,20 +240,13 @@ test.describe('the picture', () => {
 
 test.describe('when 3D fails', () => {
   test('without WebGL it says what to do, and trying again works', async ({ page }) => {
-    await page.addInitScript(() => {
-      const real = HTMLCanvasElement.prototype.getContext;
-      Object.assign(window, { broken: true });
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
-        const off = (window as unknown as { broken: boolean }).broken && args[0] === 'webgl2';
-        return off ? null : Reflect.apply(real, this, args);
-      } as typeof real;
-    });
+    const allow3D = await forbid3D(page);
     await page.goto(LAB);
     await expect(page.getByRole('alert')).toContainText('This browser can’t show the 3D scene');
     await expect(page.getByText('What you would see')).toBeVisible();
     await expect(button(page, 'Try again')).toBeFocused();
     expect(await accessibilityProblems(page)).toEqual([]);
-    await page.evaluate(() => Object.assign(window, { broken: false }));
+    await allow3D();
     await button(page, 'Try again').click();
     await expect(page.locator('.scene canvas')).toBeVisible();
     await expect(slider(page, 'Aim')).toBeFocused();
@@ -271,11 +255,7 @@ test.describe('when 3D fails', () => {
   test('when the browser takes the graphics memory, it starts again with the same settings', async ({ page }) => {
     await openPaused(page);
     await slider(page, 'Aim').fill('40');
-    await page
-      .locator('.scene canvas')
-      .evaluate((canvas: HTMLCanvasElement) =>
-        canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
-      );
+    await loseGraphicsMemory(page.locator('.scene canvas'));
     await expect(page.getByRole('alert')).toContainText('Your settings are safe');
     await expect(button(page, 'Start it again')).toBeFocused();
     await page.keyboard.press('Enter');

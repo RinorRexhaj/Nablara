@@ -4,15 +4,65 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Nablara</title>
+    <title>Nablara: science you can steer</title>
+    <meta name="description" content="3D science simulations that run live in your browser." />
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/src/site.css" />
+    <link rel="stylesheet" href="/src/opening.css" />
   </head>
   <body>
-    <main class="simple">
-      <h1>Nablara</h1>
-      <p>The opening page goes here. One lab is ready to try.</p>
-      <a class="btn main" href="/labs/">Explore the labs</a>
+    <main class="opening" data-ground="bench">
+      <!-- First, so that it lies under the words. -->
+      <div class="picture" id="picture">
+        <noscript><img class="still" src="/src/stills/opening.jpg" alt="" /></noscript>
+        <div class="line" id="line" aria-hidden="true" hidden><b class="idea">The idea</b><i></i><b class="world">In the real world</b></div>
+      </div>
+      <p class="wordmark">Nablara</p>
+      <div class="words">
+        <h1>Science you can steer</h1>
+        <p>
+          Nablara is a collection of 3D simulations that run live in your browser. Change something and see what happens.
+        </p>
+        <a class="btn main" href="/labs/">Explore the labs</a>
+      </div>
+      <div class="tools" id="tools" hidden>
+        <button type="button" class="btn" id="play"></button>
+        <details id="about">
+          <summary class="btn">What am I looking at?</summary>
+          <div class="about">
+            <p>
+              Tiny particles from space, caught by Earth’s magnet. Left of the line they are drawn as a diagram. Right of
+              it you see the real sky. It is one calculation, shown two ways.
+            </p>
+            <p>Every light near the poles marks where one computed particle hit the air. Nothing is played back.</p>
+            <p>
+              Simplified: more of them are aimed at the poles than in nature, time runs 8 times slower, and the lights are
+              drawn far taller than they are. The real lights are usually closer to the poles.
+            </p>
+          </div>
+        </details>
+        <label class="sr" for="wipe">Move the line between The idea and In the real world</label>
+        <input type="range" id="wipe" class="wipe" step="0.5" />
+      </div>
+      <div class="facts" id="facts" data-ground="world" hidden>
+        <dl>
+          <div>
+            <dt>Height of the marked particle</dt>
+            <dd><b data-fact="height"></b> km</dd>
+          </div>
+          <div>
+            <dt>Its speed, which never changes</dt>
+            <dd><b data-fact="speed"></b> km per second</dd>
+          </div>
+          <div class="count">
+            <dt>Reached the air</dt>
+            <dd><b data-fact="landed"></b> of <span data-fact="launched"></span> launched</dd>
+          </div>
+        </dl>
+      </div>
+      <p class="still-note" id="still-note" hidden>
+        This is a still picture. Your browser can’t draw the live 3D version.
+      </p>
     </main>
+    <script type="module" src="/src/opening.ts"></script>
   </body>
 </html>

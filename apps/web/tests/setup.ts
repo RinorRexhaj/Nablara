@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 export { expect, type Page };
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -50,3 +50,48 @@ export async function fits(page: Page, mustSee: string[], mayScroll = (page.view
   expect(problems).toEqual({ sideways: 0, cut: [] });
   expect(await accessibilityProblems(page)).toEqual([]);
 }
+
+/** Holds back every script until the returned function is called. */
+export async function holdScripts(page: Page) {
+  let arrive = () => {};
+  const arrived = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route(/\.js$/, async (route) => {
+    await arrived;
+    await route.continue();
+  });
+  return () => arrive();
+}
+
+/** Counts the frames the page asks for. Call it before opening the page. */
+export async function countFrames(page: Page) {
+  await page.addInitScript(() => {
+    const ask = window.requestAnimationFrame.bind(window);
+    Object.assign(window, { asked: 0 });
+    window.requestAnimationFrame = (callback) => {
+      (window as unknown as { asked: number }).asked++;
+      return ask(callback);
+    };
+  });
+  return () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+}
+
+/** Makes the browser act as if it had no WebGL, until the returned function is called. Call it before opening the page. */
+export async function forbid3D(page: Page) {
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    Object.assign(window, { broken: true });
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
+      const off = (window as unknown as { broken: boolean }).broken && args[0] === 'webgl2';
+      return off ? null : Reflect.apply(real, this, args);
+    } as typeof real;
+  });
+  return () => page.evaluate(() => Object.assign(window, { broken: false }));
+}
+
+/** What the browser does when something else needs the graphics card. */
+export const loseGraphicsMemory = (canvas: Locator) =>
+  canvas.evaluate((canvas: HTMLCanvasElement) =>
+    canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(),
+  );

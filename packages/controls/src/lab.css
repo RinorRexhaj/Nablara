@@ -86,24 +86,6 @@
 .scene canvas:active {
   cursor: grabbing;
 }
-/* On a plate of the ground's own colour, so a name stays readable whatever passes behind it. */
-.names span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  padding: 3px 5px;
-  border-radius: 2px;
-  background: var(--ground);
-  font: 600 var(--t-small) / 16px var(--font-body);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.names .going {
-  color: var(--going);
-}
-.names .push {
-  color: var(--push);
-}
 .key {
   position: absolute;
   inset: var(--s-3) var(--s-4) auto;

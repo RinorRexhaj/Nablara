@@ -40,5 +40,20 @@ const scene = await idea.locator('.scene').boundingBox();
 if (!scene) throw new Error('The scene is not on the page');
 await save(idea, 'charged-particle-idea', { x: scene.x + 120, y: scene.y + 240, width: 600, height: 600 });
 
+/** For browsers that can't draw the opening page's live scene. */
+const HIDE = '.wordmark, .words, .tools, .facts, .names, .line';
+const opening = await open('', 1440, 900, 1, '.ready .picture', HIDE);
+await save(opening, 'opening');
+
+/** For the card: the same moment, all of it as the real sky, around Earth. */
+await opening.addStyleTag({ content: '.picture::after { display: none }' });
+await opening.locator('#wipe').evaluate((wipe: HTMLInputElement) => {
+  wipe.min = '0'; // first, or the value can't go that low
+  wipe.value = '0';
+  wipe.dispatchEvent(new Event('input'));
+});
+await opening.waitForTimeout(300);
+await save(opening, 'charged-particle-world', { x: 493, y: 41, width: 800, height: 800 });
+
 await browser.close();
 await server.close();

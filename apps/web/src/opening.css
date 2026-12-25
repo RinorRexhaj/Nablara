@@ -1,0 +1,403 @@
+@import "@nablara/controls/tokens.css";
+@import "@nablara/controls/base.css";
+@import "@nablara/controls/names.css";
+
+/* The opening page: words on the pale half, the live scene behind them, and a line where the drawing becomes the real
+   sky. The page itself is pale, so its controls take their colours from the bench. */
+body {
+  background: var(--bench);
+}
+.opening {
+  --split: 62%;
+  --middle: 49%;
+  --ui-text: var(--bench-ink);
+  --ui-solid: var(--bench-ink);
+  --ui-on-solid: #fff;
+  --ui-edge: var(--bench-soft);
+  --ui-raised: #cfd6d9;
+  position: relative;
+  height: 100dvh;
+  min-height: 400px;
+  overflow: hidden;
+  color: var(--on-ground);
+}
+.wordmark {
+  position: absolute;
+  left: var(--s-7);
+  top: var(--s-5);
+  font: var(--weight-head) var(--t-1) / 1 var(--font-head);
+}
+
+/* ---------- the picture. Until it is ready, both grounds are already in place. */
+.picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(90deg, var(--bench) var(--split), var(--world) var(--split));
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.picture canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.picture canvas,
+.picture .names {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.ready .picture canvas,
+.ready .picture .names {
+  opacity: 1;
+}
+/* Paths fade out before they reach the words. */
+.picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--bench) 32%, transparent 50%);
+  pointer-events: none;
+}
+.still,
+.without-3d .picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 50%;
+}
+.without-3d .picture {
+  background: url("./stills/opening.jpg") 62% 50% / cover;
+  cursor: default;
+}
+
+/* ---------- the line. Drag it, or move it with the arrow keys. */
+.line {
+  position: absolute;
+  z-index: 1;
+  left: var(--split);
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.line::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  width: 2px;
+  height: 100%;
+  background: var(--bench-soft);
+}
+.line b {
+  position: absolute;
+  top: var(--s-4);
+  white-space: nowrap;
+  font: 600 var(--t-body) / 1.2 var(--font-head);
+}
+.line .idea {
+  right: var(--s-4);
+}
+.line .world {
+  left: var(--s-4);
+  color: var(--world-ink);
+}
+.line i {
+  position: absolute;
+  left: -18px;
+  top: calc(var(--middle) - 18px);
+  width: 36px;
+  height: 36px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--bench-ink);
+}
+.line i::before,
+.line i::after {
+  content: "";
+  position: absolute;
+  top: 11px;
+  border: 5px solid transparent;
+}
+.line i::before {
+  left: 3px;
+  border-right-color: #fff;
+}
+.line i::after {
+  right: 3px;
+  border-left-color: #fff;
+}
+.opening:has(.wipe:focus-visible) .line i {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 7px var(--bench-ink);
+}
+input.wipe {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+/* ---------- words and controls */
+.words {
+  position: absolute;
+  left: var(--s-7);
+  top: 46%;
+  width: min(39%, 560px);
+  transform: translateY(-50%);
+  pointer-events: none; /* the picture behind them can still be dragged */
+}
+.words h1 {
+  font-size: var(--t-hero);
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.words p {
+  max-width: 30em;
+  margin: var(--s-5) 0;
+  font-size: var(--t-2);
+}
+.words .btn {
+  min-height: 56px;
+  padding-inline: var(--s-6);
+  font-size: var(--t-2);
+  pointer-events: auto;
+}
+.tools {
+  position: absolute;
+  left: var(--s-7);
+  bottom: var(--s-5);
+  display: flex;
+  gap: var(--s-2);
+}
+.tools .btn {
+  background: var(--bench);
+}
+.words .btn:hover {
+  background: var(--bench);
+}
+.tools .btn:hover {
+  background: var(--ui-raised);
+}
+#play {
+  min-width: 100px;
+}
+#play::before {
+  content: "";
+  box-sizing: border-box;
+  width: 12px;
+  height: 14px;
+  border: solid;
+  border-width: 0 4px;
+}
+#play[data-icon="play"]::before {
+  border-width: 7px 0 7px 12px;
+  border-color: transparent currentColor;
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+.about {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  bottom: calc(100% + var(--s-2));
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100dvh - 96px);
+  overflow: auto;
+  padding: var(--s-5);
+  border: 1px solid var(--bench-soft);
+  border-radius: var(--r-control);
+  background: #fff;
+}
+.about p + p {
+  margin-top: var(--s-3);
+}
+
+/* ---------- numbers from the running calculation. Two copies lie on top of each other, one for each ground, and the line
+   cuts between them just as it does in the picture. */
+.facts {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--split));
+  color: var(--on-ground);
+  pointer-events: none;
+}
+.facts[data-ground="bench"] {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+.facts dl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: var(--s-3);
+  width: calc(38% - var(--s-7));
+  margin: 0;
+  padding: var(--s-6) var(--s-5) var(--s-5) var(--s-4);
+  background: linear-gradient(transparent, var(--ground) 40px);
+}
+.facts dt {
+  font-size: var(--t-small);
+  color: var(--on-ground-soft);
+}
+.facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.facts b {
+  font: 600 var(--t-1) / 1.15 var(--font-head);
+}
+.still-note {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-width: 24em;
+  padding: var(--s-2) var(--s-3);
+  background: var(--world);
+  color: var(--world-ink);
+  font-size: var(--t-small);
+}
+
+/* ---------- middle sizes */
+@media (max-width: 999px) {
+  .wordmark,
+  .words,
+  .tools {
+    left: var(--s-5);
+  }
+  .words p {
+    font-size: var(--t-body);
+  }
+}
+
+/* ---------- short: phones on their side */
+@media (max-height: 520px) and (min-width: 600px) {
+  .wordmark {
+    top: var(--s-3);
+  }
+  .words {
+    top: 47%;
+    width: 43%;
+  }
+  .words h1 {
+    font-size: 2.25rem;
+  }
+  .words p {
+    margin: var(--s-3) 0;
+    line-height: 1.4;
+  }
+  .words .btn {
+    min-height: 48px;
+    padding-inline: var(--s-5);
+    font-size: var(--t-body);
+  }
+  .tools {
+    bottom: var(--s-3);
+  }
+  .tools .btn {
+    padding-inline: var(--s-3);
+    font-size: var(--t-small);
+  }
+  .facts dl {
+    gap: var(--s-1);
+    width: calc(38% - var(--s-5));
+    padding: var(--s-5) var(--s-3) var(--s-3);
+    background: linear-gradient(transparent, var(--ground) 24px);
+  }
+  .facts dd,
+  .facts b {
+    font-size: var(--t-body);
+  }
+  .facts .count {
+    display: none;
+  }
+}
+
+/* ---------- narrow: the picture stands below the words. The same width is in opening.ts. */
+@media (max-width: 599px) {
+  .opening {
+    --split: 50%;
+    display: grid;
+    grid-template: "mark" auto "words" auto "picture" minmax(280px, 1fr) "tools" auto "facts" auto / minmax(0, 1fr);
+    height: auto;
+    min-height: 100dvh;
+  }
+  .opening > * {
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+  .wordmark {
+    grid-area: mark;
+    padding: var(--s-4) var(--s-4) 0;
+  }
+  .words {
+    grid-area: words;
+    padding: var(--s-5) var(--s-4) var(--s-4);
+    transform: none;
+  }
+  .words h1 {
+    font-size: 2.75rem;
+  }
+  .words p {
+    margin: var(--s-3) 0 var(--s-4);
+  }
+  .words .btn {
+    width: 100%;
+  }
+  .picture {
+    grid-area: picture;
+  }
+  .picture::after {
+    display: none;
+  }
+  .line b {
+    top: var(--s-3);
+    font-size: var(--t-small);
+  }
+  .tools {
+    grid-area: tools;
+    justify-content: space-between;
+    padding: var(--s-3) var(--s-4);
+  }
+  .tools .btn {
+    font-size: var(--t-small);
+  }
+  .about {
+    left: var(--s-4);
+  }
+  .facts,
+  .still-note {
+    grid-area: facts;
+    max-width: none;
+  }
+  .facts {
+    clip-path: none;
+  }
+  .facts[data-ground="bench"] {
+    display: none;
+  }
+  .facts dl {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+    width: auto;
+    padding: var(--s-3) var(--s-4) var(--s-4);
+    background: var(--ground);
+  }
+  .facts .count {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture canvas,
+  .picture .names {
+    transition: none;
+  }
+}

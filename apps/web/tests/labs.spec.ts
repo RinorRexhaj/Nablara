@@ -60,8 +60,3 @@ test.describe('the sidebar', () => {
     await expect(page.locator('.side').getByText('Lenses and mirrors')).not.toBeInViewport();
   });
 });
-
-test('the opening page has no problems a tool can find', async ({ page }) => {
-  await page.goto('/');
-  expect(await accessibilityProblems(page)).toEqual([]);
-});

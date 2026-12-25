@@ -2,7 +2,10 @@
   "name": "@nablara/lab-charged-particle",
   "private": true,
   "type": "module",
-  "exports": "./src/index.tsx",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./opening": "./src/opening.ts"
+  },
   "scripts": {
     "typecheck": "tsc -p . && tsc -p test"
   },
