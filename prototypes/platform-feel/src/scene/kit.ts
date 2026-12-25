@@ -51,7 +51,7 @@ export class Stage {
     this.width = w; this.height = h; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.onResize(); this.camera.updateProjectionMatrix(); this.invalidate();
   }
   private stop() { cancelAnimationFrame(this.raf); this.raf = 0; this.playing_ = false; }
-  dispose() { this.stop(); this.gone = true; this.watchers.forEach(w => w.disconnect()); document.removeEventListener('visibilitychange', this.schedule); this.renderer.dispose(); this.renderer.forceContextLoss(); }
+  dispose() { this.stop(); this.gone = true; this.watchers.forEach(w => w.disconnect()); document.removeEventListener('visibilitychange', this.schedule); this.renderer.dispose(); if (!this.renderer.getContext().isContextLost()) this.renderer.forceContextLoss(); }
 }
 
 /** Frees every geometry and material under an object. Whoever built the scene calls this. */
@@ -121,12 +121,23 @@ export class Arrow {
 
 /** Words pinned to points in the scene. They repeat what the page already says in text, so they are hidden from screen readers. */
 export class Labels {
-  private items: { el: HTMLElement; at: () => THREE.Vector3 | null; dx: number; dy: number }[] = []; private v = new THREE.Vector3();
+  private items: { el: HTMLElement; at: () => THREE.Vector3 | null; from?: THREE.Vector3; dy: number; w: number }[] = []; private v = new THREE.Vector3();
   constructor(readonly host: HTMLElement) { host.setAttribute('aria-hidden', 'true'); }
-  add(text: string, cls: string, at: () => THREE.Vector3 | null, dx = 0, dy = 0) { const el = document.createElement('span'); el.textContent = text; el.className = cls; this.host.append(el); this.items.push({ el, at, dx, dy }); return el; }
+  /** `from` is the foot of the arrow a label names. The label keeps clear of it even when the arrow points straight at the viewer. */
+  add(text: string, cls: string, at: () => THREE.Vector3 | null, o: { from?: THREE.Vector3; dy?: number } = {}) { const el = document.createElement('span'); el.textContent = text; el.className = cls; this.host.append(el); this.items.push({ el, at, from: o.from, dy: o.dy ?? 0, w: 0 }); return el; }
   draw(camera: THREE.Camera, w: number, h: number) {
-    for (const i of this.items) { const p = i.at(); i.el.hidden = !p; if (!p) continue; this.v.copy(p).project(camera);
-      const x = (this.v.x + 1) / 2 * w + i.dx, y = (1 - this.v.y) / 2 * h + i.dy; i.el.hidden = x < 0 || x > w || y < 0 || y > h; i.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; }
+    let near: { x: number; y: number; half: number } | undefined;
+    for (const i of this.items) {
+      const p = i.at(); i.el.hidden = !p; if (!p) continue; i.w ||= i.el.offsetWidth; const half = i.w / 2;
+      this.v.copy(p).project(camera); let x = (this.v.x + 1) / 2 * w, y = (1 - this.v.y) / 2 * h + i.dy; i.el.hidden = x < 0 || x > w || y < 0 || y > h;
+      if (i.from) {
+        this.v.copy(i.from).project(camera); const fx = (this.v.x + 1) / 2 * w, fy = (1 - this.v.y) / 2 * h, far = Math.hypot(x - fx, y - fy), ux = far > 1 ? (x - fx) / far : 0, uy = far > 1 ? (y - fy) / far : -1;
+        const need = THREE.MathUtils.clamp(h * 0.05, 20, 40) + Math.abs(ux) * half + Math.abs(uy) * 8; if (far < need) { x = fx + ux * need; y = fy + uy * need; }
+        if (near && Math.abs(x - near.x) < half + near.half + 4 && Math.abs(y - near.y) < 20) y = near.y + (y < near.y ? -20 : 20); // two arrows close together: keep both words readable
+        if (!i.el.hidden) near = { x, y, half };
+      }
+      x = THREE.MathUtils.clamp(x, half + 6, w - half - 6); i.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
+    }
   }
   clear() { this.host.replaceChildren(); this.items = []; }
 }

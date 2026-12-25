@@ -27,7 +27,7 @@ export class OpenScene {
     const ink = token('--bench-ink'), hull = new THREE.Mesh(new THREE.SphereGeometry(1.014, 64, 40), new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide })), body = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.MeshBasicMaterial({ color: token('--bench-body') }));
     a.scene.add(hull, body, graticule(1.003, token('--bench-soft'), 0.45), this.glow.mesh(ink, ink, { ink: true, life: 22 }));
     b.scene.add(...earth(new THREE.Vector3(7, 2.2, -3.2)), this.glow.mesh(token('--phys-glow'), token('--phys-glow-high'), { life: 22 }));
-    this.labelEls = [this.labels.add('Going', 'going', () => this.first.live ? this.real.going.beyond : null), this.labels.add('Push', 'push', () => this.first.live ? this.real.push.beyond : null)];
+    this.labelEls = [this.labels.add('Going', 'going', () => this.first.live ? this.real.going.beyond : null, { from: this.real.going.group.position }), this.labels.add('Push', 'push', () => this.first.live ? this.real.push.beyond : null, { from: this.real.push.group.position })];
     this.stage.onFrame = dt => this.frame(dt);
   }
   get first(): Flyer { return this.fleet.flyers[0]; }

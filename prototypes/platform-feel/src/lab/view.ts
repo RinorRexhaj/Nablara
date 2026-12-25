@@ -89,7 +89,7 @@ export class LabView {
   // ---------- reacting to the model
   private enter() {
     this.sets[this.lab.part] ??= this.lab.part === 'idea' ? this.buildIdea() : this.buildWorld();
-    this.labels.clear(); this.labels.add('Going', 'going', () => this.showGoing ? this.set.going.beyond : null); this.labels.add('Push', 'push', () => this.showPush ? this.set.push.beyond : null);
+    this.labels.clear(); this.labels.add('Going', 'going', () => this.showGoing ? this.set.going.beyond : null, { from: this.set.going.group.position }); this.labels.add('Push', 'push', () => this.showPush ? this.set.push.beyond : null, { from: this.set.push.group.position });
     if (this.lab.part === 'world') { const N = v(0, 1.3, 0), S = v(0, -1.3, 0); this.labels.add('North', 'place', () => N); this.labels.add('South', 'place', () => S); }
     this.set.trail.clear(); this.set.ghost.clear(); this.setView(0);
   }

@@ -39,9 +39,9 @@ export function bindLab(lab: Lab1, root: HTMLElement, o: { onNext?: (to: Part | 
   const sign = () => $(root, '.stage')!.style.setProperty('--sign', lab.p.sign > 0 ? 'var(--plus)' : 'var(--minus)');
   function drawGoals() {
     if (goals) goals.innerHTML = GOALS[lab.part].map(g => { const d = lab.done.has(g.id); return `<li class="${d ? 'done' : ''}"><span class="box" aria-hidden="true">${d ? TICK : ''}</span><span>${g.text}${d ? '<span class="sr"> (done)</span>' : ''}</span></li>`; }).join('');
-    if (!next) return; const finished = lab.partDone(lab.part); next.hidden = !finished; if (!finished) return;
+    if (!next) return; const finished = lab.part === 'idea' ? lab.partDone('idea') : lab.done.has('aurora'); next.hidden = !finished; if (!finished) return;
     next.innerHTML = lab.part === 'idea' ? '<p>You can steer it. Now try it with a magnet the size of Earth.</p><button type="button" class="btn main">Go to In the real world</button>'
-      : '<p>So why near the poles? That is the only place where Earth’s magnetic lines come down to meet the air.</p><button type="button" class="btn main">Choose another lab</button>';
+      : '<p>That is why the northern lights appear near the poles, and almost nowhere else.</p><button type="button" class="btn main">Choose another lab</button>';
     next.querySelector('button')!.addEventListener('click', () => o.onNext?.(lab.part === 'idea' ? 'world' : 'explore'));
   }
   function say(text: string, praise = false) { now.classList.toggle('praise', praise); now.innerHTML = praise ? TICK : ''; now.append(text); }

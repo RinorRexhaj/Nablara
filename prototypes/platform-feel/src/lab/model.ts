@@ -92,8 +92,8 @@ export function describe(lab: Lab1): string {
     if (status === 'left') return 'It spiralled along the lines and out the far end. The magnet turned it all the way.';
     return 'It spirals. The sideways push turns it in circles while it drifts along the lines.';
   }
-  if (status === 'air') return 'It hit the air and the air glows. Now more arrive from every side. The lines only come down near the poles, so that is where the lights are.';
-  if (lab.bounced) return 'It bounced back. The lines squeeze together near the poles and turn it around. Aim closer to the lines to get it through.';
+  if (status === 'air') return 'It hit the air, and the air glows. The lines it follows only come down near the poles, so that is where the lights are.';
+  if (lab.bounced) return 'It bounced back. The lines squeeze together near the poles and turn it around. Aim more along the lines to get it through.';
   if (aim > 88) return 'It circles above the equator and slowly drifts around Earth. It never gets near a pole.';
   return 'It spirals along one of Earth’s magnetic lines, heading north.';
 }

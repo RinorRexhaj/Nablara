@@ -12,7 +12,7 @@ export function navHtml(o: { here: 'explore' | number; slots?: number }) {
   const extra = o.slots ? Array.from({ length: 5 }, (_, i) => `<details class="more words"><summary>[SUBJECT ${i + 2}] <span class="sub">9 labs</span></summary><p class="sub">[LAB NAMES]</p></details>`).join('') : '';
   return `<a class="wordmark" href="./open.html" title="Nablara opening page"><span class="words">Nablara</span><span class="initial" aria-hidden="true">N</span></a>
     <ul><li><a href="./explore.html" ${o.here === 'explore' ? 'aria-current="page"' : ''} title="Explore all labs"><b class="num">${ICON.grid}</b><span class="words"><span class="name">Explore all labs</span></span></a></li></ul>
-    <h2 class="words" id="subject">${SUBJECT}</h2><ul aria-label="${SUBJECT} labs">${LABS.map(item).join('')}</ul>${extra}`;
+    <h2 class="words">${SUBJECT}</h2><ul aria-label="${SUBJECT} labs">${LABS.map(item).join('')}</ul>${extra}`;
 }
 
 const remember = { get: () => { try { return localStorage.getItem('side'); } catch { return null; } }, set: (v: string) => { try { localStorage.setItem('side', v); } catch { /* private window: just forget */ } } };

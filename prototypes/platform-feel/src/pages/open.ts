@@ -20,6 +20,11 @@ const move = (e: PointerEvent) => { const at = place(); if (e.clientY < at.top) 
 $('picture').addEventListener('pointerdown', e => { move(e); if (e.currentTarget instanceof Element) e.currentTarget.setPointerCapture(e.pointerId); }); $('picture').addEventListener('pointermove', e => { if (e.buttons) move(e); });
 new ResizeObserver(limits).observe(hero); limits();
 
+// The explanation closes with Escape or a press outside it, like any other pop-up.
+const about = document.querySelector<HTMLDetailsElement>('.tools details')!;
+addEventListener('keydown', e => { if (e.key === 'Escape' && about.open) { about.open = false; about.querySelector('summary')!.focus(); } });
+addEventListener('pointerdown', e => { if (!about.contains(e.target as Node)) about.open = false; });
+
 const number = new Intl.NumberFormat('en');
 let shown = 0;
 function values() { // read straight from the running calculation, a few times a second
@@ -27,7 +32,8 @@ function values() { // read straight from the running calculation, a few times a
   $('height').textContent = number.format(Math.round((Math.hypot(...f.pos) - 1) * 6371 / 10) * 10); $('speed').textContent = number.format(Math.round(Math.hypot(...f.vel) / 1e6) * 1000);
   $('landed').textContent = number.format(scene.fleet.landed); $('launched').textContent = number.format(scene.fleet.launched);
 }
-const setPlaying = (p: boolean) => { scene!.stage.playing = p; pause.innerHTML = pauseLabel(!p); };
+const setPlaying = (p: boolean) => { shown = 0; scene!.stage.playing = p; scene!.stage.invalidate(); // the last picture and its numbers must agree
+  pause.innerHTML = pauseLabel(!p); };
 
 function fallback() { hero.classList.add('flat'); $('values').hidden = true; pause.hidden = true; $('line').hidden = true; wipe.disabled = true; $('flat-note').hidden = false; }
 async function begin() {
