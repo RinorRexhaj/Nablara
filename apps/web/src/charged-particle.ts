@@ -15,6 +15,7 @@ if (main && note && reload) {
   if (lab) lab.start(main, CHARGED_PARTICLE.question);
   else {
     note.textContent = 'The lab didn’t load. Check your connection, then try again.';
+    document.querySelector('.loading .run')?.remove();
     reload.hidden = false;
     reload.addEventListener('click', () => location.reload());
   }

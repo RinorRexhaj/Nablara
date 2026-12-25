@@ -30,6 +30,10 @@ test.describe('the page of labs', () => {
       await page.setViewportSize(viewport);
       await page.goto(LABS);
       await fits(page, ['h1', '.card h2', '.card dd'], viewport.width < 1400);
+      const sizes = await page
+        .locator('.card')
+        .evaluateAll((cards) => cards.map((card) => [card.clientWidth, card.clientHeight].join(' × ')));
+      expect(new Set(sizes).size, sizes.join(', ')).toBe(1);
     });
 });
 

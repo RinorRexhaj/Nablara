@@ -43,7 +43,7 @@ export async function fits(page: Page, mustSee: string[], mayScroll = (page.view
     }
   const problems = await page.evaluate(() => {
     const cut = [...document.querySelectorAll<HTMLElement>('button, .btn, li, h1, h2, p, dd, output, label')]
-      .filter((e) => e.checkVisibility() && !e.closest('.sr, .words, .names') && e.clientWidth > 1)
+      .filter((e) => e.checkVisibility() && !e.closest('.sr, nav .words, .names') && e.clientWidth > 1)
       .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1);
     return { sideways: document.documentElement.scrollWidth - innerWidth, cut: cut.map((e) => e.textContent) };
   });

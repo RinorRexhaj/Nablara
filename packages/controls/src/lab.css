@@ -313,6 +313,13 @@
   transform: translate(-50%, -50%);
 }
 
+/* On phones the buttons have a row of their own. The page holds it open with the same labels, unseen, so it is the right
+   height in any font. */
+.loading .run {
+  display: none;
+  visibility: hidden;
+}
+
 /* ---------- middle sizes */
 @media (max-width: 999px), (max-height: 520px) {
   .lab {
@@ -437,10 +444,13 @@
   .bar .btn {
     flex: 1 1 auto;
     padding-inline: var(--s-2);
+    font-size: var(--t-small);
   }
-  .loading .bar::after {
-    content: "";
-    height: var(--tap); /* where the buttons will be */
+  .run .play {
+    min-width: 92px;
+  }
+  .loading .run {
+    display: flex;
   }
   .now {
     order: -1;

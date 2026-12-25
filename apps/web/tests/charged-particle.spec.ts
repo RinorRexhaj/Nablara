@@ -58,14 +58,18 @@ test.describe('opening the lab', () => {
       await expect(now(page)).toContainText('It spirals.');
     });
 
-    for (const [width, height, change] of [
-      [1280, 720, 0.01],
-      [375, 812, 0.06], // the live scene draws its ball and arrows bigger on small screens
+    for (const [width, height, change, font] of [
+      [1280, 720, 0.01, ''],
+      [375, 812, 0.06, ''], // the live scene draws its ball and arrows bigger on small screens
+      [360, 740, 0.06, ''],
+      [360, 740, 0.06, 'monospace'], // so wide that the buttons' labels need a second line
     ] as const)
-      test(`nothing moves when the live scene replaces the still: ${width} × ${height}`, async ({ page }) => {
+      test(`nothing moves when the live scene replaces the still: ${width} × ${height} ${font}`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         const arrive = await holdScripts(page);
         await page.goto(LAB, { waitUntil: 'commit' });
+        await page.locator('.title').waitFor();
+        if (font) await page.addStyleTag({ content: `:root { --font-body: ${font} !important }` });
         const places = async () => {
           const items = ['.parts li:first-child', '.parts li:last-child', '.stage', '.panel', 'h1', '.title'];
           return Promise.all(items.map((item) => page.locator(item).boundingBox()));
