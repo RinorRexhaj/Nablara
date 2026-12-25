@@ -111,6 +111,15 @@ This is part of done, not a later pass.
 - **The way in**, chosen by the owner: opening page, page of labs, lab. A lab has no start screen of its own.
 - **Opening page:** a live scene that runs by itself, with a pause button. For people who turn motion off it waits, paused.
   The words and the button never wait for the 3D.
+- **From there to the page of labs**, chosen by the owner. It takes about a second and a half, in this order:
+  1. The line sweeps the page. Earth doesn't move.
+  2. At the end of the sweep the magnet's lines fade and the particles sink into Earth.
+  3. Earth goes to its place in the lab's card, where it is the Earth in the picture: same side, same light, same size.
+  4. The rest of the page comes in while Earth is still on its way.
+
+  A press or a key goes straight to the end. For people who turn motion off, without 3D and in a new tab, the page simply
+  opens. No other link has a transition like this one.
+- **One sun:** Earth is lit from the same side on the opening page, on the card and in the lab.
 - **Page of labs**, chosen by the owner: "Ready to try" comes first, with one large card for each lab that works. The whole
   card is the link. "Not built yet" follows, with a short row for each of the others. Stills of the running lab mean it is
   ready, and drawings mean it isn't.

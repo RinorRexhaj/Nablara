@@ -127,6 +127,22 @@ geometry; only materials differ.
 - **Without WebGL, without JavaScript or when the graphics memory is taken away**, a still picture stands in and the way in
   still works.
 
+**The way to the page of labs is one movement across two pages** (the steps are in [DESIGN.md](DESIGN.md)):
+
+1. [`leave.ts`](../apps/web/src/leave.ts) runs on the opening page. It moves the line and sets `gathered` on the scene, which
+   takes everything but Earth out of the picture and turns the camera to where the card's picture was taken from.
+2. The browser then loads the page of labs and animates from one page to the other. This is its own feature, a
+   cross-document view transition, so there is no page router and no extra library.
+3. [`arrive.ts`](../apps/web/src/arrive.ts) runs in the page's head, before anything is drawn. It works out where Earth is
+   coming from and where it belongs, and [`arrive.css`](../apps/web/src/arrive.css) does the moving.
+
+- **[`card-picture.ts`](../apps/web/src/card-picture.ts) holds where the card's picture is taken from and where Earth is in
+  it.** `stills.ts` takes the picture with those numbers and both halves of the movement use them, so change them only there.
+- **Only this trip animates.** Both pages need a rule that allows it. The opening page adds it on the way out, and the page
+  of labs drops it once Earth has arrived. If only one of two pages has the rule, the browser reports an error.
+- **In a browser that can't animate between pages**, the first half plays and the page of labs then simply opens.
+- **The page left behind puts itself back** when the visitor returns to it, because a browser may keep it as it was.
+
 ## The solver contract
 
 Defined in [`packages/sim`](../packages/sim/src/solver.ts), with the runner beside it.
@@ -257,7 +273,7 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
 | | Opening page | Lab 1, The idea | Lab 1, In the real world |
 | --- | --- | --- | --- |
-| Download, everything (Brotli) | 158 KB | 288 KB | 283 KB |
+| Download, everything (Brotli) | 160 KB | 288 KB | 283 KB |
 | Draw calls | 30 | 16 | 15 |
 | Triangles | about 78,000 | about 7,300 | up to about 28,000 |
 | Texture memory | 22 MB | None | 11 MB |
@@ -265,8 +281,12 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 | The same with the processor slowed 6 times | 1.8 ms and 5.4 ms | 1 ms and 2 ms | 1.2 ms and 3.6 ms |
 | From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s | 1.0 s |
 
-The page of labs downloads 159 KB, mostly its two pictures, and runs no 3D. Going from one part of lab 1 to the other needs
-no download. After 120 switches the page used as much memory as after 20, 6.9 MB, with one graphics context (**measured**).
+The page of labs downloads 149 KB, mostly its two pictures, and runs no 3D. The opening page fetches its card's picture
+on the way there. That movement takes 1.4 s, and no frame of it took longer than 17 ms, also at a phone's size
+(**measured**).
+
+Going from one part of lab 1 to the other needs no download. After 120 switches the page used as much memory as after
+20, 6.9 MB, with one graphics context (**measured**).
 
 A slowed processor is not a Chromebook: its graphics chip is weaker too. The real test is still to come (S2).
 

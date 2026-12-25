@@ -11,6 +11,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **From the opening page, Earth goes to its place in the lab's card.** The line sweeps the page, the particles sink into Earth, Earth moves, and the page comes in around it. The steps are in DESIGN.md. | Chosen by the owner from four prototypes on the branch `feat/opening-transition`. The others were the sweep alone, the whole picture moving to the card, and the camera riding in. A close-up of Earth and lines flying outward were tried and dropped. |
 | 2026-12-25 | **Only a lab that works gets a card on the page of labs.** The others are short rows under "Not built yet". | Chosen by the owner from sketches of this and of equal cards. What can be opened leads, "Not built yet" is said once, and the page is half as long on a phone (**measured**: 1,027 px instead of 2,027 px). |
 | 2026-12-25 | **One look for the controls, and the next step in the bar under the scene.** Details are in DESIGN.md. | Chosen by the owner from sketches. A note in the panel used to cover the controls, and on a phone no control was fully in view when a lab opened. |
 | 2026-12-25 | **The way in: opening page, then a page of preview cards, then straight into the lab.** A lab has no start screen of its own. | Chosen by the owner. The cards already show what a lab is, so a second preview was one press too many. Click to start stays only for labs embedded in someone else's page. |
@@ -37,6 +38,8 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2026-12-25 | **Earth has the same sun everywhere**, behind it on the right. In lab 1 it used to come from the front left. | The Earth that leaves the opening page has to be the one on the card, and the card shows the lab. The lights also stand out more on the darker side. | A view in which too much of Earth is in the dark |
+| 2026-12-25 | **The browser animates between the two pages.** They stay two separate pages. | No page router and no library, and every page still opens by its own address. | A browser many visitors use can't do it, and they miss it |
 | 2026-12-25 | **On small screens the lab's question takes the place of the Nablara name** in the top bar. The name is in the menu. | The question gives the lab its meaning, and there is room for one of them. | People say they don't know whose site they are on, or embeds need the name |
 | 2026-12-25 | **The sidebar has no lab numbers.** Folded, it shows only the way home and to all labs. | A number says nothing about a lab, and a strip of them stops working at 50 labs. | People who switch between labs a lot |
 | 2026-12-25 | **The praise for the last goal ends with what to do now**, and the closing answer of lab 1 comes when the last light is up. | One place for words, and the learner sees the whole ring before reading why it is there. | Learners leave before the last light, about six seconds after the first (**measured**) |
@@ -47,7 +50,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 | 2026-12-25 | **The camera keeps its distance on narrow stages** and sees a wider angle instead. | Moving back changed the perspective, so the still picture didn't line up with the live scene. | A phone view that needs its own composition |
 | 2026-12-25 | **A lab opens paused for people who turn motion off.** Everyone else sees it running at once. | A lab now starts without a press, so nobody has asked for the movement yet. | People with motion turned off say they expected it to run |
 | 2026-12-25 | **A lab's words and a still picture are plain HTML**, laid out exactly like the running lab. React and three.js load behind them and take over. | The question shows at once, even on a slow connection, and nothing jumps when the lab arrives. | The two layouts become hard to keep the same |
-| 2026-12-25 | **The opening page uses no React.** | It has one slider and two buttons. That keeps its whole download at 158 KB (**measured**). | It grows controls that change a lot |
+| 2026-12-25 | **The opening page uses no React.** | It has one slider and two buttons. That keeps its whole download at 160 KB (**measured**). | It grows controls that change a lot |
 | 2026-12-25 | **Flat views are drawn to scale, and the lab opens in 3D.** Lab 1's planned order was the other way round: along the lines first. | The spiral is the thing to see, and along the lines it looks like a circle. Lengths can be trusted in the flat views. | The camera study (S3) |
 | 2026-12-25 | **What isn't built yet is shown as text, never as a link.** | People see where Nablara is going and never reach a dead end. | The first public release, if it hurts trust |
 | 2026-12-25 | **One saved picture per view for every system**, with words hidden and at most 50 pixels different. | One set of pictures to look after. GitHub's machine and a Windows PC both stay within that. | A scene that the two draw differently |

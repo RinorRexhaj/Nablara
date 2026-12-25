@@ -124,6 +124,14 @@ These run on the built site. Any console error also fails a test.
 - The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
 - Only a lab that works has a card and a link. The others are rows, and no words run out of the card.
 
+**The way between them** ([way-in.spec.ts](../apps/web/tests/way-in.spec.ts)), at 1440 × 900 and 375 × 812 where size matters:
+
+- Earth becomes the one on the card. The browser's animation is stopped at its last moment and the two Earths are laid on
+  each other: at most 1.5 pixels apart, and nearly the same colours. The card's earlier picture, taken from another side,
+  fails this.
+- A key goes straight on, from either half. Back, and coming back to a page the browser kept, finds everything as it was.
+- With motion off nothing is animated, and into a new tab it is an ordinary link.
+
 **Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
 
 - From the opening page through both parts to the northern lights, with the keyboard only.
@@ -143,7 +151,8 @@ These run on the built site. Any console error also fails a test.
 **Every page**, and both parts of lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720,
 1024 × 768, 768 × 1024, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
-**Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
+**Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari, where the way to the
+page of labs may look different.
 
 ## Accessibility checks
 
