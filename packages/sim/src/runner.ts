@@ -1,7 +1,9 @@
 import type { Solver } from './solver.ts';
 
-/** Steps between stored snapshots. Seeking re-simulates from the nearest one. */
+/** Steps between stored snapshots, to begin with. Seeking re-simulates from the nearest one. */
 const KEYFRAME_EVERY = 240;
+/** With more snapshots than this, every second one goes. So a run that never ends doesn't fill the memory. */
+const MOST_KEYFRAMES = 512;
 /** A longer frame drops time, so a slow device lags instead of falling further and further behind. */
 const LONGEST_FRAME_SECONDS = 0.1;
 
@@ -21,6 +23,7 @@ export class FixedStepRunner<P extends object, S> {
   private params: P;
   private accumulated = 0;
   private readonly keyframes = new Map<number, Uint8Array>();
+  private keyframeEvery = KEYFRAME_EVERY;
   private inputs: { tick: number; params: Partial<P> }[] = [];
 
   constructor(solver: Solver<P, S>, params: P, seed: number, makeState: () => S) {
@@ -40,6 +43,7 @@ export class FixedStepRunner<P extends object, S> {
     this.accumulated = 0;
     this.inputs = [];
     this.keyframes.clear();
+    this.keyframeEvery = KEYFRAME_EVERY;
     this.keyframes.set(0, this.solver.snapshot());
     this.readBoth();
   }
@@ -70,7 +74,7 @@ export class FixedStepRunner<P extends object, S> {
     this.solver.step();
     this.tick++;
     this.solver.read(this.curr);
-    if (this.tick % KEYFRAME_EVERY === 0) this.keyframes.set(this.tick, this.solver.snapshot());
+    if (this.tick % this.keyframeEvery === 0) this.store();
     this.onStep?.(this.curr);
   }
 
@@ -88,6 +92,13 @@ export class FixedStepRunner<P extends object, S> {
     }
     this.applyInputs();
     this.readBoth();
+  }
+
+  private store(): void {
+    this.keyframes.set(this.tick, this.solver.snapshot());
+    if (this.keyframes.size <= MOST_KEYFRAMES) return;
+    this.keyframeEvery *= 2;
+    for (const tick of this.keyframes.keys()) if (tick % this.keyframeEvery) this.keyframes.delete(tick);
   }
 
   private applyInputs(): void {

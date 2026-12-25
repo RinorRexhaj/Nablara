@@ -40,6 +40,20 @@ test('the state at a tick does not depend on the frame rate', () => {
   assert.equal(hash(steady.solver), hash(jittery.solver));
 });
 
+test('a long run keeps a limited number of snapshots, and can still go back to any tick', () => {
+  const { solver, runner } = make();
+  steps(runner, 777);
+  const early = hash(solver);
+  steps(runner, 400_000);
+  const late = hash(solver);
+  const { keyframes } = runner as unknown as { keyframes: Map<number, Uint8Array> };
+  assert.ok(keyframes.size > 200 && keyframes.size <= 512, `${keyframes.size} snapshots`);
+  runner.seek(777);
+  assert.equal(hash(solver), early);
+  runner.seek(400_777);
+  assert.equal(hash(solver), late);
+});
+
 test('seeking back and forward repeats the run, including a change of params', () => {
   const { solver, runner } = make();
   steps(runner, 700);
