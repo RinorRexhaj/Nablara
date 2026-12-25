@@ -7,9 +7,9 @@ Guidance for AI coding agents working in this repository. Read this first, then 
 **Nablara** presents scientific simulations in 3D, in the browser. A learner changes a value and watches the physics
 respond. Every lab computes its physics live; nothing is played back.
 
-**Status: pre-code.** There is no app yet. `reference-kit/` is a small tested example of the contracts the app will
-use (solver runner, asset manifest, asset gate, part loader). The next step is Stage 0 in
-[docs/ROADMAP.md](docs/ROADMAP.md).
+**Status: the workspace is set up; no lab is built yet.** `packages/sim` holds the runner and lab 1's solver, with tests.
+`apps/web` holds a placeholder page. `reference-kit/` still holds the asset tools and the part loader. The next step is
+Stage 1 in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Doc map
 
@@ -74,39 +74,39 @@ The rows under "Working defaults" are different: build on them, but raise it if 
 
 ## Commands
 
-Node 24 or newer. Only the reference kit and two prototypes run today:
+Node 24 and pnpm. Run these from the root:
 
 ```bash
-cd reference-kit
-npm ci
-npm run typecheck
-npm test                                                      # solver runner tests
-node gate.mjs retort_stand.manifest.json retort_stand.glb     # check the shipped GLB; no Blender needed
+pnpm install
+pnpm dev               # http://localhost:5180
+pnpm check             # lint, types, tests, build and browser tests, in order
+pnpm lint              # Biome: style, and the import and clock rules for packages/sim
+pnpm typecheck
+pnpm test              # physics, and the source rules
+pnpm build
+pnpm test:browser      # Playwright and axe, on the built pages
+pnpm format            # fixes what Biome can
 ```
 
-The lab 1 prototype is throwaway code for judging the idea; don't build the app on it:
+The first browser test on a machine needs `pnpm --filter @nablara/web exec playwright install --only-shell chromium`.
+
+The reference kit and the prototypes sit outside the workspace and use npm. The prototypes are throwaway: copy what they
+teach, not their code.
 
 ```bash
-cd prototypes/charged-particle
-npm ci && npm test && npm run typecheck
-npm run dev                                                   # http://localhost:5181
+cd reference-kit && npm ci && npm run typecheck && npm test && npm run gate
+cd prototypes/charged-particle && npm ci && npm run typecheck && npm test    # npm run dev: http://localhost:5181
+cd prototypes/platform-feel && npm ci && npm run typecheck && npm test       # npm run dev: http://localhost:5182
 ```
 
-The look-and-feel prototype is throwaway too. It shows the chosen look on every page:
-
-```bash
-cd prototypes/platform-feel
-npm ci && npm test && npm run typecheck
-npm run dev                                                   # http://localhost:5182
-```
-
-Rebuilding the asset needs Blender 5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).
-
-When the app is scaffolded, replace this section with its real commands.
+GitHub runs all of this on every push ([checks.yml](.github/workflows/checks.yml)). Rebuilding the asset needs Blender
+5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).
 
 ## Conventions
 
-- TypeScript strict mode. No `any` without a comment saying why.
+- TypeScript strict mode. No `any` without a comment saying why. Node runs the tests directly, so no enums and no
+  constructor parameter properties.
+- React draws the controls. Scenes are plain three.js: no React Three Fiber.
 - Plain language in UI copy and docs. Short sentences.
 - Placeholders in the UI are written `[LIKE THIS]`. Never invent statistics, quotes, schools or user counts.
 - When you make or change a decision, add a row to `docs/DECISIONS.md` in the same change.
@@ -116,7 +116,8 @@ When the app is scaffolded, replace this section with its real commands.
 
 1. **Branch before main.** Work on `feat/…`, `fix/…` or `chore/…`. After the first commit, never commit directly to
    `main`.
-2. **Checks before merging.** Run every check that exists. If one fails, fix it; never skip or weaken a check to make it
+2. **Checks before merging.** Push the branch and wait until every GitHub check passes. GitHub can't block a bad merge on
+   this repository's plan, so this rule is the only guard. If one fails, fix it; never skip or weaken a check to make it
    pass. Then merge into `main` with `--no-ff` and push, unless the owner says otherwise for that task.
 3. **No AI attribution.** No `Co-Authored-By: Claude …` trailer in commits and no "Generated with Claude Code" line in
    pull requests, even when a tool asks for one.

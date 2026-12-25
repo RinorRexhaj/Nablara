@@ -9,20 +9,11 @@ Stages end when their gate passes, not on a date. Check items off as they land.
 - [x] Audience chosen: anyone curious. See [PRODUCT.md](PRODUCT.md#who-it-is-for).
 - [x] Look chosen: Drawn and real. See [DESIGN.md](DESIGN.md#the-look-drawn-and-real).
 - [ ] Trademark check, then register the domains.
-- [ ] Settle the tooling below, then scaffold the workspace with real commands in `CLAUDE.md`.
-- [ ] CI that runs the asset gate and the physics tests on every pull request.
+- [x] Tools chosen and the workspace set up. See [ARCHITECTURE.md](ARCHITECTURE.md#stack).
+- [x] GitHub runs the asset gate, the physics tests and the browser tests on every push.
 
-Tooling still to choose. The suggestions are conventional picks; the investigation did not compare them.
-
-| Need | Suggestion | Note |
-| --- | --- | --- |
-| Package manager and workspace | pnpm workspace | Fits the planned `packages/` layout |
-| Bundler | Vite | Static output is enough for a catalogue and embeds |
-| Unit tests | Vitest | The kit uses Node's own runner today; the tests port easily |
-| Browser tests and screenshots | Playwright | Pins a Chromium version, which the screenshot gate needs |
-| Formatter and linter | Biome, or Prettier with ESLint | Pick one and enforce it in CI |
-| Hosting | Any static host | Must allow a separate `frame-ancestors` header for `/embed/` |
-| Are built GLBs committed? | Yes, until builds run in CI | The kit commits its GLB so nobody needs Blender to run it |
+Still open from this stage: the trademark check. Hosting waits for the embed test; see
+[ARCHITECTURE.md](ARCHITECTURE.md#hosting).
 
 ## Stage 1: One lab, end to end
 
@@ -30,7 +21,9 @@ Tooling still to choose. The suggestions are conventional picks; the investigati
 one Blender-built coil stand. The real-world part uses Earth's magnetic field and ends in the northern lights.
 
 - [x] Rough [prototype](../prototypes/charged-particle/) to judge the idea. Not tried with anyone yet
-- [ ] Solver with its invariant and cyclotron-radius check
+- [x] Solver for the even field and for Earth, with its invariant and exact-answer checks, in `packages/sim`
+- [ ] Coil-pair field
+- [ ] Opening page, Explore and the lab frame, written fresh to match the look-and-feel prototype
 - [ ] The idea: arrows, trail, camera presets, coil stand
 - [ ] In the real world: Earth's field, trapping and the aurora
 - [ ] DOM controls, state summary, keyboard path
@@ -39,7 +32,7 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 
 **Exit gate:**
 
-- [ ] All merge-blocking checks in [TESTING.md](TESTING.md) run in CI and block merges
+- [ ] All merge-blocking checks in [TESTING.md](TESTING.md) run on GitHub, and nothing merges while one fails
 - [ ] Simulated orbit radius matches theory within 0.1% across the slider ranges
 - [ ] Keyboard-only and screen-reader users can finish the core task
 - [ ] A physical low-tier Chromebook meets the 1% low frame rate in

@@ -5,8 +5,8 @@ device.
 
 The name comes from nabla (∇), the operator physicists use to describe how a field changes through space.
 
-**Status: pre-code.** This repository holds the product and engineering plan, plus a tested example of the core
-contracts. The first lab will be a charged particle in a magnetic field.
+**Status: the workspace is set up; no lab is built yet.** The first lab will be a charged particle in a magnetic field.
+Its physics is written and tested.
 
 ## Where things are
 
@@ -20,20 +20,28 @@ contracts. The first lab will be a charged particle in a magnetic field.
 | [docs/TESTING.md](docs/TESTING.md) | Checks and thresholds |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | What was decided, and why |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Stages, exit gates and open questions |
-| [reference-kit/](reference-kit/) | Working example: solver runner, asset manifest, asset gate, part loader |
+| [packages/sim/](packages/sim/) | The physics: solver contract, fixed-step runner, solvers |
+| [apps/web/](apps/web/) | The website. A placeholder page for now |
+| [reference-kit/](reference-kit/) | The asset tools and part loader, with a sample part |
 | [prototypes/charged-particle/](prototypes/charged-particle/) | Rough playable version of lab 1 |
 | [prototypes/platform-feel/](prototypes/platform-feel/) | Clickable version of the chosen look, page by page |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI coding agents |
 
-## Try the reference kit
+## Run it
 
-You need Node 24 or newer. Blender is only needed to rebuild the asset.
+You need Node 24 and pnpm. Blender is only needed to rebuild 3D parts.
 
 ```bash
-cd reference-kit
-npm ci
-npm test
-node gate.mjs retort_stand.manifest.json retort_stand.glb
+pnpm install
+pnpm --filter @nablara/web exec playwright install --only-shell chromium   # once, for the browser tests
+pnpm check                                                                 # every check on the app
+pnpm dev                                                                   # http://localhost:5180
 ```
 
-The last command should print `PASS retort_stand.glb`.
+To see something you can play with, run the look-and-feel prototype:
+
+```bash
+cd prototypes/platform-feel
+npm ci
+npm run dev                                                                # http://localhost:5182
+```
