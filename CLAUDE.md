@@ -100,6 +100,7 @@ teach, not their code.
 cd reference-kit && npm ci && npm run typecheck && npm test && npm run gate
 cd prototypes/charged-particle && npm ci && npm run typecheck && npm test    # npm run dev: http://localhost:5181
 cd prototypes/platform-feel && npm ci && npm run typecheck && npm test       # npm run dev: http://localhost:5182
+pnpm --filter @nablara/web exec vite --config ../../prototypes/opening-transition/vite.config.ts     # http://localhost:5183
 ```
 
 GitHub runs all of this on every push ([checks.yml](.github/workflows/checks.yml)). Rebuilding the asset needs Blender

@@ -1,0 +1,323 @@
+/* Three ways from the opening page to the page of labs. Each has two halves: the opening page moves while its scene still
+   runs (leave.ts), then the browser animates from that page to the next one (the rules below). */
+
+/* ---------- the opening page, while leaving */
+.leaving {
+  pointer-events: none;
+}
+.leaving .picture::after {
+  /* the pale mist beside the words goes with the pale half */
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+}
+.leaving :is(.facts, .line b, .line i, .still-note),
+.leaving .picture .names {
+  opacity: 0;
+  transition: opacity calc(180ms * var(--slow));
+}
+.by-card :is(.words, .tools) {
+  opacity: 0;
+  transition: opacity calc(180ms * var(--slow));
+}
+.by-card .line::before {
+  opacity: 0;
+  transition: opacity calc(280ms * var(--slow));
+}
+.by-ride .whole-screen {
+  position: fixed;
+  inset: 0 0 52px;
+  z-index: 1;
+}
+.wordmark {
+  view-transition-name: wordmark;
+}
+/* The same place and size, with the space outside the box, so that only the letters travel. */
+[data-arriving] .side .wordmark {
+  width: fit-content;
+  margin: var(--s-3) var(--s-2) var(--s-4);
+  padding: 0;
+}
+[data-arriving] .topbar .wordmark {
+  margin: var(--s-3) var(--s-1);
+  padding: 0;
+}
+.leaving .wordmark {
+  z-index: 2;
+  transition: color calc(120ms * var(--slow));
+}
+.all-real .wordmark {
+  color: var(--world-ink);
+}
+.by-card .picture {
+  view-transition-name: picture;
+}
+
+/* ---------- the page of labs, while arriving */
+[data-arriving] .side,
+[data-arriving] .topbar {
+  view-transition-name: side;
+}
+[data-arriving] .labs h1 {
+  view-transition-name: a1;
+}
+[data-arriving] .labs > p {
+  view-transition-name: a2;
+}
+[data-arriving] .labs h2:first-of-type {
+  view-transition-name: b1;
+}
+[data-arriving] .card {
+  view-transition-name: b2;
+}
+[data-arriving] .labs h2:last-of-type {
+  view-transition-name: c1;
+}
+[data-arriving] .labs ul:last-of-type {
+  view-transition-name: c2;
+}
+[data-arriving="card"] .card .pair {
+  view-transition-name: picture;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: calc(260ms * var(--slow));
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-group(wordmark) {
+  z-index: 20;
+  animation-duration: calc(520ms * var(--slow));
+}
+::view-transition-group(chooser) {
+  z-index: 100;
+}
+
+::view-transition-old(wordmark),
+::view-transition-new(wordmark) {
+  width: auto;
+  height: auto;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+/* One after the other, from top to bottom. */
+[data-arriving] {
+  --step: calc(55ms * var(--slow));
+}
+[data-arriving]::view-transition-new(a1),
+[data-arriving]::view-transition-new(a2),
+[data-arriving]::view-transition-new(b1),
+[data-arriving]::view-transition-new(b2),
+[data-arriving]::view-transition-new(c1),
+[data-arriving]::view-transition-new(c2) {
+  animation: rise calc(460ms * var(--slow)) cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving]::view-transition-new(a2) {
+  animation-delay: var(--step);
+}
+[data-arriving]::view-transition-new(b1) {
+  animation-delay: calc(2 * var(--step));
+}
+[data-arriving]::view-transition-new(b2) {
+  animation-delay: calc(2 * var(--step));
+}
+[data-arriving]::view-transition-new(c1) {
+  animation-delay: calc(4 * var(--step));
+}
+[data-arriving]::view-transition-new(c2) {
+  animation-delay: calc(5 * var(--step));
+}
+
+/* 1. The line has stopped at the sidebar's edge. The dark sidebar spreads from the line, and the sky dims into the page. */
+@keyframes from-the-line {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+[data-arriving="line"]::view-transition-new(side) {
+  animation: from-the-line calc(420ms * var(--slow)) cubic-bezier(0.3, 0, 0.1, 1) both;
+}
+[data-arriving="line"]::view-transition-old(root) {
+  animation: leave calc(380ms * var(--slow)) both;
+  z-index: 1;
+}
+[data-arriving="line"]::view-transition-new(root) {
+  animation: none;
+}
+[data-arriving="line"]::view-transition-group(side) {
+  z-index: 2;
+}
+
+/* 2. The picture becomes the card's picture. Both are as wide as their box and stay centred, so Earth never jumps. */
+[data-arriving="card"]::view-transition-group(picture) {
+  z-index: 10;
+  overflow: clip;
+  background: linear-gradient(90deg, var(--bench) 50%, var(--world) 50%);
+  animation-duration: calc(680ms * var(--slow));
+  animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
+}
+[data-arriving="card"]::view-transition-image-pair(picture) {
+  isolation: auto;
+}
+[data-arriving="card"]::view-transition-old(picture),
+[data-arriving="card"]::view-transition-new(picture) {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+[data-arriving="card"]::view-transition-old(picture) {
+  animation: none;
+}
+[data-arriving="card"]::view-transition-new(picture) {
+  animation: appear calc(420ms * var(--slow)) calc(260ms * var(--slow)) linear both;
+}
+[data-arriving="card"]::view-transition-old(root) {
+  animation: leave calc(200ms * var(--slow)) both;
+}
+[data-arriving="card"]::view-transition-new(root) {
+  animation: none;
+}
+@keyframes from-the-left {
+  from {
+    translate: -100% 0;
+  }
+}
+[data-arriving="card"]::view-transition-new(side) {
+  animation: from-the-left calc(460ms * var(--slow)) calc(200ms * var(--slow)) cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving="card"]::view-transition-new(b2) {
+  animation: appear calc(260ms * var(--slow)) calc(440ms * var(--slow)) both;
+}
+[data-arriving="card"] {
+  --step: calc(70ms * var(--slow));
+}
+[data-arriving="line"]::view-transition-new(a1) {
+  animation-delay: calc(80ms * var(--slow));
+}
+
+/* 3. The flight goes on: the lights rush past and fade, and the page comes nearer. */
+@keyframes rush-past {
+  to {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+@keyframes nearer {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+[data-arriving="ride"]::view-transition-old(root) {
+  transform-origin: 50% 60%;
+  animation: rush-past calc(480ms * var(--slow)) cubic-bezier(0.3, 0.2, 0.6, 1) both;
+}
+[data-arriving="ride"]::view-transition-new(root) {
+  animation: none;
+}
+[data-arriving="ride"]::view-transition-old(root) {
+  z-index: 1;
+}
+[data-arriving="ride"]::view-transition-new(side) {
+  animation: appear calc(460ms * var(--slow)) both;
+}
+[data-arriving="ride"]::view-transition-new(b2),
+[data-arriving="ride"]::view-transition-new(c2) {
+  animation-name: nearer;
+}
+
+/* On small screens there is a bar at the top instead of the sidebar. */
+@media (max-width: 999px), (max-height: 520px) {
+  @keyframes from-above {
+    from {
+      translate: 0 -100%;
+    }
+  }
+  [data-arriving]::view-transition-new(side) {
+    animation: from-above calc(360ms * var(--slow)) calc(160ms * var(--slow)) cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+/* On upright phones the picture stands below the words, so the line has nothing left to pass. The first way then ends with a
+   level edge that rises over the whole page, with the finished page of labs under it. */
+@media (max-width: 599px) {
+  @keyframes lift {
+    from {
+      clip-path: inset(0);
+    }
+    to {
+      clip-path: inset(0 0 100% 0);
+    }
+  }
+  [data-arriving="line"] .labs > *,
+  [data-arriving="line"] .card,
+  [data-arriving="line"] .topbar,
+  [data-arriving="line"] .topbar .wordmark,
+  .by-line .wordmark {
+    view-transition-name: none !important;
+  }
+  [data-arriving="line"]::view-transition-old(root) {
+    animation: lift calc(460ms * var(--slow)) cubic-bezier(0.45, 0, 0.1, 1) both;
+  }
+}
+
+/* ---------- the strip for choosing a prototype. It has its own place under the page, and isn't part of any design. */
+.proto {
+  position: fixed;
+  z-index: 50;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  border-top: 1px dashed #8a9197;
+  background: #000;
+  view-transition-name: chooser;
+}
+.proto button {
+  min-height: 40px;
+  padding: 0 clamp(7px, 2vw, 16px);
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #fff;
+  font: 600 0.875rem / 1 system-ui;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.proto button[aria-pressed="true"] {
+  background: #fff;
+  color: #000;
+}
+.opening {
+  height: calc(100dvh - 52px);
+}
+body.platform {
+  height: calc(100dvh - 52px);
+}
+@media (max-width: 599px) {
+  .opening {
+    height: auto;
+    min-height: calc(100dvh - 52px);
+    margin-bottom: 52px;
+  }
+}

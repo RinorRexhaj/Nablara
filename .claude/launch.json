@@ -3,6 +3,7 @@
   "configurations": [
     { "name": "app", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev"], "port": 5180 },
     { "name": "charged-particle", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "prototypes/charged-particle"], "port": 5181 },
-    { "name": "platform-feel", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "prototypes/platform-feel"], "port": 5182 }
+    { "name": "platform-feel", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--prefix", "prototypes/platform-feel"], "port": 5182 },
+    { "name": "opening-transition", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "@nablara/web", "exec", "vite", "--config", "../../prototypes/opening-transition/vite.config.ts"], "port": 5183 }
   ]
 }
