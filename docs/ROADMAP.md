@@ -28,6 +28,7 @@ Tooling still to choose. The suggestions are conventional picks; the investigati
 **Lab:** a charged particle in a uniform field and in a coil-pair field. Boris solver, procedural field arrows and trail,
 one Blender-built coil stand.
 
+- [x] Rough [prototype](../prototypes/charged-particle/) to judge the idea. Not tried with anyone yet
 - [ ] Solver with its invariant and cyclotron-radius check
 - [ ] Scene: arrows, trail, camera presets, coil stand
 - [ ] DOM controls, state summary, keyboard path

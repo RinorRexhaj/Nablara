@@ -70,7 +70,7 @@ work shows it is wrong.
 
 ## Commands
 
-Node 24 or newer. Only the reference kit runs today:
+Node 24 or newer. Only the reference kit and a prototype run today:
 
 ```bash
 cd reference-kit
@@ -78,6 +78,14 @@ npm ci
 npm run typecheck
 npm test                                                      # solver runner tests
 node gate.mjs retort_stand.manifest.json retort_stand.glb     # check the shipped GLB; no Blender needed
+```
+
+The lab 1 prototype is throwaway code for judging the idea; don't build the app on it:
+
+```bash
+cd prototypes/charged-particle
+npm ci && npm test && npm run typecheck
+npm run dev                                                   # http://localhost:5181
 ```
 
 Rebuilding the asset needs Blender 5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).
