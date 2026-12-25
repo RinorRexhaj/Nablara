@@ -57,8 +57,10 @@ export class IdeaModel {
   };
   private readonly listeners = new Set<() => void>();
 
-  constructor() {
+  /** Start paused for people who turn motion off. */
+  constructor({ paused = false } = {}) {
     this.runner.timeScale = 1 / SLOWDOWN;
+    this.update({ paused });
   }
 
   readonly getStatus = (): Status => this.status;

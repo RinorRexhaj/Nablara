@@ -1,13 +1,13 @@
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import { sidebar } from './sidebar.ts';
+import { markup } from './markup.ts';
 
 /** Every page is its own HTML file, so its words show before any script loads. A page missing here is missing from the site. */
-const PAGES = ['index.html', 'labs/charged-particle/index.html'];
+const PAGES = ['index.html', 'labs/index.html', 'labs/charged-particle/index.html'];
 
 export default defineConfig({
-  plugins: [sidebar(), react()],
+  plugins: [markup(), react()],
   server: { port: 5180, strictPort: true },
   preview: { port: 5189, strictPort: true },
   build: {

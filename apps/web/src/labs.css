@@ -1,0 +1,134 @@
+@import "@nablara/controls/tokens.css";
+@import "@nablara/controls/base.css";
+@import "./platform.css";
+
+.labs {
+  overflow-y: auto;
+  padding: var(--s-6) clamp(16px, 3.5vw, 48px) var(--s-7);
+}
+.labs > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.labs h1 {
+  font-size: var(--t-title);
+}
+.labs h1 + p {
+  margin-top: var(--s-2);
+  color: var(--ui-soft);
+}
+
+/* Equal cards. Each picture is the pair every lab has: the drawing on the left, the real place on the right. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-panel);
+  outline: 1px solid var(--ui-edge);
+}
+.card.later {
+  outline: 1px dashed var(--ui-rule);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  aspect-ratio: 2;
+}
+.pair div {
+  position: relative;
+  overflow: hidden;
+  background: var(--ground);
+}
+.pair img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pair svg {
+  position: absolute;
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+  overflow: visible;
+}
+.card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+  padding: var(--s-3) var(--s-4) 0;
+  font-size: var(--t-small);
+  color: var(--ui-soft);
+}
+.card-top b {
+  font-weight: 400;
+}
+.card:not(.later) .card-top b {
+  font-weight: 600;
+  color: var(--ui-text);
+}
+.card h2 {
+  flex: 1;
+  padding: var(--s-1) var(--s-4) var(--s-3);
+  font-size: var(--t-2);
+  line-height: 1.25;
+}
+/* The whole card is the link. */
+.card a {
+  text-decoration: none;
+}
+.card a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.card:hover a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.card a:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.card:has(a:focus-visible) {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.card dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border-top: 1px solid var(--ui-rule);
+  font-size: var(--t-small);
+  line-height: 1.35;
+}
+.card dl > div {
+  padding: var(--s-2) var(--s-4) var(--s-3);
+}
+.card dl > div + div {
+  border-left: 1px solid var(--ui-rule);
+}
+.card dt,
+.card small {
+  color: var(--ui-soft);
+}
+.card dd {
+  margin: 0;
+}
+.card small {
+  display: block;
+  font-size: inherit;
+}
+
+@media (max-width: 599px) {
+  .labs {
+    padding-top: var(--s-5);
+  }
+}

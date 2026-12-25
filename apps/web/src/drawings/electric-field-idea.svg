@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" aria-hidden="true" fill="none" stroke="var(--on-ground)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M183.79748544915492 163.11121942287267L295.8 177.8" stroke="var(--field)" stroke-width="2"/>
+  <path d="M306.75116026978867 179.18585310771485L295.1 183.2L296.6 172.3z" fill="var(--field)" stroke="none"/>
+  <path d="M179.05361723372235 174.59313778153276L268.8 243.3" stroke="var(--field)" stroke-width="2"/>
+  <path d="M277.49730627462117 249.991016319452L265.4 247.7L272.1 238.9z" fill="var(--field)" stroke="none"/>
+  <path d="M169.20434766762216 182.164836656595L212.5 286.5" stroke="var(--field)" stroke-width="2"/>
+  <path d="M216.76014395033664 296.683159382336L207.5 288.6L217.6 284.4z" fill="var(--field)" stroke="none"/>
+  <path d="M156.88878057712733 183.79748544915492L142.2 295.8" stroke="var(--field)" stroke-width="2"/>
+  <path d="M140.81414689228518 306.75116026978867L136.8 295.1L147.7 296.6z" fill="var(--field)" stroke="none"/>
+  <path d="M145.40686221846724 179.05361723372235L76.7 268.8" stroke="var(--field)" stroke-width="2"/>
+  <path d="M70.00898368054804 277.49730627462117L72.3 265.4L81.1 272.1z" fill="var(--field)" stroke="none"/>
+  <path d="M137.835163343405 169.20434766762216L33.5 212.5" stroke="var(--field)" stroke-width="2"/>
+  <path d="M23.316840617664013 216.76014395033664L31.4 207.5L35.6 217.6z" fill="var(--field)" stroke="none"/>
+  <path d="M136.20251455084508 156.88878057712733L24.2 142.2" stroke="var(--field)" stroke-width="2"/>
+  <path d="M13.248839730211358 140.81414689228518L24.9 136.8L23.4 147.7z" fill="var(--field)" stroke="none"/>
+  <path d="M140.94638276627765 145.40686221846727L51.2 76.7" stroke="var(--field)" stroke-width="2"/>
+  <path d="M42.50269372537882 70.00898368054806L54.6 72.3L47.9 81.1z" fill="var(--field)" stroke="none"/>
+  <path d="M150.79565233237784 137.835163343405L107.5 33.5" stroke="var(--field)" stroke-width="2"/>
+  <path d="M103.23985604966327 23.31684061766404L112.5 31.4L102.4 35.6z" fill="var(--field)" stroke="none"/>
+  <path d="M163.11121942287267 136.20251455084508L177.8 24.2" stroke="var(--field)" stroke-width="2"/>
+  <path d="M179.1858531077148 13.248839730211358L183.2 24.9L172.3 23.4z" fill="var(--field)" stroke="none"/>
+  <path d="M174.59313778153276 140.94638276627765L243.3 51.2" stroke="var(--field)" stroke-width="2"/>
+  <path d="M249.991016319452 42.50269372537885L247.7 54.6L238.9 47.9z" fill="var(--field)" stroke="none"/>
+  <path d="M182.164836656595 150.7956523323778L286.5 107.5" stroke="var(--field)" stroke-width="2"/>
+  <path d="M296.68315938233593 103.23985604966327L288.6 112.5L284.4 102.4z" fill="var(--field)" stroke="none"/>
+  <circle cx="160" cy="160" r="92" stroke-dasharray="7 7"/>
+  <ellipse cx="160" cy="160" rx="92" ry="26" stroke="var(--on-ground-soft)" stroke-width="1.5" stroke-dasharray="4 6"/>
+  <circle cx="160" cy="160" r="19" fill="var(--plus)" stroke="none"/>
+  <path d="M152 160h16M160 152v16" stroke="var(--bench)" stroke-width="3.5"/>
+</svg>

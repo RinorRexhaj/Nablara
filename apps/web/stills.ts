@@ -1,28 +1,44 @@
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import { preview } from 'vite';
 
 /**
- * Takes the pictures for the start screens from the real scenes, so they show what the learner will get.
+ * Takes the site's pictures from the real scenes, so they show what the learner will get.
  * After changing how a scene looks, run `pnpm build`, then `pnpm --filter @nablara/web stills`.
  */
 const server = await preview();
 const browser = await chromium.launch({
   args: ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'],
 });
-const page = await browser.newPage({ viewport: { width: 1336, height: 1136 }, deviceScaleFactor: 1.5 });
-await page.goto(`${server.resolvedUrls?.local[0]}labs/charged-particle/`);
-await page.getByRole('button', { name: 'Launch a particle' }).click();
-await page.getByRole('button', { name: 'Pause' }).click();
-await page.getByRole('slider', { name: 'Aim' }).fill('70'); // paused, so this waits at the start with no path from before
-for (let i = 0; i < 42; i++) await page.getByRole('button', { name: 'Step' }).click();
-await page.addStyleTag({ content: '.key, .views, .names { display: none !important }' });
-const scene = await page.locator('.scene').boundingBox();
+const site = server.resolvedUrls?.local[0];
+
+/** Opens a page with motion turned off, so it waits at its first moment, and hides everything but the 3D. */
+async function open(path: string, width: number, height: number, scale: number, scene: string, hide: string) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    deviceScaleFactor: scale,
+    reducedMotion: 'reduce',
+  });
+  await page.goto(`${site}${path}`);
+  await page.locator(`${scene} canvas`).waitFor();
+  await page.addStyleTag({ content: `${hide} { display: none !important }` });
+  return page;
+}
+const save = (page: Page, name: string, clip?: { x: number; y: number; width: number; height: number }) =>
+  page.screenshot({ path: `src/stills/${name}.jpg`, type: 'jpeg', quality: 82, clip });
+
+/** The lab's first moment, which its page shows until the lab has loaded. Twice as wide as high: see .still in lab.css. */
+const start = await open('labs/charged-particle/', 1400, 700, 1, '.scene', '.key, .views, .names');
+await start.addStyleTag({ content: '.scene { position: fixed !important; z-index: 9 }' });
+await start.waitForTimeout(500); // the canvas follows its new size one frame later
+await save(start, 'charged-particle-start');
+
+/** For the lab's card: a spiral, close to the particle. */
+const idea = await open('labs/charged-particle/', 1336, 1136, 1.5, '.scene', '.key, .views, .names');
+await idea.getByRole('slider', { name: 'Aim' }).fill('70');
+for (let i = 0; i < 42; i++) await idea.getByRole('button', { name: 'Step' }).click();
+const scene = await idea.locator('.scene').boundingBox();
 if (!scene) throw new Error('The scene is not on the page');
-await page.screenshot({
-  path: 'src/stills/charged-particle-idea.jpg',
-  type: 'jpeg',
-  quality: 82,
-  clip: { x: scene.x + 120, y: scene.y + 240, width: 600, height: 600 }, // close to the particle
-});
+await save(idea, 'charged-particle-idea', { x: scene.x + 120, y: scene.y + 240, width: 600, height: 600 });
+
 await browser.close();
 await server.close();

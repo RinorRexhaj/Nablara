@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" aria-hidden="true" fill="none" stroke="var(--on-ground)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M-60 160h440" stroke="var(--on-ground-soft)" stroke-width="1.5" stroke-dasharray="3 7"/>
+  <path d="M-60 96H140L256 160L372 224" stroke-width="2"/>
+  <path d="m66 92 9 4-9 4z" fill="var(--on-ground)" stroke="none"/>
+  <path d="M-60 128H140L256 160L372 192" stroke-width="2"/>
+  <path d="m66 124 9 4-9 4z" fill="var(--on-ground)" stroke="none"/>
+  <path d="M-60 160H140L256 160L372 160" stroke-width="2"/>
+  <path d="m66 156 9 4-9 4z" fill="var(--on-ground)" stroke="none"/>
+  <path d="M-60 192H140L256 160L372 128" stroke-width="2"/>
+  <path d="m66 188 9 4-9 4z" fill="var(--on-ground)" stroke="none"/>
+  <path d="M-60 224H140L256 160L372 96" stroke-width="2"/>
+  <path d="m66 220 9 4-9 4z" fill="var(--on-ground)" stroke="none"/>
+  <path d="M140 66q34 94 0 188q-34-94 0-188z" fill="var(--bench-body)" fill-opacity=".75"/>
+  <circle cx="256" cy="160" r="6" fill="var(--on-ground)" stroke="none"/>
+</svg>
