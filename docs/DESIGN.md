@@ -1,7 +1,7 @@
 # DESIGN.md
 
-How a lab looks, behaves and stays usable by everyone. These are working defaults: no lab has been built and no learner
-has tested them yet.
+How a lab looks, behaves and stays usable by everyone. Apart from the choices marked as the owner's, these are working
+defaults: only prototypes exist, and no learner has tested them yet.
 
 ## Principles
 
@@ -12,15 +12,23 @@ has tested them yet.
 
 ## The look: Drawn and real
 
-Chosen by the owner. [prototypes/platform-feel/](../prototypes/platform-feel/) shows it on every page. Exact values are in
-its [tokens.css](../prototypes/platform-feel/src/tokens.css) until the app has its own.
+[prototypes/platform-feel/](../prototypes/platform-feel/) shows it on every page. Exact values are in its
+[tokens.css](../prototypes/platform-feel/src/tokens.css) until the app has its own.
+
+**Chosen by the owner.** Ask before changing these:
 
 - **One calculation, shown two ways.** "The idea" is always a drawing on a pale workbench. "In the real world" is always
   the real place, such as the night sky in lab 1. Cards, start screens and the opening page repeat that pair.
-- **Only the scene changes between the parts.** Controls keep their place and their look.
 - **The interface is black, white and grey.** If something is coloured, it is physics.
 - **One dark interface.** There is no light theme at launch.
-- **Headings use Barlow**, served from our own files. Text uses the device's own font.
+- **Headings use Barlow**, served from our own files.
+- **Earth is drawn with real coastlines**, from Natural Earth's outlines.
+
+**Working defaults.** These came with the prototype and the owner has not approved them one by one. The same goes for the
+reserved colours, the arrow names, and the sidebar and tab rules further down.
+
+- **Only the scene changes between the parts.** Controls keep their place and their look.
+- **Text uses the device's own font.**
 - **Corners** are 4 px on controls and square on scenes.
 
 ## Interaction rules

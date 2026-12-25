@@ -36,11 +36,13 @@ Made by the owner. If a task seems to need one changed, stop and ask.
 - **The audience is anyone curious.** Assume no physics background, keep notation optional, and tie nothing to a course.
 - **Every lab has two parts:** "The idea", then "In the real world", one real example running live on the same physics
   (docs/PRODUCT.md).
+- **The look is Drawn and real:** a pale drawing for "The idea", the real place for "In the real world", and an interface
+  with no colour. One dark interface at launch, and headings in Barlow (docs/DESIGN.md).
 - **PhET is a quality benchmark only.** Never copy its simulations, code, art or text, and keep its name out of our
   branding.
 
-Everything else in [docs/DECISIONS.md](docs/DECISIONS.md) is a **working default**: build on it, but raise it if the
-work shows it is wrong.
+Every row under "Owner decided" in [docs/DECISIONS.md](docs/DECISIONS.md) is locked too, even if it isn't listed here.
+The rows under "Working defaults" are different: build on them, but raise it if the work shows one is wrong.
 
 ## Rules
 
