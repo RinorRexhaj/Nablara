@@ -21,7 +21,7 @@ Times are **measured** at 1440 × 900 and at normal speed on the owner's compute
 | **1. The line** | The line sweeps left, and the drawing turns into the real sky. It stops as the edge of the sidebar. | 0.8 s | 1.5 s | Uses the page's own idea. The calculation runs on until the page changes. | On phones there is no sidebar to stop at, so a level edge rises over the page instead. |
 | **2. The card** | The whole picture shrinks into the lab's card. | 0.4 s | 1.2 s | Shows where you are going: the opening picture is that lab. The same move could open the lab from its card. | Only works while a lab about Earth comes first. |
 | **3. The ride** | The camera flies past Earth and through the northern lights, and the page comes out of them. | 2.0 s | 2.8 s | The most memorable. | Five times the card's wait. The strongest movement, so it is the one most likely to make people feel sick. Fun once, slow the tenth time. |
-| **4. Line + Earth** | The line sweeps the whole page while Earth stays still. As it reaches the end, the lines and particles around Earth fly out of the screen. Earth then glides to its place in the card, and the rest of the page comes in around it. | 0.7 s | 1.5 s | The owner's own order of events. Earth is the one thing that stays in sight from the first page to the second. | Nearly twice the card's wait before the page shows. Like the card, it needs a lab about Earth to come first. |
+| **4. Line + Earth** | The line sweeps the whole page while Earth stays still. As it reaches the end, the magnet's lines and the particles sink into Earth. Earth then glides to its place in the card, and the rest of the page comes in around it. | 0.8 s | 1.6 s | The owner's own order of events. Earth is the one thing that stays in sight from the first page to the second. | Nearly twice the card's wait before the page shows. Like the card, it needs a lab about Earth to come first. |
 
 ## What holds for all of them
 
@@ -42,6 +42,7 @@ Times are **measured** at 1440 × 900 and at normal speed on the owner's compute
 | --- | --- |
 | The line, a short ride and the card in one | Built and filmed. The owner took the ride out |
 | The line sweeps out and comes back, then the picture shrinks into the card | Built and filmed. The owner chose to let Earth travel alone instead |
+| The magnet's lines and the particles fly out of the screen instead of into Earth | Built and filmed. The owner chose to have them sink into Earth |
 | The magnet's lines straighten into the lines of the page | They would have to meet the page's lines at every screen size, and those change with each lab |
 | Earth becomes one of many small worlds, one per lab | The next labs are about lenses and carts, not planets |
 | A fade, a slide or a page turn | Would suit any website |
@@ -51,6 +52,9 @@ Times are **measured** at 1440 × 900 and at normal speed on the owner's compute
 
 - Going back to the opening page is a plain fade.
 - Not tried on a real phone, in Safari or in Firefox.
-- `leave.ts` and `disperse.ts` reach into private parts of `OpeningScene`. The real version needs a proper way in.
+- `leave.ts` reaches into private parts of `OpeningScene`. The real version needs a proper way in.
 - In the fourth way, `arrive.js` holds the place of Earth in the card's picture, measured by hand. A new picture needs new
-  numbers. The sun is also on the other side in that picture, so the light changes as one Earth fades into the other.
+  numbers.
+- The lab had the sun on the left and the opening page has it on the right, so the light jumped when Earth reached the card.
+  Here the lab's sun is moved as well (`vite.config.ts`), and `stills/` holds its two pictures taken again. The real version
+  has to move it in the lab itself, look at the lab's other two views in that light, and take the stills again.

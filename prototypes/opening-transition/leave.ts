@@ -1,4 +1,3 @@
-import { disperse, type Flying } from './disperse.ts';
 import { flight } from './ride.ts';
 
 export interface Place {
@@ -14,10 +13,14 @@ export interface Live {
   resize(width: number, height: number): void;
   camera: Camera;
   markedScale: number;
-  drawn: { going: Arrow; push: Arrow } & Flying['drawn'];
-  real: { going: Arrow; push: Arrow } & Flying['real'];
-  dots: Flying['dots'];
+  drawn: Half;
+  real: Half;
   stage: { width: number; height: number };
+}
+interface Half {
+  going: Arrow;
+  push: Arrow;
+  scene: { children: { scale: { setScalar(size: number): void } }[] };
 }
 interface Arrow {
   point(at: unknown, radius: number, direction: unknown, length: number): void;
@@ -25,7 +28,6 @@ interface Arrow {
 export interface Camera {
   position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void };
   up: { set(x: number, y: number, z: number): void };
-  matrixWorld: { elements: number[] };
   fov: number;
   view: { offsetX: number; offsetY: number };
   lookAt(x: number, y: number, z: number): void;
@@ -76,16 +78,10 @@ export function setUp(opening: Page): void {
       onDraw();
       opening.page.style.setProperty('--split', `${live.split * 100}%`);
     };
-    let gone = false;
-    const go = () => {
-      if (gone) return;
-      gone = true;
-      sessionStorage.arriving = way;
-      location.href = link.href;
-    };
     const ways = { line: byLine, card: byCard, ride: byRide, all: byLineThenEarth };
-    await ways[way as keyof typeof ways](opening, live, animate, go);
-    go();
+    await ways[way as keyof typeof ways](opening, live, animate);
+    sessionStorage.arriving = way;
+    location.href = link.href;
   });
 
   // A press or a key while it plays goes straight on.
@@ -158,17 +154,15 @@ async function byCard(opening: Page, live: Live, animate: Animate): Promise<void
   });
 }
 
-/** The fourth way on the opening page, in milliseconds: the line, and the lines around Earth as it comes to its end. */
+/** The fourth way on the opening page, in milliseconds: the line, and what is around Earth as the line comes to its end. */
 const SWEEP = 470;
-const DISPERSE = { from: 300, to: 700 };
-/** The next page is asked for this many milliseconds before the end, so that the movement never waits for it. */
-const AHEAD = 70;
+const CONVERGE = { from: 280, to: 640 };
 
 /**
- * 4. The line sweeps the whole page while Earth stays where it is. As it reaches the end, the lines around Earth fly out of
- * the screen. Then the browser carries Earth to its place in the card, and the page of labs comes in around it.
+ * 4. The line sweeps the whole page while Earth stays where it is. As it reaches the end, the magnet's lines and the
+ * particles sink into Earth. Then the browser carries Earth to its place in the card, and the page of labs comes in around it.
  */
-async function byLineThenEarth(opening: Page, live: Live, animate: Animate, go: () => void): Promise<void> {
+async function byLineThenEarth(opening: Page, live: Live, animate: Animate): Promise<void> {
   const { picture, page, narrow } = opening;
   const band = picture.getBoundingClientRect();
   const from = live.split;
@@ -183,11 +177,10 @@ async function byLineThenEarth(opening: Page, live: Live, animate: Animate, go: 
   sessionStorage.earth = JSON.stringify({ ...earth, box: { left, top, width, height } });
   const mark = page.querySelector('.wordmark')?.getBoundingClientRect().left ?? 0;
   const shrinkArrows = arrowsOf(live);
-  const fly = disperse(live);
-  const ask = 1 - AHEAD / (DISPERSE.to * Number(sessionStorage.slow ?? 1));
+  const sink = converge(live);
 
-  await animate(DISPERSE.to, (t) => {
-    const now = t * DISPERSE.to;
+  await animate(CONVERGE.to, (t) => {
+    const now = t * CONVERGE.to;
     // On phones the line comes in from the right edge and picks up the picture's own line on its way.
     let line = between(narrow.matches ? 1 : from, 0, quick(Math.min(1, now / SWEEP)));
     const swept = line * width < 1;
@@ -202,9 +195,24 @@ async function byLineThenEarth(opening: Page, live: Live, animate: Animate, go: 
     page.style.setProperty('--passed', `${line * width - mark}px`);
     page.classList.toggle('swept', swept);
     shrinkArrows(1 - Math.min(1, now / 220));
-    fly(Math.max(0, (now - DISPERSE.from) / (DISPERSE.to - DISPERSE.from)));
-    if (t >= ask) go();
+    sink(Math.max(0, (now - CONVERGE.from) / (CONVERGE.to - CONVERGE.from)));
   });
+}
+
+/**
+ * What flies around Earth, by its place in both scenes: the inner and the outer lines of the magnet, their cones, and after
+ * Earth itself the paths and the particles. Private in OpeningScene: a real version would give them a proper way in.
+ */
+const AROUND_EARTH = [0, 1, 2, 7, 8, 9];
+/** The outer lines reach three Earth radii out, so at this size all of it is under the ground. */
+const UNDER_GROUND = 0.25;
+
+/** Draws all of it into Earth, faster and faster. Call the result with 0 to 1. */
+function converge({ drawn, real }: Live): (t: number) => void {
+  const parts = [drawn, real].flatMap(({ scene }) => AROUND_EARTH.map((index) => scene.children[index]));
+  return (t) => {
+    for (const part of parts) part?.scale.setScalar(between(1, UNDER_GROUND, t ** 1.7));
+  };
 }
 
 /** 3. The line leaves, and the camera flies past Earth, through the lights and out into the dark. */

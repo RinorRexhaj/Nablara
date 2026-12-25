@@ -9,6 +9,19 @@ import site from '../../apps/web/vite.config.ts';
 const here = (file: string) => `/@fs/${fileURLToPath(new URL(file, import.meta.url)).replaceAll('\\', '/')}`;
 const PAGES = ['/index.html', '/labs/index.html'];
 
+/**
+ * The lab has the sun in front of Earth on the left, and the opening page has it behind Earth on the right. Here the lab's
+ * sun stands where the opening page's does, seen from the camera, so that the light stays the same when Earth reaches the card.
+ */
+const LAB_SUN = ['new Vector3(-6, 2.5, 3)', 'new Vector3(4.55, 2.2, -6.2)'] as const;
+/** Retaken with that sun, the way apps/web/stills.ts takes them. */
+const STILLS = /^\/src\/stills\/(charged-particle-world(?:-start)?\.jpg)/;
+
+/** The part of Vite's server that is used here. This folder installs nothing, so it can't import Vite's own type. */
+interface Server {
+  middlewares: { use(handle: (request: { url?: string }, response: unknown, next: () => void) => void): void };
+}
+
 const transition = {
   name: 'opening-transition',
   enforce: 'pre' as const,
@@ -27,8 +40,20 @@ const transition = {
           { tag: 'script', attrs: { type: 'module', src: here('bar.ts') }, injectTo: 'body' as const },
         ]
       : [],
+  configureServer(server: Server) {
+    server.middlewares.use((request, _response, next) => {
+      const still = request.url?.match(STILLS);
+      if (still) request.url = here(`stills/${still[1]}`);
+      next();
+    });
+  },
   transform(code: string, id: string) {
-    if (!id.replaceAll('\\', '/').endsWith('apps/web/src/opening.ts')) return;
+    const file = id.replaceAll('\\', '/');
+    if (file.endsWith('labs/charged-particle/src/world/scene.ts')) {
+      if (!code.includes(LAB_SUN[0])) throw new Error("The lab's sun has moved: check LAB_SUN");
+      return code.replace(...LAB_SUN);
+    }
+    if (!file.endsWith('apps/web/src/opening.ts')) return;
     const start = 'void start();';
     if (!code.includes(start)) throw new Error('opening.ts has changed: find the new place to add the transition');
     return code.replace(
