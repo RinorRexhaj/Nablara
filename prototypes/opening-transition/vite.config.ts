@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import site from '../../apps/web/vite.config.ts';
 
@@ -7,25 +8,6 @@ import site from '../../apps/web/vite.config.ts';
  */
 const here = (file: string) => `/@fs/${fileURLToPath(new URL(file, import.meta.url)).replaceAll('\\', '/')}`;
 const PAGES = ['/index.html', '/labs/index.html'];
-
-/** Runs before the page is drawn: which way are we arriving, and how slowly should it play? */
-const early = `{
-  const root = document.documentElement, asked = new URLSearchParams(location.search);
-  for (const key of ['way', 'slow']) if (asked.has(key)) sessionStorage[key] = asked.get(key);
-  root.style.setProperty('--slow', sessionStorage.slow || 1);
-  if (sessionStorage.arriving && location.pathname === '/labs/') {
-    // The fourth way arrives like the second, only quicker.
-    const quick = sessionStorage.arriving === 'all';
-    root.dataset.arriving = quick ? 'card' : sessionStorage.arriving;
-    root.classList.toggle('quick', quick);
-    if (quick) root.style.setProperty('--slow', 0.66 * (sessionStorage.slow || 1));
-  }
-  sessionStorage.removeItem('arriving');
-  addEventListener('pagereveal', async ({ viewTransition }) => {
-    await viewTransition?.finished;
-    delete root.dataset.arriving;
-  });
-}`;
 
 const transition = {
   name: 'opening-transition',
@@ -39,7 +21,7 @@ const transition = {
             children: '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto } }',
             injectTo: 'head-prepend' as const,
           },
-          { tag: 'script', children: early, injectTo: 'head-prepend' as const },
+          { tag: 'script', children: readFileSync(new URL('arrive.js', import.meta.url), 'utf8'), injectTo: 'head-prepend' as const },
           { tag: 'link', attrs: { rel: 'stylesheet', href: here('ways.css') }, injectTo: 'head' as const },
           { tag: 'div', attrs: { class: 'proto', role: 'group', 'aria-label': 'Prototype: choose a transition' }, injectTo: 'body' as const },
           { tag: 'script', attrs: { type: 'module', src: here('bar.ts') }, injectTo: 'body' as const },

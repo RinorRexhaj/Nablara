@@ -1,4 +1,4 @@
-/* Three ways from the opening page to the page of labs. Each has two halves: the opening page moves while its scene still
+/* Four ways from the opening page to the page of labs. Each has two halves: the opening page moves while its scene still
    runs (leave.ts), then the browser animates from that page to the next one (the rules below). */
 
 /* ---------- the opening page, while leaving */
@@ -22,7 +22,7 @@
   opacity: 0;
   transition: opacity calc(280ms * var(--slow));
 }
-.by-ride .whole-screen {
+:is(.by-ride, .by-all) .whole-screen {
   position: fixed;
   inset: 0 0 52px;
   z-index: 1;
@@ -47,8 +47,15 @@
 .all-real .wordmark {
   color: var(--world-ink);
 }
-.words-gone :is(.words, .tools) {
+.swept :is(.words, .tools, .line) {
   visibility: hidden;
+}
+.by-all .wordmark {
+  /* the name turns white exactly where the line has passed */
+  background: linear-gradient(90deg, var(--bench-ink) var(--passed), var(--world-ink) var(--passed));
+  background-clip: text;
+  color: transparent;
+  transition: none;
 }
 :is(.by-card, .by-all) .picture {
   view-transition-name: picture;
@@ -176,10 +183,6 @@
   animation-duration: calc(680ms * var(--slow));
   animation-timing-function: cubic-bezier(0.45, 0, 0.1, 1);
 }
-/* Earth and the line have only just arrived, so the picture is on the move from the start. */
-.quick[data-arriving="card"]::view-transition-group(picture) {
-  animation-timing-function: cubic-bezier(0.25, 0.3, 0.1, 1);
-}
 [data-arriving="card"]::view-transition-image-pair(picture) {
   isolation: auto;
 }
@@ -252,6 +255,96 @@
   animation-name: nearer;
 }
 
+/* 4. Only Earth is left. It goes to its place in the card, and the page comes in around it. The two pictures of Earth stay on
+   top of each other all the way (arrive.js measures where they are), and one fades into the other. */
+[data-arriving="all"] {
+  --start: calc(130ms * var(--slow));
+  --step: calc(36ms * var(--slow));
+  --side-at: var(--start);
+  --carry: calc(700ms * var(--slow)) cubic-bezier(0.4, 0, 0.25, 1) both;
+  --fade: calc(300ms * var(--slow)) calc(370ms * var(--slow)) linear both;
+}
+[data-arriving="all"] .card [data-ground="world"] img {
+  view-transition-name: picture;
+}
+[data-arriving="all"]::view-transition {
+  background: var(--world);
+}
+[data-arriving="all"]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+[data-arriving="all"]::view-transition-new(root) {
+  animation: appear calc(500ms * var(--slow)) both;
+}
+/* Whatever is lighter shows. The dark sky around Earth is darker than the page, so Earth has no box around it. */
+[data-arriving="all"]::view-transition-group(picture) {
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  animation: none;
+  mix-blend-mode: lighten;
+}
+@keyframes to-the-card {
+  to {
+    transform: translate(var(--go-x), var(--go-y)) scale(var(--shrink));
+  }
+}
+@keyframes from-the-page {
+  from {
+    transform: translate(calc(-1 * var(--go-x)), calc(-1 * var(--go-y))) scale(calc(1 / var(--shrink)));
+  }
+}
+[data-arriving="all"]::view-transition-old(picture) {
+  inset: auto;
+  left: var(--old-left);
+  top: var(--old-top);
+  width: var(--old-width);
+  height: var(--old-height);
+  transform-origin: var(--old-earth);
+  animation:
+    to-the-card var(--carry),
+    leave var(--fade);
+  mix-blend-mode: plus-lighter;
+}
+[data-arriving="all"]::view-transition-new(picture) {
+  inset: auto;
+  left: var(--new-left);
+  top: var(--new-top);
+  width: var(--new-width);
+  height: var(--new-height);
+  transform-origin: var(--new-earth);
+  animation:
+    from-the-page var(--carry),
+    appear var(--fade);
+  mix-blend-mode: plus-lighter;
+}
+[data-arriving="all"]::view-transition-new(side) {
+  animation: from-the-left calc(460ms * var(--slow)) var(--start) cubic-bezier(0.2, 0, 0, 1) both;
+}
+[data-arriving="all"]::view-transition-new(*) {
+  animation-duration: calc(400ms * var(--slow));
+}
+[data-arriving="all"]::view-transition-new(a1) {
+  animation-delay: var(--start);
+}
+[data-arriving="all"]::view-transition-new(a2) {
+  animation-delay: calc(var(--start) + var(--step));
+}
+[data-arriving="all"]::view-transition-new(b1) {
+  animation-delay: calc(var(--start) + 2 * var(--step));
+}
+[data-arriving="all"]::view-transition-new(b2) {
+  animation: appear calc(400ms * var(--slow)) calc(var(--start) + 3 * var(--step)) both;
+}
+[data-arriving="all"]::view-transition-new(c1) {
+  animation-delay: calc(var(--start) + 4 * var(--step));
+}
+[data-arriving="all"]::view-transition-new(c2) {
+  animation-delay: calc(var(--start) + 5 * var(--step));
+}
+
 /* On small screens there is a bar at the top instead of the sidebar. */
 @media (max-width: 999px), (max-height: 520px) {
   @keyframes from-above {
@@ -260,15 +353,17 @@
     }
   }
   [data-arriving]::view-transition-new(side) {
-    animation: from-above calc(360ms * var(--slow)) calc(160ms * var(--slow)) cubic-bezier(0.2, 0, 0, 1) both;
+    animation: from-above calc(360ms * var(--slow)) var(--side-at, calc(160ms * var(--slow))) cubic-bezier(0.2, 0, 0, 1) both;
   }
 }
 /* On upright phones the picture stands below the words, so the line has nothing left to pass. The first way then ends with a
    level edge that rises over the whole page, with the finished page of labs under it. */
 @media (max-width: 599px) {
-  .by-all :is(.words, .tools) {
-    opacity: 0;
-    transition: opacity calc(300ms * var(--slow));
+  /* The space around the name goes outside its box here too. */
+  .leaving .wordmark {
+    width: fit-content;
+    margin: var(--s-4) var(--s-4) 0;
+    padding: 0;
   }
   @keyframes lift {
     from {

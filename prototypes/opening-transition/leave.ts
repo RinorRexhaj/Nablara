@@ -1,3 +1,4 @@
+import { disperse, type Flying } from './disperse.ts';
 import { flight } from './ride.ts';
 
 export interface Place {
@@ -13,8 +14,9 @@ export interface Live {
   resize(width: number, height: number): void;
   camera: Camera;
   markedScale: number;
-  drawn: { going: Arrow; push: Arrow };
-  real: { going: Arrow; push: Arrow };
+  drawn: { going: Arrow; push: Arrow } & Flying['drawn'];
+  real: { going: Arrow; push: Arrow } & Flying['real'];
+  dots: Flying['dots'];
   stage: { width: number; height: number };
 }
 interface Arrow {
@@ -23,6 +25,7 @@ interface Arrow {
 export interface Camera {
   position: { x: number; y: number; z: number; set(x: number, y: number, z: number): void };
   up: { set(x: number, y: number, z: number): void };
+  matrixWorld: { elements: number[] };
   fov: number;
   view: { offsetX: number; offsetY: number };
   lookAt(x: number, y: number, z: number): void;
@@ -80,7 +83,7 @@ export function setUp(opening: Page): void {
       sessionStorage.arriving = way;
       location.href = link.href;
     };
-    const ways = { line: byLine, card: byCard, ride: byRide, all: byLineAndCard };
+    const ways = { line: byLine, card: byCard, ride: byRide, all: byLineThenEarth };
     await ways[way as keyof typeof ways](opening, live, animate, go);
     go();
   });
@@ -136,16 +139,6 @@ async function byLine(opening: Page, live: Live, animate: Animate): Promise<void
 /** 2. The line goes to the middle and Earth to its place in the card. The browser then shrinks the picture into the card. */
 async function byCard(opening: Page, live: Live, animate: Animate): Promise<void> {
   const from = live.split;
-  const toCard = glide(opening, live);
-  await animate(280, (t) => {
-    const s = quick(t);
-    live.split = between(from, 0.5, s);
-    toCard(s);
-  });
-}
-
-/** Moves Earth from its place on the opening page (0) to its place in the card's picture (1). */
-function glide(opening: Page, live: Live): (share: number) => void {
   const { width, height } = live.stage;
   const start = opening.place(width, height);
   const end = {
@@ -153,39 +146,63 @@ function glide(opening: Page, live: Live): (share: number) => void {
     y: height / 2 + EARTH_IN_CARD.belowMiddle * width,
     radius: EARTH_IN_CARD.radius * width,
   };
-  return (s) => {
+  await animate(280, (t) => {
+    const s = quick(t);
+    live.split = between(from, 0.5, s);
     live.options.place = () => ({
       x: between(start.x, end.x, s),
       y: between(start.y, end.y, s),
       radius: between(start.radius, end.radius, s),
     });
     live.resize(width, height);
-  };
+  });
 }
 
-/** How long the fourth way takes on the opening page. The browser then needs about half a second for the card. */
-const LINE_AND_CARD = 900;
+/** The fourth way on the opening page, in milliseconds: the line, and the lines around Earth as it comes to its end. */
+const SWEEP = 470;
+const DISPERSE = { from: 300, to: 700 };
 /** The next page is asked for this many milliseconds before the end, so that the movement never waits for it. */
 const AHEAD = 70;
 
 /**
- * 4. The first two in one movement. The line sweeps the drawing and the words away, turns round and brings the drawing back
- * to the middle. All the while Earth glides to its place in the card, so the picture only has to shrink.
+ * 4. The line sweeps the whole page while Earth stays where it is. As it reaches the end, the lines around Earth fly out of
+ * the screen. Then the browser carries Earth to its place in the card, and the page of labs comes in around it.
  */
-async function byLineAndCard(opening: Page, live: Live, animate: Animate, go: () => void): Promise<void> {
+async function byLineThenEarth(opening: Page, live: Live, animate: Animate, go: () => void): Promise<void> {
+  const { picture, page, narrow } = opening;
+  const band = picture.getBoundingClientRect();
   const from = live.split;
-  const toCard = glide(opening, live);
-  const ask = 1 - AHEAD / (LINE_AND_CARD * Number(sessionStorage.slow ?? 1));
-  await animate(LINE_AND_CARD, (t) => {
-    const back = quick(Math.min(1, Math.max(0, (t - 0.46) / 0.5)));
-    const split = back > 0 ? between(0, 0.5, back) : between(from, 0, quick(Math.min(1, t / 0.46)));
-    live.split = split;
-    toCard(smooth(t));
-    if (!opening.narrow.matches) {
-      if (back > 0) opening.page.classList.add('words-gone');
-      else wipeWords(opening, split, 0);
-      opening.page.classList.toggle('all-real', split * innerWidth < NAME);
-    }
+  const { x, y, radius } = opening.place(band.width, band.height);
+  const earth = { x: x + band.left, y: y + band.top, radius };
+  if (narrow.matches) {
+    // The picture takes the whole screen, with Earth where it was. Outside its old place it shows only behind the line.
+    live.options.place = () => earth;
+    picture.classList.add('whole-screen');
+  }
+  const { left, top, width, height } = picture.getBoundingClientRect();
+  sessionStorage.earth = JSON.stringify({ ...earth, box: { left, top, width, height } });
+  const mark = page.querySelector('.wordmark')?.getBoundingClientRect().left ?? 0;
+  const shrinkArrows = arrowsOf(live);
+  const fly = disperse(live);
+  const ask = 1 - AHEAD / (DISPERSE.to * Number(sessionStorage.slow ?? 1));
+
+  await animate(DISPERSE.to, (t) => {
+    const now = t * DISPERSE.to;
+    // On phones the line comes in from the right edge and picks up the picture's own line on its way.
+    let line = between(narrow.matches ? 1 : from, 0, quick(Math.min(1, now / SWEEP)));
+    const swept = line * width < 1;
+    if (swept) line = 0;
+    live.split = Math.min(from, line);
+    if (narrow.matches) {
+      const [px, upper, lower] = [line * width, band.top - top, band.bottom - top];
+      picture.style.clipPath = swept
+        ? ''
+        : `polygon(${px}px 0, 100% 0, 100% 100%, ${px}px 100%, ${px}px ${lower}px, 0 ${lower}px, 0 ${upper}px, ${px}px ${upper}px)`;
+    } else wipeWords(opening, line, 0);
+    page.style.setProperty('--passed', `${line * width - mark}px`);
+    page.classList.toggle('swept', swept);
+    shrinkArrows(1 - Math.min(1, now / 220));
+    fly(Math.max(0, (now - DISPERSE.from) / (DISPERSE.to - DISPERSE.from)));
     if (t >= ask) go();
   });
 }
@@ -205,11 +222,7 @@ async function byRide(opening: Page, live: Live, animate: Animate): Promise<void
   const fly = flight(live.camera);
   // The camera passes close to the marked particle, so its arrows draw in and it gets as small as the others.
   const marked = live.markedScale;
-  let arrows = 1;
-  for (const arrow of [live.drawn.going, live.drawn.push, live.real.going, live.real.push]) {
-    const point = arrow.point.bind(arrow);
-    arrow.point = (at, radius, direction, length) => point(at, radius, direction, length * arrows);
-  }
+  const shrinkArrows = arrowsOf(live);
   await animate(1900, (t) => {
     const sweep = quick(Math.min(1, t / 0.36));
     const split = between(from, 0, sweep);
@@ -219,8 +232,20 @@ async function byRide(opening: Page, live: Live, animate: Animate): Promise<void
     } else wipeWords(opening, split, 0);
     const passedName = opening.narrow.matches ? box.top * (1 - sweep) < 30 : split * innerWidth < NAME;
     if (passedName) page.classList.add('all-real');
-    arrows = Math.max(0, 1 - t / 0.25);
+    shrinkArrows(Math.max(0, 1 - t / 0.25));
     live.markedScale = between(marked, 0.6, smooth(Math.min(1, t / 0.4)));
     fly(t);
   });
+}
+
+/** Call the result with a share of the arrows' length, from 1 to 0. */
+function arrowsOf(live: Live): (share: number) => void {
+  let share = 1;
+  for (const arrow of [live.drawn.going, live.drawn.push, live.real.going, live.real.push]) {
+    const point = arrow.point.bind(arrow);
+    arrow.point = (at, radius, direction, length) => point(at, radius, direction, length * share);
+  }
+  return (next) => {
+    share = next;
+  };
 }
