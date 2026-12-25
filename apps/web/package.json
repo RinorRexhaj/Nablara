@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc -p .",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "stills": "node stills.ts"
   },
   "dependencies": {
     "@nablara/controls": "workspace:*",

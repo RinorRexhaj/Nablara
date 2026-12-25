@@ -1,0 +1,232 @@
+/* The frame around a lab: the sidebar on the left, or a top bar with a menu on small screens. */
+body.platform {
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template: "side main" minmax(0, 1fr) / 64px minmax(0, 1fr);
+}
+body.side-open {
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+#main {
+  grid-area: main;
+  min-width: 0;
+  min-height: 0;
+}
+#main:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.wordmark {
+  display: block;
+  padding: var(--s-3) var(--s-2) var(--s-4);
+  font: var(--weight-head) var(--t-1) / 1 var(--font-head);
+  text-decoration: none;
+}
+
+/* The sidebar is a popover, so small screens get a menu without a script. Here it is an ordinary column. */
+.side {
+  grid-area: side;
+  position: static;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: var(--s-4) var(--s-2);
+  overflow: hidden auto;
+  border: 0;
+  border-right: 1px solid var(--ui-rule);
+  background: var(--ui-room);
+  color: var(--ui-text);
+}
+.side h2 {
+  padding: var(--s-3) var(--s-2) var(--s-2);
+  font: 400 var(--t-small) / 1.2 var(--font-body);
+  color: var(--ui-soft);
+}
+.side li > * {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--s-3);
+  align-items: center;
+  min-height: var(--tap);
+  padding: var(--s-1);
+  border-radius: var(--r-control);
+  text-decoration: none;
+}
+.side li + li {
+  margin-top: 2px;
+}
+.side li a:hover,
+.side li a[aria-current] {
+  background: var(--ui-raised);
+}
+.side li a[aria-current] {
+  box-shadow: inset 3px 0 0 var(--ui-text);
+}
+.side li a:focus-visible {
+  box-shadow: 0 0 0 7px var(--ui-focus-gap);
+}
+.num {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ui-edge);
+  border-radius: 50%;
+  font: 600 var(--t-body) / 1 var(--font-head);
+}
+[aria-current] .num {
+  background: var(--ui-solid);
+  border-color: var(--ui-solid);
+  color: var(--ui-on-solid);
+}
+.later .num {
+  border-style: dashed;
+}
+.name,
+.sub {
+  display: block;
+  line-height: 1.25;
+}
+.name {
+  font-weight: 600;
+}
+.later .name {
+  font-weight: 400;
+}
+.sub {
+  font-size: var(--t-small);
+  color: var(--ui-soft);
+}
+.fold {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--ui-soft);
+  cursor: pointer;
+}
+.fold:hover {
+  background: var(--ui-raised);
+  color: var(--ui-text);
+}
+.fold svg,
+.menu svg {
+  width: 18px;
+  height: 18px;
+}
+.side .close,
+.topbar {
+  display: none;
+}
+
+/* closed: only the numbers */
+@media (min-width: 1000px) and (min-height: 521px) {
+  body:not(.side-open) .side li > * {
+    grid-template-columns: 32px;
+    justify-content: center;
+  }
+  body:not(.side-open) .side .wordmark {
+    text-align: center;
+  }
+  body:not(.side-open) .words {
+    /* out of sight, not out of reach: screen readers still hear the names */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .side-open .initial {
+    display: none;
+  }
+}
+
+@media (max-width: 999px), (max-height: 520px) {
+  body.platform {
+    grid-template:
+      "top" 48px
+      "main" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .topbar {
+    grid-area: top;
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding: 0 var(--s-2);
+    border-bottom: 1px solid var(--ui-rule);
+  }
+  .topbar .wordmark {
+    padding: var(--s-3) var(--s-1);
+    font-size: var(--t-2);
+  }
+  .menu {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: var(--tap);
+    padding: 0 var(--s-3);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 var(--t-small) / 1 var(--font-body);
+    cursor: pointer;
+  }
+  .where {
+    margin-left: auto;
+    padding-right: var(--s-2);
+    font-size: var(--t-small);
+    color: var(--ui-soft);
+  }
+  .side:not(:popover-open) {
+    display: none;
+  }
+  .side:popover-open {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(320px, 88vw);
+    height: 100dvh;
+    padding: var(--s-4);
+    background: var(--ui-panel);
+  }
+  .side::backdrop {
+    background: rgb(0 0 0 / 0.6);
+  }
+  .side .close {
+    display: flex;
+    margin-top: var(--s-4);
+  }
+  .side .initial,
+  .side .fold {
+    display: none;
+  }
+}
+
+/* Tiny windows, for example a laptop zoomed to 400%: let the whole page scroll. */
+@media (max-width: 599px) and (max-height: 520px), (max-height: 320px) {
+  body.platform {
+    height: auto;
+    overflow: visible;
+    grid-template-rows: 48px auto;
+  }
+}
+
+/* Pages with only a few words */
+.simple {
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  gap: var(--s-4);
+  min-height: 100dvh;
+  padding: var(--s-5);
+}
+.simple h1 {
+  font-size: var(--t-title);
+}

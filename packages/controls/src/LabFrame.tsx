@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react';
+import { PauseIcon, PlayIcon, RestartIcon, StepIcon, TickIcon } from './icons.tsx';
+
+/** The tabs above every lab. The same words and order everywhere (docs/PRODUCT.md). */
+export function Parts({ ideaDone }: { ideaDone: boolean }) {
+  return (
+    <ol className="parts" aria-label="Parts of this lab">
+      <li data-ground="bench" aria-current="step">
+        <span className="step">{ideaDone ? <TickIcon /> : 1}</span>
+        <span>The idea{ideaDone && <span className="sr"> (done)</span>}</span>
+      </li>
+      <li className="later">
+        <span className="step">2</span>
+        <span>
+          In the real world <small>Not built yet</small>
+        </span>
+      </li>
+    </ol>
+  );
+}
+
+export interface RunBarProps {
+  /** What the first button does in this lab, such as "Launch again". */
+  again: string;
+  playing: boolean;
+  onAgain: () => void;
+  onPlayOrPause: () => void;
+  onStep: () => void;
+  /** Says what is happening. Screen readers hear it when it changes, so change it only when something changes in kind. */
+  children: ReactNode;
+}
+
+/** Under the scene: run it, stop it, move it on a little, and what is happening in words. */
+export function RunBar({ again, playing, onAgain, onPlayOrPause, onStep, children }: RunBarProps) {
+  return (
+    <div className="bar">
+      <div className="run">
+        <button type="button" className="btn" onClick={onAgain}>
+          <RestartIcon />
+          {again}
+        </button>
+        <button type="button" className="btn play" onClick={onPlayOrPause}>
+          {playing ? <PauseIcon /> : <PlayIcon />}
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <button type="button" className="btn" onClick={onStep} title="Pause and move on a little">
+          <StepIcon />
+          Step
+        </button>
+      </div>
+      <p className="now" role="status">
+        {children}
+      </p>
+    </div>
+  );
+}
+
+export function Goals({ goals, done }: { goals: readonly { id: string; text: string }[]; done: ReadonlySet<string> }) {
+  return (
+    <section className="goals">
+      <h2>Try to</h2>
+      <ul>
+        {goals.map(({ id, text }) => (
+          <li key={id} className={done.has(id) ? 'done' : undefined}>
+            <span className="box">{done.has(id) && <TickIcon />}</span>
+            <span>
+              {text}
+              {done.has(id) && <span className="sr"> (done)</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Something went wrong with the picture. Says what the learner can do next. */
+export function StageMessage({ title, button, onPress, children }: MessageProps) {
+  return (
+    <div className="message" role="alert">
+      <h2>{title}</h2>
+      {children}
+      <button type="button" className="btn main" onClick={onPress}>
+        {button}
+      </button>
+    </div>
+  );
+}
+interface MessageProps {
+  title: string;
+  button: string;
+  onPress: () => void;
+  children: ReactNode;
+}

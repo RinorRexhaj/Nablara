@@ -9,9 +9,13 @@ const PORT = 5189;
 export default defineConfig({
   testDir: 'tests',
   outputDir: 'test-results',
+  fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
+  // One picture for every system, because the software renderer draws the same everywhere.
+  snapshotPathTemplate: '{testDir}/pictures/{arg}{ext}',
+  expect: { toHaveScreenshot: { maxDiffPixels: 50 } },
   use: {
     baseURL: `http://localhost:${PORT}`,
     browserName: 'chromium',
@@ -21,7 +25,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'pnpm exec vite build --mode check && pnpm exec vite preview --outDir out/check',
+    command: 'pnpm exec vite build && pnpm exec vite preview',
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: false,
   },

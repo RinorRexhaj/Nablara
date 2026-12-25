@@ -1,0 +1,542 @@
+/* The frame of every lab: tabs, stage, run bar and panel, in the same place at every size. */
+.lab {
+  height: 100%;
+  display: grid;
+  grid-template:
+    "parts panel" 52px
+    "stage panel" minmax(0, 1fr)
+    "bar panel" auto / minmax(0, 1fr) var(--panel);
+  --panel: 336px;
+}
+
+/* ---------- the two parts. The open one takes the colour of the scene below it, so the two join. */
+.parts {
+  grid-area: parts;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.parts li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-3);
+  padding: 0 var(--s-3);
+  border-top: 4px solid transparent;
+  border-bottom: 1px solid var(--ui-rule);
+  font: 600 var(--t-body) / 1.15 var(--font-head);
+  color: var(--ui-soft);
+}
+.parts li[data-ground] {
+  background: var(--ground);
+  border-bottom-color: transparent;
+  color: var(--on-ground);
+}
+.parts li[aria-current] {
+  border-top-color: var(--on-ground-soft);
+}
+.parts small {
+  display: block;
+  font: 400 var(--t-small) / 1.15 var(--font-body);
+}
+.step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: var(--t-small);
+  line-height: 1;
+}
+.later .step {
+  border-style: dashed;
+}
+.step svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- the scene and what lies on top of it */
+.stage {
+  grid-area: stage;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--on-ground);
+}
+.stage[data-sign="1"] {
+  --sign: var(--plus);
+}
+.stage[data-sign="-1"] {
+  --sign: var(--minus);
+}
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.scene canvas {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.scene canvas:active {
+  cursor: grabbing;
+}
+/* On a plate of the ground's own colour, so a name stays readable whatever passes behind it. */
+.names span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 5px;
+  border-radius: 2px;
+  background: var(--ground);
+  font: 600 var(--t-small) / 16px var(--font-body);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.names .going {
+  color: var(--going);
+}
+.names .push {
+  color: var(--push);
+}
+.key {
+  position: absolute;
+  inset: var(--s-3) var(--s-4) auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+  font-size: var(--t-small);
+  line-height: 1.75;
+  pointer-events: none;
+}
+.key svg {
+  width: 30px;
+  height: 12px;
+  margin-right: var(--s-2);
+  vertical-align: middle;
+  overflow: visible;
+}
+.views {
+  position: absolute;
+  left: var(--s-4);
+  bottom: var(--s-4);
+  display: flex;
+}
+.views button {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--on-ground-soft);
+  background: var(--ground);
+  color: var(--on-ground);
+  font: 600 var(--t-small) / 1 var(--font-body);
+  cursor: pointer;
+}
+.views button + button {
+  margin-left: -1px;
+}
+.views button:first-of-type {
+  border-radius: var(--r-control) 0 0 var(--r-control);
+}
+.views button:last-of-type {
+  border-radius: 0 var(--r-control) var(--r-control) 0;
+}
+.views button[aria-pressed="true"] {
+  background: var(--on-ground);
+  color: var(--ground);
+}
+.views button:focus-visible {
+  z-index: 1;
+}
+.message {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: var(--s-5);
+  border-radius: var(--r-control);
+  background: var(--ui-panel);
+  color: var(--ui-text);
+  --ui-focus: #ffffff;
+  --ui-focus-gap: #15171a;
+}
+.message h2 {
+  margin-bottom: var(--s-3);
+  font-size: var(--t-1);
+}
+.message ol {
+  margin-top: var(--s-3);
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+.message .btn {
+  margin-top: var(--s-4);
+}
+
+/* ---------- under the scene: run it, and what is happening */
+.bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: 84px;
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--ui-rule);
+}
+.run {
+  flex: none;
+  display: flex;
+  gap: var(--s-2);
+}
+.run .play {
+  min-width: 100px;
+}
+.now {
+  max-width: 72ch;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+/* ---------- the panel: one sentence, controls, things to try, what is simplified, the rule */
+.panel {
+  grid-area: panel;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-bottom: 96px; /* a focused control is never hidden behind .next */
+  padding: var(--s-5);
+  border-left: 1px solid var(--ui-rule);
+  background: var(--ui-panel);
+}
+.panel:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.panel h1 {
+  font-size: var(--t-1);
+}
+.panel h1 + p {
+  margin-top: var(--s-2);
+  color: var(--ui-soft);
+}
+.panel h2 {
+  margin: var(--s-4) 0 var(--s-2);
+  font-size: var(--t-2);
+}
+.controls {
+  display: grid;
+  gap: var(--s-4);
+  margin: var(--s-5) 0;
+}
+.goals {
+  border-top: 1px solid var(--ui-rule);
+}
+.goals li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: var(--s-2);
+  padding: 3px 0;
+}
+.goals .box {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: 1.5px solid var(--ui-edge);
+  border-radius: 50%;
+}
+.goals .done .box {
+  background: var(--ui-solid);
+  border-color: var(--ui-solid);
+  color: var(--ui-on-solid);
+}
+.goals .box svg {
+  width: 11px;
+  height: 11px;
+}
+/* What comes next is never below the fold: it sticks to the bottom edge until its own place scrolls into view. */
+.next {
+  position: sticky;
+  bottom: calc(-1 * var(--s-5));
+  z-index: 2;
+}
+.next-note {
+  margin: var(--s-4) calc(-1 * var(--s-5)) 0;
+  padding: var(--s-3) var(--s-5);
+  border-top: 2px solid var(--ui-text);
+  background: var(--ui-raised);
+}
+.panel details {
+  border-top: 1px solid var(--ui-rule);
+}
+.goals ~ details:first-of-type {
+  margin-top: var(--s-4);
+}
+.panel summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel summary::before {
+  content: "+";
+  width: 22px;
+  font-size: var(--t-1);
+  font-weight: 400;
+  line-height: 1;
+}
+.panel details[open] summary::before {
+  content: "−";
+}
+.panel details p,
+.panel details li {
+  margin-bottom: var(--s-3);
+  color: var(--ui-soft);
+}
+.panel .eq {
+  color: var(--ui-text);
+  font:
+    400 var(--t-1) / 1.3 "Cambria Math",
+    Cambria,
+    "STIX Two Math",
+    Georgia,
+    serif;
+}
+
+/* ---------- before it starts: both parts side by side, the question and one button */
+.lab.start {
+  --panel: clamp(336px, 36%, 520px);
+  grid-template:
+    "parts panel" 52px
+    "stage panel" minmax(0, 1fr) / minmax(0, 1fr) var(--panel);
+}
+.start .stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.start .stage div {
+  position: relative;
+  overflow: hidden;
+  background: var(--ground);
+}
+.start .stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.start .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: safe center;
+  gap: var(--s-4);
+}
+.start .panel h1 {
+  font-size: var(--t-title);
+}
+.start .panel h1 + p {
+  margin: 0;
+  font-size: var(--t-2);
+}
+
+/* ---------- middle sizes */
+@media (max-width: 999px), (max-height: 520px) {
+  .lab {
+    --panel: clamp(232px, 37%, 320px);
+  }
+}
+
+/* ---------- short: phones on their side, and the 640 × 400 embed. The bar runs under the panel too, so its words fit. */
+@media (max-height: 520px) {
+  .lab {
+    grid-template:
+      "parts panel" 40px
+      "stage panel" minmax(0, 1fr)
+      "bar bar" auto / minmax(0, 1fr) var(--panel);
+  }
+  .lab.start {
+    --panel: 46%;
+    grid-template:
+      "parts panel" 40px
+      "stage panel" minmax(0, 1fr) / minmax(0, 1fr) var(--panel);
+  }
+  .parts li {
+    gap: var(--s-2);
+    border-top-width: 3px;
+    font-size: var(--t-small);
+  }
+  .parts small {
+    font-size: 0.75rem;
+  }
+  .step {
+    width: 20px;
+    height: 20px;
+  }
+  .key {
+    display: none;
+  }
+  .views {
+    left: var(--s-2);
+    bottom: var(--s-2);
+  }
+  .views button {
+    min-height: 32px;
+    padding: 0 var(--s-2);
+  }
+  .bar {
+    gap: var(--s-3);
+    min-height: 56px;
+    padding: var(--s-2);
+  }
+  .bar .btn {
+    min-height: 40px;
+    padding: 0 var(--s-3);
+    font-size: var(--t-small);
+  }
+  .run .play {
+    min-width: 84px;
+  }
+  .now {
+    font-size: var(--t-small);
+    line-height: 1.3;
+  }
+  .panel {
+    padding: var(--s-3);
+    font-size: var(--t-small);
+  }
+  .panel h1 {
+    font-size: var(--t-2);
+  }
+  .panel h2 {
+    margin-top: var(--s-2);
+    font-size: var(--t-body);
+  }
+  .controls {
+    gap: var(--s-2);
+    margin: var(--s-3) 0;
+  }
+  .slider .ends {
+    display: none;
+  }
+  .next {
+    bottom: calc(-1 * var(--s-3));
+  }
+  .next-note {
+    margin-inline: calc(-1 * var(--s-3));
+    padding: var(--s-2) var(--s-3);
+  }
+  .start .panel {
+    gap: var(--s-2);
+  }
+  .start .panel h1 {
+    font-size: 1.25rem;
+  }
+  .start .panel h1 + p {
+    font-size: var(--t-small);
+  }
+  .message {
+    padding: var(--s-3);
+    font-size: var(--t-small);
+  }
+  .message h2 {
+    margin-bottom: var(--s-1);
+    font-size: var(--t-body);
+  }
+  .message .btn {
+    margin-top: var(--s-2);
+  }
+}
+
+/* ---------- narrow: phones upright. The scene stays in view and the panel scrolls underneath. */
+@media (max-width: 599px) {
+  .lab {
+    grid-template:
+      "parts" 48px
+      "stage" minmax(0, 40dvh)
+      "bar" auto
+      "panel" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .lab.start {
+    grid-template:
+      "parts" 48px
+      "stage" minmax(0, 34dvh)
+      "panel" minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .parts li {
+    gap: var(--s-2);
+    padding: 0 var(--s-2);
+    font-size: 0.9375rem;
+  }
+  .key {
+    display: none;
+  }
+  .views {
+    left: var(--s-2);
+    bottom: var(--s-2);
+  }
+  .bar {
+    display: grid;
+    gap: var(--s-2);
+  }
+  .bar .btn {
+    flex: 1 1 auto;
+    padding-inline: var(--s-2);
+  }
+  .now {
+    order: -1;
+    min-height: 4.2em; /* three lines, so the buttons don't jump when the words change */
+  }
+  .panel {
+    padding: var(--s-4);
+    border-top: 1px solid var(--ui-rule);
+    border-left: 0;
+  }
+  .start .panel {
+    justify-content: flex-start;
+  }
+  .start .panel h1 {
+    font-size: 1.625rem;
+  }
+  .next {
+    bottom: calc(-1 * var(--s-4));
+  }
+  .next-note {
+    margin-inline: calc(-1 * var(--s-4));
+    padding: var(--s-3) var(--s-4);
+  }
+}
+
+/* ---------- tiny, for example a laptop zoomed to 400%. One column, and the whole page scrolls. */
+@media (max-width: 599px) and (max-height: 520px), (max-height: 320px) {
+  .lab,
+  .lab.start {
+    height: auto;
+    grid-template:
+      "parts" 48px
+      "stage" 200px
+      "bar" auto
+      "panel" auto / minmax(0, 1fr);
+  }
+  .panel {
+    overflow: visible;
+  }
+  .bar {
+    display: grid;
+  }
+  .run {
+    flex-wrap: wrap;
+  }
+  .now {
+    order: -1;
+  }
+}
