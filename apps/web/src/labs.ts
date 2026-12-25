@@ -8,21 +8,21 @@ export interface Lab {
   world: string;
   /** Pictures of both parts, in src/stills or src/drawings. */
   pictures: [idea: string, world: string];
-  /** Which parts can be tried. */
-  built: 'nothing' | 'idea' | 'both';
-  /** A lab without a page isn't built yet, so nothing links to it. */
+  /** The address of part 1. A lab without one isn't built yet, so nothing links to it. */
   page?: string;
 }
+/** Part 2 of a lab has a page of its own, under the lab's. */
+export const REAL_WORLD = 'real-world/';
+export const ALL_LABS = '/labs/';
 
-export const CHARGED_PARTICLE: Lab = {
+export const CHARGED_PARTICLE = {
   name: 'Charged particle',
   question: 'Why do the northern lights appear near the poles, and almost nowhere else?',
   idea: 'Steer a particle with a magnet',
   world: 'The northern lights',
   pictures: ['stills/charged-particle-idea.jpg', 'stills/charged-particle-world.jpg'],
-  built: 'idea',
   page: '/labs/charged-particle/',
-};
+} satisfies Lab;
 
 /** The labs in docs/PRODUCT.md, in order. */
 export const LABS: readonly Lab[] = [
@@ -33,7 +33,6 @@ export const LABS: readonly Lab[] = [
     idea: 'Spin a wheel and push it',
     world: 'Turning a space telescope',
     pictures: ['drawings/gyroscope-idea.svg', 'drawings/gyroscope-world.svg'],
-    built: 'nothing',
   },
   {
     name: 'Lenses and mirrors',
@@ -41,7 +40,6 @@ export const LABS: readonly Lab[] = [
     idea: 'Bend light with one lens',
     world: 'Glasses for short sight',
     pictures: ['drawings/lenses-idea.svg', 'drawings/lenses-world.svg'],
-    built: 'nothing',
   },
   {
     name: 'Collisions',
@@ -49,7 +47,6 @@ export const LABS: readonly Lab[] = [
     idea: 'Crash two carts on a track',
     world: 'A Newton’s cradle',
     pictures: ['drawings/collisions-idea.svg', 'drawings/collisions-world.svg'],
-    built: 'nothing',
   },
   {
     name: 'Electric field',
@@ -57,6 +54,5 @@ export const LABS: readonly Lab[] = [
     idea: 'Wrap a surface around a charge',
     world: 'A car in a storm',
     pictures: ['drawings/electric-field-idea.svg', 'drawings/electric-field-world.svg'],
-    built: 'nothing',
   },
 ];

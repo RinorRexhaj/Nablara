@@ -17,7 +17,7 @@ export interface Flight {
   aim: number;
   /** Where above the equator it starts: an angle around Earth, in radians. */
   turn: number;
-  /** Seconds before the launch. */
+  /** Seconds before the launch. Infinity: this flyer never starts again. */
   wait: number;
   /** Seconds after which it is taken away, if it hasn't reached the air. */
   life: number;
@@ -62,6 +62,8 @@ export class Swarm {
   private readonly plan: (index: number, random: () => number) => Flight;
   private readonly state = makeParticleState();
   private ticks = 0;
+  /** The last state in which a flyer was in the air or waiting for its launch. */
+  private busy = 0;
   private accumulated = 0;
 
   /** `plan` says how each flyer's next particle starts. */
@@ -89,6 +91,11 @@ export class Swarm {
     return this.ticks * TICK_SECONDS;
   }
 
+  /** Seconds since the last flyer came down for good. */
+  get quietFor(): number {
+    return (this.ticks - this.busy) * TICK_SECONDS;
+  }
+
   /** Moves on by one frame. Returns how far to blend from each `from` to its `to`. */
   advance(frameSeconds: number): number {
     this.accumulated += Math.min(frameSeconds, LONGEST_FRAME_SECONDS);
@@ -105,6 +112,7 @@ export class Swarm {
     for (const [index, pilot] of this.pilots.entries()) {
       if (pilot.flying) this.fly(pilot, index);
       else if (--pilot.ticksLeft <= 0) this.launch(pilot);
+      if (pilot.flying || Number.isFinite(pilot.ticksLeft)) this.busy = this.ticks;
     }
   }
 

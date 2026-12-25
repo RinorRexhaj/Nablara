@@ -116,16 +116,11 @@
 .card dl > div + div {
   border-left: 1px solid var(--ui-rule);
 }
-.card dt,
-.card small {
+.card dt {
   color: var(--ui-soft);
 }
 .card dd {
   margin: 0;
-}
-.card small {
-  display: block;
-  font-size: inherit;
 }
 
 @media (max-width: 599px) {

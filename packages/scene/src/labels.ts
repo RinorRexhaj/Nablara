@@ -23,6 +23,9 @@ interface Tag {
 export class ArrowNames {
   /** Pixels at the bottom of the picture that names keep out of, because something else is written there. */
   bottomMargin = 0;
+  /** Says when something in the scene hides a point, so that no name floats over a thing that can't be seen. */
+  isHidden: (at: Vector3) => boolean = () => false;
+  private readonly places: { element: HTMLElement; at: Vector3; halfWidth: number }[] = [];
   private readonly host = document.createElement('div');
   private readonly tags: Tag[] = [];
   private readonly foot = new Vector3();
@@ -44,16 +47,32 @@ export class ArrowNames {
     return element;
   }
 
+  /** A name that stands still in the scene, such as a pole. */
+  addPlace(name: string, at: Vector3): void {
+    const element = document.createElement('span');
+    element.className = 'place';
+    element.textContent = name;
+    this.host.append(element);
+    this.places.push({ element, at, halfWidth: element.offsetWidth / 2 });
+  }
+
   draw(camera: Camera, width: number, height: number): void {
     const placed: { x: number; y: number; halfWidth: number }[] = [];
     const toScreen = (v: Vector3) => {
       v.project(camera);
       return v.set(((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height, 0);
     };
+    for (const { element, at, halfWidth } of this.places) {
+      element.hidden = this.isHidden(at);
+      if (element.hidden) continue;
+      const { x, y } = toScreen(this.foot.copy(at));
+      placed.push({ x, y, halfWidth });
+      element.style.transform = `translate(${(x - halfWidth).toFixed(1)}px, ${(y - LINE_HEIGHT / 2).toFixed(1)}px)`;
+    }
     for (const tag of this.tags) {
       const { arrow, element } = tag;
-      element.hidden = !arrow.visible;
-      if (!arrow.visible) continue;
+      element.hidden = !arrow.visible || this.isHidden(arrow.position);
+      if (element.hidden) continue;
 
       camera.getWorldDirection(this.sight);
       const away = this.tip.copy(arrow.tip).sub(arrow.position).normalize().dot(this.sight);

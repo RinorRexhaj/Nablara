@@ -1,9 +1,8 @@
-import { Arrow, ArrowNames, airMaterial, disposeOf, Ribbon, Stage, token } from '@nablara/scene';
+import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, token } from '@nablara/scene';
 import { EARTH_RADIUS, magneticAcceleration, START_RADIUS } from '@nablara/sim/charged-particle';
 import {
   BackSide,
   type Color,
-  DirectionalLight,
   DynamicDrawUsage,
   HemisphereLight,
   InstancedMesh,
@@ -11,7 +10,6 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   type Object3D,
   PerspectiveCamera,
   Scene,
@@ -22,6 +20,7 @@ import { globe } from './earth/globe.ts';
 import { Lights } from './earth/lights.ts';
 import { lineDirection } from './earth/lines.ts';
 import { magnetLines } from './earth/magnet.ts';
+import { realEarth } from './earth/real.ts';
 import { Swarm, TICK_SECONDS } from './swarm.ts';
 
 /** One scene unit is one Earth radius. */
@@ -129,7 +128,7 @@ export class OpeningScene {
     worldDots.instanceMatrix = this.dots.instanceMatrix;
     this.drawn = half('bench', [...drawnEarth(), this.strokes, this.paths, this.markedPath, this.dots]);
     this.real = half('world', [
-      ...realEarth(),
+      ...realEarth(FACING, SUN),
       this.lights,
       this.paths.twin(plus.world, 1.8, PATH),
       this.markedPath.twin(plus.world, 3.5, MARKED_PATH),
@@ -296,22 +295,4 @@ function drawnEarth(): Object3D[] {
     surface: (map) => new MeshBasicMaterial({ map }),
   });
   return [outline, earth, new HemisphereLight(0xffffff, 0xaab4b8, 2.4)];
-}
-
-/** Earth as it is: day and night, and a thin bright edge of air. */
-function realEarth(): Object3D[] {
-  const sky = token('--world-lit');
-  const earth = globe({
-    facing: FACING,
-    sea: sky,
-    land: token('--world-land'),
-    coast: token('--world-coast'),
-    grid: sky,
-    gridOpacity: 0.38,
-    // The night side keeps a little light of its own, so that the coasts can still be followed.
-    surface: (map) => new MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.07 }),
-  });
-  const sun = new DirectionalLight(0xffffff, 2.2);
-  sun.position.copy(SUN);
-  return [earth, sun, new Mesh(new SphereGeometry(1.07, 64, 40), airMaterial(sky, SUN))];
 }

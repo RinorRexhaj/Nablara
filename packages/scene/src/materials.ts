@@ -64,7 +64,8 @@ export function ribbonMaterial(color: Color, width: number, fade: Fade | null = 
 
 /**
  * Sheets of light in the sky, one per instance. Each stands on the point `at` and leans along `along`, a unit vector. It
- * comes up in half a second, then dims over the last part of its `life`. Without a `life` it stays.
+ * comes up in half a second, then dims over the last part of its `life`. Without a `life` it stays. It runs from east to
+ * west, or with `own` set to 1 it is brighter and faces the viewer.
  */
 export function curtainMaterial(low: Color, high: Color, width: number, height: number, life = 0): ShaderMaterial {
   return new ShaderMaterial({
@@ -81,7 +82,7 @@ export function curtainMaterial(low: Color, high: Color, width: number, height: 
     },
     vertexShader: `
       attribute vec3 at, along;
-      attribute float birth;
+      attribute float birth, own;
       uniform float now, life;
       uniform vec2 size;
       varying vec2 place;
@@ -89,9 +90,10 @@ export function curtainMaterial(low: Color, high: Color, width: number, height: 
       void main() {
         float age = now - birth;
         place = position.xy;
-        strength = smoothstep(0.0, 0.5, age) * (life > 0.0 ? 1.0 - smoothstep(life * 0.4, life, age) : 1.0);
-        vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), at));
-        vec3 point = at + side * position.x * size.x + along * position.y * size.y;
+        strength = (1.0 + 1.5 * own) * smoothstep(0.0, 0.5, age) * (life > 0.0 ? 1.0 - smoothstep(life * 0.4, life, age) : 1.0);
+        vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), at));
+        vec3 facing = normalize(cross(along, cameraPosition - at));
+        vec3 point = at + mix(east, facing, own) * position.x * size.x + along * position.y * size.y;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
       }`,
     fragmentShader: `

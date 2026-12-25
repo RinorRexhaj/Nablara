@@ -15,7 +15,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
-.parts li {
+.parts a {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -25,18 +25,20 @@
   border-bottom: 1px solid var(--ui-rule);
   font: 600 var(--t-body) / 1.15 var(--font-head);
   color: var(--ui-soft);
+  text-decoration: none;
 }
-.parts li[data-ground] {
+.parts a:hover {
+  color: var(--ui-text);
+}
+.parts a[aria-current] {
   background: var(--ground);
+  border-top-color: var(--on-ground-soft);
   border-bottom-color: transparent;
   color: var(--on-ground);
 }
-.parts li[aria-current] {
-  border-top-color: var(--on-ground-soft);
-}
-.parts small {
-  display: block;
-  font: 400 var(--t-small) / 1.15 var(--font-body);
+.parts a:focus-visible {
+  outline-offset: -5px;
+  box-shadow: none;
 }
 .step {
   flex: none;
@@ -48,9 +50,6 @@
   border-radius: 50%;
   font-size: var(--t-small);
   line-height: 1;
-}
-.later .step {
-  border-style: dashed;
 }
 .step svg {
   width: 12px;
@@ -260,6 +259,9 @@
   border-top: 2px solid var(--ui-text);
   background: var(--ui-raised);
 }
+.next-note .btn {
+  margin-top: var(--s-2);
+}
 .panel details {
   border-top: 1px solid var(--ui-rule);
 }
@@ -335,13 +337,10 @@
       "stage panel" minmax(0, 1fr)
       "bar bar" auto / minmax(0, 1fr) var(--panel);
   }
-  .parts li {
+  .parts a {
     gap: var(--s-2);
     border-top-width: 3px;
     font-size: var(--t-small);
-  }
-  .parts small {
-    font-size: 0.75rem;
   }
   .step {
     width: 20px;
@@ -425,7 +424,7 @@
       "bar" auto
       "panel" minmax(0, 1fr) / minmax(0, 1fr);
   }
-  .parts li {
+  .parts a {
     gap: var(--s-2);
     padding: 0 var(--s-2);
     font-size: 0.9375rem;

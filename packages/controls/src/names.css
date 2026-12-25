@@ -11,6 +11,13 @@
   white-space: nowrap;
   pointer-events: none;
 }
+.names .place {
+  background: none;
+  color: var(--on-ground-soft);
+  text-shadow:
+    0 0 4px var(--ground),
+    0 0 4px var(--ground);
+}
 .names .going {
   color: var(--going);
 }

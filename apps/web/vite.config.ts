@@ -4,7 +4,12 @@ import { defineConfig } from 'vite';
 import { markup } from './markup.ts';
 
 /** Every page is its own HTML file, so its words show before any script loads. A page missing here is missing from the site. */
-const PAGES = ['index.html', 'labs/index.html', 'labs/charged-particle/index.html'];
+const PAGES = [
+  'index.html',
+  'labs/index.html',
+  'labs/charged-particle/index.html',
+  'labs/charged-particle/real-world/index.html',
+];
 
 export default defineConfig({
   plugins: [markup(), react()],
