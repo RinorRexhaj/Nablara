@@ -22,10 +22,10 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 
 - [x] Rough [prototype](../prototypes/charged-particle/) to judge the idea. Not tried with anyone yet
 - [x] Solver for the even field and for Earth, with its invariant and exact-answer checks, in `packages/sim`
-- [x] Lab frame: sidebar, start screen, the two tabs, controls, goals
+- [x] Lab frame: sidebar, the two tabs, controls, goals
 - [x] The idea, in an even field: arrows, trail, three views, controls, text summary, keyboard path
 - [ ] In the real world: Earth's field, trapping and the aurora, with the same controls, summary and keyboard path
-- [ ] Opening page and Explore, written fresh to match the look-and-feel prototype
+- [x] Opening page and page of labs, written fresh to match the look-and-feel prototype
 - [ ] Coil-pair field
 - [ ] Coil stand built in Blender. Code draws plain rings for now
 - [ ] `/embed/` route with state in the URL

@@ -11,6 +11,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-25 | **The way in: opening page, then a page of preview cards, then straight into the lab.** A lab has no start screen of its own. | Chosen by the owner. The cards already show what a lab is, so a second preview was one press too many. Click to start stays only for labs embedded in someone else's page. |
 | 2026-12-25 | **Scenes are plain three.js; React draws the controls.** No React Three Fiber. | Approved by the owner. It saves about 70 KB per lab page (measured), and both prototypes worked without it. Replaces the earlier default of React Three Fiber. |
 | 2026-12-25 | **The tools:** pnpm, Vite, TypeScript 7, Node's test runner, Playwright with axe, Biome, and GitHub Actions. | Approved by the owner. pnpm keeps 3D and page code out of the physics package. Node already ran our tests, so no test library was needed. All are free to use. |
 | 2026-12-25 | **The look is Drawn and real:** a pale drawing for "The idea", the real place for "In the real world", and an interface with no colour. Rules are in DESIGN.md. | Chosen by the owner from three prototypes. It makes the two-part rule visible on every page, and leaves colour free to mean physics. The cost: every lab needs two scene designs. |
@@ -34,7 +35,9 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
-| 2026-12-25 | **A lab's first screen is plain HTML.** React and three.js load behind it and take over when the learner presses the button. | The question and the button show at once, even on a slow connection, and a page never runs 3D nobody asked for. | A lab whose first screen must react to the learner |
+| 2026-12-25 | **A lab opens paused for people who turn motion off.** Everyone else sees it running at once. | A lab now starts without a press, so nobody has asked for the movement yet. | People with motion turned off say they expected it to run |
+| 2026-12-25 | **A lab's words and a still picture are plain HTML**, laid out exactly like the running lab. React and three.js load behind them and take over. | The question shows at once, even on a slow connection, and nothing jumps when the lab arrives. | The two layouts become hard to keep the same |
+| 2026-12-25 | **The opening page uses no React.** | It has one slider and two buttons. That keeps its whole download at 158 KB (**measured**). | It grows controls that change a lot |
 | 2026-12-25 | **Flat views are drawn to scale, and the lab opens in 3D.** Lab 1's planned order was the other way round: along the lines first. | The spiral is the thing to see, and along the lines it looks like a circle. Lengths can be trusted in the flat views. | The camera study (S3) |
 | 2026-12-25 | **What isn't built yet is shown as text, never as a link.** | People see where Nablara is going and never reach a dead end. | The first public release, if it hurts trust |
 | 2026-12-25 | **One saved picture per view for every system**, with words hidden and at most 50 pixels different. | One set of pictures to look after. GitHub's machine and a Windows PC both stay within that. | A scene that the two draw differently |

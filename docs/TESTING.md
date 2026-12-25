@@ -90,12 +90,14 @@ Three rules keep these honest:
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
-  rendering. Lab 1 has one saved picture per view, taken with all words hidden, because each system has its own font. At most
+  rendering. Lab 1 has one saved picture per view and the opening page has one, all taken with the words hidden,
+  because each system has its own font. At most
   50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
   2026-12-25). An earlier limit of 0.1% was too loose: it missed a push arrow drawn 10% too long, which
   changed fewer than 170 pixels.
 - **After changing how a scene looks on purpose:** look at the new pictures, then save them with
-  `pnpm test:browser --update-snapshots`, and take the start screen's picture again (`apps/web/stills.ts`).
+  `pnpm test:browser --update-snapshots`. Then take the stills again, for the cards, the lab's first moment and browsers
+  without 3D: `pnpm build && pnpm --filter @nablara/web stills`.
 - **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set. Lab 1's 3D view was looked at
   in greyscale and with red-green colour-blindness on 2026-12-25: every arrow and path can still be told apart.
 - **Never gate frame time on CI machines.** Their software renderer says nothing about a Chromebook.
@@ -109,18 +111,29 @@ On physical devices:
   (proposed).
 - Finish the core task with the keyboard only, and again with a screen reader.
 
-## Lab 1 in the browser
+## The site in the browser
 
-These run on the built site ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)). Any console error also
-fails a test.
+These run on the built site. Any console error also fails a test.
 
-- From the home page to all three goals with the keyboard only.
-- The first screen without JavaScript, a press before the script arrives, and a failed download.
+**The opening page and the page of labs** ([opening.spec.ts](../apps/web/tests/opening.spec.ts),
+[labs.spec.ts](../apps/web/tests/labs.spec.ts)):
+
+- The words and the way in work without JavaScript, without WebGL and after the graphics memory is taken away.
+- Pause stops all drawing and counting, and people who turn motion off start paused on the same picture every time.
+- The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
+- All cards are the same size, and only a lab that exists has a link.
+
+**Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
+
+- From the opening page to all three goals with the keyboard only.
+- The still picture and the running lab line up, so nothing jumps when one replaces the other.
+- The page without JavaScript, and a failed download that is tried again.
 - No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
 - Nothing is drawn while paused.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
-- The first screen, the lab, and the lab with every goal done and both explanations open, at 1440 × 900,
-  1280 × 720, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
+
+**Every page**, and lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720, 640 × 400,
+375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
 **Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
 
