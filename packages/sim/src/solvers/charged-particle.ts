@@ -94,7 +94,10 @@ export class ChargedParticleSolver implements Solver<ParticleParams, ParticleSta
     this.state = { position: [x, y, 0], velocity: [along, 0, across], status: 'flying' };
   }
 
-  /** `field` and `sign` act at once. `speed` and `aim` only matter at launch, so they wait for the next reset. */
+  /**
+   * `field` and `sign` act at once. `speed` and `aim` only matter at launch, so changing them here does nothing:
+   * pass them to the runner's `reset` instead.
+   */
   setParams(params: Partial<ParticleParams>): void {
     Object.assign(this.params, params);
   }

@@ -6,7 +6,8 @@ device.
 The name comes from nabla (∇), the operator physicists use to describe how a field changes through space.
 
 **Status: the workspace is set up; no lab is built yet.** The first lab will be a charged particle in a magnetic field.
-Its physics is written and tested.
+Its
+physics is written and tested for an even field and for Earth's field.
 
 ## Where things are
 
