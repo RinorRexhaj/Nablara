@@ -7,6 +7,7 @@
     "./earth": "./src/earth/index.ts",
     "./earth/map": "./src/earth/map.ts",
     "./earth/land-below": "./src/earth/land-below.ts",
+    "./dummy": "./src/figure/dummy.ts",
     "./figure": "./src/figure/index.ts",
     "./land": "./src/land/index.ts",
     "./pieces": "./src/pieces/index.ts",

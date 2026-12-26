@@ -177,6 +177,7 @@ has to stay large in the picture, also on a phone.
   comes back from the post, the wall or the keeper.
 - Players in plain shirts, a keeper who dives toward the ball, a kicker, a pitch with mown stripes, a goal with a real net,
   and simple stands.
+  Later the owner asked for training dummies instead of the wall and the keeper ([PLAN-LANDSCAPES.md](PLAN-LANDSCAPES.md)).
 
 **Watch out:** a ball that bounces in will now count as a goal, as in a real match. The number for how far the air bent it
 stops at the first touch. For the bounce there are measurements on grass: the ball keeps about 56 to 76% of its speed.

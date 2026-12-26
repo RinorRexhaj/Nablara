@@ -4,10 +4,11 @@ import {
   BALL,
   BallFlightSolver,
   BOUNCE,
+  DUMMY,
   type FlightParams,
   type FlightState,
+  GIVES,
   GOAL,
-  KEEPER,
   lift,
   type Pitch,
 } from '../src/solvers/ball-flight.ts';
@@ -47,8 +48,8 @@ test('drag takes the speed that the exact answer takes: v / (1 + kvt)', () => {
   assert.ok(Math.abs((going[0] ?? 0) / (25 / (1 + k * 25 * 0.05)) - 1) < 1e-3, `${going[0]}`); // it also rises a little
 });
 
-/** A pitch with nobody in the way: the goal is 24 m off, and the keeper far to the side. */
-const EMPTY: Pitch = { goal: 24, wall: [], keeper: [23.6, 90] };
+/** A pitch with nothing in the way: the goal is 24 m off. */
+const EMPTY: Pitch = { goal: 24, wall: [] };
 function play(pitch: Pitch, params: Partial<FlightParams>, watch: (s: FlightState) => unknown, drag?: number) {
   const solver = new BallFlightSolver(pitch, drag);
   solver.reset({ ...kick, ...params }, 1);
@@ -83,7 +84,7 @@ test('a ball that slides over the grass ends up rolling with 3/5 of its speed, t
   assert.ok(Math.abs((state.going[0] ?? 0) / (0.6 * 8) - 1) < 0.01, `${state.going[0]}`);
 });
 
-test('the net holds the ball, and gives way as far as the exact answer: v / 22e', () => {
+test('the net holds the ball, and gives way as far as the exact answer: v / 13e', () => {
   let deepest = 0;
   let speed = 0;
   const state = play(EMPTY, { speed: 25, up: 0.22, air: 0 }, ({ at, going, touched }) => {
@@ -93,21 +94,56 @@ test('the net holds the ball, and gives way as far as the exact answer: v / 22e'
   });
   assert.equal(state.end, 2);
   assert.equal(state.touched, 5);
-  assert.ok(Math.abs(deepest / (speed / (22 * Math.E)) - 1) < 0.05, `${deepest}`);
+  assert.ok(Math.abs(deepest / (speed / (13 * Math.E)) - 1) < 0.05, `${deepest}`);
   assert.ok((state.at[0] ?? 0) < EMPTY.goal + GOAL.depth, 'it stays in front of the net');
 });
 
-test('the keeper needs about a second to get from the middle to a ball beside the post, as measured for the best', () => {
-  // Without air, and in sight from the start. The ball comes 1.2 m high, and 3.3 m from the middle.
-  const saved = (time: number) => {
-    const speed = 24 / time;
-    const up = Math.atan((1.1 + (9.81 * time ** 2) / 2) / 24);
-    const params = { speed: speed / Math.cos(up), up, aside: Math.atan(3.3 / 23.6), air: 0 };
-    return play({ goal: 24, wall: [], keeper: [23.6, 0] }, params, () => false).end === 4;
-  };
-  const least = Array.from({ length: 60 }, (_, i) => 0.6 + i / 50).find(saved) ?? 0;
-  const moves = least - KEEPER.waits;
-  assert.ok(moves > 0.85 && moves < 1.15, `${moves} s`);
+test('a dummy that is hit takes what the ball loses: together they turn about its foot as before', () => {
+  let before = 0;
+  const wall: Pitch = { ...EMPTY, wall: [[9.15, 0]] };
+  const hit = play(wall, { up: 0.12, air: 0 }, ({ at, going, touched }) => {
+    if (!touched) before = (going[0] ?? 0) * BALL.mass * (at[1] ?? 0);
+    return touched === 2;
+  });
+  const [heavy, high] = [(DUMMY.mass * DUMMY.height ** 2) / 3, hit.at[1] ?? 0];
+  const [ball, dummy] = [hit.going[0] ?? 0, (hit.rocks[0] ?? 0) * high];
+  assert.ok(high > 0.5 && high < DUMMY.shoulders - DUMMY.thick, `hit at ${high}`);
+  assert.ok(Math.abs((ball * BALL.mass * high + (dummy * heavy) / high) / before - 1) < 0.01);
+  // They leave each other with this share of the speed that they met with.
+  assert.ok(Math.abs((dummy - ball) / (before / BALL.mass / high) / GIVES.dummy - 1) < 0.01, `${dummy} ${ball}`);
+});
+
+test('a dummy rocks as the exact answer says, and then stands again', () => {
+  const lean: number[] = [];
+  const { still } = play({ ...EMPTY, wall: [[9.15, 0]] }, { up: 0.12, air: 0 }, (s) => {
+    if (s.touched === 2) lean.push(s.lean[0] ?? 0);
+    return false;
+  });
+  assert.equal(still, 1);
+  assert.equal(lean.at(-1), 0);
+  // The first two times that it leans furthest back are one full swing apart, and the second is weaker.
+  const tops = lean.flatMap((x, i) => (x > 0 && x > (lean[i - 1] ?? 0) && x >= (lean[i + 1] ?? 0) ? [i] : []));
+  const [first = 0, second = 0] = tops;
+  const swing = 1 / (DUMMY.rocks * Math.sqrt(1 - DUMMY.tires ** 2));
+  assert.ok(Math.abs((second - first) / 500 / swing - 1) < 0.02, `${(second - first) / 500} instead of ${swing}`);
+  const weaker = Math.exp(-2 * Math.PI * DUMMY.rocks * DUMMY.tires * swing);
+  assert.ok(Math.abs((lean[second] ?? 0) / (lean[first] ?? 1) / weaker - 1) < 0.03);
+});
+
+test('it says whether the ball went beside the wall or over it, and what it hit', () => {
+  const pitch: Pitch = { goal: 24, wall: [[9.15, 0]], guard: [23.6, 0] };
+  const kicked = (params: Partial<FlightParams>) => play(pitch, params, () => false);
+  assert.deepEqual([kicked({ aside: 0.1, up: 0.2 })].map(({ passed, end }) => [passed, end])[0], [1, 2]);
+  const over = kicked({ up: 0.32, speed: 22.5 });
+  assert.deepEqual([over.passed, over.end, over.touched], [2, 4, 3], 'over the wall, and into the dummy');
+  const two: Pitch = { goal: 24, wall: [-0.275, 0.275].map((z) => [9.15, z] as const) };
+  const seen: number[] = [];
+  const between = play(two, { up: 0.26, speed: 23, air: 0 }, ({ at }) => {
+    if (Math.abs((at[0] ?? 0) - 9.15) < 0.03) seen.push(at[1] ?? 0);
+    return false;
+  });
+  assert.ok(Math.min(...seen) > DUMMY.shoulders && Math.max(...seen) < DUMMY.height, `${seen}`);
+  assert.deepEqual([between.passed, between.touched === 2], [2, false], 'between two heads there is only air');
 });
 
 test('it comes back from the wall, from a post and from the boards, and always comes to rest', () => {

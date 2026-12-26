@@ -4,12 +4,12 @@ import { AIR, BALL, BallFlightSolver, CROSS, type FlightState, type Pitch } from
 const DEGREE = Math.PI / 180;
 const KMH = 1 / 3.6;
 
-/** A free kick from straight in front: the goal, five players 9.15 m away, who block every straight way in, and the keeper, m. */
-export const PITCH: Pitch = {
+/** A free kick from straight in front, m: the goal, five dummies 9.15 m away, which block every straight way in, and one in the goal. */
+export const PITCH = {
   goal: 24,
   wall: [-1.1, -0.55, 0, 0.55, 1.1].map((z) => [9.15, z] as const),
-  keeper: [23.6, 1.3],
-};
+  guard: [23.6, 0],
+} as const satisfies Pitch;
 
 const bend = (s: FlightState) => `${Math.abs(s.bent).toFixed(1)} m`;
 
@@ -27,7 +27,7 @@ const AIR_AND_BALL = {
 export default lab({
   id: 'freekick',
   name: 'Bending free kick',
-  question: 'How does a spinning ball bend round a wall of players?',
+  question: 'How does a spinning ball bend round a free kick wall?',
   card: ['Spin a ball through the air', 'score from a free kick'],
   idea: part({
     title: 'Air pushes a spinning ball aside',
@@ -135,7 +135,7 @@ export default lab({
   }),
   world: part({
     title: 'Over the wall, or round it',
-    intro: 'You are 24 metres from the goal. Five players block every straight way into it.',
+    intro: 'You are 24 metres from the goal. Five training dummies block every straight way into it.',
     place: 'A free kick',
     day: true,
     solver: () => new BallFlightSolver(PITCH),
@@ -206,7 +206,7 @@ export default lab({
       const [end, touched] = [Math.round(s.end), Math.round(s.touched)];
       if (end === 2) return touched === 1 ? 'It bounces into the goal!' : 'It’s in the goal!';
       if (end === 3) return 'It hit the wall.';
-      if (end === 4) return s.held > 0.5 ? 'The keeper has it.' : 'The keeper got a hand to it.';
+      if (end === 4) return 'It hit the dummy in the goal.';
       if (touched === 4)
         return end ? 'It came back from the frame of the goal, and stayed out.' : 'It hit the frame of the goal!';
       if (end === 5) return 'It missed the goal.';
@@ -235,11 +235,11 @@ export default lab({
     ],
     middle: [0.25, 0.06, 0],
     unseen:
-      'A ball lies 24 metres from a goal, with a wall of five players and a keeper in the way. Behind the stand are wooded hills. With enough spin the ball curves round the wall and into the goal.',
+      'A ball lies 24 metres from a goal, with a wall of five training dummies in the way. One more stands in the goal. Behind the stand are wooded hills. With enough spin the ball curves round the wall and into the goal.',
     simplified: [
-      'The keeper starts late, because the wall hides the ball, and reckons with a straight flight. Real ones read a bend a little.',
-      'The ball bounces and rolls as on good grass. How much people, posts and boards give back is an estimate.',
-      'There is no wind, and the players keep out of the ball’s way after the first touch.',
+      'The dummies only rock when they are hit. In a match the wall would jump, and a keeper would dive.',
+      'The ball bounces and rolls as on good grass. How much dummies, posts and boards give back is an estimate, and so is how the dummies rock.',
+      'There is no wind. The net swings like a loose skin that is held at its edges.',
       'The ball is drawn half as big again as it is, and turns four times slower in the air, so that you can follow it.',
     ],
     rule: [
@@ -249,12 +249,13 @@ export default lab({
     ],
     picture: { seconds: 1.9, set: { aside: -15 * DEGREE, spin: -9, up: 14 * DEGREE, speed: 100 * KMH } },
     scene: async () => {
-      const [{ world }, model, land] = await Promise.all([
+      const [{ world }, model, dummy, land] = await Promise.all([
         import('./world.ts'),
         import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
+        import('@nablara/scene/dummy').then(({ loadDummy }) => loadDummy()),
         import('@nablara/scene/land').then(({ loadLand }) => loadLand('valley')),
       ]);
-      return { default: world(model, land) };
+      return { default: world(model, dummy, land) };
     },
   }),
 });

@@ -98,6 +98,8 @@ as it is in the list.
 - The start alone reaches no goal in 12 seconds. Each goal can be reached the way the lab says, within 40.
 - The words fit: titles, questions, hints, and at most 122 letters under the scene.
 - Numbers in the words agree with the solver, where a sentence states a result.
+- The net of the free kick swings as often as the exact answer for a skin that is held at its edges. It bulges with the ball, stays behind
+  it, and hangs still again when the ball lies.
 
 ## Visual gates
 
@@ -167,7 +169,7 @@ These run on the built site. Any console error also fails a test.
   the chart, the views and the note about time don't cover each other.
 - The first slider follows the keyboard, and "Reset values" puts it back.
 - No console error, and no problem that axe can find.
-- The people in `freekick` come from their model, and when its file is lost the lab runs with simple ones. So does the robot in
+- The kicker and the dummies in `freekick` come from their models, and when a file is lost the lab runs with simple ones. So does the robot in
   `motor`, and without its file nobody sits at the wheel, and the storm in `plane`, which is a grey ceiling without it.
 - The six lands come from their files, and when one is lost or damaged a simpler place is drawn.
 - In `plane` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the same limits.

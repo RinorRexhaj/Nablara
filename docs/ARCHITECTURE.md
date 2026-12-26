@@ -232,9 +232,10 @@ its first moment until then, so the arrival is no part of the run.
 
 **The figure of a person** is one of the two kinds of models that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
 fetches it once for all scenes, gives every person their own clothes, and turns the joints. A lab asks for it together with its
-scene, as `freekick` and `skater` do in their `index.ts`. `motor` asks for the robot, which has the same joints. If the file doesn't
+scene, as `freekick` does for its kicker and `skater` for its skater, in their `index.ts`. `motor` asks for the robot, which has the same joints. If the file doesn't
 come, or has lost its clothes, the people are drawn from tubes as before, the car has no driver, and the lab runs on. Every person is one draw call, and one more for their
-shadow.
+shadow. The training dummies of `freekick` have no joints and a file of their own ([`dummy.ts`](../packages/scene/src/figure/dummy.ts)).
+Without it they are drawn as round boards with a head.
 
 **Land with its trees** is the other. [`land/index.ts`](../packages/scene/src/land/index.ts) fetches a land, the trees and their
 places together. `coaster`, `skater`, `motor`, `plane`, `generator` and `freekick` ask for them in their `index.ts`. If one of the three
@@ -363,9 +364,9 @@ table.
 
 Scenes by day use one shadow map of 1024 px on every device, which is more than the budget allows a low Chromebook. What that
 costs there isn't known: it goes on the list for S2. Six labs are by day. They draw 56,000 to
-96,000 triangles, shadows included, in 26 to 73 draw calls. In `freekick` a third of its 93,000 triangles are in the
-shadows, so a scene by day with more than seven people needs a lighter figure or fewer shadows. Its work per frame is
-0.6 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.9 ms and 6.3 ms. On integrated Intel graphics,
+96,000 triangles, shadows included, in 26 to 73 draw calls. One person costs 9,572 of them with the
+shadow, so a scene by day with more than seven people needs a lighter figure or fewer shadows. `freekick` had seven until dummies
+replaced six of them. With all seven its work per frame was 0.6 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it was 2.9 ms and 6.3 ms. On integrated Intel graphics,
 at 1440 × 900 and pixel ratio 1.5, it kept 60 frames a second (**measured** 2026-12-26).
 
 The most expensive physics was that of `mri`. It took 30 ms before large lists were copied in one go, and since 2026-12-26 each

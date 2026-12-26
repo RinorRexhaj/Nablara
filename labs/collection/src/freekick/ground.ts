@@ -211,18 +211,18 @@ export function frame(): Mesh {
 const ALONG = 60;
 /** The valley of the roller coaster has level ground for a pitch too, with hills on all sides. */
 export function valley(model: LandModel, unit: number): Land {
-  // No tree on the pitch or in the stand. The people leave room for few triangles, so close by some of its trees are enough.
+  // No tree on the pitch or in the stand. Close by, most of the valley's trees are enough.
   const pitch = (x: number, z: number) => {
     const from = x * unit + ALONG - goal;
     return from > -113 && from < 32 && Math.abs(z * unit) < 42;
   };
   const free = (x: number, z: number) =>
-    !pitch(x, z) && (Math.hypot(x, z) * unit > 130 || scatter(Math.round(x * 50), 24) > 0.65);
-  const land = new Land(model, { unit, simple: 0, free });
+    !pitch(x, z) && (Math.hypot(x, z) * unit > 130 || scatter(Math.round(x * 50), 24) > 0.3);
+  const land = new Land(model, { unit, simple: 24, free });
   land.position.set(ALONG / unit, -land.height(0, 0) - 0.012, 0);
   // The valley has trees on the left of the pitch. These stand on the right.
   const right = wood().map(([x, z, tall]) => [(x - ALONG) / unit, z / unit, tall / unit] as const);
-  const some = right.filter(([x, z], i) => z > 0 && i % 3 === 0 && !pitch(x, z));
+  const some = right.filter(([x, z], i) => z > 0 && i % 3 < 2 && !pitch(x, z));
   land.add(plants(model, some, land.height, 0));
   return land;
 }

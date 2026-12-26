@@ -1,82 +1,118 @@
-import { GOAL } from '@nablara/sim/ball-flight';
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, LineBasicMaterial, LineSegments } from 'three';
-import { PITCH } from './index.ts';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  CanvasTexture,
+  DoubleSide,
+  DynamicDrawUsage,
+  Mesh,
+  MeshLambertMaterial,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from 'three';
+import { Netting } from './netting.ts';
 
-/** Between two strings of the net, m. Real ones have about 12 cm, which would be a grey veil from here. */
-const MESH = 0.244;
-/** So far around the ball the net gives way with it, m. */
-const ROUND = 0.55;
+/** From one side of a mesh to the other, m. */
+const MESH = 0.12;
+/** The picture repeats after one mesh across and two rows of them down. */
+const TILE = [MESH, MESH * Math.sqrt(3)] as const;
 
-/** The net of the goal, in metres. It bulges where the ball pushes it, by as much as the physics says. */
-export class Net extends LineSegments<BufferGeometry, LineBasicMaterial> {
-  private readonly rest: Float32Array;
-  /** Which way each point can be pushed: 0 to the back, 1 up, 2 to the side. */
-  private readonly way: Uint8Array;
-  private bulges = false;
+/** The net of the goal, in metres. Netting works out where it hangs, and a picture of strings lies on it. */
+export class Net extends Mesh<BufferGeometry, MeshLambertMaterial> {
+  private readonly netting: Netting;
+  private drawn = false;
 
   constructor() {
-    const [half, high, deep, front] = [GOAL.width / 2 + GOAL.post, GOAL.height + GOAL.post, GOAL.depth, PITCH.goal];
-    const at: number[] = [];
-    const way: number[] = [];
-    /** One side of the net: `place` puts a point of it into the world. */
-    const side = (across: number, down: number, axis: number, place: (u: number, v: number) => number[]) => {
-      const [m, n] = [Math.round(across / MESH), Math.round(down / MESH)];
-      for (let i = 0; i <= m; i++)
-        for (let j = 0; j <= n; j++)
-          for (const [k, l] of [
-            [i + 1, j],
-            [i, j + 1],
-          ] as const) {
-            if (k > m || l > n) continue;
-            at.push(...place(i / m, j / n), ...place(k / m, l / n));
-            way.push(axis, axis);
-          }
-    };
-    side(2 * half, high, 0, (u, v) => [front + deep, v * high, (2 * u - 1) * half]);
-    side(2 * half, deep, 1, (u, v) => [front + v * deep, high, (2 * u - 1) * half]);
-    for (const z of [-half, half]) side(deep, high, 2, (u, v) => [front + u * deep, v * high, z]);
-    const rest = new Float32Array(at);
+    const uv: number[] = [];
+    const index: number[] = [];
+    let count = 0;
+    const netting = new Netting();
+    for (const { across, down, size } of netting.sides) {
+      const row = across + 1;
+      for (let j = 0; j <= down; j++)
+        for (let k = 0; k <= across; k++) {
+          uv.push(((k / across) * size[0]) / TILE[0], ((j / down) * size[1]) / TILE[1]);
+          if (j === down || k === across) continue;
+          const i = count + j * row + k;
+          index.push(i, i + 1, i + row, i + 1, i + row + 1, i + row);
+        }
+      count += row * (down + 1);
+    }
     const geometry = new BufferGeometry();
-    const now = new BufferAttribute(rest.slice(), 3);
-    now.setUsage(DynamicDrawUsage);
-    geometry.setAttribute('position', now);
-    super(geometry, new LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.62 }));
-    this.rest = rest;
-    this.way = new Uint8Array(way);
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage));
+    geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
+    geometry.setIndex(index);
+    const map = strings();
+    const material = new MeshLambertMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide });
+    material.addEventListener('dispose', () => map.dispose());
+    super(geometry, material);
+    this.netting = netting;
     this.frustumCulled = false;
+    this.show();
   }
 
-  /** `ball` is the middle of the ball, and `from` says whether it came from inside. */
-  push([x = 0, y = 0, z = 0]: readonly number[], radius: number, inside: boolean): void {
-    const [half, back] = [GOAL.width / 2, PITCH.goal + GOAL.depth];
-    const near = x > PITCH.goal && x < back + 1.5 && y < GOAL.height + 1.5 && Math.abs(z) < half + 1.5;
-    // How far the ball stands past each side of the net, seen from where it came from.
-    const past = inside
-      ? [x + radius - back, y + radius - GOAL.height, Math.abs(z) + radius - half]
-      : [x - radius - back, y - radius - GOAL.height, Math.abs(z) - radius - half];
-    const pushes = near && past.some((p, i) => (inside ? p > 0 : p < 0 && p > -1 && this.alone(past, i)));
-    if (!pushes && !this.bulges) return;
-    this.bulges = pushes;
+  calm(): void {
+    this.netting.calm();
+    this.drawn = false;
+  }
+
+  /** Moves on by one STEP of the netting. */
+  step(ball: readonly number[], radius: number, inside: boolean): void {
+    const before = this.netting.swings;
+    this.netting.step(ball, radius, inside);
+    if (before || this.netting.swings) this.drawn = false;
+  }
+
+  /** Puts every point where the net is now. */
+  show(): void {
+    if (this.drawn) return;
+    this.drawn = true;
     const at = this.geometry.getAttribute('position') as BufferAttribute;
-    const array = at.array as Float32Array;
-    array.set(this.rest);
-    if (pushes)
-      for (let i = 0; i < this.way.length; i++) {
-        const axis = this.way[i] as number;
-        const deep = past[axis] as number;
-        if (inside ? deep <= 0 : !(deep < 0 && deep > -1 && this.alone(past, axis))) continue;
-        const [px, py, pz] = [this.rest[3 * i], this.rest[3 * i + 1], this.rest[3 * i + 2]] as [number, number, number];
-        if (axis === 2 && pz * z < 0) continue;
-        const apart = [axis === 0 ? 0 : px - x, axis === 1 ? 0 : py - y, axis === 2 ? 0 : pz - z];
-        const share = Math.exp(-(apart.reduce((sum, a) => sum + a * a, 0) / ROUND ** 2));
-        const sign = axis === 2 ? Math.sign(z) : 1;
-        array[3 * i + axis] = (array[3 * i + axis] as number) + sign * deep * share;
+    let start = 0;
+    for (const { flat, hangs, moved, axis, out } of this.netting.sides) {
+      const array = at.array as Float32Array;
+      array.set(flat, start);
+      for (let i = 0; i < hangs.length; i++) {
+        const c = start + 3 * i + axis;
+        array[c] = (array[c] as number) + out * ((hangs[i] as number) + (moved[i] as number));
       }
+      start += flat.length;
+    }
     at.needsUpdate = true;
+    this.geometry.computeVertexNormals(); // so that folds and dents catch the sun
   }
+}
 
-  /** From outside the ball leans on one side only: the one it is least far through. */
-  private alone(past: readonly number[], axis: number): boolean {
-    return past.every((p, i) => p < 0 && (i === axis || p <= (past[axis] as number)));
+/** Six-sided meshes of white string. From far away they melt into a thin veil, as those of a real net do. */
+function strings(): CanvasTexture {
+  const wide = 128;
+  const high = Math.round(wide * Math.sqrt(3));
+  const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+  const pen = canvas.getContext('2d');
+  if (pen) {
+    pen.strokeStyle = '#fff';
+    pen.lineWidth = 13;
+    pen.lineJoin = 'round';
+    const side = wide / Math.sqrt(3);
+    // Around the middle of each mesh, and over the edges of the picture, so that it repeats.
+    for (const [x, y] of [
+      [0, 0],
+      [1, 0],
+      [0.5, 0.5],
+      [0, 1],
+      [1, 1],
+    ] as const) {
+      pen.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const turn = ((k + 0.5) * Math.PI) / 3;
+        pen.lineTo(x * wide + side * Math.cos(turn), y * high + side * Math.sin(turn));
+      }
+      pen.closePath();
+      pen.stroke();
+    }
   }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.anisotropy = 2;
+  return map;
 }

@@ -32,30 +32,22 @@ export type FlightState = {
   /** Turns a second about the upright line. The grass takes some of it. */
   spin: number;
   turned: number;
-  /** 0 not decided, 1 it came down before the goal, 2 in the goal, 3 it hit the wall, 4 the keeper has it, 5 missed. */
+  /** 0 not decided, 1 it came down before the goal, 2 in the goal, 3 it hit the wall, 4 it hit the dummy in the goal, 5 missed. */
   end: number;
-  /** What it touched first: 0 nothing, 1 the grass, 2 the wall, 3 the keeper, 4 the post or the bar, 5 the net, 6 the boards or the stand. */
+  /** What it touched first: 0 nothing, 1 the grass, 2 the wall, 3 the dummy in the goal, 4 the post or the bar, 5 the net, 6 the boards or the stand. */
   touched: number;
   /** 1 when the ball lies still, or is gone from sight. */
   lies: number;
-  /** 1 when nothing moves any more, the keeper included. */
+  /** 1 when nothing moves any more, the dummies included. */
   still: number;
   /** How it got past the wall: 1 beside it, 2 over it. */
   passed: number;
   /** How far it is from the straight line that it was kicked along, m. Positive is to the right. Kept from the first touch on. */
   bent: number;
-  /** The keeper: to the right and up, m, for the middle of the body, and how far it leans to the right, radians. */
-  keeper: number[];
-  /** How fast these three change. */
-  dive: number[];
-  /** When the keeper first saw the ball, s. 0 before that. */
-  seen: number;
-  /** How fast the keeper's jump goes to the right, m/s. 0 before it. In the air nobody can turn round. */
-  jumped: number;
-  /** When the keeper's feet leave the ground, s, and how fast the body then goes up, m/s. */
-  leaves: number[];
-  /** 1 while the keeper holds the ball. */
-  held: number;
+  /** How far each dummy leans back, away from the kicker, radians: those in the wall, and then the one in the goal. */
+  lean: number[];
+  /** How fast that changes. */
+  rocks: number[];
   /** 1 once the whole ball was over the line, between the posts. */
   inside: number;
   /** How long the ball has hardly moved, s. */
@@ -66,14 +58,29 @@ export type FlightState = {
 export interface Pitch {
   /** How far away the goal is, m. */
   goal: number;
-  /** Middles of the players in the wall, and of the keeper: x, z. */
+  /** Where the dummies in the wall stand, and the one in the goal: x, z. */
   wall: readonly (readonly [number, number])[];
-  keeper: readonly [number, number];
+  guard?: readonly [number, number];
 }
 /** Inner size of a goal, and how deep its net is, m. The posts are 12 cm thick. */
 export const GOAL = { width: 7.32, height: 2.44, depth: 2, post: 0.06 };
-/** A player from the front: half as wide as the shoulders, and as tall, m. The wall jumps this high. */
-export const PLAYER = { half: 0.27, thick: 0.12, height: 1.8, jump: 0.2 };
+/**
+ * A training dummy, as large as a player, m: half as wide as it is and half as thick, its shoulders this high, and above them a
+ * round head of this radius. It is light, kg, and stands on a springy foot. Hit, it rocks this often, 1/s, and each swing is
+ * weaker than the last. The file in assets/figure has the same size.
+ */
+export const DUMMY = {
+  half: 0.27,
+  thick: 0.12,
+  shoulders: 1.5,
+  head: 0.11,
+  height: 1.8,
+  mass: 8,
+  rocks: 1.6,
+  tires: 0.2,
+};
+/** How hard it is to turn it about its foot, kg m², as for an upright board. */
+const HEAVY = (DUMMY.mass * DUMMY.height ** 2) / 3;
 /** Behind the goal: the boards with advertising, and the stand, which starts at the boards' top and climbs, m. Its people sit `sits` high. */
 export const AROUND = { boards: 7, high: 0.9, stand: 9, climb: 0.5, end: 24, sits: 1.15 };
 
@@ -86,40 +93,10 @@ export const BOUNCE = 0.6;
 export const ROLLING = 1;
 /** How hard grass holds a ball that slides over it, in shares of the push on the grass. */
 const GRIP = 0.6;
-/** People, posts and boards give back less or more. */
-const GIVES = { player: 0.35, post: 0.6, boards: 0.45, stand: 0.15 };
+/** Dummies, posts and boards give back less or more. */
+export const GIVES = { dummy: 0.35, post: 0.6, boards: 0.45, stand: 0.15 };
 /** How fast the net swings back, 1/s. It is held so loosely that it swings only once. */
-const NET = 22;
-
-/**
- * The keeper's body, m: the middle of it when standing, and how far hands and feet are from there. The body moves this long after
- * the ball came out from behind the wall, s, pushes off this hard, m/s², and gets this fast, m/s. So it takes about a second from
- * the middle into a corner, as measured for the best keepers.
- */
-export const KEEPER = {
-  middle: 0.98,
-  arms: 1.3,
-  legs: 0.93,
-  thick: 0.14,
-  hands: 0.24,
-  waits: 0.2,
-  pushes: 5.5,
-  fast: 3.2,
-  up: 2.6,
-};
-/** Farther over than this, nobody can lean, radians. */
-const LYING = 1.45;
-
-/** How high the players in the wall are above the grass. They jump when the ball comes. */
-export function jump(
-  time: number,
-  { speed, up, aside }: Pick<FlightParams, 'speed' | 'up' | 'aside'>,
-  wall: number,
-): number {
-  const start = Math.sqrt(2 * PLAYER.jump * G);
-  const since = time - wall / (speed * Math.cos(up) * Math.cos(aside)) + start / G;
-  return Math.max(0, start * since - (G * since * since) / 2);
-}
+const NET = 13;
 
 /** How strongly spin bends the flight. It grows with the spin of the ball's skin against its speed, and then less and less. */
 export function lift(skin: number, speed: number): number {
@@ -129,16 +106,19 @@ export function lift(skin: number, speed: number): number {
 
 /**
  * A ball with spin in still air: its weight, the drag of the air, and the push to the side. With a pitch it flies on after that:
- * it bounces, rolls, swings in the net, and comes back from the wall, the posts, the boards and the keeper, who dives for it.
+ * it bounces, rolls, swings in the net, and comes back from the wall, the posts, the boards and the dummies, which rock.
  */
 export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
   readonly dt = 1 / 500;
   private readonly pitch: Pitch | null;
   private readonly drag: number;
+  /** Those in the wall, and then the one in the goal. */
+  private readonly dummies: Pitch['wall'];
 
   constructor(pitch: Pitch | null = null, drag = DRAG) {
     super();
     this.pitch = pitch;
+    this.dummies = pitch ? [...pitch.wall, ...(pitch.guard ? [pitch.guard] : [])] : [];
     this.drag = drag;
   }
 
@@ -157,12 +137,8 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
       still: 0,
       passed: 0,
       bent: 0,
-      keeper: [this.pitch?.keeper[1] ?? 0, KEEPER.middle, 0],
-      dive: [0, 0, 0],
-      seen: 0,
-      jumped: 0,
-      leaves: [0, 0],
-      held: 0,
+      lean: this.dummies.map(() => 0),
+      rocks: this.dummies.map(() => 0),
       inside: 0,
       quiet: 0,
       time: 0,
@@ -173,11 +149,8 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     const { s, p, dt, pitch } = this;
     if (s.still) return;
     s.time += dt;
-    if (pitch) this.guard(pitch);
-    if (s.held || s.lies) {
-      this.rest();
-      return;
-    }
+    this.rock();
+    if (s.lies) return;
     // The middle of the step, and then the whole step with the push found there.
     const at = s.at as Vec3;
     const going = s.going as Vec3;
@@ -217,8 +190,7 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
   private meet(before: Vec3, pitch: Pitch): void {
     const { s } = this;
     const { goal } = pitch;
-    this.meetWall(before, pitch);
-    this.meetKeeper(goal);
+    this.meetDummies(before, pitch);
 
     // The frame of the goal: two posts and the bar.
     const [x = 0, y = 0, z = 0] = s.at;
@@ -238,55 +210,55 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     // On the grass, or on top of the net.
     s.quiet = Math.hypot(...s.going) < 0.08 ? s.quiet + this.dt : 0;
     if (s.quiet > 0.3 || x < -14 || Math.abs(z) > 32) s.lies = 1;
-    if (s.lies && !s.end) s.end = x < goal ? 1 : 5;
+    if (!s.lies) return;
+    if (!s.end) s.end = x < goal ? 1 : 5;
+    s.going = [0, 0, 0];
+    s.side = [0, 0, 0];
+    s.spin = 0;
   }
 
-  private meetWall(before: Vec3, { goal, wall }: Pitch): void {
-    const { s, p } = this;
+  private meetDummies(before: Vec3, { wall }: Pitch): void {
+    const { s } = this;
     const [x = 0, y = 0, z = 0] = s.at;
-    const line = wall[0]?.[0] ?? goal;
-    if (!s.passed && before[0] < line && x >= line)
-      s.passed = wall.every(([, middle]) => Math.abs(z - middle) > PLAYER.half) ? 1 : 2;
-    if (Math.abs(x - line) > 0.5) return;
-    const { half, thick, height } = PLAYER;
-    const top = height + jump(s.time, p, line) - thick;
-    for (const [px, pz] of wall) {
-      const near: Vec3 = [px, Math.min(y, top), clamp(z, pz - half + thick, pz + half - thick)];
-      if (this.strike(near, thick, GIVES.player, 2) && !s.end) s.end = 3;
+    const { half, thick, shoulders, head, height } = DUMMY;
+    const line = wall[0]?.[0] ?? Number.POSITIVE_INFINITY;
+    if (!s.passed && before[0] < line && x >= line) {
+      // Beside it is past either end, not between two of them.
+      const sides = wall.map(([, middle]) => middle);
+      s.passed = z < Math.min(...sides) - half || z > Math.max(...sides) + half ? 1 : 2;
+    }
+    for (const [i, [px, pz]] of this.dummies.entries()) {
+      if (Math.abs(x - px) > 0.5) continue;
+      const inWall = i < wall.length;
+      const body: Vec3 = [px, Math.min(y, shoulders - thick), clamp(z, pz - half + thick, pz + half - thick)];
+      const above: Vec3 = [px, clamp(y, shoulders, height - head), pz];
+      const hit =
+        this.strike(body, thick, GIVES.dummy, inWall ? 2 : 3, i) ||
+        this.strike(above, head, GIVES.dummy, inWall ? 2 : 3, i);
+      if (hit && !s.end) s.end = inWall ? 3 : 4;
     }
   }
 
-  private meetKeeper(goal: number): void {
-    const { s } = this;
-    const [x = 0, y = 0, z = 0] = s.at;
-    const px = this.pitch?.keeper[0] ?? goal;
-    if (Math.abs(x - px) > 0.6) return;
-    const [kz = 0, ky = 0, lean = 0] = s.keeper;
-    const [across, upright] = [Math.sin(lean), Math.cos(lean)];
-    // How far along the body, from the middle toward the hands.
-    const along = clamp((z - kz) * across + (y - ky) * upright, -KEEPER.legs, KEEPER.arms);
-    const near: Vec3 = [px, ky + along * upright, kz + along * across];
-    const hands = along > 0.75;
-    const apart = Math.hypot(x - near[0], y - near[1], z - near[2]);
-    if (apart > (hands ? KEEPER.hands : KEEPER.thick) + BALL.radius) return;
-    s.touched ||= 3;
-    if (!s.end) s.end = 4;
-    // At full stretch the hands can only push it away.
-    if (hands && Math.abs(lean) < 0.7) s.held = 1;
-    else this.strike(near, hands ? KEEPER.hands : KEEPER.thick, GIVES.player, 3);
-  }
-
-  /** Comes back from a round thing with its middle at `near`. */
-  private strike(near: Vec3, thick: number, gives: number, what: number): boolean {
+  /**
+   * Comes back from a round thing with its middle at `near`. If that is the `dummy` of this number, the same push starts it
+   * rocking, so it gives way a little.
+   */
+  private strike(near: Vec3, thick: number, gives: number, what: number, dummy = -1): boolean {
     const { s } = this;
     const away = s.at.map((x, i) => x - (near[i] as number));
     const apart = Math.hypot(...away);
     const least = thick + BALL.radius;
     if (apart >= least || !apart) return false;
     const n = away.map((a) => a / apart);
-    const into = n.reduce((sum, a, i) => sum + a * (s.going[i] as number), 0);
+    // It only rocks to and fro. The higher it is hit, the more easily it gives way.
+    const arm = dummy < 0 ? 0 : (near[1] as number) * (n[0] as number);
+    const into = n.reduce((sum, a, i) => sum + a * (s.going[i] as number), 0) - arm * (s.rocks[dummy] ?? 0);
     s.at = near.map((x, i) => x + (n[i] as number) * least);
-    if (into < 0) s.going = s.going.map((v, i) => v - (1 + gives) * into * (n[i] as number));
+    if (into < 0) {
+      const push = (-(1 + gives) * into) / (1 / BALL.mass + arm ** 2 / HEAVY);
+      s.going = s.going.map((v, i) => v + (push / BALL.mass) * (n[i] as number));
+      if (dummy >= 0) s.rocks[dummy] = (s.rocks[dummy] as number) - (push * arm) / HEAVY;
+    }
     s.touched ||= what;
     return true;
   }
@@ -365,87 +337,22 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     }
   }
 
-  /** The keeper: waits until the ball is in sight, reckons where it will come, and goes there. */
-  private guard({ keeper, wall }: Pitch): void {
-    const { s, p, dt } = this;
-    const [px] = keeper;
-    const [x = 0, y = 0, z = 0] = s.at;
-    const [vx = 0, vy = 0, vz = 0] = s.going;
-    let [kz = 0, ky = 0, lean = 0] = s.keeper;
-    let [fast = 0, rise = 0, turn = 0] = s.dive;
-    if (!s.seen && this.inSight(wall, px)) s.seen = s.time;
-
-    let goal = 0;
-    if (s.seen && s.time > s.seen + KEEPER.waits && !s.jumped && !s.end && vx > 1 && x < px) {
-      // Keepers know how a ball slows down and falls. The bend can fool them: they reckon with a straight line.
-      const slows = (0.5 * AIR * CROSS * this.drag * p.air) / BALL.mass;
-      const left = slows ? Math.expm1(slows * (px - x)) / (slows * vx) : (px - x) / vx;
-      const far = z + (vz / vx) * (px - x) - kz;
-      const high = clamp(y + (vy / vx) * (px - x) - (G * left * left) / 2, 0.2, GOAL.height);
-      goal = clamp(far / Math.max(left, 0.15), -1.5, 1.5);
-      // The body tips so that it points at the place where the ball will come. What the arms don't reach, the jump has to add.
-      const tips = Math.sign(far) * Math.min(LYING, Math.atan2(Math.abs(far), Math.max(0.1, high - 0.6)));
-      const goes = Math.max(0, Math.abs(far) - KEEPER.arms * Math.sin(Math.abs(tips)));
-      const comes = Math.abs(kz + far) < GOAL.width / 2 + 0.4;
-      if (comes && Math.abs(far) > 0.5 && left < 0.4 + goes / KEEPER.fast) {
-        s.jumped = Math.sign(far) * clamp(goes / Math.max(0.1, left - 0.1), 1, KEEPER.fast);
-        turn = tips / Math.max(0.3, left);
-        // The feet push for as long as they can, so that the body is in the air for half a second at most.
-        const flies = Math.min(left, 0.45);
-        const leans = lean + turn * (left - flies);
-        const needs = high - KEEPER.arms * Math.cos(tips) - standing(leans);
-        s.leaves = [s.time + left - flies, clamp(needs / flies + (G * flies) / 2, 0.1, KEEPER.up)];
-      }
+  /** Each dummy swings on its springy foot, less and less. When they stand and the ball lies, nothing moves any more. */
+  private rock(): void {
+    const { s, dt } = this;
+    const often = 2 * Math.PI * DUMMY.rocks;
+    let moves = false;
+    for (const [i, lean] of s.lean.entries()) {
+      const fast = s.rocks[i] as number;
+      if (!lean && !fast) continue;
+      const next = fast - (often ** 2 * lean + 2 * DUMMY.tires * often * fast) * dt;
+      const stands = Math.abs(lean) < 0.002 && Math.abs(next) < 0.02;
+      s.rocks[i] = stands ? 0 : next;
+      s.lean[i] = stands ? 0 : lean + next * dt;
+      moves ||= !stands;
     }
-    const [leaves = 0, up = 0] = s.leaves;
-    const flies = s.jumped !== 0 && s.time >= leaves;
-    const lies = flies && Math.abs(lean) >= LYING && ky <= standing(lean) + 1e-3;
-    const wants = s.jumped || goal;
-    if (lies) fast -= Math.sign(fast) * Math.min(Math.abs(fast), 9 * dt);
-    else fast += clamp(wants - fast, -KEEPER.pushes * dt, KEEPER.pushes * dt);
-    if (s.jumped) lean = clamp(lean + turn * dt, -LYING, LYING);
-    if (flies) rise = s.time - dt < leaves ? up : rise - G * dt;
-    kz += fast * dt;
-    ky += rise * dt;
-    if (!flies || ky < standing(lean)) {
-      ky = standing(lean);
-      rise = 0;
-    }
-    s.keeper = [kz, ky, lean];
-    s.dive = [fast, rise, turn];
-  }
-
-  /** Whether the straight line from the keeper's eyes to the ball gets past the wall. */
-  private inSight(wall: Pitch['wall'], px: number): boolean {
-    const { s, p } = this;
-    const [x = 0, y = 0, z = 0] = s.at;
-    const line = wall[0]?.[0] ?? 0;
-    if (x >= line || !wall.length) return true;
-    const share = (line - x) / (px - x);
-    const [high, across] = [y + (1.65 - y) * share, z + ((s.keeper[0] ?? 0) - z) * share];
-    if (high > PLAYER.height + jump(s.time, p, line)) return true;
-    const sides = wall.map(([, pz]) => pz);
-    return across < Math.min(...sides) - PLAYER.half || across > Math.max(...sides) + PLAYER.half;
-  }
-
-  /** The ball lies somewhere, or in the keeper's hands. The keeper may still be falling. */
-  private rest(): void {
-    const { s } = this;
-    s.going = [0, 0, 0];
-    s.side = [0, 0, 0];
-    s.spin = 0;
-    const [kz = 0, ky = 0, lean = 0] = s.keeper;
-    if (s.held) {
-      const arms = KEEPER.arms * 0.8;
-      const to = [s.at[0] as number, ky + arms * Math.cos(lean), kz + arms * Math.sin(lean)];
-      // The hands bring it in, they don't jump to it.
-      s.at = s.at.map((x, i) => x + ((to[i] as number) - x) * Math.min(1, 12 * this.dt));
-    }
-    const [fast = 0, rise = 0] = s.dive;
-    if (Math.abs(fast) < 0.02 && !rise && (!s.jumped || Math.abs(lean) >= LYING)) s.still = 1;
+    if (s.lies && !moves) s.still = 1;
   }
 }
 
-/** How high the middle of the keeper's body is with the feet on the grass, m. */
-const standing = (lean: number): number => KEEPER.thick + (KEEPER.middle - KEEPER.thick) * Math.cos(lean);
 const clamp = (x: number, low: number, high: number): number => Math.min(high, Math.max(low, x));

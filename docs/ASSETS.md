@@ -91,6 +91,18 @@ part its name, role, pivot, joint and collision shape.
   [`driver.ts`](../labs/collection/src/motor/driver.ts) puts the rim of the wheel there. Move the wheel, and the arms need new turns.
 - **No yellow, orange or blue on it**, although test dummies often have them. In this lab they mean energy, push and field.
 
+## The training dummy
+
+`dummy.glb` in the same folder stands in the wall and the goal of `freekick`: a player in one piece without a face, on a wide foot. It is
+1,036 triangles in one mesh, and 9.7 KB (**measured**).
+
+- **It is our own design.** [`build_dummy.py`](../assets/figure/build_dummy.py) makes all of it, from no other file.
+- **It is as large as the block that the ball bounces off:** `DUMMY` in
+  [`ball-flight.ts`](../packages/sim/src/solvers/ball-flight.ts). Change both, or the ball bounces off nothing.
+- **All of them are one draw call,** and one more for their shadow. `loadDummy()` in
+  [`dummy.ts`](../packages/scene/src/figure/dummy.ts) fetches the file, and `Dummies` gives each its place, its colour and how far it leans.
+- **No yellow, orange or blue on it either.**
+
 ## Trees and land
 
 [`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free

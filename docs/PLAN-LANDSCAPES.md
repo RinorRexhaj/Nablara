@@ -1,6 +1,6 @@
 # Plan: landscapes and the second round of notes
 
-**Status: steps 1 to 3 are built, and so are the car and the plane in step 4. The rest is proposed (2026-12-26).** The coaster's valley was the pilot:
+**Status: steps 1 to 4 are built, all but the turbine's gusts. The rest is proposed (2026-12-26).** The coaster's valley was the pilot:
 the owner looked at it before any other lab got the new land. The plan answers the owner's seven notes of that day. They follow the order
 of the labs' cards, so they are about labs 1, 3, 4, 5, 8, 9 and 10. Lab 2, the compass, got no note.
 
@@ -89,9 +89,9 @@ which shows more than any of the views that a lab opens with. Zoomed out as far 
 | | Skater | Car | Plane | Wind turbine | Free kick | Limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
-| Download of the page | 367 → 555 KB | 377 → 546 KB | 340 → 565 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
-| Triangles, with shadows, at most | 54,950 | 90,446 → 86,072 | 101,678 → 88,264 | 70,830 | 92,210 → 98,372 | 100,000 |
-| Draw calls in its views, at most | 38 | 60 | 28 | 32 | 42 | 80 |
+| Download of the page | 367 → 555 KB | 377 → 546 KB | 340 → 565 KB | 304 → 507 KB | 385 → 564 KB | 600 KB |
+| Triangles, with shadows, at most | 54,950 | 90,446 → 86,072 | 101,678 → 88,264 | 70,830 | 92,210 → 64,324 | 100,000 |
+| Draw calls in its views, at most | 38 | 60 | 28 | 32 | 34 | 80 |
 | Memory for pictures and the shadow | 22 MB | 13 MB | 20 MB | 17 MB | 12 MB | 32 MB |
 | A frame on the graphics chip, 1440 × 900 at 1.5 | 1.8 → 2.6 ms | 2.8 → 2.8 ms | 2.4 → 2.6 ms | 1.9 → 2.3 ms | 2.2 → 2.5 ms | 16.7 ms |
 | A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 40 ms | 22 → 29 ms | 26 → 45 ms | |
@@ -100,8 +100,10 @@ which shows more than any of the views that a lab opens with. Zoomed out as far 
 - **What got worse:** without a graphics chip these labs draw 22 to 35 frames a second instead of 38 to 47. A real iPhone keeps
   about 60 in all of them (**measured** 2026-12-26), also in the plane with its far side finished and the car with its robot. The plane's new
   cloud and standing arrows haven't been on the phone yet.
-- **The free kick has almost no triangles left.** Its seven people take 67,000 of them. So few of its trees have leaves on cards, until
-  dummies stand in for the wall and the keeper.
+- **The dummies made room in the free kick, but it isn't faster here.** With its seven people it drew 98,372 triangles in 42 calls. With
+  six dummies it was 56,172, and with more trees it is 64,324 in 34 calls. On this computer a frame takes as long as before, with and
+  without the graphics chip: most of its time goes into filling the picture. A weaker phone or laptop may gain more. That isn't
+  measured.
 
 ### Scenes with land on one side
 
@@ -266,24 +268,24 @@ last the view up close. After each step there is something to look at.
 
 ### 10. Free kick
 
-- **Dummies instead of people (M).** Five for the wall and one in the goal. Each person costs 9,572 triangles with the shadow, so six
-  of them cost 57,432. Six dummies cost about 3,600 (proposed). Real ones are 1.75 to 2.05 m high
-  ([one maker's sizes](https://www.forza.com/uk/forza-pro-air-mannequins), seen in search results only). The kicker stays a person.
-- **What gets lost:** a dummy doesn't jump or dive. Today the lab also shows that a bend beats a keeper, who reckons with a straight
-  flight. That lesson goes. The main one stays: spin bends the ball round the wall. The question, goals, words and tests change, and so
-  does the keeper's row in [DECISIONS.md](DECISIONS.md).
-- **A better net (M).** Today it is a flat grid of white lines. The new one hangs from the frame, sags a little, and swings when the ball
-  hits it. Code draws it, because the ball changes its shape.
+- **Dummies instead of people (M). Built.** Five for the wall and one in the goal. Each person cost 9,572 triangles with the shadow, so six
+  of them cost 57,432. Six dummies cost 12,432 with their shadows (**measured**). Ours is 1.8 m high. Real ones are 1.75 to 2.05 m high
+  ([one maker's sizes](https://www.forza.com/uk/forza-pro-air-mannequins), seen in search results only: the page can't be read by a
+  program). The kicker stays a person. A dummy that is hit rocks on its foot.
+- **What got lost:** a dummy doesn't jump or dive. The lab also showed that a bend beats a keeper, who reckons with a straight
+  flight. That lesson is gone. The main one stays: spin bends the ball round the wall. Both goals of the lab are as they were.
+- **A better net (M). Built.** It was a flat grid of white lines. Now it has six-sided meshes, hangs from the frame in loose folds, bulges
+  with the ball and swings back. Code draws it, because the ball changes its shape.
 - **Trees and hills behind the stadium (M). Built.** From Blender too, as the owner asked: the pitch lies in the roller coaster's
-  valley, so there is no new file.
+  valley, so there is no new file. Since the dummies came there are more trees near the pitch.
 
 ## Order
 
 1. **Quick ones:** inputs that wait, the lamp, and the skater's mask. *Built.*
 2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land. *Built.*
 3. **The same land elsewhere:** skater, car, plane, wind turbine and free kick. *Built.*
-4. **What moves in them:** the car's robot and holding the car (*built*), the plane's standing arrows and its cloud (*built*), then dummies and net
-   for the free kick. The turbine's gusts can wait until after step 5, because lab 1 is the first one that people open.
+4. **What moves in them:** the car's robot and holding the car (*built*), the plane's standing arrows and its cloud (*built*), dummies and net
+   for the free kick (*built*). The turbine's gusts can wait until after step 5, because lab 1 is the first one that people open.
 5. **Northern lights from the ground and up close.** The largest piece, with new physics to source and test. It starts with one still picture.
 
 The page limit of 600 KB holds for all of them (at most 565 KB so far, **measured**). Every step ends with all tests, new

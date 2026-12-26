@@ -137,7 +137,8 @@ for (const { name, labs } of CATEGORIES)
 
 // Without its model the lab still runs, so nobody would notice if the file was missing from the site.
 for (const { who, id, file, count, least } of [
-  { who: 'the people', id: 'freekick', file: 'figure', count: 7, least: 4000 },
+  { who: 'the kicker', id: 'freekick', file: 'figure', count: 1, least: 4000 },
+  { who: 'the dummies', id: 'freekick', file: 'dummy', count: 6, least: 600 },
   { who: 'the robot', id: 'motor', file: 'robot', count: 1, least: 3000 },
   { who: 'the storm', id: 'plane', file: 'storm', count: 1, least: 4000 },
 ] as const)

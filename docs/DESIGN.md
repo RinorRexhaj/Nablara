@@ -108,7 +108,7 @@ This is part of done, not a later pass.
 - **By day, things keep the colours that people know**: grass, shirts, a sky. No shirt has the colour of an arrow or a path,
   and nobody wears the colours of a real club on purpose. What is far away is paler.
 - **People are clean, softly lit figures with real shapes, not photos.** They are always dressed, and drawn from one model
-  ([ASSETS.md](ASSETS.md#the-figure)). `freekick` and `skater` have them, and a robot drives the car in `motor`. All other labs still have the plain
+  ([ASSETS.md](ASSETS.md#the-figure)). The kicker in `freekick` and the skater in `skater` are such figures, dummies stand in the wall of `freekick`, and a robot drives the car in `motor`. All other labs still have the plain
   person made of tubes, or none.
 
 ## Layout and states

@@ -1,23 +1,31 @@
 import type { SceneMaker } from '@nablara/lab/kit';
+import { Dummies, type DummyModel } from '@nablara/scene/dummy';
 import type { FigureModel } from '@nablara/scene/figure';
 import { lawn as blades, type LandModel } from '@nablara/scene/land';
 import { trees } from '@nablara/scene/pieces';
 import { AROUND, BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
-import { Group, Quaternion, Vector3 } from 'three';
+import { Color, Group, Quaternion, Vector3 } from 'three';
 import { football } from './football.ts';
 import { frame, lawn, stand, valley, wood } from './ground.ts';
 import { PITCH } from './index.ts';
+import { Kicker } from './kicker.ts';
 import { Net } from './net.ts';
-import { Players } from './players.ts';
+import { STEP } from './netting.ts';
 
 /** One scene unit is 8 m, and the ball lies at START. */
 const UNIT = 8;
 const START = -1.2;
 /** Drawn larger than it is, or it would be a dot by the time it reaches the goal. */
 const RADIUS = (1.5 * BALL.radius) / UNIT;
+/** Easy to tell apart, and none is a colour of the arrows: the wall, and the dummy in the goal. */
+const [WALL, GUARD] = [new Color('#9382c0'), new Color('#e2e2dc')];
 
 export const world =
-  (model: FigureModel | null, land: LandModel | null): SceneMaker<FlightParams, FlightState> =>
+  (
+    model: FigureModel | null,
+    dummy: DummyModel | null,
+    land: LandModel | null,
+  ): SceneMaker<FlightParams, FlightState> =>
   (kit) => {
     const [clear, gone] = land ? [14, 80] : [10, 55];
     kit.daylight({ sun: [-4, 5, 5], middle: [START + 1.6, 0, 0], reach: 2.3, clear, gone });
@@ -26,10 +34,15 @@ export const world =
     pitch.scale.setScalar(1 / UNIT);
     pitch.position.x = START;
     const net = new Net();
-    const people = new Players(kit, model);
+    // Set up by hand, so none of them looks quite straight ahead.
+    const dummies = new Dummies(dummy, [
+      ...PITCH.wall.map(([x, z], i) => ({ x, z, turn: -Math.PI / 2 + 0.05 * Math.sin(5 * i + 1), color: WALL })),
+      { x: PITCH.guard[0], z: PITCH.guard[1], turn: -Math.PI / 2, color: GUARD },
+    ]);
+    const kicker = new Kicker(kit, model);
     const behind = stand();
     const grass = lawn(!land);
-    pitch.add(land ? blades(grass, 0.3) : grass, behind, frame(), net, people);
+    pitch.add(land ? blades(grass, 0.3) : grass, behind, frame(), net, dummies, kicker);
     if (land) {
       const hills = valley(land, UNIT);
       hills.position.x += START;
@@ -48,12 +61,15 @@ export const world =
     const turn = new Quaternion();
     const axle = new Vector3();
     let goal = -1;
+    let steps = 0;
     return {
       begin() {
         path.restart();
         below.restart();
         facing.identity();
         goal = -1;
+        steps = 0;
+        net.calm();
       },
       step(s) {
         const [bx, by, bz] = at(s);
@@ -68,8 +84,9 @@ export const world =
         const fast = axle.length();
         if (fast) facing.premultiply(turn.setFromAxisAngle(axle.divideScalar(fast), fast / 500));
         if (s.end === 2) goal = goal < 0 ? 0 : goal + 1 / 500;
+        if (++steps % (500 * STEP) === 0) net.step(s.at, RADIUS * UNIT, s.inside > 0.5);
       },
-      draw(s, p, time) {
+      draw(s, _, time) {
         const [bx, by, bz] = at(s);
         ball.position.set(bx, Math.max(by, RADIUS), bz); // larger than it is, it would sink into the grass
         ball.quaternion.copy(facing);
@@ -81,8 +98,9 @@ export const world =
         push.set(bx, by, bz, a, 0, c, s.touched ? 0 : 0.22, RADIUS);
         // Turned round by hand, the camera would end up among the people there.
         behind.visible = kit.camera.position.x < START + (PITCH.goal + AROUND.boards) / UNIT;
-        net.push(s.at, BALL.radius, s.inside > 0.5);
-        people.show(s, p, time, goal);
+        net.show();
+        for (const [i, lean] of s.lean.entries()) dummies.lean(i, lean);
+        kicker.show(time, goal);
       },
     };
   };
