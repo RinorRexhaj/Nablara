@@ -6,6 +6,9 @@ How the 54 labs that followed lab 1 were chosen, and which ones could come next.
 **The owner asked for 50 more labs, mostly physics, with some astronomy and chemistry.** 166 questions were compared on
 2026-12-26. The four labs already planned were built too, so they don't count toward the 50.
 
+**47 of the 54 work so far.** Still to build: `quake`, `hurricane`, `tsunami`, `artery`, `dizzy`, `mri` and `ct`. The page of
+labs and the sidebar don’t list the new labs yet; each one opens at its own address, `/labs/<id>/`.
+
 ## How they were ranked
 
 A question had to pass all of these first:
