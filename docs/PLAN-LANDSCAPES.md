@@ -8,43 +8,48 @@ a change to one solver. **L** is a new solver, or something many labs share.
 
 ## Should Blender make the landscapes?
 
-**Yes, for land and trees. Code keeps everything that moves or changes shape.** The best result in the test used both.
+**Yes, for the trees first, and for the land where it fills the picture. Code keeps everything that moves or changes shape.** In
+the test the trees made the biggest difference. Better hills came second, and code can draw decent ones too. Blender's hills look
+worn by rain and have shade under the woods. You see that most in wide views, and it costs 65 KB for each landscape.
 
 | | Made by | Why |
 | --- | --- | --- |
 | Hills, lake beds, the picture of the ground | Blender | Rain can wear the hills down, and shade under woods can be baked in. Code can't do that while a page loads |
 | Trees, pines, dummies, the robot driver | Blender | Made once, used in many labs |
-| Woods far away | Pictures of trees, rendered by the same script | A tree costs 8 triangles instead of 184 |
+| Woods far away | Pictures of trees, rendered by the same script | A tree costs 4 triangles instead of 184 |
 | Grass near the camera | Code | A picture of a whole valley is blurred up close |
 | Roads, tracks, water, nets, fields, wind | Code | They move, or a setting changes their shape |
 
 Every asset comes from a Python script in the repository, as [ASSETS.md](ASSETS.md) asks. Nothing has to be downloaded or bought.
 
-**Other 3D tools:** free libraries such as [Poly Haven](https://polyhaven.com/license) (CC0, sourced) offer scanned models. They
+**Other 3D tools and skills:** none of the skills here makes landscapes, and a search of the plugin catalogue found none either. One
+plugin there offers a search over free CC0 models. Free libraries such as [Poly Haven](https://polyhaven.com/license) (CC0, sourced) offer scanned models. They
 would be a download that needs the owner's OK, they come in someone else's style, and we couldn't rebuild them from a script.
 The test shows that we don't need them.
 
 ### What it costs
 
-The test put the roller coaster's park into a copy of the page, outside the repository. All numbers are **measured** on one desktop
-computer.
+The test put the roller coaster's park into copies of the page, outside the repository. All numbers are **measured** on one desktop
+computer. Triangles and draw calls are the most in any view.
 
-| | Today | Land and trees from Blender | Limit |
-| --- | --- | --- | --- |
-| Download of the page | 350 KB | 507 KB | 600 KB |
-| Trees in the scene | 91 | 920 | |
-| Triangles, with shadows | 79,316 | 90,684 | 100,000 |
-| Draw calls | 45 | 49 | 80 |
-| Memory for pictures and the shadow | 17 MB | 23 MB | 32 MB |
-| Time until land and trees are ready, without the network | nothing to load | 0.2 s, or 0.8 s on a processor slowed 6 times | |
-| Script work per frame | 0.5 ms | 0.5 ms | |
-| A frame without any graphics chip | 22 ms | 34 ms | |
+| | Today | Trees from Blender, better land by code | Trees and land from Blender | Limit |
+| --- | --- | --- | --- | --- |
+| Download of the page | 350 KB | 442 KB | 507 KB | 600 KB |
+| Trees in the scene | 91 | 727 | 920 | |
+| Triangles, with shadows | 90,864 | 94,170 | 97,374 | 100,000 |
+| Draw calls | 47 | 51 | 52 | 80 |
+| Memory for pictures and the shadow | 17 MB | 20 MB | 23 MB | 32 MB |
+| Until land and trees are ready, without the network | nothing to load | 0.2 s | 0.1 s | |
+| The same on a processor slowed 6 times | | 1.1 s | 0.9 s | |
+| A frame on the graphics chip | 2.2 ms | 2.9 ms | 3.1 ms | |
+| A frame without any graphics chip | 23 ms | 28 ms | 32 ms | |
 
 - **What the 157 KB are:** 65 for the land, 73 for all trees, and 18 for the code that reads 3D files. Trees and code are the
   same in every lab, so a visitor loads them once. After that, a new landscape costs about 65 KB.
-- **On the graphics chip** both took 2.5 to 4 ms a frame. The difference is smaller than the wobble of the measurement.
-- **Shadows were the trap.** With leaves that throw their own shadows, a frame without a graphics chip took 59 ms. A simple round
-  shape now throws the shadow. That gives 34 ms.
+- **Triangles are the tight limit, not the download.** Only 2,600 are left in the coaster. The other labs have more room, because their
+  trees or people get cheaper.
+- **A trap:** at first a frame without a graphics chip took 59 ms, because every leaf threw its own shadow and the pictures of the trees
+  were filtered too finely. Now a simple round shape throws the shadow.
 - **Not tested:** a real Chromebook, a phone, and land that repeats without a seam, which the car and the plane need.
 
 **One rule changes.** [ASSETS.md](ASSETS.md) says "flat material factors, no textures". Leaves and land need pictures. They would
@@ -110,9 +115,10 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
   plane. Each arrow keeps its place over the land. New ones come in ahead, bend as the plane passes, and straighten behind it. Inside
   the metal they shrink to nothing, which is what the lab is about.
 - **The cost:** working the field out again for 420 arrows takes 2.4 ms a frame here (measured), and about 15 ms on a computer that is
-  6 times slower. That is too much. It never changes its shape, so it is worked out once as a table and read from there.
+  6 times slower (estimated). That is too much. The calm field around the plane never changes its shape, so it is worked out once as a
+  table and read from there. The arrows in the slice where the lightning grows are read from the solver's grid, between its points.
 - **Land with hills and lakes (M).** Seamless land from Blender. The ground right under the plane stays low, because the solver counts
-  it as flat. Today's 672 trees cost about 21,500 triangles. As pictures they cost about 5,400, and that pays for the hills.
+  it as flat. Today's trees and hedges cost about 21,500 triangles. As pictures they cost about 2,700, and that pays for the hills.
 
 ### 8. Skater
 
