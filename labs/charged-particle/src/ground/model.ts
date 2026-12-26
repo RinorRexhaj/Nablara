@@ -14,6 +14,8 @@ export interface GroundStatus extends Status<GroundParams> {
   kind: Kind;
   /** Whether it has come to that yet. */
   there: boolean;
+  /** Red from slower electrons still outshines the rest, although no more of it is made. */
+  afterglow: boolean;
   /** The colours that are bright enough to have a name in the picture. */
   named: readonly Kind[];
 }
@@ -211,7 +213,7 @@ export class GroundModel {
   }
 
   /** What can be told from the sky as it is now, if it is on its way to `kind`. */
-  private seen(kind: Kind): Pick<GroundStatus, 'there' | 'named'> {
+  private seen(kind: Kind): Pick<GroundStatus, 'there' | 'afterglow' | 'named'> {
     const { sky, steady, heights } = this;
     const now = lookAt(sky);
     const share = (color: 'red' | 'green' | 'nitrogen') => most(sky[color]) / most(steady[color]);
@@ -223,17 +225,19 @@ export class GroundModel {
     // The red of a moment ago goes slowly. That doesn't keep the lower edge from being purple by now.
     const there = {
       red: () => now.mostlyRed && share('red') >= TOLD,
-      green: () => near('green') && share('green') >= TOLD,
+      green: () => !now.mostlyRed && near('green') && share('green') >= TOLD,
       purple: () => now.purpleEdge && near('edge') && share('nitrogen') >= TOLD,
     };
-    return { there: there[kind](), named };
+    return { there: there[kind](), afterglow: kind !== 'red' && now.mostlyRed, named };
   }
 
   /** Looks at the sky, and for goals in it. A goal counts once the sky has really come to it. */
   private notice(status: GroundStatus): void {
-    const { there, named } = this.seen(status.kind);
-    if (status === this.status && there === status.there && `${named}` === `${status.named}`) return;
-    const now = { ...status, there, named };
+    const seen = this.seen(status.kind);
+    const { there, afterglow, named } = seen;
+    const same = there === status.there && afterglow === status.afterglow && `${named}` === `${status.named}`;
+    if (status === this.status && same) return;
+    const now = { ...status, ...seen };
     const goal = GOALS.find(({ id, reached }) => there && !now.done.has(id) && reached(now, this.time));
     this.update(goal ? { ...now, praise: goal.praise, done: new Set([...now.done, goal.id]) } : now);
   }
@@ -249,11 +253,13 @@ const about = (km: number) => `about ${Math.round(km / 5) * 5} km`;
 
 /** What there is to see, in everyday words. */
 export function describe({ heights: { edge, green, red }, getStatus }: GroundModel): string {
-  const { kind, there } = getStatus();
+  const { kind, there, afterglow } = getStatus();
   if (kind === 'red' && !there)
     return 'Slow electrons stop higher up. The red there comes slowly, because that oxygen waits long before it shines.';
   if (kind === 'red') return `Most of this light is red. It comes from oxygen, ${about(red)} up.`;
   if (kind === 'purple')
     return `Fast electrons get down to ${about(edge)}. The purple edge there is nitrogen, and the green above it is oxygen.`;
+  if (afterglow)
+    return 'These electrons get deeper and make green. The red from before fades slowly, because that oxygen waits long before it shines.';
   return `Most of this light is green. It comes from oxygen, ${about(green)} up.`;
 }

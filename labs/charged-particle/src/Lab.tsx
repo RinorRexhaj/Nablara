@@ -148,7 +148,8 @@ export function Lab({ question, pages, allLabs }: LabProps) {
           words={below.words}
           question={question}
           focus={focus}
-          next={{ label: 'See all labs', url: allLabs }}
+          // It takes the place of the button that led here, so it waits until nobody can press that one again.
+          next={way.phase ? null : { label: 'See all labs', url: allLabs }}
           leave={{ name: 'Back to space', onPress: () => history.back() }}
           fly={flown ? way.clear : null}
         />

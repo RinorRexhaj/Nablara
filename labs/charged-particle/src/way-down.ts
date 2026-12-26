@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FLIGHT } from './world/scene.ts';
 
 /**
  * Where the learner is on the way down to the lights. `soon`: it is announced. `by-itself` and `asked`: the camera flies.
@@ -60,26 +61,39 @@ export function useWayDown({ landed, ended, ready, motionIsOff, arrive }: WayDow
     setPhase('covered');
     latest.current(true);
   }, []);
+  const flying = phase === 'by-itself' || phase === 'asked';
+  useEffect(() => {
+    if (!flying) return;
+    // A scene that is scrolled out of view stands still, and its camera would never get there.
+    const timer = setTimeout(there, (FLIGHT + 1) * 1000);
+    return () => clearTimeout(timer);
+  }, [flying, there]);
   /** For the scene on the ground: it has drawn its first picture. */
   const clear = useCallback(() => setPhase((now) => (now === 'covered' ? 'clearing' : now)), []);
   const stop = useCallback(() => setPhase(null), []);
   /** The button was pressed. Pressed again on the way, it leads there at once. */
   const go = () => {
     spent.current = true;
-    if (phase !== 'asked' && !motionIsOff()) setPhase('asked');
+    if (phase !== 'asked' && !motionIsOff() && sceneIsInView()) setPhase('asked');
     else {
       setPhase(null);
       arrive(false);
     }
   };
-  return { phase, flying: phase === 'by-itself' || phase === 'asked', there, clear, stop, go };
+  return { phase, flying, there, clear, stop, go };
+}
+
+/** On a very small screen the whole page scrolls, and the button can be in view without the scene. */
+function sceneIsInView(): boolean {
+  const { top = 0, bottom = 0 } = document.querySelector('.stage:not([hidden])')?.getBoundingClientRect() ?? {};
+  return bottom > 0 && top < innerHeight;
 }
 
 /** Runs `then` at the next key, press or turn of the wheel. The button for the way down doesn't count: it says yes. */
 function onAnyPress(then: () => void): () => void {
   const listen = (event: Event) => {
     const isButton = event.target instanceof Element && !!event.target.closest('.go');
-    if (isButton && (event.type === 'pointerdown' || (event as KeyboardEvent).key === 'Enter')) return;
+    if (isButton && (event.type.startsWith('pointer') || (event as KeyboardEvent).key === 'Enter')) return;
     if (event.type === 'pointermove' && !(event as PointerEvent).buttons) return;
     then();
   };

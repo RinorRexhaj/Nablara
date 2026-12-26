@@ -64,6 +64,21 @@ test('when the electrons change, the light follows gradually, and red counts onl
   assert.deepEqual([...model.getStatus().done], ['red', 'purple']);
 });
 
+test('while the red from before still outshines the green, the words don’t call the sky green', () => {
+  const model = new GroundModel({ paused: true });
+  model.change({ speed: 4 * PERCENT });
+  model.playOrPause();
+  model.change({ speed: 13 * PERCENT });
+  let faded = 0;
+  for (let tenths = 1; tenths <= 300; tenths++) {
+    watch(model, 0.1);
+    const greenLeads = light(model, 'green') >= light(model, 'red');
+    assert.equal(/Most of this light is green/.test(describe(model)), greenLeads, `after ${tenths / 10} s`);
+    if (!greenLeads) faded = tenths / 10;
+  }
+  assert.ok(faded > 2 && faded < 15, `the red leads for ${faded} s`);
+});
+
 test('the sky is the same on a slow screen and a fast one, and paused it is at once what it comes to', () => {
   const skies = [30, 60, 144].map((frames) => {
     const model = new GroundModel();

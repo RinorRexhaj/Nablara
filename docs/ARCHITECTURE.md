@@ -119,7 +119,7 @@ step, not at every frame, so it is the same curve on a slow device.
 **The way down hides the change from one scene to the other.** [`way-down.ts`](../labs/charged-particle/src/way-down.ts) decides when it
 begins and what ends it. The scene in space flies its camera (`Viewpoint.fly`), which turns around the middle of Earth while it comes closer, so
 it can't fly through it. When the picture is full of light, a green layer of the page lies over both scenes. It clears once the ground has
-drawn its first picture. Nothing goes into the browser's history before that, so a flight that is called off leaves no trace there.
+drawn its first picture. A scene that is scrolled out of view isn't drawn, so a timer ends its flight. Nothing goes into the browser's history before that, so a flight that is called off leaves no trace there.
 
 **The still only lines up because the camera keeps its distance.** On a stage too narrow for a view, the camera sees a wider
 angle instead of moving back. So the perspective, and the picture, is the same at every size.

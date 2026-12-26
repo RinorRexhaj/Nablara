@@ -207,6 +207,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await press('Home');
   await expect(now(page)).toHaveText(/^You made the northern lights\./, { timeout: 15_000 });
   await expect(page.getByText('(done)')).toHaveCount(4); // two goals and both tabs
+  await expect(page.getByRole('link', { name: 'From the ground' })).toBeVisible(); // once the ground has been fetched
   for (let i = 0; i < 7; i++) await press('Tab');
   await expect(page.getByRole('link', { name: 'From the ground' })).toBeFocused();
   await press('Enter');
@@ -432,8 +433,21 @@ test.describe('the way down to the lights', () => {
     test.slow();
     await aimed(page);
     const down = page.getByRole('link', { name: 'From the ground' });
-    await down.click({ timeout: 30_000 });
-    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 30_000 });
+    await expect(down).toBeVisible({ timeout: 30_000 });
+    // "See all labs" comes to the same place. Until the light has cleared, a second press must not leave the lab.
+    const buttons = await down.evaluate(async (link: HTMLElement) => {
+      const seen = new Set<string>();
+      link.click();
+      const later = Date.now() + 30_000;
+      do {
+        await new Promise(requestAnimationFrame);
+        for (const { textContent } of document.querySelectorAll('.lab:has(.cover) .go')) seen.add(`${textContent}`);
+      } while (document.querySelector('.cover') && Date.now() < later);
+      return [...seen];
+    });
+    expect(buttons).toEqual(['From the ground →']);
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await expect(page.getByRole('link', { name: 'See all labs' })).toBeVisible();
     expect(await flights(page)).toBe(1);
     await page.goBack();
     await expect(title(page)).toHaveText('Now the magnet is Earth');
@@ -448,6 +462,33 @@ test.describe('the way down to the lights', () => {
     expect(titles).toEqual(['Now the magnet is Earth', 'The same light, from the ground']);
     expect(await flights(page)).toBe(2);
     await expect(page.locator('.cover')).toHaveCount(0);
+  });
+
+  test('with the scene scrolled out of view, the button leads there all the same', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 320, height: 256 }); // the whole page scrolls here
+    await aimed(page);
+    const down = page.getByRole('link', { name: 'From the ground' });
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(down).toHaveCount(1, { timeout: 30_000 });
+    const press = (link: HTMLElement) => {
+      scrollTo(0, 1e4);
+      link.click();
+    };
+    await down.evaluate(press);
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 1000 });
+    expect(await flights(page)).toBe(0);
+    await page.goBack();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    // And if it goes out of view on the way.
+    await page.evaluate(() => scrollTo(0, 0));
+    await down.evaluate(async (link: HTMLElement) => {
+      link.click();
+      await new Promise((then) => setTimeout(then, 200));
+      scrollTo(0, 1e4);
+    });
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 15_000 });
+    expect(await flights(page)).toBe(1);
   });
 
   test('whoever does something while the lights come up stays in space', async ({ page }) => {
