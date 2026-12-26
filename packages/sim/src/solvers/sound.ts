@@ -225,10 +225,10 @@ export const steadySwing = ({ beat, push }: Readonly<SwingParams>): number =>
   (PUSH * push) / OWN ** 2 / Math.hypot(1 - beat ** 2, 2 * REST * beat);
 
 /** A thin wine glass. Its note, Hz, how long it rings (swings until it is almost still), and its sizes, m and kg. */
-export const GLASS = { note: 712, rings: 450, radius: 0.035, thick: 0.001, mass: 0.04, area: 0.015 };
+export const GLASS = { note: 712, rings: 1200, radius: 0.035, thick: 0.001, mass: 0.04, area: 0.015 };
 /** Stiffness of glass, Pa, and what a scratched one stands for a while, Pa. */
 const STIFF = 63e9;
-const STANDS = 20e6;
+const STANDS = 15e6;
 /** The rim can move this far, m, before the glass breaks: a ring that is bent into an oval. */
 export const BREAKS = (STANDS / STIFF) * (GLASS.radius ** 2 / (1.5 * GLASS.thick));
 /** The push of sound this loud, Pa. */

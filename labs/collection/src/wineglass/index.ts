@@ -94,7 +94,7 @@ export default lab({
     intro: 'The rim of a wine glass can swing, too: hundreds of times a second. Tap it, and then sing its note.',
     place: 'A singer and a wine glass',
     solver: () => new GlassSolver(),
-    start: { note: 690, loud: 105, tap: 0 },
+    start: { note: 690, loud: 95, tap: 0 },
     controls: [
       { kind: 'button', key: 'tap', label: 'Tap the glass', live: true },
       {
@@ -112,8 +112,8 @@ export default lab({
         kind: 'slider',
         key: 'loud',
         label: 'How loud it is at the glass',
-        min: 90,
-        max: 130,
+        min: 80,
+        max: 120,
         step: 1,
         ends: ['Loud', 'Painful'],
         unit: 'dB',
@@ -138,7 +138,7 @@ export default lab({
         praise:
           'So it is true! But it takes the exact note, a voice of great power right at the glass, and a thin glass.',
         reached: (s) => s.broken >= 0,
-        by: [{ note: GLASS.note, loud: 126 }],
+        by: [{ note: GLASS.note, loud: 116 }],
       },
     ],
     say: (s, p) => {
@@ -168,14 +168,14 @@ export default lab({
     simplified: [
       'The swinging of the rim is drawn 30 times too large.',
       'How much a glass can take depends on tiny scratches. This one is thin, and it has some.',
-      'Singers reach about 110 dB a metre away. Right at the lips it is much louder, so they have to come very close.',
+      'On television in 2005, a singer broke a glass without an amplifier, at about 105 dB. It took a dozen tries.',
     ],
     rule: [
       'The glass loses little of its swing each time, so it can gather the small pushes of hundreds of waves.',
       '= *rim moves by* ~ *push of the sound* · *number of swings it gathers*',
       'A dull glass, or one with wine in it, gathers fewer. It is hard to break by singing.',
     ],
-    picture: { seconds: 1.4, set: { note: GLASS.note, loud: 119 } },
+    picture: { seconds: 1.4, set: { note: GLASS.note, loud: 109 } },
     scene: () => import('./world.ts'),
   }),
 });

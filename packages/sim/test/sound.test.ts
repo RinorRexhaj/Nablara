@@ -121,6 +121,6 @@ test('a glass swings only at its own note, and breaks only when it swings too fa
     for (let i = 0; i < 1920 * 3; i++) solver.step();
     return solver.read({} as GlassState).broken >= 0;
   };
-  assert.ok(breaks(GLASS.note, 126) && !breaks(GLASS.note, 112) && !breaks(GLASS.note + 6, 126));
+  assert.ok(breaks(GLASS.note, 113) && !breaks(GLASS.note, 106) && !breaks(GLASS.note + 6, 126));
   assert.ok(BREAKS > 1e-4 && BREAKS < 1e-3, `${BREAKS} m`);
 });

@@ -39,7 +39,7 @@ test('text has at least 4.5 to 1 contrast, and outlines and marks in the scene 3
   for (const ground of ['bench', 'world']) {
     for (const text of ['ink', 'soft']) pairs.push([`--${ground}-${text}`, `--${ground}`, 4.5]);
     for (const name of ['going', 'push']) pairs.push([`--phys-${name}-${ground}`, `--${ground}`, 4.5]); // also arrow names
-    for (const mark of ['field', 'plus', 'minus']) pairs.push([`--phys-${mark}-${ground}`, `--${ground}`, 3]);
+    for (const mark of ['field', 'plus', 'minus', 'hot']) pairs.push([`--phys-${mark}-${ground}`, `--${ground}`, 3]);
   }
   const low = pairs.filter(([a, b, least]) => contrast(a, b) < least);
   assert.deepEqual(low, []);
