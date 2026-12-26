@@ -147,3 +147,26 @@ test('onStep sees every step once, in order, at any frame rate', () => {
   assert.equal(paths[0]?.length, 600);
   assert.deepEqual(paths[0], paths[1]);
 });
+
+test('time stands still until a value settles, and then goes on as if nothing had happened', () => {
+  const { solver, runner } = make();
+  for (let i = 0; i < 20; i++) {
+    runner.waitUntilSettled(); // someone still drags
+    runner.advance(0.1);
+  }
+  assert.equal(runner.tick, 0);
+  while (!runner.tick) runner.advance(1 / 60);
+  runTo(runner, 500, () => 1 / 60);
+  const straight = make();
+  runTo(straight.runner, 500, () => 1 / 60);
+  assert.equal(hash(solver), hash(straight.solver));
+
+  runner.waitUntilSettled();
+  runner.settled(); // let go
+  runner.advance(1 / 60);
+  assert.ok(runner.tick > 500);
+  runner.waitUntilSettled();
+  runner.reset();
+  runner.advance(1 / 60);
+  assert.ok(runner.tick > 0, 'a new start does not wait');
+});

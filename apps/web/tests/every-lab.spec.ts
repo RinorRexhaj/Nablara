@@ -151,3 +151,38 @@ test('the people in freekick come from their model, and without it they are draw
     return drawn(page);
   }
 });
+
+test('a new run waits while a slider is dragged or a key is held, and begins when it settles', async ({ page }) => {
+  await page.goto('/labs/orbit/');
+  await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+  const slider = page.getByRole('slider', { name: 'Speed' });
+  const height = page.locator('.readouts dd').first(); // of the ball, which starts from the same mountain at any speed
+  const start = await height.innerText();
+  await button(page, 'Play').click();
+  await expect(height).not.toHaveText(start);
+  /** Every height that the lab showed while the value kept changing. */
+  const whileItChanges = async (change: (i: number) => Promise<void>) => {
+    await change(0);
+    await expect(height).toHaveText(start);
+    const shown = new Set<string>();
+    for (let i = 1; i < 12; i++) {
+      await change(i);
+      await page.waitForTimeout(120);
+      shown.add(await height.innerText());
+    }
+    return [...shown];
+  };
+
+  const box = await slider.boundingBox();
+  if (!box) throw new Error('The slider is not there');
+  const at = (i: number) => [box.x + box.width * (0.3 + 0.03 * i), box.y + box.height / 2] as const;
+  await page.mouse.move(...at(0));
+  await page.mouse.down();
+  expect(await whileItChanges((i) => page.mouse.move(...at(i + 1))), 'while it is dragged').toEqual([start]);
+  await page.mouse.up();
+  await expect(height).not.toHaveText(start);
+
+  await slider.focus();
+  expect(await whileItChanges(() => page.keyboard.press('ArrowLeft')), 'while a key is held').toEqual([start]);
+  await expect(height).not.toHaveText(start); // nobody let go of anything: it has settled
+});

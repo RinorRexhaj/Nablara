@@ -126,6 +126,9 @@ This is part of done, not a later pass.
   a thumb reaches. Only the panel scrolls. What the lines mean is a fold in the panel there, and in small embeds.
 - **Every value can be set in two ways:** a slider, and a number to type. A number outside the range goes to the nearest
   end, and a line says what the range is. "Reset values" brings back the starting ones.
+- **A new run waits until the value settles.** While someone drags a slider or holds an arrow key, the scene shows the new
+  value and its start, and nothing moves yet. The run begins 0.3 s after the last change, or at once when the slider is let go.
+  Values that act while the scene runs don't wait: there the learner should see the answer under their finger.
 - **The two parts are two wide tabs above the scene**, in the same place in every lab and at every size. The open tab takes
   the colour of the scene, and a finished part shows a tick. The tabs are links, because each part has its own address.
 - **A learner can start with either part.** When the first is finished, "Next part" leads to the second.

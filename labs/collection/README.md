@@ -19,8 +19,8 @@ from [`packages/lab`](../../packages/lab), so a lab is only its physics, its wor
 
 - **`pace`** is simulated seconds per real second. With 0 there is no time: a change shows its result at once, and the run
   buttons are gone.
-- **`live: true`** on a control lets a change act while it runs. Without it the run starts again. A `button` always acts at
-  once, and its setting counts the presses.
+- **`live: true`** on a control lets a change act while it runs. Without it the run starts again, and waits at its start
+  until the value settles. A `button` always acts at once, and its setting counts the presses.
 - **`size` and `zero`** turn the slider's own unit into the solver's.
 - **`goals`** have to be reached by doing something. `by` is one way to get there, and a test follows it.
 - **`say`** may change only when something changes in kind, because screen readers read it out each time.
