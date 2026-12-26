@@ -288,6 +288,10 @@ export interface LandWishes {
   shadows?: boolean;
   /** How bright the day is: 1 in the sun, and less under clouds. Trees far away are pictures, which no light reaches. */
   day?: number;
+  /** How many trees on the hills have leaves, if the lab can't draw as many as usual. */
+  simple?: number;
+  /** Where a tree may stand. A lab says no where it puts something else. */
+  free?: (x: number, z: number) => boolean;
 }
 
 /** Land from Blender with its lakes and trees. Its colours and the shade of its trees are one picture. */
@@ -300,7 +304,10 @@ export class Land extends Group {
   private readonly heights: Float32Array;
   private readonly form: Form;
 
-  constructor(model: LandModel, { unit, grass = 0, shadows = false, day = 1 }: LandWishes) {
+  constructor(
+    model: LandModel,
+    { unit, grass = 0, shadows = false, day = 1, simple = model.look.simple, free = () => true }: LandWishes,
+  ) {
     super();
     const { land, heights, form, notes, look } = model;
     this.unit = unit;
@@ -340,7 +347,7 @@ export class Land extends Group {
       );
       this.add(water);
     }
-    this.plant(model, shadows, day);
+    this.plant(model, shadows, day, simple, free);
     if (!form.round) return;
     // Two more rounds, before and after.
     const parts = [...this.children];
@@ -468,23 +475,26 @@ export class Land extends Group {
     { trees: kinds, woods, look, notes: { trees, grove } }: LandModel,
     shadows: boolean,
     day: number,
+    simple: number,
+    free: (x: number, z: number) => boolean,
   ): void {
     const isTree = ([, , tall]: Tree) => tall * this.unit > look.bush;
-    const [close, simple, pictures] = look.trees.light;
+    const [close, middling, pictures] = look.trees.light;
     const all: Tree[] = [];
     for (let k = 0; k < trees.length; k += 3) {
       const [x = 0, z = 0, tall = 0] = trees.slice(k, k + 3).map((v) => v / 10 / this.unit);
       all.push([x, z, tall, k / 3]);
     }
-    const [near, hills] = [all.slice(0, grove).filter(isTree), all.slice(grove)];
+    const may = ([x, z]: Tree) => free(x, z);
+    const [near, hills] = [all.slice(0, grove).filter((one) => isTree(one) && may(one)), all.slice(grove).filter(may)];
     hills.sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
-    const [middle, far] = [hills.slice(0, look.simple), hills.slice(look.simple)];
+    const [middle, far] = [hills.slice(0, simple), hills.slice(simple)];
     const every = (list: Tree[], of: number, rest: number) => list.filter(([, , , n]) => n % of === rest);
-    const lists = [every(near, 2, 0), every(near, 2, 1), [...middle, ...all.filter((one) => !isTree(one))]];
+    const lists = [every(near, 2, 0), every(near, 2, 1), [...middle, ...all.filter((one) => !isTree(one) && may(one))]];
     for (const [i, { leaves, stem }] of kinds.entries()) {
       const list = lists[i] ?? [];
       if (!list.length) continue;
-      const crowns = row(list, leaves, leafy(green(look.trees), leaves, i < 2 ? close : simple), this.height, isTree);
+      const crowns = row(list, leaves, leafy(green(look.trees), leaves, i < 2 ? close : middling), this.height, isTree);
       const stems = row(list, stem, new MeshLambertMaterial({ vertexColors: true }), this.height, isTree);
       stems.castShadow = shadows && i < 2;
       this.add(crowns, stems);
@@ -587,7 +597,9 @@ export function lawn(ground: Mesh<BufferGeometry, Material>, often = BLADES): Me
   ground.material.dispose();
   const blades = grass();
   const look = new MeshLambertMaterial({ map: blades, color: new Color().setScalar(1.4), vertexColors: true });
-  return new Mesh(ground.geometry, showing(look, blades));
+  const drawn = new Mesh(ground.geometry, showing(look, blades));
+  drawn.receiveShadow = ground.receiveShadow;
+  return drawn;
 }
 
 const [HILLS, SKY] = ['#3f6a72', '#86b4cf'].map((hex) => new Color(hex).toArray()) as [number[], number[]];

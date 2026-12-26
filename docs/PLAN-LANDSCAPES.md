@@ -175,7 +175,8 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
   does the keeper's row in [DECISIONS.md](DECISIONS.md).
 - **A better net (M).** Today it is a flat grid of white lines. The new one hangs from the frame, sags a little, and swings when the ball
   hits it. Code draws it, because the ball changes its shape.
-- **Trees and hills behind the stadium (M).** From Blender too, as the owner asked.
+- **Trees and hills behind the stadium (M). Built.** From Blender too, as the owner asked: the pitch lies in the roller coaster's
+  valley, so there is no new file.
 
 ## Order
 

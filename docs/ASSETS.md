@@ -80,8 +80,8 @@ part its name, role, pivot, joint and collision shape.
 
 ## Trees and land
 
-[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster,
-`alps` for the skater, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
+[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free
+kick, `alps` for the skater, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
 
 - **Trees:** `trees` are broadleaf trees in summer: 500 triangles and 86 KB for all kinds together. `pines` stand in the snow: 784
   triangles and 97 KB. Two have leaves on cards, for close by. A smaller one is for the first

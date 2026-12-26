@@ -1,9 +1,11 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { FigureModel } from '@nablara/scene/figure';
+import { lawn as blades, type LandModel } from '@nablara/scene/land';
+import { trees } from '@nablara/scene/pieces';
 import { AROUND, BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
 import { Group, Quaternion, Vector3 } from 'three';
 import { football } from './football.ts';
-import { frame, lawn, stand, wood } from './ground.ts';
+import { frame, lawn, stand, valley, wood } from './ground.ts';
 import { PITCH } from './index.ts';
 import { Net } from './net.ts';
 import { Players } from './players.ts';
@@ -15,9 +17,10 @@ const START = -1.2;
 const RADIUS = (1.5 * BALL.radius) / UNIT;
 
 export const world =
-  (model: FigureModel | null): SceneMaker<FlightParams, FlightState> =>
+  (model: FigureModel | null, land: LandModel | null): SceneMaker<FlightParams, FlightState> =>
   (kit) => {
-    kit.daylight({ sun: [-4, 5, 5], middle: [START + 1.6, 0, 0], reach: 2.3, clear: 10, gone: 55 });
+    const [clear, gone] = land ? [14, 80] : [10, 55];
+    kit.daylight({ sun: [-4, 5, 5], middle: [START + 1.6, 0, 0], reach: 2.3, clear, gone });
     // Everything that is measured in metres.
     const pitch = kit.add(new Group());
     pitch.scale.setScalar(1 / UNIT);
@@ -25,7 +28,13 @@ export const world =
     const net = new Net();
     const people = new Players(kit, model);
     const behind = stand();
-    pitch.add(lawn(), behind, frame(), net, wood(), people);
+    const grass = lawn(!land);
+    pitch.add(land ? blades(grass, 0.3) : grass, behind, frame(), net, people);
+    if (land) {
+      const hills = valley(land, UNIT);
+      hills.position.x += START;
+      kit.add(hills);
+    } else pitch.add(trees(wood()));
 
     const ball = football(kit, RADIUS);
     ball.castShadow = true;

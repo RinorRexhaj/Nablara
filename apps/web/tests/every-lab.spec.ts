@@ -161,6 +161,7 @@ for (const [id, land, trees] of [
   ['motor', 'country', 'trees'],
   ['plane', 'highland', 'trees'],
   ['generator', 'farmland', 'trees'],
+  ['freekick', 'valley', 'trees'],
 ] as const)
   test(`the land of ${id} comes from its files, and if one is lost or damaged a simpler place is drawn`, async ({
     page,

@@ -1,4 +1,5 @@
-import { CONCRETE, GRASS, GRASS_DARK, GroundMesh, limb, PAINT, scatter, trees } from '@nablara/scene/pieces';
+import { Land, type LandModel, plants } from '@nablara/scene/land';
+import { CONCRETE, GRASS, GRASS_DARK, GroundMesh, limb, PAINT, scatter } from '@nablara/scene/pieces';
 import { AROUND, GOAL } from '@nablara/sim/ball-flight';
 import {
   BoxGeometry,
@@ -20,8 +21,10 @@ import { PITCH } from './index.ts';
 
 const { goal } = PITCH;
 
-/** The mown pitch with its lines. All in metres, with the ball's place in the middle. */
-export function lawn(): Mesh {
+/** How wide the grass around the pitch is where the valley begins behind it, m. */
+const EDGE = 5;
+/** The mown pitch with its lines. All in metres, with the ball's place in the middle. `alone`, it goes on to the horizon. */
+export function lawn(alone: boolean): ReturnType<GroundMesh['mesh']> {
   const flat = new GroundMesh();
   const [side, far] = [34, goal - 105];
   // Mown in bands, first one way and then the other, so every second one looks darker.
@@ -29,11 +32,11 @@ export function lawn(): Mesh {
   for (let i = 0; i * band < 105; i++)
     flat.box(Math.max(far, goal - (i + 1) * band), -side, goal - i * band, side, i % 2 ? GRASS_DARK : GRASS);
   const around = GRASS_DARK.clone().lerp(GRASS, 0.45);
-  flat.box(goal, -side, goal + 60, side, around);
-  flat.box(far - 300, -400, goal + 400, -side, around);
-  flat.box(far - 300, side, goal + 400, 400, around);
-  flat.box(far - 300, -side, far, side, around);
-  flat.box(goal + 60, -side, goal + 400, side, around);
+  const [behind, beside, back] = alone ? [400, 400, 300] : [AROUND.end + 0.4, side + EDGE, EDGE];
+  flat.box(goal, -side, goal + behind, side, around);
+  flat.box(far - back, -beside, goal + behind, -side, around);
+  flat.box(far - back, side, goal + behind, beside, around);
+  flat.box(far - back, -side, far, side, around);
 
   // The lines are 12 cm wide.
   const y = 0.015;
@@ -204,12 +207,31 @@ export function frame(): Mesh {
   return mesh;
 }
 
-/** Trees round the pitch, but not in front of the stand. */
-export function wood(): ReturnType<typeof trees> {
-  const places = Array.from({ length: 90 }, (_, i) => {
+/** The middle of the valley lies this far behind the ball, m, so that its hills begin far enough behind the stand. */
+const ALONG = 60;
+/** The valley of the roller coaster has level ground for a pitch too, with hills on all sides. */
+export function valley(model: LandModel, unit: number): Land {
+  // No tree on the pitch or in the stand. The people leave room for few triangles, so close by some of its trees are enough.
+  const pitch = (x: number, z: number) => {
+    const from = x * unit + ALONG - goal;
+    return from > -113 && from < 32 && Math.abs(z * unit) < 42;
+  };
+  const free = (x: number, z: number) =>
+    !pitch(x, z) && (Math.hypot(x, z) * unit > 130 || scatter(Math.round(x * 50), 24) > 0.65);
+  const land = new Land(model, { unit, simple: 0, free });
+  land.position.set(ALONG / unit, -land.height(0, 0) - 0.012, 0);
+  // The valley has trees on the left of the pitch. These stand on the right.
+  const right = wood().map(([x, z, tall]) => [(x - ALONG) / unit, z / unit, tall / unit] as const);
+  const some = right.filter(([x, z], i) => z > 0 && i % 3 === 0 && !pitch(x, z));
+  land.add(plants(model, some, land.height, 0));
+  return land;
+}
+
+/** Trees round the pitch, but not in front of the stand: x, z and how tall, m. */
+export function wood(): (readonly [x: number, z: number, tall: number])[] {
+  return Array.from({ length: 90 }, (_, i) => {
     const around = (i / 90) * 2 * Math.PI;
     const out = 1 + 0.35 * scatter(i, 21);
     return [goal - 40 + 95 * out * Math.cos(around), 66 * out * Math.sin(around), 8 + 7 * scatter(i, 22)] as const;
   }).filter(([x, z]) => !(x > goal - 5 && Math.abs(z) < 36));
-  return trees(places);
 }

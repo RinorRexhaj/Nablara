@@ -249,11 +249,12 @@ export default lab({
     ],
     picture: { seconds: 1.9, set: { aside: -15 * DEGREE, spin: -9, up: 14 * DEGREE, speed: 100 * KMH } },
     scene: async () => {
-      const [{ world }, model] = await Promise.all([
+      const [{ world }, model, land] = await Promise.all([
         import('./world.ts'),
         import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('valley')),
       ]);
-      return { default: world(model) };
+      return { default: world(model, land) };
     },
   }),
 });
