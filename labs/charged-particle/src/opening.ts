@@ -202,6 +202,11 @@ export class OpeningScene {
     this.stage.invalidate();
   }
 
+  /** Draws at once, so that the page around it can move with it. `now` is the time the browser gave this frame. */
+  drawNow(now: number): void {
+    this.stage.drawNow(now);
+  }
+
   get facts(): Facts {
     const { flyers, landed, launched } = this.swarm;
     const [marked] = flyers;
@@ -274,6 +279,7 @@ export class OpeningScene {
     const left = 1 - MathUtils.smootherstep(share, 0, 0.7);
     for (const { material, opacity } of [...this.drawn.lines, ...this.real.lines]) {
       material.opacity = opacity * left;
+      material.depthWrite = share === 0; // or a line that can't be seen any more still cuts through the lights behind it
       const transparent = material.opacity < 1;
       if (material.transparent === transparent) continue;
       material.transparent = transparent;

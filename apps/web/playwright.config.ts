@@ -20,8 +20,15 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     browserName: 'chromium',
     viewport: { width: 1280, height: 720 },
-    deviceScaleFactor: 1,
-    launchOptions: { args: ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader'] },
+    launchOptions: {
+      args: [
+        '--use-gl=angle',
+        '--use-angle=swiftshader-webgl',
+        '--enable-unsafe-swiftshader',
+        // Three screens side by side, for moveToScreen in setup.ts.
+        '--screen-info={1600x1200}{1600x1200 devicePixelRatio=2.0}{1600x1200 devicePixelRatio=1.25}',
+      ],
+    },
     trace: 'retain-on-failure',
   },
   webServer: {

@@ -1,10 +1,10 @@
 import { directionWords, type ViewAxes } from '@nablara/controls/directions';
-import { CHARGE_TO_MASS, orbitRadius, type ParticleParams } from '@nablara/sim/charged-particle';
+import { CHARGE_TO_MASS, EARTH_FIELD, orbitRadius, type ParticleParams } from '@nablara/sim/charged-particle';
 import { type Goal, PartModel, type Status } from '../part-model.ts';
 
-export const START: ParticleParams = { field: 1e-3, speed: 1e4, aim: 65, sign: 1 };
+export const START: ParticleParams = { field: 32 * EARTH_FIELD, speed: 1e4, aim: 65, sign: 1 };
 /** The push at the starting speed and strength, aimed straight across the lines, m/s². Arrow lengths are measured against it. */
-const FULL_PUSH = CHARGE_TO_MASS * START.speed * START.field;
+const FULL_PUSH = CHARGE_TO_MASS * START.field * START.speed;
 
 const turns = ({ field }: ParticleParams, time: number) => (CHARGE_TO_MASS * field * time) / (2 * Math.PI);
 /** From one turn of the spiral to the next, along the lines, m. */
