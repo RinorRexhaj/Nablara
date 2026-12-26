@@ -1,0 +1,174 @@
+import { lab, part } from '@nablara/lab/define';
+import { GyroSolver, StationSolver } from '@nablara/sim/gyro';
+
+const TURN = 2 * Math.PI;
+const DEGREE = Math.PI / 180;
+const degrees = (radians: number) => `${Math.round(radians / DEGREE)}°`;
+
+export default lab({
+  id: 'gyroscope',
+  name: 'Gyroscope',
+  question: 'Why doesn’t a spinning wheel fall over?',
+  card: ['Hang a spinning wheel by one end', 'turn a space station without fuel'],
+  idea: part({
+    title: 'Held at one end, and still up',
+    intro: 'A bicycle wheel turns on an axle that is held at one end only. Nothing else holds it.',
+    solver: () => new GyroSolver(),
+    start: { spin: 5 * TURN, load: 0 },
+    controls: [
+      {
+        kind: 'slider',
+        key: 'spin',
+        label: 'Spin of the wheel',
+        min: 0,
+        max: 12,
+        step: 0.5,
+        ends: ['None', 'Fast'],
+        unit: 'turns a second',
+        size: TURN,
+      },
+      {
+        kind: 'slider',
+        key: 'load',
+        label: 'Weight at the end',
+        min: 0,
+        max: 1.5,
+        step: 0.1,
+        ends: ['None', 'Heavy'],
+        unit: 'kg',
+      },
+    ],
+    pace: 1,
+    again: 'Let go',
+    ended: (s) => s.fell > 0,
+    goals: [
+      {
+        text: 'Let go of the wheel while it doesn’t spin',
+        praise: 'It falls, as anything would. So it’s the spin that keeps the wheel up.',
+        reached: (s) => s.fell > 0,
+        by: [{ spin: 0 }],
+      },
+      {
+        text: 'Make it swing all the way round in under three seconds',
+        praise: 'A stronger pull or less spin takes it round faster. But with too little spin, it falls.',
+        reached: (s, _, time) => !s.fell && Math.abs(s.round) > TURN && time < 3,
+        by: [{ load: 1, spin: 4 * TURN }],
+      },
+    ],
+    say: (s, p) => {
+      if (s.fell) return 'It fell. Its spin was too small to turn the pull aside.';
+      if (p.spin < 0.1) return 'Without spin, it falls at once.';
+      if (p.spin < 2.6 * TURN || p.load > 0.7) return 'It sinks and rises while it goes round. Its weight almost wins.';
+      return 'Its weight pulls down, and yet it goes round sideways. That’s what a pull does to something that spins.';
+    },
+    readouts: [
+      {
+        label: 'Once round takes',
+        value: (s, _, time) =>
+          Math.abs(s.round) < 0.3 || s.fell ? '–' : `${((time * TURN) / Math.abs(s.round)).toFixed(1)} s`,
+      },
+    ],
+    key: [
+      { mark: 'push', color: 'push', text: 'Pull of its weight' },
+      { mark: 'path', color: 'plus', text: 'Path of the axle’s end' },
+    ],
+    views: [
+      { name: '3D', from: [0.6, 0.55, 1.6], fit: [3.1, 2.25] },
+      { name: 'From above', from: [0.001, 1, 0.02], fit: [2.8, 2.5], flat: true },
+    ],
+    middle: [0, 0.1, 0],
+    unseen:
+      'A spinning wheel hangs by one end of its axle. It doesn’t fall: it slowly swings round its support. Without spin, it falls at once.',
+    simplified: [
+      'Nothing rubs. A real wheel slows down, swings round faster and faster, and falls in the end.',
+      'The wheel is a thin ring, and the axle has no weight.',
+    ],
+    rule: [
+      'A pull adds spin of its own, and that spin points sideways. Added to a large spin along the axle, it only changes where the axle points.',
+      '= *turns round* = *weight* · *lever* / *spin*',
+      'So a faster wheel swings round more slowly. Without spin there is nothing to add to, and the wheel falls.',
+    ],
+    picture: { seconds: 5 },
+    scene: () => import('./idea.ts'),
+  }),
+  world: part({
+    title: 'Turning without fuel',
+    intro: 'Four heavy wheels spin inside the space station. Tip them, and the whole station answers.',
+    place: 'The Space Station',
+    solver: () => new StationSolver(),
+    start: { tilt: 0 },
+    controls: [
+      {
+        kind: 'slider',
+        key: 'tilt',
+        label: 'Tip the wheels',
+        min: -90,
+        max: 90,
+        step: 5,
+        ends: ['Up', 'Down'],
+        unit: '°',
+        size: DEGREE,
+        live: true,
+      },
+    ],
+    pace: 600,
+    timeLabel: '10 minutes every second',
+    stepTime: 300,
+    again: 'Start over',
+    goals: [
+      {
+        text: 'Turn the station by a quarter, and stop it there',
+        praise: 'It turned 400 tonnes with no fuel. To stop, the wheels had to stand up again.',
+        reached: (s) =>
+          Math.abs(Math.abs(s.turned) - Math.PI / 2) < 6 * DEGREE && Math.abs(s.turning) < 1e-9 && s.most > 1,
+        by: [{ tilt: 60 * DEGREE }, 20.7, { tilt: 0 }],
+      },
+      {
+        text: 'Then bring it back to where it began',
+        praise: 'All of it can be undone. The wheels never lost their spin, and nothing was used up.',
+        reached: (s) => s.most > 1 && Math.abs(s.turned) < 6 * DEGREE && Math.abs(s.turning) < 1e-9,
+        by: [{ tilt: 60 * DEGREE }, 15, { tilt: -60 * DEGREE }, 16, { tilt: 0 }],
+      },
+    ],
+    say: (s) => {
+      if (Math.abs(s.turning) < 1e-7)
+        return Math.abs(s.turned) < 0.02
+          ? 'The wheels cancel each other: two spin one way, and two the other. So the station keeps still.'
+          : 'The wheels stand as at the start, so the station stands still again.';
+      return `The wheels now spin a little ${s.tilt > 0 ? 'downward' : 'upward'}. To make up for that, the station turns the other way.`;
+    },
+    readouts: [
+      { label: 'It has turned', value: (s) => degrees(s.turned) },
+      { label: 'It turns at', value: (s) => `${Math.abs((s.turning / DEGREE) * 3600).toFixed(0)}° an hour` },
+      {
+        label: 'Time',
+        value: (_, __, time) =>
+          `${Math.floor(time / 3600)} h ${String(Math.floor((time % 3600) / 600) * 10).padStart(2, '0')} min`,
+      },
+    ],
+    key: [
+      { mark: 'going', color: 'going', text: 'Spin of each wheel' },
+      { mark: 'dash', color: 'soft', text: 'Where the station pointed first' },
+      { mark: 'line', color: 'ink', text: 'Where it points now' },
+    ],
+    views: [
+      { name: '3D', from: [0.7, 0.62, 1.7], fit: [3.7, 2.2] },
+      { name: 'From above', from: [0.001, 1, 0.02], fit: [3.5, 3.1], flat: true },
+    ],
+    middle: [0, 0.35, 0],
+    unseen:
+      'The Space Station floats above Earth. When its four wheels are tipped, the whole station slowly turns the other way. When they stand up again, it stops.',
+    simplified: [
+      'The four wheels are drawn about twelve times too big. In truth each is about a metre wide, and they sit together in the middle.',
+      'Air and gravity also twist the station a little. Its wheels have to make up for that all day long.',
+      'The wheels can only take up so much spin. When they can’t take more, the station does use fuel.',
+    ],
+    rule: [
+      'No twist comes from outside, so all the spin inside the station adds up to the same number for ever. What the wheels gain in one direction, the station gets in the other.',
+      '= *spin of the station* = 4 · *spin of a wheel* · sin(*tilt*)',
+      'NASA once turned the whole station by 180 degrees like this, on 3 March 2007.',
+    ],
+    picture: { seconds: 6, set: { tilt: 50 * DEGREE } },
+    scene: () => import('./world.ts'),
+  }),
+});

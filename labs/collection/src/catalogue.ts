@@ -1,7 +1,14 @@
 import type { Lab } from '@nablara/lab/define';
+import billiards from './billiards/index.ts';
+import cat from './cat/index.ts';
+import coaster from './coaster/index.ts';
+import freekick from './freekick/index.ts';
 import gas from './gas/index.ts';
 import glasses from './glasses/index.ts';
+import gyroscope from './gyroscope/index.ts';
 import orbit from './orbit/index.ts';
+import pendulum from './pendulum/index.ts';
+import skater from './skater/index.ts';
 
 export interface Category {
   name: string;
@@ -15,6 +22,7 @@ export interface Category {
  */
 export const CATEGORIES: readonly Category[] = [
   { name: 'Electricity and magnetism', labs: [] },
+  { name: 'Motion and forces', labs: [gyroscope, pendulum, skater, coaster, freekick, billiards, cat] },
   { name: 'Light', labs: [glasses] },
   { name: 'Heat and engines', labs: [gas] },
   { name: 'Space', labs: [orbit] },

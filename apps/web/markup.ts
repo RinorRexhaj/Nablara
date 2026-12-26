@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
+import { addressOf, catalogue } from './pages.ts';
 import { arrive } from './src/arrive.ts';
 import { EARTH_IN_PICTURE } from './src/card-picture.ts';
 import { ALL_LABS, BUILT, type BuiltLab, CHARGED_PARTICLE, type Lab, NOT_BUILT, REAL_WORLD } from './src/labs.ts';
@@ -14,14 +15,16 @@ export function markup(): Plugin {
     name: 'nablara-markup',
     transformIndexHtml: {
       order: 'pre',
-      handler(html, { path }) {
+      async handler(html, { path, server }) {
         const here = path.replace(/index\.html$/, '');
         const lab = here.replace(REAL_WORLD, '');
-        const question = BUILT.find(({ page }) => page === lab)?.question;
+        const labs = (await catalogue(server)).flatMap(({ labs }) => labs);
+        const question =
+          BUILT.find(({ page }) => page === lab)?.question ?? labs.find((one) => addressOf(one) === lab)?.question;
         return html
           .replace('<!-- sidebar -->', () => sidebar(lab, question, /<body[^>]*side-open/.test(html)))
           .replace('<!-- parts -->', () => parts(lab, here))
-          .replace('<!-- labs -->', labs)
+          .replace('<!-- labs -->', cards)
           .replace('<!-- arrive -->', arrival)
           .replace('<!-- question -->', () => `<h1>${question}</h1>`);
       },
@@ -87,7 +90,7 @@ function arrival(): string {
 }
 
 /** What can be opened comes first and large. The rest is a list of what is coming, and nothing in it is a link. */
-function labs(): string {
+function cards(): string {
   return `
       <h2>Ready to try</h2>
       <ul>${BUILT.map(card).join('')}</ul>

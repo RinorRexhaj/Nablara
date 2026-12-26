@@ -1,6 +1,6 @@
 import type { ViewAxes } from '@nablara/controls/directions';
 import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, segments, type Turning, token, Viewpoint } from '@nablara/scene';
-import { between, Curve, Dots, grid, island, Lines, type Point, shine, solid, stars } from '@nablara/scene/pieces';
+import { between, Curve, Dots, grid, island, Lines, type Point, Rod, shine, solid, stars } from '@nablara/scene/pieces';
 import {
   type BufferGeometry,
   Color,
@@ -102,6 +102,11 @@ export class Kit {
     const color = typeof role === 'string' ? this.color(role) : role;
     const material = lit ? new MeshLambertMaterial({ color }) : new MeshBasicMaterial({ color });
     return this.add(new Mesh(new SphereGeometry(radius, detail, Math.round(detail * 0.7)), material));
+  }
+
+  /** A rod that stretches between two points: an arm, a wire, a piston rod. */
+  rod(radius: number, role: Role): Rod {
+    return this.add(new Rod(radius, this.color(role)));
   }
 
   /** Still, thin lines. Each pair of points is one line. */

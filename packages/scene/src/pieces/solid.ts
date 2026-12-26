@@ -2,6 +2,7 @@ import {
   type BufferGeometry,
   CapsuleGeometry,
   Color,
+  CylinderGeometry,
   EdgesGeometry,
   Float32BufferAttribute,
   LineBasicMaterial,
@@ -55,6 +56,23 @@ export function limb(from: Point, to: Point, radius: number): BufferGeometry {
   return new CapsuleGeometry(radius, length, 4, 10)
     .applyQuaternion(new Quaternion().setFromUnitVectors(UP, along.divideScalar(length || 1)))
     .translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+}
+
+const from = new Vector3();
+const to = new Vector3();
+/** A round rod between two points that can move, such as an arm, a wire or a piston rod. */
+export class Rod extends Mesh<CylinderGeometry, MeshLambertMaterial> {
+  constructor(radius: number, color: Color) {
+    super(new CylinderGeometry(radius, radius, 1, 12), new MeshLambertMaterial({ color }));
+  }
+  between(a: Point, b: Point): void {
+    from.set(...a);
+    to.set(...b);
+    this.position.lerpVectors(from, to, 0.5);
+    to.sub(from);
+    this.scale.set(1, Math.max(to.length(), 1e-6), 1);
+    this.quaternion.setFromUnitVectors(UP, to.normalize());
+  }
 }
 
 /** Where a person's hands and feet are, in metres. They stand at the middle, look toward +x, and their right is +z. */

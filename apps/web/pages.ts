@@ -1,19 +1,29 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Lab } from '@nablara/lab/define';
-import { CATEGORIES } from '@nablara/labs/catalogue';
-import type { Plugin } from 'vite';
+import { CATEGORIES, type Category } from '@nablara/labs/catalogue';
+import type { Plugin, ViteDevServer } from 'vite';
 import { REAL_WORLD } from './src/labs.ts';
 
 const ROOT = import.meta.dirname;
 
+/** The labs as they are now. While you work on them, the next visit to a page shows every change, without a restart. */
+export async function catalogue(server?: ViteDevServer): Promise<readonly Category[]> {
+  return server ? (await server.ssrLoadModule('@nablara/labs/catalogue')).CATEGORIES : CATEGORIES;
+}
+export const addressOf = (lab: Lab): string => `/labs/${lab.id}/`;
+
 /** Every page has its words and a picture before any script loads, so it is an HTML file of its own. These are written here. */
-const PAGES = new Map(
-  CATEGORIES.flatMap(({ labs }) => labs).flatMap((lab) => [
-    [`/labs/${lab.id}/`, () => page(lab, 'idea')],
-    [`/labs/${lab.id}/${REAL_WORLD}`, () => page(lab, 'world')],
-  ]),
-);
+const pagesOf = (categories: readonly Category[]) =>
+  new Map(
+    categories
+      .flatMap(({ labs }) => labs)
+      .flatMap((lab) => [
+        [addressOf(lab), () => page(lab, 'idea')],
+        [addressOf(lab) + REAL_WORLD, () => page(lab, 'world')],
+      ]),
+  );
+const PAGES = pagesOf(CATEGORIES);
 /** As if they were files. The build names its output after them. */
 export const LAB_PAGES: readonly string[] = [...PAGES.keys()].map((url) => path.join(ROOT, url, 'index.html'));
 
@@ -29,7 +39,7 @@ export function labPages(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
         const url = request.url?.split('?')[0] ?? '';
-        const html = PAGES.get(url)?.();
+        const html = url.startsWith('/labs/') && pagesOf(await catalogue(server)).get(url)?.();
         if (!html) return next();
         response.setHeader('Content-Type', 'text/html');
         response.end(await server.transformIndexHtml(`${url}index.html`, html));

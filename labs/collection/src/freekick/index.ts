@@ -1,0 +1,215 @@
+import { lab, part } from '@nablara/lab/define';
+import { BallFlightSolver, type FlightState, type Pitch } from '@nablara/sim/ball-flight';
+
+const DEGREE = Math.PI / 180;
+const KMH = 1 / 3.6;
+
+/** A free kick from straight in front: the goal, five players 9.15 m away, who block every straight way in, and the keeper, m. */
+export const PITCH: Pitch = {
+  goal: 24,
+  wall: [-1.1, -0.55, 0, 0.55, 1.1].map((z) => [9.15, z] as const),
+  keeper: [23.6, 1.3],
+};
+
+const bend = (s: FlightState) => `${Math.abs(s.bent).toFixed(1)} m`;
+
+export default lab({
+  id: 'freekick',
+  name: 'Bending free kick',
+  question: 'How does a spinning ball bend round a wall of players?',
+  card: ['Spin a ball through the air', 'score from a free kick'],
+  idea: part({
+    title: 'Air pushes a spinning ball aside',
+    intro: 'A football is kicked straight ahead, along the dashed line. Give it some spin.',
+    solver: () => new BallFlightSolver(),
+    start: { speed: 95 * KMH, spin: 0, up: 16 * DEGREE, aside: 0, air: 1 },
+    controls: [
+      {
+        kind: 'slider',
+        key: 'spin',
+        label: 'Spin',
+        min: -10,
+        max: 10,
+        step: 1,
+        ends: ['To the right', 'To the left'],
+        unit: 'turns a second',
+      },
+      {
+        kind: 'slider',
+        key: 'speed',
+        label: 'Speed',
+        min: 50,
+        max: 130,
+        step: 5,
+        ends: ['Slower', 'Faster'],
+        unit: 'km/h',
+        size: KMH,
+      },
+      {
+        kind: 'choice',
+        key: 'air',
+        label: 'Air',
+        options: [
+          { value: 1, text: 'As it is' },
+          { value: 0, text: 'None' },
+        ],
+      },
+    ],
+    pace: 0.6,
+    again: 'Kick',
+    ended: (s) => s.end > 0,
+    goals: [
+      {
+        text: 'Bend the ball more than four metres off its line',
+        praise: 'It turns, and drags air round with it. The air leaves to one side and pushes the ball to the other.',
+        reached: (s) => Math.abs(s.bent) > 4,
+        by: [{ spin: 9 }],
+      },
+      {
+        text: 'Give it spin, and still make it fly straight',
+        praise: 'Without air there is nothing to push against, so spin does nothing. It also flies further.',
+        reached: (s, p) => p.air === 0 && Math.abs(p.spin) > 2 && s.end > 0,
+        by: [{ air: 0, spin: 9 }],
+      },
+    ],
+    say: (s, p) => {
+      if (!p.air)
+        return p.spin
+          ? 'It turns, but there is no air to push it aside. So it flies straight.'
+          : 'Without air, only its weight pulls on it.';
+      if (!p.spin) return 'It doesn’t turn. The air slows it down, and pushes to neither side.';
+      const side = p.spin > 0 ? 'left' : 'right';
+      return s.end
+        ? `It landed to the ${side} of the line.`
+        : `The air pushes it to the ${side} the whole way, so its path is a curve.`;
+    },
+    readouts: [{ label: 'Off its line', value: bend }],
+    key: [
+      { mark: 'path', color: 'plus', text: 'Its path' },
+      { mark: 'push', color: 'push', text: 'Push of the air to the side' },
+      { mark: 'going', color: 'going', text: 'Where it’s going' },
+    ],
+    views: [
+      { name: '3D', from: [-1.35, 1.05, 1.3], fit: [2.65, 1.75] },
+      { name: 'From above', from: [0.001, 1, 0], fit: [2.9, 1.7], flat: true },
+    ],
+    middle: [0.1, 0.35, 0],
+    unseen:
+      'A football flies over a grid. Without spin it stays above a dashed line. With spin its path curves away to one side.',
+    simplified: [
+      'The ball turns about an upright line only. With topspin or backspin it would dip or float too.',
+      'It keeps all its spin until it lands. A real ball loses a little of it.',
+      'The ball is drawn five times too big, so that you can see it turn.',
+    ],
+    rule: [
+      'A spinning ball turns the air behind it to one side. If it pushes air one way, the air pushes it the other way.',
+      '= *push* = ½ ρ *A* *C* *v*²',
+      'ρ is how dense the air is and *A* how big the ball looks from the front. *C* grows with the spin, but less and less.',
+    ],
+    picture: { seconds: 2, set: { spin: 9 } },
+    scene: () => import('./idea.ts'),
+  }),
+  world: part({
+    title: 'Over the wall, or round it',
+    intro: 'You are 24 metres from the goal. Five players block every straight way into it.',
+    place: 'A free kick',
+    solver: () => new BallFlightSolver(PITCH),
+    start: { speed: 90 * KMH, spin: 0, up: 13 * DEGREE, aside: -5 * DEGREE, air: 1 },
+    controls: [
+      {
+        kind: 'slider',
+        key: 'aside',
+        label: 'Aim',
+        min: -20,
+        max: 20,
+        step: 1,
+        ends: ['Left', 'Right'],
+        unit: '° to the right',
+        size: DEGREE,
+      },
+      {
+        kind: 'slider',
+        key: 'up',
+        label: 'Height',
+        min: 5,
+        max: 30,
+        step: 1,
+        ends: ['Flat', 'High'],
+        unit: '°',
+        size: DEGREE,
+      },
+      {
+        kind: 'slider',
+        key: 'speed',
+        label: 'Speed',
+        min: 60,
+        max: 130,
+        step: 5,
+        ends: ['Slower', 'Faster'],
+        unit: 'km/h',
+        size: KMH,
+      },
+      {
+        kind: 'slider',
+        key: 'spin',
+        label: 'Spin',
+        min: -10,
+        max: 10,
+        step: 1,
+        ends: ['Bends right', 'Bends left'],
+        unit: 'turns a second',
+      },
+    ],
+    pace: 0.7,
+    again: 'Shoot',
+    ended: (s) => s.end > 0,
+    goals: [
+      {
+        text: 'Bend the ball round the wall and into the goal',
+        praise: 'Goal! It left the wall wide on one side, and the air brought it back.',
+        reached: (s) => s.end === 2 && s.passed === 1,
+        by: [{ aside: -15 * DEGREE, spin: -9, up: 14 * DEGREE, speed: 100 * KMH }],
+      },
+      {
+        text: 'Lift it over the wall, so that it still drops into the goal',
+        praise: 'Goal! Not too fast, or it would have gone over the bar as well.',
+        reached: (s) => s.end === 2 && s.passed === 2,
+        by: [{ aside: -3 * DEGREE, up: 21 * DEGREE, speed: 80 * KMH }],
+      },
+    ],
+    say: (s) =>
+      [
+        'The ball is on its way.',
+        'It hit the ground before the goal.',
+        'It’s in the goal!',
+        'It hit the wall.',
+        'The keeper has it.',
+        'It missed the goal.',
+      ][Math.round(s.end)] ?? '',
+    readouts: [{ label: 'The air bent it by', value: bend }],
+    key: [
+      { mark: 'path', color: 'plus', text: 'Path of the ball' },
+      { mark: 'line', color: 'line', text: 'Under it on the ground' },
+      { mark: 'push', color: 'push', text: 'Push of the air to the side' },
+    ],
+    views: [
+      { name: '3D', from: [-2.2, 0.8, 0.55], fit: [1.45, 0.95] },
+      { name: 'From above', from: [0.001, 1, 0], fit: [3, 1.7], flat: true },
+    ],
+    middle: [0.25, 0.08, 0],
+    unseen:
+      'A ball lies 24 metres from a goal, with a wall of five players and a keeper in the way. With enough spin it curves round the wall and into the goal.',
+    simplified: [
+      'The wall jumps, but the keeper stands still. A real one would dive.',
+      'There is no wind, and the ball doesn’t bounce.',
+      'Ball and players are drawn a little too big.',
+    ],
+    rule: [
+      'The spin gives the air’s push its direction, and the push stays at a right angle to the flight. So the path is part of a circle.',
+      '= *r* = 2*m* / (ρ *A* *C*)',
+      'The speed is not in it: at any speed, the same share of spin gives the same curve. But a slow ball has more time to fall.',
+    ],
+    picture: { seconds: 1.9, set: { aside: -15 * DEGREE, spin: -9, up: 14 * DEGREE, speed: 100 * KMH } },
+    scene: () => import('./world.ts'),
+  }),
+});
