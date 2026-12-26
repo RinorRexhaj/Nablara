@@ -198,8 +198,8 @@ button and every view of all 108 parts while they ran, 1,581 presses in all. No 
 **Every page**, and both parts of lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720,
 1024 × 768, 768 × 1024, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
-**Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari, where the way to the
-page of labs may look different.
+**Not done yet:** a screen reader used by a person, a real Chromebook or Android phone, and Firefox or Safari on a computer,
+where the way to the page of labs may look different. All labs ran on one real iPhone; see [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets).
 
 ## Accessibility checks
 

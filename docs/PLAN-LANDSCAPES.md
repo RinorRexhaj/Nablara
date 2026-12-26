@@ -51,7 +51,7 @@ computer. Triangles and draw calls are the most in any view.
   trees or people get cheaper.
 - **A trap:** at first a frame without a graphics chip took 59 ms, because every leaf threw its own shadow and the pictures of the trees
   were filtered too finely. Now a simple round shape throws the shadow.
-- **Not tested:** a real Chromebook and a phone. Land that repeats without a seam came later, for the car and the plane.
+- **On a real iPhone** it keeps about 60 frames a second (**measured** 2026-12-26). A real Chromebook is not tested. Land that repeats without a seam came later, for the car and the plane.
 
 **One rule has changed.** [ASSETS.md](ASSETS.md) said "flat material factors, no textures". Leaves and land need pictures. They
 come from our own scripts and never from photos.
@@ -72,7 +72,7 @@ files don't load, so both were **measured** in the same way: on the built page, 
 | A frame without any graphics chip, 1280 × 720 | 27 ms | 49 ms | |
 
 The download, the triangles and the memory of the old park are from the test above. **What got worse:** without a graphics chip the lab
-falls from about 37 to about 20 frames a second. A real Chromebook and a phone are still not tested.
+falls from about 37 to about 20 frames a second. A real iPhone keeps about 60 (**measured**). A real Chromebook is still not tested.
 
 **The hills were blurred at first**, as the owner saw. One dot of the land's picture is 1 m wide, and on the hills that is 5 to 15
 dots of the screen (**measured**). Sharper filtering changed nothing, and a picture of 2048 instead of 768 dots helped little for
@@ -97,7 +97,8 @@ which shows more than any of the views that a lab opens with.
 | A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 42 ms | 22 → 29 ms | 26 → 45 ms | |
 
 - **Up to 100 KB of each page** is the picture that stands in while the scene loads.
-- **What got worse:** without a graphics chip these labs draw 22 to 35 frames a second instead of 38 to 47.
+- **What got worse:** without a graphics chip these labs draw 22 to 35 frames a second instead of 38 to 47. A real iPhone keeps
+  about 60 in all of them (**measured** 2026-12-26).
 - **The free kick has almost no triangles left.** Its seven people take 67,000 of them. So few of its trees have leaves on cards, until
   dummies stand in for the wall and the keeper.
 
