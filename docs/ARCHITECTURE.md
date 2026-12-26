@@ -366,23 +366,24 @@ tenth of a second on the page of labs (**measured** 2026-12-26, while the laptop
 Going from one part of lab 1 to the other needs no download. After 120 switches the page used as much memory as after
 20, 6.9 MB, with one graphics context (**measured**).
 
-**On a real iPhone** (**measured** 2026-12-26; screen 428 × 926, iOS 26.6 and Chrome, as its browser reports them). It ran all 55
-labs, both parts, one after the other for 16 minutes. Each scene ran for 2.5 s, and was turned for 2.5 s.
+**On a real iPhone** (**measured** 2026-12-26; screen 428 × 926, iOS 26.6 and Chrome, as its browser reports them). It went
+through all 55 labs, both parts, one after the other for 16 minutes. Each scene ran for 2.5 s, and was turned for 2.5 s.
 
 | | Result |
 | --- | --- |
-| Median frame rate | about 60 in all 104 scenes that gave numbers, and as high at the end as at the start |
+| Median frame rate | about 60 in all 102 scenes that gave numbers, and as high at the end as at the start |
 | Slowest 1% of the frames | 43.5 frames a second in the middle scene; below our 24 at least once in 18 scenes |
 | From opening to running, on Wi-Fi | 0.2 s in the middle scene, 2.6 s at most (`exoplanet`) |
 | Errors, lost graphics, pages wider than the screen | none |
 
 - **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17).
 - **The slowest 1% is a rough number here:** each spell had about 150 frames, so it is the two slowest of them.
-- **What takes long:** in `mri` part 2, single frames took 117 ms. Each new line of the scan paints 32,768 points again, one by one.
-  `wifi`, `tsunami` and `motor`, all part 1, had frames of 18 to 44 ms. Why isn't proven yet.
-- **Six scenes gave no numbers:** `bluesky` 2, `glasses` 1 and 2, `phases` 1, `rainbow` 1 and `wifi` 2. They stand still until something is changed, and
-  the test waited for movement. In five more, turning wasn't measured, because the run had ended. The test is repaired, but the iPhone hasn't run
-  these again.
+- **What takes long:** in `mri` part 2, single frames took 117 ms. Each new line of the scan paints 32,768 points again, one
+  by one. In `tsunami` and `wifi`, both part 1, they took about 40 ms, and in `motor` part 1 the slowest 1% came at 12 frames a second.
+  Why isn't proven yet. Twelve light scenes reached 16 to 23 ms too, so the browser's own waiting may be counted in.
+- **Eight scenes gave no numbers.** `bluesky` 2, `glasses` 1 and 2, `phases` 1, `rainbow` 1 and `wifi` 2 stand still until
+  something is changed, and the test waited for movement. `orbit` 1 and `ship` 1 had already come to their end. In `cat` 2,
+  `freekick` 1 and `mri` 2, turning wasn't measured. The test is repaired, but the iPhone hasn't run these again.
 
 A good iPhone is not a low Chromebook, and neither is a slowed processor: the graphics chip there is weaker. That test is still to come (S2).
 
