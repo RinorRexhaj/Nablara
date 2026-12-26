@@ -15,7 +15,10 @@ const SCREENS = [
 const explore = (page: Page) => page.getByRole('link', { name: 'Explore the labs' });
 /** Presses it and stops the clock while the next page loads, because the movement only plays if that is quick. */
 async function pressExplore(page: Page, press = () => explore(page).click()) {
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  // On a busy machine that second can be over before the clock is asked to stop. It stands still from then on, so the next try fits.
+  await expect(async () => {
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  }).toPass();
   await press();
   await expect(page.locator('.opening')).toHaveClass(/leaving/);
 }
