@@ -161,7 +161,7 @@ export default lab({
         : 'Stripes, as with light! Only chance decides about each one, but a wave decides about the chances.';
     },
     readouts: [
-      { label: 'Electrons', value: (s) => s.count.toLocaleString('en-US') },
+      { label: 'Electrons', value: (s) => Math.floor(s.count).toLocaleString('en-US') },
       {
         label: 'Length of their waves',
         value: (_, p) => `${(waveOfElectron(p.volts) * 1e12).toFixed(0)} trillionths of a metre`,

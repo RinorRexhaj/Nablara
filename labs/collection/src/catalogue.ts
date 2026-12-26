@@ -1,15 +1,18 @@
 import type { Lab } from '@nablara/lab/define';
 import balloon from './balloon/index.ts';
+import battery from './battery/index.ts';
 import billiards from './billiards/index.ts';
 import bluesky from './bluesky/index.ts';
 import boom from './boom/index.ts';
 import cat from './cat/index.ts';
 import coaster from './coaster/index.ts';
 import compass from './compass/index.ts';
+import diamond from './diamond/index.ts';
 import doubleslit from './doubleslit/index.ts';
 import drone from './drone/index.ts';
 import engine from './engine/index.ts';
 import fibre from './fibre/index.ts';
+import fireworks from './fireworks/index.ts';
 import freekick from './freekick/index.ts';
 import fridge from './fridge/index.ts';
 import gas from './gas/index.ts';
@@ -21,13 +24,16 @@ import microwave from './microwave/index.ts';
 import mirror from './mirror/index.ts';
 import motor from './motor/index.ts';
 import orbit from './orbit/index.ts';
+import orbital from './orbital/index.ts';
 import pendulum from './pendulum/index.ts';
 import plane from './plane/index.ts';
 import rainbow from './rainbow/index.ts';
+import reactor from './reactor/index.ts';
 import sailing from './sailing/index.ts';
 import ship from './ship/index.ts';
 import siren from './siren/index.ts';
 import skater from './skater/index.ts';
+import snowflake from './snowflake/index.ts';
 import wifi from './wifi/index.ts';
 import wineglass from './wineglass/index.ts';
 import wing from './wing/index.ts';
@@ -49,5 +55,6 @@ export const CATEGORIES: readonly Category[] = [
   { name: 'Light', labs: [rainbow, bluesky, mirror, glasses, fibre, doubleslit] },
   { name: 'Waves and signals', labs: [siren, boom, wineglass, microwave, wifi, gps] },
   { name: 'Heat and engines', labs: [gas, fridge, engine] },
+  { name: 'Atoms and chemistry', labs: [orbital, reactor, diamond, snowflake, battery, fireworks] },
   { name: 'Space', labs: [orbit] },
 ];
