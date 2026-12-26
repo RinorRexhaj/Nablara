@@ -13,6 +13,16 @@ export type NeedleState = {
 };
 /** How strongly a field turns the needle: its magnet over how hard it is to turn. One swing at 50 µT takes 1.5 seconds. */
 const NEEDLE = 3.5e5;
+/** How much slower a needle turns after a second, on its point and in the air. */
+const RUBBING = 1.3;
+/** How hard a field pulls a needle round until it lies along it, in radians a second every second. */
+function pull(angle: number, first: number, second: number): number {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const off = second * cos - first * sin;
+  // Exactly the wrong way round, nothing would turn it. In truth the smallest shake is enough.
+  const least = 0.01 * Math.sqrt(first * first + second * second);
+  return NEEDLE * (first * cos + second * sin < 0 && Math.abs(off) < least ? least : off);
+}
 
 /**
  * The needle of a compass: a little magnet that turns about one axle. `field` gives the field along two directions that are
@@ -24,7 +34,7 @@ export class NeedleSolver<P extends object> extends StateSolver<P, NeedleState> 
   private readonly rubbing: number;
   private now: readonly [number, number] = [0, 0];
 
-  constructor(field: (p: Readonly<P>) => readonly [number, number], rubbing = 1.3) {
+  constructor(field: (p: Readonly<P>) => readonly [number, number], rubbing = RUBBING) {
     super();
     this.field = field;
     this.rubbing = rubbing;
@@ -44,13 +54,7 @@ export class NeedleSolver<P extends object> extends StateSolver<P, NeedleState> 
 
   step(): void {
     const { s, dt, now } = this;
-    // The field pulls the needle round until it lies along it.
-    let off = now[1] * Math.cos(s.angle) - now[0] * Math.sin(s.angle);
-    // Exactly the wrong way round, nothing would turn it. In truth the smallest shake is enough.
-    const wrong = now[0] * Math.cos(s.angle) + now[1] * Math.sin(s.angle) < 0;
-    if (wrong && Math.abs(off) < 0.01 * s.strength) off = 0.01 * s.strength;
-    const twist = NEEDLE * off;
-    s.turning = (s.turning + twist * dt) * Math.exp(-this.rubbing * dt);
+    s.turning = (s.turning + pull(s.angle, ...now) * dt) * Math.exp(-this.rubbing * dt);
     s.angle += s.turning * dt;
   }
 
@@ -64,20 +68,83 @@ export class NeedleSolver<P extends object> extends StateSolver<P, NeedleState> 
 export const swingTime = (strength: number): number => (2 * Math.PI) / Math.sqrt(NEEDLE * strength);
 
 export type TableParams = {
-  /** How far the bar magnet lies from the compass, m, and where its north end points: 0 north, a quarter turn east. */
+  /** How far the bar magnet lies from the compass, m, and on which side of it: 0 is north of it, a quarter turn east. */
   away: number;
+  around: number;
+  /** Where its north end points: 0 is north, a quarter turn east. */
   turn: number;
 };
 /** Earth's field along the table, T, and the bar magnet, A m². */
 export const EARTH_HERE = 20e-6;
 export const BAR = 1;
-/** The field on the table, T: its parts to the north and to the east. The compass is at 0, 0, and the magnet lies east of it. */
-export function tableField({ away, turn }: Readonly<TableParams>, east = 0, north = 0): [north: number, east: number] {
-  const [x, y] = [east - away, north];
+/** The field on the table, T: its parts to the north and to the east. The compass is at 0, 0. */
+export function tableField(
+  { away, around, turn }: Readonly<TableParams>,
+  east = 0,
+  north = 0,
+): [north: number, east: number] {
+  const [x, y] = [east - away * Math.sin(around), north - away * Math.cos(around)];
   const r = Math.max(0.02, Math.hypot(x, y));
   const [mx, my] = [BAR * Math.sin(turn), BAR * Math.cos(turn)];
   const along = (3 * (mx * x + my * y)) / r ** 5;
   return [EARTH_HERE + MU * (along * y - my / r ** 3), MU * (along * x - mx / r ** 3)];
+}
+
+export type TableState = NeedleState & {
+  /** Of the little needles on the table: where each one points, and how fast it turns. */
+  angles: Float64Array;
+  speeds: Float64Array;
+};
+/**
+ * A compass and a bar magnet on a table that is full of little needles. Each of them swings by itself in the field at its
+ * place, as slowly or as fast as the needle of a compass would there. They don't pull on one another.
+ */
+export class TableSolver extends StateSolver<TableParams, TableState> {
+  readonly dt = 1 / 480;
+  private readonly spots: readonly (readonly [east: number, north: number])[];
+  private readonly slows = Math.exp(-RUBBING * this.dt);
+  private now: readonly [number, number] = [0, 0];
+  /** The field at each little needle: north, east, north, east. */
+  private readonly fields: Float64Array;
+
+  constructor(spots: readonly (readonly [east: number, north: number])[]) {
+    super();
+    this.spots = spots;
+    this.fields = new Float64Array(spots.length * 2);
+  }
+
+  /** Everything rests along the field. */
+  protected begin(): TableState {
+    const { now, fields } = this;
+    const angle = Math.atan2(now[1], now[0]);
+    const angles = Float64Array.from(this.spots, (_, i) =>
+      Math.atan2(fields[i * 2 + 1] as number, fields[i * 2] as number),
+    );
+    const speeds = new Float64Array(this.spots.length);
+    return { angle, turning: 0, strength: Math.hypot(...now), wanted: angle, angles, speeds };
+  }
+  protected override prepare(): void {
+    this.now = tableField(this.p);
+    for (const [i, [east, north]] of this.spots.entries()) this.fields.set(tableField(this.p, east, north), i * 2);
+  }
+  protected override changed(): void {
+    this.s.strength = Math.hypot(...this.now);
+    this.s.wanted = Math.atan2(this.now[1], this.now[0]);
+  }
+
+  step(): void {
+    const { s, dt, now, fields, slows } = this;
+    s.turning = (s.turning + pull(s.angle, ...now) * dt) * slows;
+    s.angle += s.turning * dt;
+    const { angles, speeds } = s;
+    for (let i = 0; i < angles.length; i++) {
+      const angle = angles[i] as number;
+      const twist = pull(angle, fields[i * 2] as number, fields[i * 2 + 1] as number);
+      const speed = ((speeds[i] as number) + twist * dt) * slows;
+      speeds[i] = speed;
+      angles[i] = angle + speed * dt;
+    }
+  }
 }
 
 export type PlaceParams = {

@@ -15,11 +15,16 @@ import {
   NeedleSolver,
   type NeedleState,
   swingTime,
+  type TableParams,
+  TableSolver,
+  type TableState,
   TurbineSolver,
   type TurbineState,
   tableField,
 } from '../src/solvers/magnets.ts';
 import { magnetWires, potential } from '../src/solvers/wires.ts';
+
+const EAST = Math.PI / 2;
 
 const wait = (solver: { step(): void; dt: number }, seconds: number) => {
   for (let i = 0; i < seconds / solver.dt; i++) solver.step();
@@ -65,10 +70,43 @@ test('the field over a round magnet dips with twice the tangent of the latitude'
 });
 
 test('a bar magnet is twice as strong off its end as off its side', () => {
-  const side = tableField({ away: 0.2, turn: 0 })[0] - 20e-6;
-  const end = tableField({ away: 0.2, turn: Math.PI / 2 })[1];
+  const side = tableField({ away: 0.2, around: EAST, turn: 0 })[0] - 20e-6;
+  const end = tableField({ away: 0.2, around: EAST, turn: EAST })[1];
   assert.ok(Math.abs(end / -side - 2) < 1e-9);
   assert.ok(Math.abs(end - (2e-7 * 1) / 0.2 ** 3) < 1e-12);
+});
+
+test('on the table, every needle swings as a compass would at its place, and lies along the field in the end', () => {
+  const spots = [
+    [0.05, 0.02],
+    [-0.3, 0.2],
+    [0.12, -0.11],
+  ] as const;
+  const table = new TableSolver(spots);
+  const far = { away: 0.3, around: EAST, turn: 0 };
+  const near = { away: 0.15, around: 0.7, turn: 2 };
+  table.reset(far, 1);
+  table.setParams(near);
+  const alone = [[0, 0] as const, ...spots].map(([east, north]) => {
+    const solver = new NeedleSolver<TableParams>((p) => tableField(p, east, north));
+    solver.reset(far, 1);
+    solver.setParams(near);
+    return solver;
+  });
+  const angles = () => {
+    const { angle, angles } = table.read({} as TableState);
+    return [angle, ...angles];
+  };
+  for (let i = 0; i < 480 * 2; i++) for (const solver of [table, ...alone]) solver.step();
+  assert.deepEqual(
+    angles(),
+    alone.map((solver) => solver.read({} as NeedleState).angle),
+  );
+  wait(table, 14);
+  for (const [i, [east, north]] of [[0, 0] as const, ...spots].entries()) {
+    const [alongNorth, alongEast] = tableField(near, east, north);
+    assert.ok(Math.cos((angles()[i] as number) - Math.atan2(alongEast, alongNorth)) > 1 - 1e-6);
+  }
 });
 
 test('a motor without rubbing or load runs up to the speed whose own voltage balances the battery', () => {

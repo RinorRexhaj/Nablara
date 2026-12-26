@@ -1,10 +1,13 @@
 import { lab, part } from '@nablara/lab/define';
 import {
+  EARTH_HERE,
   groundField,
   NeedleSolver,
   type NeedleState,
   type PlaceParams,
   type TableParams,
+  TableSolver,
+  type TableState,
   tableField,
 } from '@nablara/sim/magnets';
 
@@ -15,6 +18,19 @@ const settled = (s: NeedleState) => Math.cos(s.angle - s.wanted) > 0.985 && Math
 const tesla = (s: NeedleState) => `${Math.round(s.strength * 1e6)} millionths of a tesla`;
 const WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 
+/** One unit of the scene is so many metres. */
+export const UNIT = 0.1;
+/** Where the little needles stand on the table, m from the compass: to the east and to the north. None stands under it. */
+export const SPOTS = Array.from({ length: 11 * 17 }, (_, i): [east: number, north: number] => [
+  ((i % 17) - 8) * 0.056,
+  (Math.floor(i / 17) - 5) * 0.06,
+]).filter(([east, north]) => Math.hypot(east, north) > 0.085);
+/** The part of the magnet in the field at the compass, T. */
+const share = (p: TableParams) => {
+  const [north, east] = tableField(p);
+  return Math.hypot(north - EARTH_HERE, east);
+};
+
 const MICRO = { unit: 'µT', size: 1e-6, decimals: 0 };
 
 export default lab({
@@ -22,18 +38,18 @@ export default lab({
   name: 'Compass',
   question: 'Why does a compass point north?',
   card: ['Turn a compass with a magnet', 'carry it around Earth'],
-  idea: part<TableParams, NeedleState>({
+  idea: part<TableParams, TableState>({
     title: 'A needle that feels magnets',
-    intro: 'The needle of a compass is a tiny magnet. Bring a stronger one close to it, and turn it.',
-    solver: () => new NeedleSolver<TableParams>((p) => tableField(p)),
-    start: { away: 0.6, turn: 90 * DEGREE },
+    intro: 'The needle of a compass is a tiny magnet. Drag a stronger one over the table, or turn it by its dark end.',
+    solver: () => new TableSolver(SPOTS),
+    start: { away: 0.28, around: 90 * DEGREE, turn: 0 },
     controls: [
       {
         kind: 'slider',
         key: 'away',
         label: 'Distance of the magnet',
         min: 12,
-        max: 60,
+        max: 28,
         step: 1,
         ends: ['Close', 'Far'],
         unit: 'cm',
@@ -42,11 +58,23 @@ export default lab({
       },
       {
         kind: 'slider',
+        key: 'around',
+        label: 'Side of the compass',
+        min: -180,
+        max: 180,
+        step: 5,
+        ends: ['Left', 'Right'],
+        unit: '°',
+        size: DEGREE,
+        live: true,
+      },
+      {
+        kind: 'slider',
         key: 'turn',
         label: 'Turn the magnet',
         min: -180,
         max: 180,
-        step: 15,
+        step: 5,
         ends: ['To the left', 'To the right'],
         unit: '°',
         size: DEGREE,
@@ -60,8 +88,10 @@ export default lab({
       {
         text: 'Make the needle point at the magnet',
         praise: 'Close to the magnet its field is far stronger than Earth’s. The needle follows the two together.',
-        reached: (s, p) => p.away < 0.5 && settled(s) && Math.abs(Math.sin(s.angle)) > 0.965,
-        by: [{ away: 0.12 }],
+        // North of the compass it would point there anyway.
+        reached: (s, p) =>
+          settled(s) && share(p) > 2 * EARTH_HERE && Math.cos(p.around) < 0.8 && Math.cos(s.angle - p.around) > 0.965,
+        by: [{ away: 0.12, turn: 90 * DEGREE }],
       },
       {
         text: 'Make the needle point south',
@@ -72,8 +102,8 @@ export default lab({
     ],
     say: (s, p) => {
       if (Math.abs(s.turning) > 2) return 'The needle swings to and fro, and comes to rest along the field.';
-      if (p.away > 0.4)
-        return 'The magnet is too far away to matter. The needle lies along Earth’s own field, and that points north.';
+      if (share(p) < 0.4 * EARTH_HERE)
+        return 'The magnet is far away and hardly matters. The needle follows Earth’s own field, and that points north.';
       if (Math.cos(s.angle) < -0.7)
         return 'The needle points south. Here the magnet’s field runs backward, and beats Earth’s.';
       return 'The needle lies along the field right here: Earth’s and the magnet’s together.';
@@ -91,17 +121,18 @@ export default lab({
       },
     },
     key: [
-      { mark: 'line', color: 'field', text: 'The field, all over the table' },
+      { mark: 'arrows', color: 'field', text: 'Little needles along the field' },
       { mark: 'area', color: 'ink', text: 'North ends' },
     ],
     views: [
-      { name: '3D', from: [0, 1.25, 1.5], fit: [4.2, 2.3] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [4.2, 2.7], flat: true },
+      { name: '3D', from: [0, 1.25, 1.5], fit: [4.3, 2.5] },
+      { name: 'From above', from: [0, 1, 0.001], fit: [4.9, 3.4], flat: true },
     ],
     unseen:
-      'A compass and a bar magnet on a table. Far from the magnet the needle points north. When the magnet comes close, the needle turns and lies along the magnet’s field.',
+      'A compass and a bar magnet on a table full of little needles. Far from the magnet the needles point north. When the magnet comes close, they swing round and lie along its field.',
     simplified: [
       'The magnet acts like a very small one in its middle. Close to its ends, a real bar magnet has a more tangled field.',
+      'The little needles don’t pull on one another. Real ones as close together as these would.',
       'Iron in the table or in your phone would turn the needle too. Here there is none.',
     ],
     rule: [
@@ -109,7 +140,7 @@ export default lab({
       '= *twist* = *m* · *B* · sin(*angle*)',
       'Twice as far from the magnet, its field is eight times weaker.',
     ],
-    picture: { seconds: 3, set: { away: 0.22, turn: 60 * DEGREE } },
+    picture: { seconds: 6, set: { away: 0.2, turn: 60 * DEGREE } },
     scene: () => import('./idea.ts'),
   }),
   world: part<PlaceParams, NeedleState>({
@@ -125,7 +156,7 @@ export default lab({
         label: 'Where you are',
         min: -90,
         max: 90,
-        step: 5,
+        step: 2,
         ends: ['South end', 'North end'],
         unit: '°',
         size: DEGREE,
@@ -202,7 +233,7 @@ export default lab({
       },
     },
     key: [
-      { mark: 'line', color: 'field', text: 'Earth’s field' },
+      { mark: 'arrows', color: 'field', text: 'Which way Earth’s field points' },
       { mark: 'area', color: 'ink', text: 'North end of the needle' },
     ],
     views: [
@@ -213,6 +244,7 @@ export default lab({
     unseen:
       'Earth with the lines of its magnetic field, which leave it in the south and return in the north. A needle at the equator lies level, and at the magnetic poles it stands upright.',
     simplified: [
+      'Nothing really runs along a field. The marks only show which way it points.',
       'Earth’s field is a little lopsided. Here it is as if a plain bar magnet sat in the middle.',
       'The magnetic poles are not where Earth’s axis comes out. They lie hundreds of kilometres away, and wander.',
       'The compass is drawn thousands of kilometres wide.',
