@@ -10,6 +10,9 @@ export default defineConfig({
   testDir: 'tests',
   outputDir: 'test-results',
   fullyParallel: true,
+  // Each browser draws 3D on several cores at once. With half as many browsers as cores they crowd each other: on a computer with
+  // 20 cores the whole suite took as long as with 6 browsers, but each test took twice as long, and some ran out of time.
+  workers: process.env.CI ? '50%' : '30%',
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',

@@ -120,6 +120,9 @@ as it is in the list.
 - **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set. The 3D views of
   both parts of lab 1 were looked at in greyscale and with red-green colour-blindness on 2026-12-25: every arrow and path,
   and the light, can still be told apart.
+- **Not too many browsers at once.** The suite takes 2 minutes with 6 or with 10 of them on a computer with 20 cores, but with 10 a test of
+  the opening page took 12.6 s in the middle instead of 5.6 s, and one to four tests failed in four of six runs (**measured** 2026-12-26). So a
+  computer of ours uses 30% of its cores for browsers.
 - **Never gate frame time on CI machines.** Their software renderer says nothing about a Chromebook.
 
 ## Release checks
