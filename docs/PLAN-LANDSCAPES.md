@@ -90,8 +90,8 @@ which shows more than any of the views that a lab opens with.
 | --- | --- | --- | --- | --- | --- | --- |
 | Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
 | Download of the page | 367 → 555 KB | 377 → 553 KB | 340 → 533 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
-| Triangles, with shadows, at most | 54,950 | 90,446 | 101,678 → 94,996 | 70,830 | 92,210 → 98,372 | 100,000 |
-| Draw calls in its views, at most | 38 | 60 | 34 | 32 | 42 | 80 |
+| Triangles, with shadows, at most | 54,950 | 90,446 | 101,678 → 98,962 | 70,830 | 92,210 → 98,372 | 100,000 |
+| Draw calls in its views, at most | 38 | 60 | 31 | 32 | 42 | 80 |
 | Memory for pictures and the shadow | 22 MB | 13 MB | 15 MB | 17 MB | 12 MB | 32 MB |
 | A frame on the graphics chip, 1440 × 900 at 1.5 | 1.8 → 2.6 ms | 2.8 → 2.8 ms | 2.4 → 2.6 ms | 1.9 → 2.3 ms | 2.2 → 2.5 ms | 16.7 ms |
 | A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 42 ms | 22 → 29 ms | 26 → 45 ms | |
@@ -101,6 +101,14 @@ which shows more than any of the views that a lab opens with.
   about 60 in all of them (**measured** 2026-12-26).
 - **The free kick has almost no triangles left.** Its seven people take 67,000 of them. So few of its trees have leaves on cards, until
   dummies stand in for the wall and the keeper.
+
+### Scenes with land on one side
+
+**Finish every side if it is cheap.** People turn a scene to see how it works, and a stop feels like a fault. All six landscapes were
+looked at from eight sides on 2026-12-26. Only the plane's had an open end, and that is closed now.
+
+**Limit the turning only where another side would cost too much.** Then to about 60° to each side of the opening view (proposed), with
+a gentle stop, and only "In the real world". Look from where the turning ends, too. No lab needs this so far.
 
 ## Note by note
 
@@ -139,6 +147,7 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 - **The catch:** the car fills the picture, and dragging it turns the view today. Then you turn the view beside the car.
 - **The country instead of the street (M). Built.** No houses. A road between fields, with hills and a lake behind. The road's edge repeats
   by code. The hills need the seamless land.
+- **A camera that stays outside (S).** Turned and zoomed in, the camera can end up inside the car's body. So the nearest zoom gets a limit.
 - **A robot driver (M).** A test dummy of our own design, with round joints and no face, made by script. It keeps the joints of
   today's driver, so the foot still works the pedal. About 2,500 triangles instead of 4,786 (proposed).
 
@@ -169,7 +178,12 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
   table and read from there. The arrows in the slice where the lightning grows are read from the solver's grid, between its points.
 - **Land with hills and lakes (M). Built.** Seamless land from Blender. The ground right under the plane stays low, because the solver counts
   it as flat. The old trees and hedges cost about 21,500 triangles. The far ones are pictures now, and that pays for the hills. Turned all the
-  way round by hand, the old scene drew 101,678 triangles at most, and the new one draws 94,996 (**measured**).
+  way round by hand, the old scene drew 101,678 triangles at most, and the new one draws 98,962 (**measured**).
+- **The far side (S). Built.** The land ended in the air behind the viewer, and the storm did too. Nobody saw it, because every view that
+  the lab opens with faces the other way. Now the same land lies there once more, turned round, under the same cloud. It adds nothing
+  to the download, and the side behind the viewer isn't drawn. The opening view costs the same. Without a graphics chip, a frame
+  takes 62 ms instead of 48 seen along the flight, and 40 instead of 26 from the far side (**measured**). You can zoom out to 12 units
+  instead of 20, or you would stand in the new hills. If the files don't load, the simple land still ends on that side.
 
 ### 8. Skater
 

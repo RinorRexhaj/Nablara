@@ -191,6 +191,47 @@ for (const [id, land, trees] of [
     }
   });
 
+// It used to end behind the viewer, where nobody had looked: the views that a lab opens with all face the other way.
+test('the land under the plane reaches the mist on every side, and stays within the budget', async ({ page }) => {
+  test.slow(); // eight pictures of a large scene
+  await page.addInitScript(countDrawing);
+  await page.goto('/labs/plane/real-world/');
+  const scene = page.locator('.scene canvas');
+  await expect(scene).toBeVisible({ timeout: 20_000 });
+  const box = await scene.boundingBox();
+  if (!box) throw new Error('The scene has no place');
+  const [x, y] = [box.x + box.width * 0.75, box.y + box.height * 0.6];
+  for (let turn = 0; turn < 360; turn += 45) {
+    const share = await land((await scene.screenshot({ style: ONLY_THE_SCENE })).toString('base64'));
+    expect(share, `land under the horizon, turned by ${turn}°`).toBeGreaterThan(0.75);
+    // Dragging by the height of the scene turns it once around.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - box.height / 8, y, { steps: 3 });
+    await page.mouse.up();
+  }
+  const { calls, triangles } = await drawn(page);
+  expect(calls).toBeLessThanOrEqual(BUDGET.calls);
+  expect(triangles).toBeLessThanOrEqual(BUDGET.triangles);
+
+  /** How much of the row just under the horizon is greener than the sky and the mist. */
+  function land(picture: string): Promise<number> {
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const { width, height } = image;
+      const paper = new OffscreenCanvas(width, height).getContext('2d');
+      if (!paper) throw new Error('No place to draw');
+      paper.drawImage(image, 0, 0);
+      const row = paper.getImageData(0, Math.round(height * 0.42), width, 1).data;
+      let green = 0;
+      for (let k = 0; k < row.length; k += 4) if ((row[k + 1] ?? 0) > (row[k + 2] ?? 0) + 3) green++;
+      return green / width;
+    }, picture);
+  }
+});
+
 test('a new run waits while a slider is dragged or a key is held, and begins when it settles', async ({ page }) => {
   await page.clock.install({ time: 0 });
   await page.goto('/labs/orbit/');

@@ -159,12 +159,16 @@ These run on the built site. Any console error also fails a test.
 
 **Every other lab** ([every-lab.spec.ts](../apps/web/tests/every-lab.spec.ts)), both parts, opened paused:
 
-- It draws something, with at most 80 draw calls and 100,000 triangles, shadows included.
+- It draws something, with at most 80 draw calls and 100,000 triangles, shadows included. If something shiny is in the scene, the
+  first count also holds 42 draws that work out once what it reflects. So `plane` counts 80 there, with 31 in its opening view.
 - At 1280 × 720, 640 × 400 and 375 × 812 the words under the scene are in view, nothing is cut off, and the key, the numbers,
   the chart, the views and the note about time don't cover each other.
 - The first slider follows the keyboard, and "Reset values" puts it back.
 - No console error, and no problem that axe can find.
 - The people in `freekick` come from their model, and when its file is lost the lab runs with simple ones.
+- The six lands come from their files, and when one is lost or damaged a simpler place is drawn.
+- In `plane` the land reaches the mist on every side, in eight steps all round, within the same limits. It used to end behind the
+  viewer. The other five were looked at by hand (2026-12-26).
 
 **Taking things by hand** ([taking-hold.spec.ts](../apps/web/tests/taking-hold.spec.ts)):
 
