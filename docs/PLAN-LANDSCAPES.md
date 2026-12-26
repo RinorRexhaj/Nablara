@@ -51,7 +51,7 @@ computer. Triangles and draw calls are the most in any view.
   trees or people get cheaper.
 - **A trap:** at first a frame without a graphics chip took 59 ms, because every leaf threw its own shadow and the pictures of the trees
   were filtered too finely. Now a simple round shape throws the shadow.
-- **Not tested:** a real Chromebook, a phone, and land that repeats without a seam, which the car and the plane need.
+- **Not tested:** a real Chromebook and a phone. Land that repeats without a seam came later, for the car and the plane.
 
 **One rule has changed.** [ASSETS.md](ASSETS.md) said "flat material factors, no textures". Leaves and land need pictures. They
 come from our own scripts and never from photos.
@@ -80,6 +80,25 @@ dots of the screen (**measured**). Sharper filtering changed nothing, and a pict
 shines on. The page works it out, so it downloads nothing. The picture is also saved with less loss, for 18 KB. The clouds were
 soft blobs and have billows and clear edges now, in all five labs that show them. All of it together costs 3 KB, because the picture
 that stands in while the scene loads is saved coarser, 3 MB of memory, and 5 ms in a frame without a graphics chip.
+
+### What the other five cost
+
+**Measured** on 2026-12-26 on the built pages, on the same computer. Before → now. The most triangles are those in a full turn by hand,
+which shows more than any of the views that a lab opens with.
+
+| | Skater | Car | Plane | Wind turbine | Free kick | Limit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
+| Download of the page | 367 → 521 KB | 377 → 523 KB | 340 → 534 KB | 304 → 494 KB | 385 → 534 KB | 600 KB |
+| Triangles, with shadows, at most | 54,950 | 90,446 | 101,678 → 94,996 | 77,714 | 92,210 → 98,372 | 100,000 |
+| Draw calls in its views, at most | 38 | 60 | 29 | 32 | 42 | 80 |
+| Memory for pictures and the shadow | 22 MB | 13 MB | 15 MB | 17 MB | 12 MB | 32 MB |
+| A frame on the graphics chip, 1440 × 900 at 1.5 | 1.8 → 2.6 ms | 2.8 → 2.8 ms | 2.4 → 2.6 ms | 1.9 → 2.3 ms | 2.2 → 2.5 ms | 16.7 ms |
+| A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 42 ms | 22 → 31 ms | 26 → 45 ms | |
+
+- **What got worse:** without a graphics chip these labs draw 22 to 32 frames a second instead of 38 to 47.
+- **The free kick has almost no triangles left.** Its seven people take 67,000 of them. So few of its trees have leaves on cards, until
+  dummies stand in for the wall and the keeper.
 
 ## Note by note
 
@@ -182,9 +201,10 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 
 1. **Quick ones:** inputs that wait, the lamp, and the skater's mask. *Built.*
 2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land. *Built.*
-3. **The same land elsewhere:** skater, then car with robot and holding, then plane with standing arrows.
-4. **Free kick and wind:** dummies, net, gusts, and new land for both.
+3. **The same land elsewhere:** skater, car, plane, wind turbine and free kick. *Built.*
+4. **What moves in them:** the car's robot and holding the car, the plane's standing arrows, then dummies and net for the free kick, and
+   gusts for the turbine.
 5. **Northern lights up close.** The largest piece, with new physics to source and test.
 
-The page limit of 600 KB holds for all of them (estimated: at most about 550 KB, for the car). Every step ends with all tests, new
+The page limit of 600 KB holds for all of them (at most 534 KB so far, **measured**). Every step ends with all tests, new
 pictures for the cards, and a check of size and speed. It all stays on `feat/next-labs` until the owner says otherwise.

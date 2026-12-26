@@ -227,7 +227,9 @@ clothes, the people are drawn from tubes as before, and the lab runs on. Every p
 shadow.
 
 **Land with its trees** is the other. [`land/index.ts`](../packages/scene/src/land/index.ts) fetches a land, the trees and their
-places together, and `coaster` asks for them in its `index.ts`. If one of the three doesn't come, code draws a simpler park. Things
+places together. `coaster`, `skater`, `motor`, `plane`, `generator` and `freekick` ask for them in their `index.ts`. If one of the three
+doesn't come, code draws a simpler place. A land is a disc, a strip that starts again so that a lab can move past it (`pass`), or a
+block with edges. A lab keeps trees out of its way with `free`. Things
 that stand on the land ask it for its `height`. In a flat view the scene calls `lie`, or the hills would tower over everything.
 
 **Apparatus with moving parts** is still a design. `mountApparatus` ([reference-kit](../reference-kit/mountApparatus.ts)) loads a GLB and checks it against its manifest
