@@ -166,13 +166,17 @@ for (const viewport of SCREENS)
     page,
   }) => {
     await page.setViewportSize(viewport);
-    await page.addInitScript(() =>
+    await page.addInitScript(() => {
+      // On the narrow page the picture gets the room that the words leave, and each system has its own font.
+      const rows = new CSSStyleSheet();
+      rows.replaceSync('.opening { grid-template-rows: 38px 284px 301px 68px 121px }');
+      document.adoptedStyleSheets = [rows];
       // The knob of the line is on the middle of Earth.
       addEventListener('keydown', () => {
         const { x, y, width, height } = document.querySelector('#line i')?.getBoundingClientRect() ?? new DOMRect();
         Object.assign(window, { knob: { x: x + width / 2, y: y + height / 2 } });
-      }),
-    );
+      });
+    });
     await openAndPress(page);
     await page.clock.runFor(1000);
     await expect(page.locator('.opening')).toHaveClass(/swept/);
