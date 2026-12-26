@@ -124,40 +124,47 @@ test.describe('the car as its own pedal', () => {
   });
 
   test('keeps the praise for a goal when it is let go, and until it is held again', async ({ page }) => {
+    test.slow(); // the car needs seven seconds to get there, and longer where a processor draws it
     await openCar(page);
     const praise = page.getByText('The field ran ever faster');
     const [x, y] = await place(page, ON_THE_CAR);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 500, y);
-    await expect(praise).toBeVisible({ timeout: 20_000 }); // 100 km/h
+    await expect(praise).toBeVisible({ timeout: 60_000 }); // 100 km/h
     await page.mouse.up();
     await expect.poll(() => settings(page)).toEqual(['0']);
     await expect(praise).toBeVisible();
+    await page.mouse.move(x, y);
     await page.mouse.down();
     await expect(praise).toBeHidden();
     await page.mouse.up();
   });
 
-  for (const { where, view, zoom, at } of [
-    { where: 'beside it', view: '3D', zoom: 0, at: ABOVE_THE_CAR },
-    { where: 'beside its motor', view: 'The motor', zoom: 0, at: ON_THE_CAR },
-    { where: 'when it fills the picture', view: '3D', zoom: 14, at: ON_THE_CAR },
-  ] as const)
-    test(`leaves the view to a press ${where}`, async ({ page }) => {
-      await openCar(page);
-      await button(page, view).click();
-      await page.mouse.move(...(await place(page, ABOVE_THE_CAR)));
-      for (let i = 0; i < zoom; i++) await page.mouse.wheel(0, -300);
-      const [x, y] = await place(page, at);
-      await page.mouse.move(x, y);
-      await expect.poll(() => cursor(page)).toBe('');
-      await page.mouse.down();
-      await page.mouse.move(x + 90, y, { steps: 4 });
-      expect(await settings(page)).toEqual(['0']);
-      await page.mouse.up();
-      await expect(button(page, view)).toHaveAttribute('aria-pressed', 'false');
-    });
+  test.describe('while it is paused', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+    for (const { where, view, zoom, at } of [
+      { where: 'beside it', view: '3D', zoom: 0, at: ABOVE_THE_CAR },
+      { where: 'beside its motor', view: 'The motor', zoom: 0, at: ON_THE_CAR },
+      { where: 'when it fills the picture', view: '3D', zoom: 4, at: ON_THE_CAR },
+    ] as const)
+      test(`leaves the view to a press ${where}`, async ({ page }) => {
+        await openCar(page);
+        await button(page, view).click();
+        await page.mouse.move(...(await place(page, ABOVE_THE_CAR)));
+        for (let i = 0; i < zoom; i++) await page.mouse.wheel(0, -300);
+        const [x, y] = await place(page, at);
+        await page.mouse.move(x, y);
+        await expect.poll(() => cursor(page)).toBe('');
+        await page.mouse.down();
+        await page.mouse.move(x + 90, y, { steps: 4 });
+        expect(await settings(page)).toEqual(['0']);
+        await page.mouse.up();
+        await expect(button(page, view)).toHaveAttribute('aria-pressed', 'false');
+        await expect(button(page, 'Play')).toBeVisible(); // the car wasn't started either
+      });
+  });
 
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });

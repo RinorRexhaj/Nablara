@@ -89,7 +89,7 @@ which shows more than any of the views that a lab opens with. Zoomed out as far 
 | | Skater | Car | Plane | Wind turbine | Free kick | Limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
-| Download of the page | 367 → 555 KB | 377 → 545 KB | 340 → 533 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
+| Download of the page | 367 → 555 KB | 377 → 546 KB | 340 → 533 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
 | Triangles, with shadows, at most | 54,950 | 90,446 → 86,072 | 101,678 → 94,370 | 70,830 | 92,210 → 98,372 | 100,000 |
 | Draw calls in its views, at most | 38 | 60 | 31 | 32 | 42 | 80 |
 | Memory for pictures and the shadow | 22 MB | 13 MB | 15 MB | 17 MB | 12 MB | 32 MB |
