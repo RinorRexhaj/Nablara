@@ -21,17 +21,70 @@ test('both goals can be reached with the one control on the page', () => {
   assert.match(model.getStatus().praise ?? '', /You made the northern lights/);
 });
 
-test('the flight that runs on arrival is trapped, but reaches no goal until the learner does something', () => {
+test('on arrival it circles and heads for no pole, so there is something to do for both goals', () => {
   const model = new WorldModel();
-  play(model, 9);
-  model.startOver(); // what coming back to this part does
+  play(model, 20);
+  const { turns, landed, done } = model.getStatus();
+  assert.deepEqual([turns, landed, done.size], [0, false, 0]);
+  assert.match(describe(model.getStatus()), /^It circles high above the equator/);
+});
+
+test('a flight that the learner did not start reaches no goal', () => {
+  const model = new WorldModel();
+  model.startOver({ aim: 50 }); // what coming back to this part does
   play(model, 9);
   assert.equal(model.getStatus().turns, 2);
   assert.equal(model.getStatus().done.size, 0);
-  assert.match(describe(model.getStatus()), /^It turned back\./);
   model.launch();
   play(model, 9);
   assert.deepEqual([...model.getStatus().done], ['trap']);
+});
+
+test('when it turns back, the words ask for another aim only once that is what is left to do', () => {
+  const model = new WorldModel();
+  model.change({ aim: 40 });
+  play(model, 4);
+  assert.match(describe(model.getStatus()), /^It turned back\. .+ Watch where it goes next\.$/);
+  play(model, 5);
+  model.change({ aim: 30 });
+  play(model, 4);
+  assert.match(describe(model.getStatus()), /^It turned back\. .+ Aim more along the lines\.$/);
+  model.change({ aim: 5 });
+  play(model, 4);
+  model.change({ aim: 30 });
+  play(model, 4);
+  assert.match(describe(model.getStatus()), /^It turned back\. .+ push it away\.$/);
+});
+
+test('the particles that follow come in four times as fast, and the page says so', () => {
+  const model = new WorldModel();
+  assert.equal(model.slowdown, 8);
+  model.change({ aim: 0 });
+  while (!model.others) model.advance(FRAME);
+  assert.equal(model.slowdown, 2);
+  const [flown, watched] = [model.others.time, model.watched];
+  play(model, 1);
+  assert.ok(Math.abs(model.others.time - flown - 4) < 0.05, 'seconds of flight in one second');
+  assert.ok(Math.abs(model.watched - watched - 1) < 0.02, 'the light still comes up in the time of the viewer');
+  const slow = new WorldModel();
+  slow.change({ aim: 0 });
+  while (!slow.others) slow.advance(FRAME);
+  play(slow, 1, 0.1);
+  assert.ok(Math.abs(slow.others.time - 4) < 0.5, 'ten pictures a second drop no time');
+  model.change({ aim: 50 });
+  assert.equal(model.slowdown, 8);
+});
+
+test('the ending stays up long enough to read: over four seconds from the landing to the last words', () => {
+  const model = new WorldModel();
+  model.change({ aim: 5 });
+  while (!model.others) model.advance(FRAME);
+  let seconds = 0;
+  for (; !model.getStatus().ended; seconds += FRAME) {
+    assert.match(model.getStatus().praise ?? '', /^You made the northern lights\./);
+    model.advance(FRAME);
+  }
+  assert.ok(seconds > 4 && seconds < 8, `${seconds}`);
 });
 
 test('every aim up to 13 degrees reaches the air, and wider aims turn back', () => {
@@ -114,7 +167,7 @@ test('the words say how high it is and where both arrows point', () => {
   const model = new WorldModel();
   assert.equal(
     describeArrows(model, FRONT),
-    'It is 12,700 km high, moving toward you and up. The push points to the left.', // v × B: z × y = −x, toward Earth
+    'It is 12,700 km high, moving toward you. The push points to the left.', // v × B: z × y = −x, toward Earth
   );
   model.change({ aim: 0 });
   assert.equal(describeArrows(model, FRONT), 'It is 12,700 km high, moving up. There is almost no push.');

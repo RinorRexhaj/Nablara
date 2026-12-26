@@ -86,7 +86,7 @@ export function Part<S extends Status, M extends PartModel<S>>({
   }, [focus]);
 
   const { params, paused, ended, praise, done } = status;
-  const { start, slowdown, goals } = model.rules;
+  const { start, goals } = model.rules;
   const atStart =
     params.sign === start.sign &&
     words.sliders.every(({ key, size, step }) => Math.abs(params[key] - start[key]) < (size * step) / 2);
@@ -124,7 +124,7 @@ export function Part<S extends Status, M extends PartModel<S>>({
         {!trouble && (
           <>
             {key}
-            <p className="slow">Slowed {slowdown.toLocaleString('en')} times</p>
+            <p className="slow">Slowed {model.slowdown.toLocaleString('en')} times</p>
             <fieldset className="views">
               <legend className="sr">Look from</legend>
               {words.views.map(({ name }, index) => (

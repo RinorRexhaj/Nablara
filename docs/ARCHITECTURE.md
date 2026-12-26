@@ -273,15 +273,19 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
 | | Opening page | Lab 1, The idea | Lab 1, In the real world |
 | --- | --- | --- | --- |
-| Download, everything (Brotli) | 160 KB | 288 KB | 283 KB |
+| Download, everything (Brotli) | 160 KB | 289 KB | 283 KB |
 | Draw calls | 30 | 16 | 15 |
-| Triangles | about 78,000 | about 7,300 | up to about 28,000 |
+| Triangles | up to about 88,000 | about 7,300 | up to about 32,000 |
 | Texture memory | 22 MB | None | 11 MB |
-| Our work per frame, median and slowest 1% | 0.2 ms and 0.6 ms | 0.1 ms and 0.3 ms | 0.3 ms and 0.7 ms |
-| The same with the processor slowed 6 times | 1.8 ms and 5.4 ms | 1 ms and 2 ms | 1.2 ms and 3.6 ms |
+| Our work per frame, median and slowest 1% | 0.3 ms and 0.7 ms | 0.1 ms and 0.3 ms | 0.2 ms and 0.5 ms |
+| The same with the processor slowed 6 times | 2.4 ms and 5.1 ms | 1 ms and 2 ms | 1.6 ms and 3.2 ms |
 | From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s | 1.0 s |
 
-The page of labs downloads 149 KB, mostly its two pictures, and runs no 3D. The opening page fetches its card's picture
+The downloads, the triangles, and the work per frame of the opening page and "In the real world" were measured again on
+2026-12-26, with the folded lights and while the other particles come in. How long the graphics chip takes is not in this
+table.
+
+The page of labs downloads 145 KB, mostly its two pictures, and runs no 3D. The opening page fetches its card's picture
 on the way there. That movement takes 1.4 s, and no frame of it took longer than 17 ms, also at a phone's size
 (**measured**).
 

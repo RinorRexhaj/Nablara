@@ -3,11 +3,11 @@ import { ChargedParticleSolver, EARTH_RADIUS, makeParticleState } from '@nablara
 
 /** How fast every particle around Earth flies, m/s. Nearly a fifth of the speed of light, so that the spiral is wide enough to see. */
 export const EARTH_SPEED = 5.6e7;
-/** Time around Earth runs this many times slower than in nature. */
+/** Time around Earth runs this many times slower than in nature, unless a swarm has another `rate`. */
 export const EARTH_SLOWDOWN = 8;
 /** Solver steps from one state of the swarm to the next. */
 const STEPS = 60;
-/** Seconds of watching from one state to the next: about one frame. */
+/** Seconds of watching from one state to the next, at the usual rate: about one frame. */
 export const TICK_SECONDS = STEPS * new ChargedParticleSolver('earth').dt * EARTH_SLOWDOWN;
 /** A longer frame drops time, so a slow device lags instead of falling further and further behind. */
 const LONGEST_FRAME_SECONDS = 0.1;
@@ -53,6 +53,8 @@ export class Swarm {
   readonly flyers: readonly Flyer[];
   launched = 0;
   landed = 0;
+  /** How many times faster than usual to show it. The physics takes the same steps, only more of them in a frame. */
+  rate = 1;
   /** A flyer moved, from its `from` to its `to`. */
   onMove: ((flyer: Flyer, index: number) => void) | null = null;
   /** A particle reached the air, here. */
@@ -86,19 +88,19 @@ export class Swarm {
     this.flyers = this.pilots;
   }
 
-  /** Seconds watched, up to the latest state. */
+  /** Seconds of flight, up to the latest state. At the usual rate they are also the seconds watched. */
   get time(): number {
     return this.ticks * TICK_SECONDS;
   }
 
-  /** Seconds since the last flyer came down for good. */
+  /** The same kind of seconds, since the last flyer came down for good. */
   get quietFor(): number {
     return (this.ticks - this.busy) * TICK_SECONDS;
   }
 
   /** Moves on by one frame. Returns how far to blend from each `from` to its `to`. */
   advance(frameSeconds: number): number {
-    this.accumulated += Math.min(frameSeconds, LONGEST_FRAME_SECONDS);
+    this.accumulated += Math.min(frameSeconds, LONGEST_FRAME_SECONDS) * this.rate;
     while (this.accumulated >= TICK_SECONDS) {
       this.step();
       this.accumulated -= TICK_SECONDS;

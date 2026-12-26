@@ -1,5 +1,5 @@
 import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, token } from '@nablara/scene';
-import { EARTH_RADIUS, magneticAcceleration, START_RADIUS } from '@nablara/sim/charged-particle';
+import { EARTH_RADIUS, magneticAcceleration, middleOfTurn, START_RADIUS } from '@nablara/sim/charged-particle';
 import {
   BackSide,
   type Color,
@@ -22,11 +22,15 @@ import { Lights } from './earth/lights.ts';
 import { lineDirection } from './earth/lines.ts';
 import { magnetLines } from './earth/magnet.ts';
 import { FACING, realEarth } from './earth/real.ts';
-import { Swarm, TICK_SECONDS } from './swarm.ts';
+import { type Flyer, Swarm, TICK_SECONDS } from './swarm.ts';
+import { turnReach } from './turn-reach.ts';
 
 /** One scene unit is one Earth radius. */
 const FLYERS = 38;
 const SEED = 12;
+const PROTON = { field: 0, sign: 1 } as const;
+/** The middle of a turn never moves this far from one state to the next, in Earth radii, unless it is another flight. */
+const NEW_LAUNCH = 0.2;
 /** Seconds of flight worked out before the first picture, so that the sky already glows. */
 const HEAD_START = 8;
 /** How far around Earth the magnet's lines are turned. The marked particle starts on one of them. */
@@ -115,7 +119,6 @@ export class OpeningScene {
   private readonly stage: Stage;
   private readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.05, 100);
   private readonly names: ArrowNames;
-  private readonly nameTags: { element: HTMLElement; arrow: Arrow }[];
   private readonly drawn: Half;
   private readonly real: Half;
   private readonly paths = new Ribbon(4600, token('--phys-plus-bench'), 1.8, PATH);
@@ -129,6 +132,10 @@ export class OpeningScene {
   private readonly at = new Vector3();
   private readonly velocity = new Vector3();
   private readonly pushing = new Vector3();
+  /** Of the turn that the marked particle is on, and how far it and its arrows reach from there. */
+  private readonly turning = { middle: new Vector3(), reach: 0 };
+  /** That middle one state ago, and now. */
+  private readonly middles = { from: new Vector3(), to: new Vector3() };
   private readonly matrix = new Matrix4();
 
   constructor(host: HTMLElement, options: OpeningOptions) {
@@ -159,13 +166,12 @@ export class OpeningScene {
     this.particles = [...onBench, ...inWorld];
     this.drawn = half('bench', [...drawnEarth(), this.strokes, ...onBench]);
     this.real = half('world', [...realEarth(), this.lights, ...inWorld]);
-    this.nameTags = [
-      { element: this.names.add('Going', 'going', this.real.going), arrow: this.real.going },
-      { element: this.names.add('Push', 'push', this.real.push), arrow: this.real.push },
-    ];
-    this.swarm.onMove = ({ from, to }, index) => {
+    this.names.add('Going', 'going', this.real.going);
+    this.names.add('Push', 'push', this.real.push);
+    this.swarm.onMove = (flyer, index) => {
       const path = index === 0 ? this.markedPath : this.paths;
-      path.addPiece(this.at.fromArray(from), this.velocity.fromArray(to), this.swarm.time);
+      path.addPiece(this.at.fromArray(flyer.from), this.velocity.fromArray(flyer.to), this.swarm.time);
+      if (index === 0) this.followTurn(flyer);
     };
     this.swarm.onLanding = (at) => {
       this.lights.addLanding(this.at.fromArray(at), this.swarm.time);
@@ -257,11 +263,8 @@ export class OpeningScene {
 
     stage.render(drawn.scene, camera, drawn.ground, 0, this.split);
     stage.render(real.scene, camera, real.ground, this.split, 1);
-    this.names.draw(camera, stage.width, stage.height);
-    for (const { element, arrow } of this.nameTags) {
-      const x = (this.at.copy(arrow.tip).project(camera).x + 1) / 2;
-      element.dataset.ground = x < this.split ? 'bench' : 'world';
-    }
+    this.names.draw(camera, stage.width, stage.height, this.turning);
+    this.names.element.dataset.ground = this.names.x < this.split * stage.width ? 'bench' : 'world';
     this.options.onDraw();
   }
 
@@ -294,22 +297,29 @@ export class OpeningScene {
     camera.updateProjectionMatrix();
   }
 
+  private followTurn({ to: position, velocity }: Flyer): void {
+    const { from, to } = this.middles;
+    from.copy(to);
+    const metres = this.at.fromArray(position).multiplyScalar(EARTH_RADIUS).toArray();
+    to.fromArray(middleOfTurn('earth', PROTON, metres, velocity)).divideScalar(EARTH_RADIUS);
+    if (from.distanceTo(to) > NEW_LAUNCH) from.copy(to);
+  }
+
   private drawArrows(blend: number): void {
     const { at, velocity, pushing } = this;
     const [marked] = this.swarm.flyers;
     if (!marked) return;
     at.fromArray(marked.from).lerp(velocity.fromArray(marked.to), blend);
-    const push = magneticAcceleration(
-      'earth',
-      { field: 0, sign: 1 },
-      at.clone().multiplyScalar(EARTH_RADIUS).toArray(),
-      marked.velocity,
-    );
+    const position = at.clone().multiplyScalar(EARTH_RADIUS).toArray();
+    const push = magneticAcceleration('earth', PROTON, position, marked.velocity);
     const shown = marked.flying ? 1 - Math.min(1, this.gathered / ARROWS_GONE) : 0;
     const pushLength = Math.hypot(...push) * PUSH_LENGTH;
     velocity.fromArray(marked.velocity).normalize();
     pushing.fromArray(push).normalize();
     const radius = MARKED_RADIUS * this.markedScale;
+    const { middle } = this.turning;
+    middle.lerpVectors(this.middles.from, this.middles.to, blend);
+    this.turning.reach = turnReach(middle, at, radius, { going: GOING_LENGTH * shown, push: pushLength * shown });
     for (const { going, push } of [this.drawn, this.real]) {
       going.thickness = push.thickness = this.markedScale;
       going.point(at, radius, velocity, GOING_LENGTH * shown);

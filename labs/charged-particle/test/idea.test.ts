@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { EARTH_FIELD } from '@nablara/sim/charged-particle';
 import { describe, describeArrows, IdeaModel, pushStrength, START } from '../src/idea/model.ts';
 
 const FRAME = 1 / 60;
@@ -21,6 +22,37 @@ test('every goal can be reached with the controls on the page', () => {
   play(model, 2.5);
   assert.equal(model.finished, true);
   assert.match(model.getStatus().praise ?? '', /a tight spiral\. Now try a magnet the size of Earth\.$/);
+});
+
+test('a spiral is tight when its turns are both small and close together, however the learner gets there', () => {
+  const tryIt = (aim: number, magnet: number, speed: number, seconds = 5) => {
+    const model = new IdeaModel();
+    model.change({ aim, field: magnet * EARTH_FIELD, speed: speed * 1000 });
+    play(model, seconds);
+    return { tight: model.getStatus().done.has('tight'), words: describe(model.getStatus()) };
+  };
+  for (const [aim, magnet, speed] of [
+    [85, 64, 10],
+    [80, 64, 9],
+    [65, 64, 5],
+    [89, 40, 6],
+  ] as const) {
+    assert.equal(tryIt(aim, magnet, speed).tight, true, `${aim}° ${magnet}× ${speed} km/s`);
+    const early = tryIt(aim, magnet, speed, 0.5); // it is right, but hasn't gone round twice yet
+    assert.equal(early.tight, false);
+    assert.match(early.words, /drifts along the lines/, 'no hint to change what is right');
+  }
+  for (const [aim, magnet, speed, hint] of [
+    [40, 64, 10, /small, but far apart\. Aim more across/], // a loose wave
+    [50, 64, 6, /small, but far apart\. Aim more across/],
+    [85, 32, 10, /close together, but wide\. A stronger magnet or a slower particle/],
+    [START.aim, 32, 10, /drifts along the lines/],
+    [5, 64, 5, /drifts along the lines/], // nearly straight, so it says nothing about turns
+  ] as const) {
+    const { tight, words } = tryIt(aim, magnet, speed);
+    assert.equal(tight, false, `${aim}° ${magnet}× ${speed} km/s`);
+    assert.match(words, hint);
+  }
 });
 
 test('the starting settings reach no goal by themselves, and the particle flies out', () => {

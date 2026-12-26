@@ -77,6 +77,21 @@ export function magneticAcceleration(
   return [k * (y * b[2] - z * b[1]), k * (z * b[0] - x * b[2]), k * (x * b[1] - y * b[0])];
 }
 
+/**
+ * The middle of the turn that the particle is on at this moment, m. In an even field it moves straight along the lines,
+ * and around Earth very nearly so.
+ */
+export function middleOfTurn(
+  place: Place,
+  params: Pick<ParticleParams, 'field' | 'sign'>,
+  position: Vec3,
+  velocity: Vec3,
+): Vec3 {
+  const turning = CHARGE_TO_MASS * Math.hypot(...fieldAt(place, params.field, ...position, [0, 0, 0])); // radians per second
+  const [x, y, z] = magneticAcceleration(place, params, position, velocity);
+  return [position[0] + x / turning ** 2, position[1] + y / turning ** 2, position[2] + z / turning ** 2];
+}
+
 const STEP: Record<Place, number> = { chamber: 2.5e-7, earth: 3e-5 };
 
 /**

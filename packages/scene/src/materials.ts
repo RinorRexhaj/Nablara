@@ -1,4 +1,16 @@
-import { AdditiveBlending, BackSide, type Color, DoubleSide, ShaderMaterial, Vector2, type Vector3 } from 'three';
+import {
+  AdditiveBlending,
+  BackSide,
+  type Color,
+  CustomBlending,
+  DoubleSide,
+  OneFactor,
+  OneMinusSrcColorFactor,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  ZeroFactor,
+} from 'three';
 
 /** Every custom shader lives in this file. Keep it to about six, so a later move to WebGPU stays small. */
 
@@ -62,49 +74,106 @@ export function ribbonMaterial(color: Color, width: number, fade: Fade | null = 
   });
 }
 
+/** How big a piece of curtain is. Angles are in radians around Earth, and the height is in scene units. */
+export interface CurtainSize {
+  /** From its middle to where it has faded out, to the east and to the west. */
+  reach: number;
+  height: number;
+  /** Half the width of the soft glow on the air under it, from north to south. */
+  glow: number;
+}
+
 /**
- * Sheets of light in the sky, one per instance. Each stands on the point `at` and leans along `along`, a unit vector. It
- * comes up in half a second, then dims over the last part of its `life`. Without a `life` it stays. It runs from east to
- * west, or with `own` set to 1 it is brighter and faces the viewer.
+ * Northern and southern lights around a ball at the middle of the scene, whose magnet stands along y. Each instance is a
+ * piece of curtain that hangs through the point `at`. It runs around the pole and stands along the magnet's lines, sharp and
+ * green at its lower edge and fading to red at the top. All pieces have the same folds and rays at the same place around
+ * the pole, so neighbours join into one curtain. It comes up in half a second, then dims over the last part of its `life`.
+ * Without a `life` it stays. With `own` set to 1 it is brighter.
+ *
+ * In `position`, x runs along the curtain from -1 to 1, y up from 0 to 1, and z is 1 for the glow lying under it.
  */
-export function curtainMaterial(low: Color, high: Color, width: number, height: number, life = 0): ShaderMaterial {
+export function curtainMaterial(low: Color, high: Color, size: CurtainSize, life = 0): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
-    blending: AdditiveBlending,
+    // Light adds up where pieces overlap, but only ever comes closer to full brightness. Plain adding burns out to white.
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcColorFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: OneFactor,
     uniforms: {
       low: { value: low },
       high: { value: high },
-      size: { value: new Vector2(width / 2, height) },
+      size: { value: new Vector3(size.reach, size.height, size.glow) },
       now: { value: 0 },
       life: { value: life },
     },
     vertexShader: `
-      attribute vec3 at, along;
+      attribute vec3 at;
       attribute float birth, own;
       uniform float now, life;
-      uniform vec2 size;
-      varying vec2 place;
-      varying float strength;
+      uniform vec3 size;
+      varying vec3 place;
+      varying float around, strength;
+      // How far the curtain swings east and north at each place around the pole. Whole numbers of waves, so that it closes.
+      vec2 folds(float turn) {
+        float big = 13.0 * turn + 1.0 + now * 0.12;
+        float small = 34.0 * turn + 0.4 - now * 0.21;
+        return vec2(0.06 * sin(big) + 0.018 * sin(small), 0.03 * cos(5.0 * turn + 0.6) + 0.028 * cos(big) + 0.007 * cos(small));
+      }
       void main() {
         float age = now - birth;
-        place = position.xy;
         strength = (1.0 + 1.5 * own) * smoothstep(0.0, 0.5, age) * (life > 0.0 ? 1.0 - smoothstep(life * 0.4, life, age) : 1.0);
-        vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), at));
-        vec3 facing = normalize(cross(along, cameraPosition - at));
-        vec3 point = at + mix(east, facing, own) * position.x * size.x + along * position.y * size.y;
+        place = position;
+        float pole = sign(at.y);
+        float middle = atan(at.z, at.x);
+        around = middle + position.x * size.x;
+        vec2 fold = folds(around) - folds(middle); // nothing at the middle, so it hangs exactly where the particle landed
+        float turn = around + fold.x;
+        float tilt = asin(abs(at.y) / length(at)) + fold.y + position.z * (position.y * 2.0 - 1.0) * size.z;
+        vec3 outward = vec3(cos(tilt) * cos(turn), pole * sin(tilt), cos(tilt) * sin(turn));
+        vec3 up = normalize(3.0 * sin(tilt) * outward - vec3(0.0, pole, 0.0)); // along the magnet's line
+        vec3 point = outward * length(at) + up * position.y * size.y * (1.0 - position.z);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
       }`,
     fragmentShader: `
       uniform vec3 low, high;
-      varying vec2 place;
-      varying float strength;
+      uniform float now;
+      varying vec3 place;
+      varying float around, strength;
+      // From 0 to 1. Whole numbers only, so that every graphics chip gets the same.
+      float chance(float n) {
+        uint x = uint(n + 0.5) * 1664525u + 1013904223u;
+        x = (x ^ (x >> 15)) * 2246822519u;
+        return float((x ^ (x >> 13)) & 65535u) / 65535.0;
+      }
+      // Smooth random numbers, this many around the pole.
+      float uneven(float many) {
+        float n = around / 6.2831853 * many;
+        float i = floor(n);
+        return mix(chance(mod(i, many)), chance(mod(i + 1.0, many)), smoothstep(0.0, 1.0, n - i));
+      }
       void main() {
-        float across = exp(-place.x * place.x * 5.0) * (1.0 - place.x * place.x);
-        float up = smoothstep(0.0, 0.08, place.y) * pow(1.0 - place.y, 1.7);
-        gl_FragColor = vec4(mix(low, high, smoothstep(0.25, 0.8, place.y)), across * up * strength * 0.6);
+        float across = exp(-2.2 * place.x * place.x) * (1.0 - place.x * place.x);
+        float light;
+        float red = 0.0;
+        if (place.z > 0.5) {
+          float off = place.y * 2.0 - 1.0;
+          light = 0.34 * (1.0 - off * off) * exp(-3.0 * off * off);
+        } else {
+          float ray = 0.55 * uneven(150.0) + 0.45 * uneven(61.0);
+          float top = mix(0.3, 1.15, ray); // rays reach different heights
+          float y = place.y / top;
+          light = smoothstep(0.0, 0.06, place.y) * (0.5 + 1.5 * ray) * exp(-3.4 * y);
+          light *= (1.0 - smoothstep(0.2, 1.0, y)) * (1.0 - smoothstep(0.8, 1.0, place.y));
+          red = smoothstep(0.2, 0.75, y);
+        }
+        gl_FragColor = vec4(mix(low, high, red), 1.0);
         #include <colorspace_fragment>
+        // One piece alone is a deeper green. Where many overlap, it comes up to the full colour.
+        gl_FragColor.rgb *= mix(gl_FragColor.rgb, vec3(1.0), 0.25) * min(1.0, across * light * strength);
       }`,
   });
 }

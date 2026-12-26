@@ -145,6 +145,7 @@ These run on the built site. Any console error also fails a test.
   the page around it.
 - A number can be typed: Enter or leaving the box applies it, Escape doesn't, and one outside the range goes to the nearest
   end and says so. "Reset values" is off until something has changed.
+- The names of the arrows stand still while the arrows make a whole turn.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
 

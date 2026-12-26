@@ -9,6 +9,8 @@ export interface View {
   from: Triple;
   /** Half the width and height that must fit on screen, in scene units. */
   fit: [halfWidth: number, halfHeight: number];
+  /** Moves the picture this far to the left, in scene units, to leave room for something on the right. */
+  aside?: number;
   /** Flat views have no perspective, so lengths on screen are true. Use them to measure and compare. */
   flat?: boolean;
 }
@@ -75,7 +77,7 @@ export class Viewpoint {
     const [halfWidth, halfHeight] = view.fit;
     const half = Math.max(halfHeight, halfWidth / this.aspect);
     this.pixelsPerUnit = this.height / 2 / half;
-    this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, halfHeight);
+    this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, view);
   }
 
   resize(width: number, height: number): void {
@@ -102,11 +104,11 @@ export class Viewpoint {
    * own `halfHeight`. The camera then sees a wider angle and stays where it is, so the perspective, and with it the picture,
    * is the same at every size.
    */
-  private place(camera: PerspectiveCamera | OrthographicCamera, from: Vector3, half: number, halfHeight: number): void {
+  private place(camera: PerspectiveCamera | OrthographicCamera, from: Vector3, half: number, view: View): void {
     this.orbit.object = camera;
     let distance = DISTANCE_FOR_FLAT;
     if (camera === this.deep) {
-      distance = halfHeight / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+      distance = view.fit[1] / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
       this.deep.fov = 2 * MathUtils.radToDeg(Math.atan(half / distance));
       this.deep.updateProjectionMatrix();
     } else {
@@ -116,6 +118,8 @@ export class Viewpoint {
       this.flat.left = -this.flat.right;
       this.flat.updateProjectionMatrix();
     }
+    // Sliding the camera's window keeps the perspective, and the scene still turns about its middle.
+    camera.setViewOffset(this.aspect, 1, (view.aside ?? 0) / (2 * half), 0, this.aspect, 1);
     camera.position.copy(this.orbit.target).addScaledVector(from.normalize(), distance);
     camera.lookAt(this.orbit.target);
     this.changed();
@@ -124,8 +128,7 @@ export class Viewpoint {
   /** Turning a flat view by hand would lose its point, so it becomes the 3D view, from the same side and at the same size. */
   private takeOver(): void {
     const view = this.views[this.current];
-    if (view?.flat)
-      this.place(this.deep, this.flat.position.clone().sub(this.orbit.target), this.flat.top, view.fit[1]);
+    if (view?.flat) this.place(this.deep, this.flat.position.clone().sub(this.orbit.target), this.flat.top, view);
     this.current = BY_HAND;
   }
 }

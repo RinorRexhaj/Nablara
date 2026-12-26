@@ -4,7 +4,8 @@ import { describe, describeArrows, type WorldModel } from './model.ts';
 import { VIEWS, WorldScene } from './scene.ts';
 
 const SIMPLIFIED: readonly string[] = [
-  'Distances are to scale, and time is slowed down 8 times. The particle and the light are drawn far bigger than they are.',
+  'Distances are to scale. Time is slowed down 8 times, and only 2 times for the particles that follow yours. The particle is drawn far bigger than it is, and the lights about twice as tall.',
+  'Every piece of light is where a computed particle hit the air. Its folds and rays are only drawn, to look like the real ones.',
   'This proton flies at nearly a fifth of the speed of light, so that its spiral is wide enough to see. Most northern lights come from electrons. They are far lighter, so they wind much tighter around the lines, and they get an extra push on the way down.',
   'Those electrons follow lines that reach farther out, so the real lights are closer to the poles. The ring here passes near Copenhagen and Montreal. On a calm night the real one is farther north, near places like Tromsø in Norway.',
   'The magnet is over 40 times as strong where the particle meets the air as where it starts. An arrow in proportion would leave the picture, so the push arrow grows more slowly than the push.',
