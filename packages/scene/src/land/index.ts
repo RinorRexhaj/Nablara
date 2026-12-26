@@ -298,15 +298,25 @@ export class Land extends Group {
       );
     // Hills far away are lower in a flat view, and nothing may float above them.
     this.onHills.push(...(this.children.slice(-5) as InstancedMesh[]));
-    // Shadows of single leaves cost a lot and flicker. A round crown that nobody sees throws one instead.
+    // Shadows of single leaves cost a lot and flicker. An uneven crown that nobody sees throws one instead.
+    const crown = new IcosahedronGeometry(0.36, 1);
+    const corners = crown.getAttribute('position');
+    for (let k = 0; k < corners.count; k++) {
+      const corner = new Vector3().fromBufferAttribute(corners, k);
+      const [a, b, c] = corner.toArray().map((v) => Math.round(v * 50)) as [number, number, number];
+      corner.multiplyScalar(0.72 + 0.55 * scatter(a + 41 * b + 97 * c, 9)); // the same for all faces that meet there
+      corners.setXYZ(k, corner.x, corner.y, corner.z);
+    }
     const crowns = new InstancedMesh(
-      new IcosahedronGeometry(0.36, 1).translate(0, 0.62, 0),
+      crown.translate(0, 0.62, 0),
       new MeshLambertMaterial({ colorWrite: false, depthWrite: false }),
       near.length,
     );
-    const at = new Matrix4();
-    for (const [k, [x, z, tall]] of near.entries())
-      crowns.setMatrixAt(k, at.makeScale(tall * 1.1, tall * 1.15, tall * 1.1).setPosition(x, this.height(x, z), z));
+    const [at, turn] = [new Matrix4(), new Matrix4()];
+    for (const [k, [x, z, tall, n]] of near.entries()) {
+      at.makeScale(tall * 1.1, tall * 1.15, tall * 1.1).setPosition(x, this.height(x, z), z);
+      crowns.setMatrixAt(k, at.multiply(turn.makeRotationY(6.3 * scatter(n, 6))));
+    }
     crowns.castShadow = true;
     this.add(crowns);
   }

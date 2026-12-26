@@ -92,7 +92,7 @@ first one. All numbers are **measured**.
 - **A new land** is one entry in `LANDS` in [`build_land.py`](../assets/land/build_land.py), one in
   [`land/index.ts`](../packages/scene/src/land/index.ts), and a manifest. `flat` keeps the ground level where the lab stands.
 - **Traps:** a picture of 800 m of land is blurred close by, so code draws grass on it there. Shadows of single leaves cost a lot and
-  flicker, so a round crown that nobody sees throws the shadow. Without colours on their points the leaves lose their depth, so the
+  flicker, so an uneven crown that nobody sees throws the shadow. Without colours on their points the leaves lose their depth, so the
   manifest lists what each part must carry.
 - **Rebuild them** with the command at the top of each script, then run `optimize.mjs` and the gate from `reference-kit/`. The same
   script gives the same file, byte for byte.
