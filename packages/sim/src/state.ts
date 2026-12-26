@@ -13,6 +13,7 @@ export function copyState<S extends object>(from: S, to: S): S {
     const old = target[key];
     if (typeof value === 'number') target[key] = value;
     else if (typeof old !== 'object' || old.length !== value.length) target[key] = value.slice();
+    else if (value instanceof Float64Array && old instanceof Float64Array) old.set(value);
     else for (let i = 0; i < value.length; i++) old[i] = value[i] as number;
   }
   return to;
@@ -29,14 +30,17 @@ export function blendStates<S extends object>(from: S, to: S, share: number, out
     }
     let list = mix[key];
     if (typeof list !== 'object' || list.length !== second.length) list = mix[key] = second.slice();
-    const same = typeof first === 'object' && first.length === second.length;
-    for (let i = 0; i < second.length; i++) {
-      const end = second[i] as number;
-      const start = same ? (first[i] as number) : end;
-      list[i] = start + (end - start) * share;
-    }
+    const start = typeof first === 'object' && first.length === second.length ? first : second;
+    if (start instanceof Float64Array && second instanceof Float64Array && list instanceof Float64Array)
+      blendGrids(start, second, share, list);
+    else for (let i = 0; i < second.length; i++) list[i] = between(start[i] as number, second[i] as number, share);
   }
   return out;
+}
+const between = (a: number, b: number, share: number): number => a + (b - a) * share;
+/** On its own, so that the browser can make it fast: large lists are always of this kind. */
+function blendGrids(from: Float64Array, to: Float64Array, share: number, out: Float64Array): void {
+  for (let i = 0; i < to.length; i++) out[i] = between(from[i] as number, to[i] as number, share);
 }
 
 /** All numbers in a row. Each list is written after its length. */
