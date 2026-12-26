@@ -8,11 +8,12 @@ import {
   meadow,
   ridges,
   scatter,
+  soil,
   terrain,
   trees,
 } from '@nablara/scene/pieces';
 import { type LoopParams, type LoopState, layTrack, onTrack, type Track } from '@nablara/sim/loop';
-import { Color, Group, Mesh, MeshLambertMaterial, PlaneGeometry, Vector3 } from 'three';
+import { Color, Group, Vector3 } from 'three';
 import { LINKS, links } from './rails.ts';
 import { BigWheel, GROUND, Steel, station, Train } from './ride.ts';
 
@@ -47,7 +48,7 @@ const world: SceneMaker<LoopParams, LoopState> = (kit) => {
     ]),
     terrain(height, { radius: 42, color: (x, z) => meadow(x, z, 1.7) }),
     paths(),
-    soil(),
+    soil(FLOOR, 7),
   );
   const wheel = new BigWheel();
   wheel.position.set(7.5, FLOOR + 2.95, -14);
@@ -118,13 +119,6 @@ const world: SceneMaker<LoopParams, LoopState> = (kit) => {
   };
 };
 export default world;
-
-/** What the view from the side sees under the ground. */
-function soil() {
-  const cut = new Mesh(new PlaneGeometry(120, 24), new MeshLambertMaterial({ color: 0x8b7a5a }));
-  cut.position.set(0, FLOOR - 12.01, 7);
-  return cut;
-}
 
 /** Ways of sand through the park, and lighter lawn where the ride stands. */
 function paths() {

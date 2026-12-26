@@ -1,3 +1,4 @@
+export { Arrows } from './arrows.ts';
 export { BARK, CONCRETE, GRASS, GRASS_DARK, LEAVES, PAINT, sky, trees } from './daylight.ts';
 export { COPPER, type Finish, finish, METAL, PLASTIC, surroundings } from './finish.ts';
 export {
@@ -10,6 +11,7 @@ export {
   pines,
   type Ridge,
   ridges,
+  soil,
   terrain,
 } from './landscape.ts';
 export { Balls, Curve, Dots, Lines, Strokes } from './many.ts';

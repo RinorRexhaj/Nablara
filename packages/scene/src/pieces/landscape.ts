@@ -175,6 +175,13 @@ export function ridges(rows: readonly Ridge[], y = 0, waves = 9): Group {
   return group;
 }
 
+/** What a flat view from the side sees under the ground: the land, cut through at `z`. */
+export function soil(y: number, z: number, wide = 120): Mesh {
+  const cut = new Mesh(new PlaneGeometry(wide, 24), new MeshLambertMaterial({ color: 0x8b7a5a }));
+  cut.position.set(0, y - 12.01, z);
+  return cut;
+}
+
 /** Clouds far away: soft pictures that face the middle. Each place is x, y, z and how wide. */
 export function clouds(
   places: readonly (readonly [x: number, y: number, z: number, wide: number])[],

@@ -49,6 +49,7 @@ import {
   Vector3,
 } from 'three';
 import type { Role } from './define.ts';
+import { type Handle, Handles, settle } from './handles.ts';
 import type { LabModel } from './model.ts';
 
 /** What a scene does with the physics. It only ever reads. */
@@ -84,6 +85,8 @@ export class Kit {
   private readonly viewpoint: Viewpoint;
   private around: Texture | null = null;
   private readonly finishes: MeshStandardMaterial[] = [];
+  /** Things that people can take and move. */
+  readonly handles: Handle[] = [];
 
   constructor(ground: Ground, names: ArrowNames, viewpoint: Viewpoint) {
     this.ground = ground;
@@ -215,6 +218,25 @@ export class Kit {
     const place = new Vector3(...at);
     this.names.addPlace(text, place);
     return place;
+  }
+
+  /**
+   * Lets people take a thing and move it. Keep `at` of the returned handle where the thing is. `rail` is the way that it can
+   * go, and it shows only while the thing is held.
+   */
+  handle(handle: Handle, rail?: readonly Point[]): Handle {
+    const way = rail && this.lines(rail, 'soft');
+    if (way) way.visible = false;
+    const { taken } = handle;
+    const own: Handle = {
+      ...handle,
+      taken: (held) => {
+        if (way) way.visible = held;
+        taken?.(held);
+      },
+    };
+    this.handles.push(own);
+    return own;
   }
 
   /** The pale work surface that "The idea" stands on, and its light. */
@@ -354,6 +376,7 @@ export class LabScene<P extends object, S extends object> {
   private readonly viewpoint: Viewpoint;
   private readonly kit: Kit;
   private readonly drawing: Drawing<P, S>;
+  private readonly handles: Handles;
   private readonly ground: Color;
   private readonly unsubscribe: () => void;
   private launches = -1;
@@ -381,6 +404,19 @@ export class LabScene<P extends object, S extends object> {
     this.kit = new Kit(ground, new ArrowNames(host), this.viewpoint);
     this.drawing = make(this.kit);
     if (this.kit.shadows) this.stage.allowShadows();
+    this.handles = new Handles(
+      host,
+      this.stage.canvas,
+      this.kit.handles,
+      () => this.kit.camera,
+      (values) => {
+        const { params } = model.getStatus();
+        // biome-ignore lint/suspicious/noExplicitAny: which settings a part has is known only to the part itself
+        const next: Record<string, number> = settle(model.part.controls as any, values);
+        const now = params as Record<string, number>;
+        if (Object.keys(next).some((key) => next[key] !== now[key])) model.change(next as Partial<P>);
+      },
+    );
     // Paths are drawn while they are flown. A run that began before this scene did would have half a path.
     if (model.runner.tick > 0) model.startOver();
     model.runner.onStep = (state) => this.drawing.step?.(state, model.getStatus().params, model.time);
@@ -397,6 +433,7 @@ export class LabScene<P extends object, S extends object> {
   dispose(): void {
     this.unsubscribe();
     this.model.runner.onStep = null;
+    this.handles.dispose();
     this.viewpoint.dispose();
     this.kit.dispose();
     this.stage.dispose();

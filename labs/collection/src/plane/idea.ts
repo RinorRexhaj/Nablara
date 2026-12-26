@@ -1,8 +1,7 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import type { Point } from '@nablara/scene/pieces';
+import { Arrows, type Point } from '@nablara/scene/pieces';
 import { ELECTRONS, SHELL, type ShellParams, type ShellState, shellField } from '@nablara/sim/lightning';
-import { BackSide, CylinderGeometry, Group, Mesh, type MeshLambertMaterial, SphereGeometry } from 'three';
-import { needles } from '../shared/needles.ts';
+import { BackSide, CylinderGeometry, Group, Mesh, type MeshLambertMaterial, SphereGeometry, Vector3 } from 'three';
 
 /** One scene unit is the radius of the hollow ball, 10 cm. */
 const idea: SceneMaker<ShellParams, ShellState> = (kit) => {
@@ -22,15 +21,38 @@ const idea: SceneMaker<ShellParams, ShellState> = (kit) => {
   const electrons = kit.dots(ELECTRONS, 0.06, 'minus');
   const ball = kit.ball(0.22, 'plus');
   const thread = kit.solid({ soft: [new CylinderGeometry(0.012, 0.012, 1.6, 8).translate(0, 1, 0)] }, { edge: null });
+  // The arrows fill the space. In front of the hollow ball there are none, so that one sees into it.
   const places: Point[] = [];
-  for (let y = -1.65; y <= 1.7; y += 0.3) for (let x = -2; x <= 3.9; x += 0.3) places.push([x, y, 0]);
-  const field = needles(kit, places, 0.27, [0, 0, 1]);
+  for (const [z, step] of [
+    [-1.5, 0.66],
+    [-0.75, 0.66],
+    [0, 0.35],
+    [0.75, 0.66],
+    [1.5, 0.66],
+  ] as const)
+    for (let y = -Math.floor(1.75 / step) * step; y <= 1.8; y += step)
+      for (let x = -2; x <= 3.9; x += step)
+        if (z <= 0 ? Math.abs(Math.hypot(x, y, z) - 1) > 0.14 || !z : Math.hypot(x, y) > 1.3) places.push([x, y, z]);
+  const field = kit.add(new Arrows(places.length, kit.color('field'), 0.8));
+  /** Take the ball and move it along this line. */
+  const held = kit.handle(
+    {
+      at: new Vector3(),
+      reach: 0.3,
+      track: { line: [1, 0, 0] },
+      set: ({ x }) => ({ away: x * SHELL }),
+    },
+    [
+      [1.8, 0, 0],
+      [3.6, 0, 0],
+    ],
+  );
   const colours = { plus: kit.color('plus'), minus: kit.color('minus'), none: kit.color('shade') };
   let drawn = '';
   return {
     draw(s, p) {
       const x = p.away / SHELL;
-      ball.position.x = thread.position.x = x;
+      ball.position.x = thread.position.x = held.at.x = x;
       ball.scale.setScalar(0.65 + 0.25 * Math.abs(p.charge) * 1e6);
       (ball.material as MeshLambertMaterial).color.copy(
         p.charge > 0 ? colours.plus : p.charge < 0 ? colours.minus : colours.none,
@@ -42,12 +64,16 @@ const idea: SceneMaker<ShellParams, ShellState> = (kit) => {
       for (let i = 0; i < ELECTRONS; i++)
         electrons.put(i, (s.at[i * 3] ?? 0) * 1.01, (s.at[i * 3 + 1] ?? 0) * 1.01, (s.at[i * 3 + 2] ?? 0) * 1.01);
       electrons.show();
-      field.draw((place) => {
+      field.wipe();
+      for (const place of places) {
+        const [a, b, c] = place;
         // Close to the skin the single electrons show, which real metal is far too fine for.
-        const r = Math.hypot(place[0], place[1]);
-        if (Math.abs(r - 1) < 0.14 || Math.hypot(place[0] - x, place[1]) < 0.36) return [0, 0, 0];
-        return shellField(place, p, s);
-      }, 1.2e6);
+        if (Math.abs(Math.hypot(a, b, c) - 1) < 0.14 || Math.hypot(a - x, b, c) < 0.4) continue;
+        const [u, v, w] = shellField(place, p, s);
+        const strong = Math.min(1, (Math.hypot(u, v, w) / 1.2e6) ** 0.45);
+        if (strong > 0.05) field.put(a, b, c, u, v, w, 0.36 * strong);
+      }
+      field.done();
     },
   };
 };

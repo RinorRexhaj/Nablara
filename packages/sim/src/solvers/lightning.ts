@@ -163,7 +163,7 @@ export type StormState = {
   /** The squares that the stroke has reached, and the one that each came from. */
   tree: number[];
   from: number[];
-  /** 0 nothing yet, 1 it grows, 2 it has reached the ground. */
+  /** 0 nothing yet, 1 it grows, 2 it has reached the ground, 3 it is over and the plane flies on. */
   stage: number;
   /** Light of the stroke, from 1 down to 0. */
   flash: number;
@@ -174,7 +174,12 @@ export type StormState = {
   outside: number;
   within: number;
   strokes: number;
+  /** How far the plane has flown over the land, m, and how fast time runs: 1 is real time, and 0 is so slow that it hangs still. */
+  flown: number;
+  time: number;
 };
+/** How fast the plane flies, m/s. */
+export const FLIES = 150;
 
 /** Lightning grows step by step, and most likely where the field is strongest. A metal plane has one voltage all over. */
 export class StormSolver extends StateSolver<StormParams, StormState> {
@@ -187,7 +192,7 @@ export class StormSolver extends StateSolver<StormParams, StormState> {
   protected begin(): StormState {
     const volts = new Float64Array(W * H);
     for (let i = 0; i < volts.length; i++) volts[i] = 1 - Math.floor(i / W) / (H - 1);
-    const none = { stage: 0, flash: 0, hit: 0, cabin: 0, outside: 0, within: 0, strokes: 0 };
+    const none = { stage: 0, flash: 0, hit: 0, cabin: 0, outside: 0, within: 0, strokes: 0, flown: 0, time: 1 };
     return { volts, tree: [], from: [], ...none };
   }
 
@@ -224,7 +229,7 @@ export class StormSolver extends StateSolver<StormParams, StormState> {
     if (this.p.metal) for (const i of this.skin) kind[i] = 3;
     for (const i of this.s.tree ?? []) kind[i] = 1;
     // Once the stroke touches the metal, the whole plane is part of it.
-    if (this.s.hit && this.p.metal) for (const i of this.skin) kind[i] = 1;
+    if (this.s.hit && this.p.metal && this.s.stage < 3) for (const i of this.skin) kind[i] = 1;
   }
 
   /** One round of Laplace's equation: in empty air, each square has the mean voltage of its neighbours. */
@@ -270,6 +275,17 @@ export class StormSolver extends StateSolver<StormParams, StormState> {
   step(): void {
     const { s, p, kind } = this;
     s.flash *= Math.exp(-this.dt / 0.45);
+    if (s.stage === 2 && s.flash < 0.015) {
+      s.stage = 3;
+      s.flash = 0;
+      s.tree = [];
+      s.from = [];
+      this.mark();
+    }
+    // A stroke takes a few thousandths of a second. So that it can be seen, time nearly stops for it.
+    const slow = s.stage === 1 || s.stage === 2;
+    s.time += ((slow ? 0 : 1) - s.time) * (1 - Math.exp(-this.dt / 0.2));
+    s.flown += FLIES * s.time * this.dt;
     if (s.stage === 1) {
       const inTree = new Set(s.tree);
       const metal = p.metal && s.hit ? new Set(this.skin) : null;

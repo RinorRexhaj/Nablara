@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { StateSolver } from '@nablara/sim';
 import { part } from '../src/define.ts';
+import { settle } from '../src/handles.ts';
 import { LabModel } from '../src/model.ts';
 
 type Params = { speed: number; kicks: number };
@@ -103,4 +104,30 @@ test('for people who turn motion off it waits, and that first run is theirs once
   model.playOrPause();
   run(model, 3);
   assert.deepEqual([...model.getStatus().done], [0]);
+});
+
+test('a thing that is dragged gives only values that its slider has too', () => {
+  const { controls } = part({
+    ...walk(),
+    controls: [
+      {
+        kind: 'slider',
+        key: 'speed',
+        label: 'Speed',
+        min: 18,
+        max: 36,
+        step: 3,
+        ends: ['', ''],
+        unit: 'cm',
+        size: 0.01,
+      },
+      { kind: 'button', key: 'kicks', label: 'Kick' },
+    ],
+  });
+  const at = (speed: number) => settle(controls, { speed });
+  assert.ok(Math.abs((at(0.2549).speed ?? 0) - 0.24) < 1e-12);
+  assert.ok(Math.abs((at(0.2551).speed ?? 0) - 0.27) < 1e-12);
+  assert.ok(Math.abs((at(-4).speed ?? 0) - 0.18) < 1e-12 && Math.abs((at(9).speed ?? 0) - 0.36) < 1e-12);
+  // Anything that is no slider, and anything that is no number, is left alone.
+  assert.deepEqual(settle(controls, { speed: Number.NaN, kicks: 3, other: 1 }), {});
 });

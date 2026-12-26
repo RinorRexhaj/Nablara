@@ -14,7 +14,8 @@ export default lab({
   card: ['Bring a charge near a hollow metal ball', 'fly a plane through a thunderstorm'],
   idea: part({
     title: 'Metal pushes the field out',
-    intro: 'A charged ball hangs next to a hollow one. Its field goes right through plastic. Try metal.',
+    intro:
+      'A charged ball hangs next to a hollow one. Drag it, and its field moves along. It goes right through plastic. Try metal.',
     solver: () => new ShellSolver(),
     start: { charge: 1e-6, away: 0.24, metal: 0 },
     controls: [
@@ -95,7 +96,7 @@ export default lab({
       },
     },
     key: [
-      { mark: 'line', color: 'field', text: 'Electric field' },
+      { mark: 'arrows', color: 'field', text: 'Electric field' },
       { mark: 'dot', color: 'minus', text: 'Electrons (minus)' },
       { mark: 'dot', color: 'plus', text: 'Plus charge' },
     ],
@@ -123,6 +124,7 @@ export default lab({
     title: 'A plane in the way of lightning',
     intro: 'Lightning feels its way down, step by step. The plane’s metal draws it in. What does the cabin notice?',
     place: 'A plane in a thunderstorm',
+    day: true,
     solver: () => new StormSolver(),
     start: { across: 48, up: 32, metal: 1, strike: 0 },
     controls: [
@@ -150,7 +152,7 @@ export default lab({
       },
     ],
     pace: 1,
-    timeLabel: 'Hundreds of times slower',
+    timeLabel: (s) => (s.stage === 1 || s.stage === 2 ? 'Hundreds of times slower' : 'Real time'),
     stepTime: 0.1,
     again: 'Start over',
     goals: [
@@ -171,7 +173,7 @@ export default lab({
     say: (s, p) => {
       if (s.stage === 0)
         return p.metal
-          ? 'The field is strongest at the nose and the tail of the metal plane. Lightning likes such places.'
+          ? 'The field is strongest where the metal sticks out, such as at the tail fin. Lightning likes such places.'
           : 'A plane of plastic changes nothing. The field goes right through it.';
       if (s.stage === 1)
         return s.hit
@@ -202,18 +204,19 @@ export default lab({
       },
     },
     key: [
-      { mark: 'line', color: 'ink', text: 'Lightning' },
-      { mark: 'line', color: 'field', text: 'Electric field' },
+      { mark: 'streak', color: '#ffffff', text: 'Lightning' },
+      { mark: 'arrows', color: 'field', text: 'Electric field' },
     ],
     views: [
-      { name: '3D', from: [0.3, 0.12, 1.7], fit: [3.9, 2.55] },
+      { name: '3D', from: [0.72, 0.34, 1.7], fit: [3.9, 2.55] },
       { name: 'From the side', from: [0, 0, 1], fit: [3.9, 2.5], flat: true },
     ],
     middle: [0, 2.45, 0],
     unseen:
-      'A plane under a thundercloud. Lightning grows down in many branches, reaches the plane, runs along its metal skin and goes on to the ground. In the cabin there is no field.',
+      'A plane flies over fields, under a thundercloud. Lightning grows down in many branches, reaches the plane, runs along its metal skin and goes on to the ground. In the cabin there is no field.',
     simplified: [
-      'The field is worked out in one flat slice through cloud, plane and ground. The plane is far too big in it.',
+      'The lightning grows in one flat slice through cloud, plane and ground. Beside it, the arrows show the calm field.',
+      'The plane is ten times too big here, and the houses and trees more than twice.',
       'Real lightning starts deep in the cloud, and planes often set it off themselves.',
       'The voltage between cloud and ground is taken as 60 million volts.',
     ],

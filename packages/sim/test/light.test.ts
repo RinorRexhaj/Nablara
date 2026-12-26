@@ -4,6 +4,7 @@ import { eye, pure, sunSeen } from '../src/colour.ts';
 import type { Vec3 } from '../src/index.ts';
 import {
   ELECTRONS,
+  FLIES,
   SHELL,
   ShellSolver,
   type ShellState,
@@ -12,6 +13,7 @@ import {
 } from '../src/solvers/lightning.ts';
 import { onCard, wordLooks } from '../src/solvers/mirrors.ts';
 import { bowAngle, bowLight, throughDrop, waterSlows } from '../src/solvers/rainbow.ts';
+import { airlinerSkin, fieldAround, type Patch, skinCharges } from '../src/solvers/skin.ts';
 import {
   airOnWay,
   airTakes,
@@ -75,6 +77,62 @@ test('a metal plane has no field in its cabin, and lightning never goes through 
     assert.equal(state.stage, 2);
     assert.equal(state.cabin, 0);
   }
+});
+
+test('the plane flies on in real time, hangs still while lightning grows, and then the field is calm again', () => {
+  const solver = new StormSolver();
+  solver.reset({ across: 48, up: 32, metal: 1, strike: 0 }, 1);
+  for (let i = 0; i < 120; i++) solver.step();
+  const calm = solver.read({} as StormState);
+  assert.ok(Math.abs(calm.flown - 2 * FLIES) < 1e-6);
+  solver.setParams({ strike: 1 });
+  let state = solver.read({} as StormState);
+  while (state.stage < 3) {
+    solver.step();
+    state = solver.read(state);
+  }
+  // It only glides to a stop.
+  assert.ok(state.flown - calm.flown < 0.25 * FLIES, `${state.flown - calm.flown}`);
+  for (let i = 0; i < 240; i++) solver.step();
+  state = solver.read(state);
+  assert.ok(state.time > 0.999 && state.tree.length === 0);
+  assert.ok(Math.abs(state.outside / calm.outside - 1) < 0.02, `${state.outside} ${calm.outside}`);
+});
+
+test('a metal ball in an even field: three times the field at its top, none inside, and a dipole outside', () => {
+  const count = 400;
+  const ball: Patch[] = Array.from({ length: count }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / count;
+    const [out, turn] = [Math.sqrt(1 - y * y), i * Math.PI * (3 - Math.sqrt(5))];
+    return { at: [out * Math.cos(turn), y, out * Math.sin(turn)], area: (4 * Math.PI) / count };
+  });
+  const charges = skinCharges(ball);
+  assert.ok(Math.abs(charges.reduce((a, b) => a + b, 0)) < 1e-9);
+  // Exact: on top of the uniform field comes that of a dipole of strength R³.
+  const dipole = charges.reduce((sum, q, i) => sum + q * (ball[i]?.at[1] ?? 0), 0);
+  assert.ok(Math.abs(dipole - 1) < 0.02, `${dipole}`);
+  // Right outside the skin the field is 4π times the charge on each piece of it.
+  const top = (4 * Math.PI * (charges[3] ?? 0)) / (ball[3]?.area ?? 1);
+  assert.ok(Math.abs(top / (3 * (ball[3]?.at[1] ?? 0)) - 1) < 0.05, `${top}`);
+  for (const place of [
+    [0, 0, 0],
+    [0.3, 0.5, -0.2],
+  ] as Vec3[])
+    assert.ok(Math.hypot(...fieldAround(place, ball, charges)) < 0.02);
+  const above = fieldAround([0, 2, 0], ball, charges);
+  assert.ok(Math.abs(above[1] - 1.25) < 0.005 && Math.hypot(above[0], above[2]) < 0.005, `${above}`);
+  const beside = fieldAround([1.5, 0, 0], ball, charges);
+  assert.ok(Math.abs(beside[1] - (1 - 1 / 1.5 ** 3)) < 0.01, `${beside}`);
+});
+
+test('around the metal airliner the field bends to its skin, and its cabin has none', () => {
+  const skin = airlinerSkin();
+  const charges = skinCharges(skin);
+  assert.ok(Math.abs(charges.reduce((a, b) => a + b, 0)) < 1e-9);
+  for (const x of [-0.4, 0, 0.4]) assert.ok(Math.hypot(...fieldAround([x, 0, 0], skin, charges)) < 0.12);
+  // It is the strongest at the tip of the fin, and far away it is as if there were no plane.
+  assert.ok(fieldAround([-0.8, 0.42, 0], skin, charges)[1] > 1.7);
+  assert.ok(Math.abs(fieldAround([0, 4, 0], skin, charges)[1] - 1) < 0.02);
 });
 
 test('the rainbow: rays pile up at 42.5° for red and 40.5° for violet, whatever way it is worked out', () => {
