@@ -103,6 +103,11 @@ const LANDS = {
     notes: new URL('../../../../assets/land/highland.json', import.meta.url).href,
     look: { trees: TREES.broad, relief: [312, 0.8], light: 1.25, bush: 0, simple: 0 },
   },
+  farmland: {
+    land: new URL('../../../../assets/land/farmland.glb', import.meta.url).href,
+    notes: new URL('../../../../assets/land/farmland.json', import.meta.url).href,
+    look: { trees: TREES.broad, relief: [40, 0.7], light: 1.25, bush: 4.5, simple: 400 },
+  },
 } satisfies Record<string, { land: string; notes: string; look: Look }>;
 
 /** What build_land.py says about a land. */
@@ -119,8 +124,12 @@ interface Notes {
    * then the round, and where the strip begins and ends, m.
    */
   strip?: [rows: number, along: number, closer: number, round: number, front: number, back: number];
+  /** Or a block with edges: how many rows, how many points in each, and where its four sides are, m. */
+  block?: [rows: number, along: number, left: number, right: number, front: number, back: number];
   /** In tenths of a metre: the middle, the level of the water, and how far it may reach. */
   lakes: [x: number, y: number, z: number, halfLong: number, halfWide: number][];
+  /** In tenths of a metre: x, the level of the water, z, and half its width, one place after the other, downstream. */
+  river?: number[];
   /** How many of the trees stand near the lab. */
   grove: number;
   /** In tenths of a metre: x, z and how tall, one tree after the other. */
@@ -209,16 +218,24 @@ function whole(land: Group, wood: Group, notes: Notes, look: Look): LandModel {
   };
 }
 
-function formOf({ rings, edge = 0, strip }: Notes): Form {
+function formOf({ rings, edge = 0, strip, block }: Notes): Form {
+  const share = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (v - from) / (to - from)));
+  if (block) {
+    const [rows, along, left, right, front, back] = block;
+    return {
+      rows,
+      along,
+      find: (x, z) => [share(x, left, right) * (along - 1), share(z, front, back) * (rows - 1)],
+      narrow: 0,
+      size: [right - left, front - back],
+    };
+  }
   if (strip) {
     const [rows, along, closer, round, front, back] = strip;
     return {
       rows,
       along,
-      find: (x, z) => [
-        turns(x / round + 0.5) * along,
-        Math.min(1, Math.max(0, (z - front) / (back - front))) ** (1 / closer) * (rows - 1),
-      ],
+      find: (x, z) => [turns(x / round + 0.5) * along, share(z, front, back) ** (1 / closer) * (rows - 1)],
       narrow: 0,
       size: [round, front - back],
       round,
@@ -475,8 +492,10 @@ export class Land extends Group {
       if (i === 2) this.onHills.push(crowns, stems);
     }
     for (const [i, picture] of woods.entries()) {
+      const list = every(far, 3, i);
+      if (!list.length) continue;
       const material = leafy(new MeshBasicMaterial({ side: DoubleSide }), picture, dim(pictures, day));
-      const wood = row(every(far, 3, i), picture, material, this.height, isTree);
+      const wood = row(list, picture, material, this.height, isTree);
       this.add(wood);
       this.onHills.push(wood);
     }

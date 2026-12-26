@@ -134,7 +134,9 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
     ([Nature Communications, 2014](https://www.nature.com/articles/ncomms5216); known from its summary, the paper still has to be
     read). These are only drawn, and the page says so. Two
     sentences there now say "evenly" and "without any whirls", and they change.
-- **The land around it (M).** From Blender too, as the owner asked: the piece of land that the turbine stands on.
+- **The land around it (M). Built.** From Blender too, as the owner asked: the piece of land that the turbine stands on, with worn
+  hills, woods, fields, and a stream that widens into a small lake. Before: 304 KB, 26 calls and 56,000 triangles. Now: 494 KB, 32 calls
+  and 77,714 triangles, also when it is turned all round (**measured**).
 
 ### 5. Plane in a storm
 

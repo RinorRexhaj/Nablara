@@ -1,3 +1,4 @@
+import { Land, type LandModel } from '@nablara/scene/land';
 import {
   bumps,
   clouds,
@@ -25,7 +26,7 @@ import {
 } from 'three';
 
 /** A piece of land cut out like cake, in metres, with the turbine at 0, 0. The wind comes from the right. */
-const EDGE = { left: -150, right: 86, back: -150, front: 30 };
+export const EDGE = { left: -150, right: 86, back: -150, front: 30 };
 const DEEP = 34;
 /** How far the hills reach above the foot of the turbine. */
 const flat = (x: number, z: number) => Math.min(1, Math.hypot(x * 0.8, z) / 90);
@@ -51,8 +52,9 @@ const hills = (x: number, z: number) => {
     flat(x, z) ** 1.5 * (4 + 9 * bumps(x / 46, z / 46, 7) + 30 * back ** 1.4 * (0.35 + bumps(x / 58, z / 58, 9))) - 2
   );
 };
-/** The height of the grass, m. */
-export function height(x: number, z: number): number {
+type Height = (x: number, z: number) => number;
+/** The height of the grass, m, where the land from Blender is missing. */
+function plain(x: number, z: number): number {
   const near = toStream(x, z);
   const bed = Math.exp(-((near / 6) ** 2));
   // The banks lie lower too, so that the water runs in a little valley.
@@ -64,7 +66,7 @@ const SAND = new Color('#b9a77c');
 const FIELDS = ['#a9b35c', '#c2b063', '#6f9f48', '#8dab50'].map((hex) => new Color(hex));
 const WATER = new Color('#4f9cc4');
 
-const village: House[] = [
+export const village = [
   [-96, 6, 0.1, 1.35, 2],
   [-74, 12, -0.25, 1.2, 1],
   [-118, 14, 0.3, 1.25, 2],
@@ -77,25 +79,32 @@ const village: House[] = [
   [-62, -30, -0.35, 1.25, 2],
   [-136, 10, 0.1, 1.2, 1],
   [-136, -34, 0.2, 1.25, 2],
-].map(([x, z, turn, size, floors]) => ({
-  x: x as number,
-  z: z as number,
-  y: height(x as number, z as number),
-  turn: turn as number,
-  size: size as number,
-  floors: floors as 1 | 2,
-}));
+] as [x: number, z: number, turn: number, size: number, floors: 1 | 2][];
 
 /** Everything that doesn't move. `houses` can switch lamps on. */
-export function land(): { all: Group; houses: Houses } {
+export function land(model: LandModel | null): { all: Group; houses: Houses; height: Height; way: CatmullRomCurve3 } {
+  const top = model ? new Land(model, { unit: 1, shadows: true }) : meadow();
+  const height = top instanceof Land ? top.height : plain;
+  const houses = new Houses(
+    village.map(([x, z, turn, size, floors]): House => ({ x, z, y: height(x, z), turn, size, floors })),
+  );
+  // The cut sides have their points where the top has them, so that no gap shows.
+  const soil = sides(height, model?.form.along ?? ACROSS, model?.form.rows ?? ALONG);
+  const way = wayOfCable(height);
+  const cable = new Mesh(new TubeGeometry(way, 70, 1.15, 8), new MeshLambertMaterial({ color: 0x2b3036 }));
+  const all = new Group().add(top, soil, water(model ? river(model) : stream()), houses, cable);
+  return { all, houses, height, way };
+}
+
+const [ACROSS, ALONG] = [96, 74];
+/** The four cut sides: grass, dark soil, and paler and stonier the deeper it goes. */
+function sides(height: Height, across: number, deep: number): Mesh {
   const { left, right, back, front } = EDGE;
   const ground = new GroundMesh();
-  const [across, deep] = [96, 74];
   const at = (i: number, j: number): [number, number] => [
     left + ((right - left) * i) / (across - 1),
     back + ((front - back) * j) / (deep - 1),
   ];
-  // The four cut sides: grass, dark soil, and paler and stonier the deeper it goes.
   const layers = [0, 0.02, 0.06, 0.16, 0.17, 0.42, 0.43, 0.72, 0.73, 1];
   const tone = [0, 0, 1, 1, 2, 2, 3, 3, 5, 5];
   const side = (count: number, where: (i: number) => [number, number]) =>
@@ -118,26 +127,34 @@ export function land(): { all: Group; houses: Houses } {
   side(deep, (j) => at(across - 1, deep - 1 - j));
   side(deep, (j) => at(0, j));
   ground.box(left, back, right, front, EARTH[5] as Color, -DEEP);
+  return ground.mesh();
+}
 
+/** The top without Blender: grass with a painted picture, and simple trees. */
+function meadow(): Group {
+  const { left, right, back, front } = EDGE;
+  const at = (i: number, j: number): [number, number] => [
+    left + ((right - left) * i) / (ACROSS - 1),
+    back + ((front - back) * j) / (ALONG - 1),
+  ];
   const wood = Array.from({ length: 150 }, (_, i) => {
     const [x, z] = [left + 6 + scatter(i, 21) * (right - left - 12), back + 5 + scatter(i, 22) * (front - back - 12)];
     return [x, z, 9 + 6 * scatter(i, 23)] as [number, number, number];
   }).filter(([x, z]) => {
     const near = toStream(x, z);
-    const house = village.some((h) => Math.hypot(h.x - x, h.z - z) < 14);
+    const house = village.some(([a, b]) => Math.hypot(a - x, b - z) < 14);
     return near > 9 && !inField(x, z, 4) && !house && Math.hypot(x, z) > 26 && (z < -60 || near < 30 || x < -120);
   });
-  const houses = new Houses(village);
-  const top = new Mesh(grass(across, deep, at), new MeshLambertMaterial({ map: picture() }));
+  const top = new Mesh(grass(ACROSS, ALONG, at), new MeshLambertMaterial({ map: picture() }));
   top.receiveShadow = true;
   top.material.addEventListener('dispose', () => top.material.map?.dispose());
   const forest = trees(
     wood.map(([x, z, tall]) => [x, z, tall] as const),
     0,
-    height,
+    plain,
   );
   for (const part of forest.children) part.castShadow = true;
-  return { all: new Group().add(top, ground.mesh(), water(), houses, forest), houses };
+  return new Group().add(top, forest);
 }
 
 /** The top of the piece: a sheet that follows the hills, with the picture laid over it. */
@@ -148,7 +165,7 @@ function grass(across: number, deep: number, at: (i: number, j: number) => [numb
     deep,
     (i, j) => {
       const [x, z] = at(i, j);
-      return [x, height(x, z), z];
+      return [x, plain(x, z), z];
     },
     () => GRASS,
   );
@@ -237,11 +254,34 @@ const inField = (x: number, z: number, more = 0) => {
   return u > -more && u < 91 + more && v > -more && v < 61 + more;
 };
 
+/** A place in the stream: `y` is the level of the water. */
+interface Place {
+  at: Vector3;
+  /** Half its width, m. */
+  wide: number;
+}
+const stream = (): Place[] =>
+  STREAM.filter(({ x }) => x < EDGE.right + 0.5).map(({ x, z }) => ({
+    at: new Vector3(x, plain(x, z) + 1.1, z),
+    wide: 4.2,
+  }));
+
+/** The stream that Blender cut into its land, from the edge at the back to the one on the right. */
+function river({ notes: { river = [] } }: LandModel): Place[] {
+  const places: Place[] = [];
+  for (let k = 0; k < river.length; k += 4) {
+    const [x = 0, y = 0, z = 0, half = 0] = river.slice(k, k + 4).map((v) => v / 10);
+    // A little wider than the water is, so that its edge is always the land.
+    if (z > EDGE.back && x < EDGE.right) places.push({ at: new Vector3(x, y, z), wide: half + 0.9 });
+  }
+  const last = places.at(-1);
+  if (last) places.push({ ...last, at: last.at.clone().setX(EDGE.right + 0.3) });
+  return places;
+}
+
 /** The stream, and where it falls over the edge and turns into mist. */
-function water(): Group {
-  const points = STREAM.filter(({ x }) => x < EDGE.right + 0.5);
+function water(places: readonly Place[]): Group {
   const [at, paint, faces]: [number[], number[], number[]] = [[], [], []];
-  const wide = 4.2;
   const row = (a: Vector3, b: Vector3, light: number, alpha: number) => {
     const k = at.length / 3;
     at.push(...a.toArray(), ...b.toArray());
@@ -249,22 +289,21 @@ function water(): Group {
     paint.push(r, g, blue, alpha, r, g, blue, alpha);
     if (k) faces.push(k - 2, k, k - 1, k - 1, k, k + 1);
   };
-  let last = 0;
-  for (const [i, p] of points.entries()) {
-    const next = points[i + 1] ?? p.clone().add(new Vector3(1, 0, 0));
+  for (const [i, { at: p, wide }] of places.entries()) {
+    const next = places[i + 1]?.at ?? p.clone().add(new Vector3(1, 0, 0));
     const way = next.clone().sub(p).setY(0).normalize();
     const out = new Vector3(-way.z, 0, way.x).multiplyScalar(wide);
-    last = height(p.x, p.z) + 1.1;
-    const y = new Vector3(0, last, 0);
-    row(p.clone().sub(out).add(y), p.clone().add(out).add(y), 0.25 * scatter(i, 31), 1);
+    // It glitters where it runs, and lies still where it is wide.
+    const light = 0.12 + (0.25 * (scatter(i, 31) - 0.5) * 4) / Math.max(4, wide - 1);
+    row(p.clone().sub(out), p.clone().add(out), light, 1);
   }
   // Water that shoots over an edge falls along an arc.
-  const end = points.at(-1) as Vector3;
+  const { at: end, wide } = places.at(-1) as Place;
   for (let i = 1; i <= 14; i++) {
     const down = (i / 14) ** 1.6 * (DEEP + 26);
     const out = 1.2 + Math.sqrt(down) * 0.9;
     const spread = wide * (1 + 0.18 * (i / 14));
-    const y = last - down;
+    const y = end.y - down;
     const light = 0.35 + 0.5 * (i / 14);
     row(
       new Vector3(end.x + out, y, end.z - spread),
@@ -283,22 +322,21 @@ function water(): Group {
 }
 
 /** The way of the cable along the cut soil: out of the foot of the turbine, and up into the village. */
-export const CABLE = new CatmullRomCurve3(
-  [
-    [0, 2, 30.7],
-    [0, -7, 30.7],
-    [-9, -11, 30.7],
-    [-40, -12, 30.7],
-    [-70, -11, 30.7],
-    [-82, -8, 30.7],
-    [-84, 3, 30.7],
-  ].map((p) => new Vector3(...(p as [number, number, number]))),
-  false,
-  'catmullrom',
-  0.4,
-);
-export const cable = (): Mesh =>
-  new Mesh(new TubeGeometry(CABLE, 70, 1.15, 8), new MeshLambertMaterial({ color: 0x2b3036 }));
+const wayOfCable = (height: Height): CatmullRomCurve3 =>
+  new CatmullRomCurve3(
+    [
+      [0, height(0, EDGE.front) + 1.5],
+      [0, -7],
+      [-9, -11],
+      [-40, -12],
+      [-70, -11],
+      [-82, -8],
+      [-84, height(-84, EDGE.front) + 1.5],
+    ].map(([x, y]) => new Vector3(x, y, EDGE.front + 0.7)),
+    false,
+    'catmullrom',
+    0.4,
+  );
 
 /** Clouds around the piece of land, some of them lower than its edge. */
 export const around = (): Mesh =>

@@ -204,7 +204,7 @@ export default lab({
     ],
     middle: [-0.4, 1.95, 0],
     unseen:
-      'A wind turbine on a piece of green land, with hills, a stream and a village. The air behind its blades is slower than in front, because the blades have taken energy out of it. The more power it makes, the more windows light up.',
+      'A wind turbine on a piece of green land, with wooded hills, fields, a stream with a small lake, and a village. The air behind its blades is slower than in front, because the blades have taken energy out of it. The more power it makes, the more windows light up.',
     simplified: [
       'It takes 45% of the wind’s energy at best. That is what good real ones reach.',
       'Its blades always face the wind, and the wind blows evenly from the ground up.',
@@ -217,6 +217,12 @@ export default lab({
       'Nobody can take all of it: then the air would stand still behind the blades, and no new air could come. The limit is 59%.',
     ],
     picture: { seconds: 11, set: { wind: 11, blade: 60 } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, land] = await Promise.all([
+        import('./world.ts'),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('farmland')),
+      ]);
+      return { default: world(land) };
+    },
   }),
 });

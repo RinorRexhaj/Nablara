@@ -85,6 +85,29 @@ LANDS = {
         "level": [],
         "sky": 5,
     },
+    # The piece of land on which the wind turbine stands, at 0, 0. Its lab draws the cut sides, the water and the houses.
+    "farmland": {
+        "unit": 2.4,
+        "wide": 236 / 2.4,
+        "left": -150 / 2.4,
+        "from": 30 / 2.4,
+        "to": -150 / 2.4,
+        "strip": (96, 72, 1.0),
+        "picture": (1536, 1152),
+        "quality": 60,
+        "floor": 0.0,
+        # In metres: x, z and half its width. It widens into a small lake, and falls over the right edge.
+        "river": [
+            (-66, -160, 3.4), (-60, -146, 3.4), (-46, -124, 3.6), (-18, -108, 3.8), (4, -88, 4.2), (20, -72, 9),
+            (36, -60, 14), (52, -50, 9), (66, -43, 4.4), (86, -41, 4.2), (98, -41, 4.2),
+        ],
+        "track": [(-150, -2), (-108, 0), (-84, -4), (-60, 5), (-30, 11), (-4, 5)],
+        "village": (-98, -10, 50, 32),  # middle x and z, half its length and width, all in metres
+        "deep": 0.0,
+        "water": 0.0,
+        "level": [],
+        "sky": 4,
+    },
 }
 PLACE = LANDS[WHICH]
 UNIT, FLOOR, ROUND = PLACE["unit"], PLACE["floor"], PLACE.get("round")
@@ -198,8 +221,8 @@ def rain(height, where, turns=28):
     return height, steep, np.log1p(water) / np.log1p(water).max()
 
 
-mx, mz, long, wide = PLACE["lake"]
-LAKES = [PLACE["lake"], *PLACE.get("more_lakes", [])]
+LAKES = [*([PLACE["lake"]] if "lake" in PLACE else []), *PLACE.get("more_lakes", [])]
+mx, mz, long, wide = LAKES[0] if LAKES else (0, 0, 1, 1)
 DEEP, WATER = PLACE["deep"], PLACE["water"]
 SAND = WATER - 0.1 if ROUND else 0.06  # how far under the floor the beach is
 
@@ -271,7 +294,71 @@ def raise_highland():
     return rain(raw, smooth((away - 9) / 14), 20)
 
 
-RAISE = {"valley": raise_valley, "alps": raise_alps, "country": raise_country, "highland": raise_highland}
+def along(points, many=160):
+    """Places on a smooth line through some points, and whatever else the points have."""
+    p = np.array([points[0], *points, points[-1]], float)
+    t = np.linspace(0, len(points) - 1.0001, many)
+    k, u = t.astype(int), (t % 1)[:, None]
+    a, b, c, d = p[k], p[k + 1], p[k + 2], p[k + 3]
+    return 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u**2 + (3 * b - a - 3 * c + d) * u**3)
+
+
+def to_line(x, z, line):
+    """How far a place is from a line of points, all in units."""
+    return np.min([np.hypot(x - a, z - b) for a, b in line[:, :2]], axis=0)
+
+
+def in_village(x, z):
+    """0 in the middle of the village, and 1 at its last house."""
+    a, b, half_long, half_wide = PLACE["village"]
+    return np.hypot((x * UNIT - a) / half_long, (z * UNIT - b) / half_wide)
+
+
+river = []  # x, the level of the water, z, and half its width
+
+
+def raise_farmland():
+    """Level by the turbine, the village and the cable in front, and hills behind that a stream has cut."""
+    x, z = X * UNIT, Z * UNIT
+    crest = 1 - np.abs(2 * waves(X / 30 + 3, Z / 30 + 8, 265, 4) - 1)
+    back, right = smooth((-z - 34) / 100), smooth((x - 34) / 50) * smooth((-z - 52) / 50)
+    calm = smooth((np.hypot(x * 0.8, z) - 16) / 60)
+    raw = calm * (5 * waves(X / 15, Z / 15, 275, 3) - 1.6 + 3 * smooth((x - 20) / 60))
+    raw += back * (5 + 31 * crest**1.7 * (0.45 + waves(X / 19, Z / 19, 285, 3))) + 9 * right
+    raw += 9 * smooth((-x - 118) / 34) * smooth((-z - 20) / 50)
+    level = smooth((1.5 - in_village(X, Z)) / 0.6)
+    raw = raw + (1.2 - 0.02 * z - raw) * level
+    ground, steep, wet = rain(raw / UNIT, calm * (1 - level) * smooth((back * 3 + right) * 2), 24)
+    # The water never runs up, and in the lake it stands level.
+    line = along(PLACE["river"]) / UNIT
+    high = read(ground, line[:, 0], line[:, 1])
+    high = np.convolve(np.pad(high, 8, "edge"), np.ones(17) / 17, "valid")
+    high = np.minimum.accumulate(high) - 0.9 / UNIT
+    pool = np.flatnonzero(line[:, 2] * UNIT > 6)
+    high[pool[0] : pool[-1] + 1] = high[pool].min()
+    # Above the lake it runs down steeply, but it never falls.
+    steps = np.hypot(np.diff(line[:, 0]), np.diff(line[:, 1]))
+    for k in range(pool[0] - 1, -1, -1):
+        high[k] = np.clip(high[k], high[k + 1], high[k + 1] + 0.26 * steps[k])
+    # How far each place is from the edge of the water, and the level of the water there. It has a bed, and banks.
+    shore = np.array([np.hypot(X - a, Z - b) - half for a, b, half in line])
+    off = shore.min(0)
+    near = np.exp((off - shore) / 1.2)
+    level_there = (near * high[:, None, None]).sum(0) / near.sum(0)
+    off = off * UNIT
+    bank = level_there + np.clip(0.42 * off, -2.4, 9) / UNIT
+    ground = ground + (bank - ground) * smooth((17 - off) / 15)
+    river.extend(np.column_stack((line[:, 0], high, line[:, 1], line[:, 2])).tolist())
+    return ground, steep, wet
+
+
+RAISE = {
+    "valley": raise_valley,
+    "alps": raise_alps,
+    "country": raise_country,
+    "highland": raise_highland,
+    "farmland": raise_farmland,
+}
 land, steep, wet = RAISE[WHICH]()
 for x, z, around in PLACE["level"]:
     share = smooth((around * 1.8 - np.hypot(X - x, Z - z)) / (around * 0.8))
@@ -333,11 +420,11 @@ def plant_alps():
 
 def plots(x, z, wide=10.0, deep=6.0):
     """Which field a place is in, as a number from 0 to 1, and how far it is to the next one."""
-    u = (np.asarray(x) + 5 * noise(x, z, 15, 301, 2)) / ROUND * round(ROUND / wide) + 0.37 * np.floor(z / deep)
+    u = (np.asarray(x) + 5 * noise(x, z, 15, 301, 2)) / WIDE * round(WIDE / wide) + 0.37 * np.floor(z / deep)
     v = (np.asarray(z) + 3 * noise(x, z, 12, 305, 2) + 14 * PLACE.get("wild", 0) * noise(x, z, 43, 307, 2)) / deep
     i, j = np.floor(u), np.floor(v)
     border = np.minimum(np.minimum(u - i, 1 - u + i) * wide, np.minimum(v - j, 1 - v + j) * deep)
-    return scatter((i % round(ROUND / wide)) * 7 + j * 131, 4), border
+    return scatter((i % round(WIDE / wide)) * 7 + j * 131, 4), border
 
 
 def plant_country():
@@ -376,7 +463,58 @@ def plant_highland():
     return 0
 
 
-PLANT = {"valley": plant_valley, "alps": plant_alps, "country": plant_country, "highland": plant_highland}
+def tilled(x, z):
+    """How much a place belongs to the fields by the turbine, from 0 to 1, and its field and border, as from `plots`."""
+    x, z = np.asarray(x), np.asarray(z)
+    u, v = (x * 0.94 - z * 0.34) * UNIT, (z * 0.94 + x * 0.34) * UNIT
+    # Two groups of them: behind the village, and in front of the lake.
+    inside = [
+        np.minimum(np.minimum(u - a, b - u), np.minimum(v - c, d - v))
+        for a, b, c, d in ((-86, 12, -104, -44), (30, 100, -26, 52))
+    ]
+    share = np.clip((np.max(inside, axis=0) + 7 * noise(x, z, 9, 321, 2) - 3) / 1.2, 0, 1)
+    share = share * np.clip((read(off_river, x, z) - 9) / 1.5, 0, 1) * np.clip((in_village(x, z) - 1.02) * 20, 0, 1)
+    share = share * np.clip((np.hypot(x, z) * UNIT - 24) / 2, 0, 1) * np.clip((to_line(x, z, track) * UNIT - 4) / 1.5, 0, 1)
+    return share, *plots(u / UNIT, v / UNIT, 7.0, 11.0)
+
+
+if WHICH == "farmland":
+    line = np.array(river)
+    off_river = np.min([np.hypot(X - a, Z - b) - half for a, _, b, half in river], axis=0) * UNIT
+    track = along(PLACE["track"]) / UNIT
+
+
+def plant_farmland():
+    """Trees with leaves by the water and the houses, bushes between the fields, and woods on the hills."""
+    many = np.arange(7000)
+    x, z = LEFT + 2 + (WIDE - 4) * scatter(many, 601), BACK + 2 + (FRONT - BACK - 3.4) * scatter(many, 602)
+    off, share = read(off_river, x, z), scatter(many, 603)
+    fields, _, border = tilled(x, z)
+    houses, wood = in_village(x, z), noise(x, z, 13, 611, 3)
+    lakeside = (off < 22) & (x * UNIT > 2) & (x * UNIT < 64) & (z * UNIT > -86 + 0.75 * x * UNIT)  # nothing hides the lake
+    free = (off > 3.4) & ~lakeside & (np.hypot(x, z) * UNIT > 22) & (to_line(x, z, track) * UNIT > 5) & (houses > 1.2)
+    hedges = free & (fields > 0.9) & (border < 0.3)
+    free = free & (fields < 0.05)
+    river_side = free & (off < 11) & (scatter(many, 604) > 0.7)
+    garden = free & (houses < 1.6) & (scatter(many, 605) > 0.8)
+    woods = free & (off > 7) & (z * UNIT < -34) & (wood > 0.47) & (read(steep, x, z) < 1.1)
+    alone = free & (scatter(many, 606) > 0.992)
+    grove = 0
+    for some, apart, low, more in ((river_side | garden | alone, 9, 8.5, 5), (woods, 6.6, 8, 5.5), (hedges, 3.4, 1.8, 1.9)):
+        for i in np.flatnonzero(some).tolist():
+            if not any(math.hypot(a - x[i], b - z[i]) * UNIT < apart for a, b, _ in trees):
+                trees.append((float(x[i]), float(z[i]), (low + more * float(share[i])) / UNIT))
+        grove = grove or len(trees)
+    return grove
+
+
+PLANT = {
+    "valley": plant_valley,
+    "alps": plant_alps,
+    "country": plant_country,
+    "highland": plant_highland,
+    "farmland": plant_farmland,
+}
 GROVE = PLANT[WHICH]()
 
 
@@ -460,7 +598,7 @@ def green(x, z, high, slope, wetness, shore, broad, rough, fine):
     out = mix(out, color("#42702f"), (wetness - 0.45) * 1.6)
     out = mix(out, color("#9a917c"), (slope + (rough + fine) * 0.55 - 1.85) * 9)
     out = mix(out, color("#cdbf95"), np.where(shore > 0, 1.6 - np.abs(high + SAND + 0.12 * rough) * 14, 0))
-    return mix(out, color("#5f6d58"), np.where((high < -WATER) & (shore > 0 if ROUND else True), 1, 0))
+    return mix(out, color("#5f6d58"), np.where((high < -WATER) & (shore > 0 if WIDE else True), 1, 0))
 
 
 def white(x, z, high, slope, wetness, shore, broad, rough, fine):
@@ -487,6 +625,25 @@ def farmed(x, z, high, slope, wetness, shore, broad, rough, fine):
     return mix(out, color("#46692f"), level * np.clip((0.3 - border) * 8, 0, 1))
 
 
+def tended(x, z, high, slope, wetness, shore, broad, rough, fine):
+    """Meadows and woods, some fields, the banks of a stream, and a track of gravel."""
+    off = read(off_river, x, z)
+    out = green(x, z, high * 0.35, slope * 0.8, wetness * smooth(off / 20), shore, broad, rough, fine)
+    share, crop, border = tilled(x, z)
+    crops = np.array([color(code) for code in CROPS])[np.minimum((crop * len(CROPS)).astype(int), len(CROPS) - 1)]
+    across = np.where(crop * 57 % 1 > 0.5, 0.94 * x - 0.34 * z, 0.94 * z + 0.34 * x)
+    rows = 0.94 + 0.12 * (np.sin(2 * np.pi * across / 0.75) > 0)
+    out = mix(out, crops * rows[..., None] * (0.92 + 0.16 * rough)[..., None], share)
+    out = mix(out, color("#46692f"), share * np.clip((0.3 - border) * 8, 0, 1))
+    out = mix(out, color("#456f30"), np.clip((8 + 5 * rough - off) / 4, 0, 1) * 0.75)
+    out = mix(out, color("#c6b88e"), np.clip((1.2 + 2.4 * rough - off) / 0.7, 0, 1))
+    out = mix(out, color("#5f7466"), np.clip((-0.2 - off) / 1.5, 0, 1))
+    far = np.minimum(to_line(x[::4, ::4], z[::4, ::4], track) * UNIT - 1.5, np.hypot(x, z)[::4, ::4] * UNIT - 7.5)
+    far = far.repeat(4, 0).repeat(4, 1) + 1.1 * (rough - 0.5)
+    out = mix(out, color("#55752f"), np.clip((1.6 - far) / 0.8, 0, 1) * 0.7)
+    return mix(out, color("#c4b894"), np.clip((0.35 - far) / 0.5, 0, 1))
+
+
 def paint(sky, path):
     if WIDE:
         # Twice as fine as it ships. The middle of each dot is a place, so the last column goes on into the first.
@@ -508,7 +665,7 @@ def paint(sky, path):
         down, right = np.gradient(high, 2 * EDGE / PICTURE[0])
     slope, wetness, shore = np.hypot(down, right), read(wet, x, z), read(lake, x, z)
     broad, rough, fine_ = noise(x, z, 5, 41), noise(x, z, 0.8, 47, 3), noise(x, z, 0.25, 53, 2)
-    out = {"valley": green, "alps": white, "country": farmed, "highland": farmed}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
+    out = {"valley": green, "alps": white, "country": farmed, "highland": farmed, "farmland": tended}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
     light = np.clip(1 - (right * 0.22 - down * 0.12), 0.7, 1.25)
     sky = np.clip(sky, 0, 1)[..., None]
     if WHICH == "alps":  # snow is smooth, and its shade is blue
@@ -605,7 +762,9 @@ with open(OUT.replace(".glb", ".source.json"), "w", encoding="utf-8") as file:
     json.dump(report, file, indent=2)
     file.write("\n")
 tenths = lambda *values: [round(value * UNIT * 10) for value in values]
-if WIDE:
+if WHICH == "farmland":
+    form = {"block": [ROWS, ALONG + 1, LEFT * UNIT, (LEFT + WIDE) * UNIT, FRONT * UNIT, BACK * UNIT]}
+elif WIDE:
     form = {"strip": [ROWS, ALONG, CLOSER, ROUND * UNIT, FRONT * UNIT, BACK * UNIT]}
 else:
     form = {
@@ -617,6 +776,8 @@ notes = {
     **form,
     # In tenths of a metre: the middle, the level of the water, and how far it may reach.
     "lakes": [] if PLACE.get("ice") else [tenths(a, FLOOR - WATER, b, c * 1.4, d * 1.5) for a, b, c, d in LAKES],
+    # In tenths of a metre: x, the level of the water, z, and half its width, one place after the other.
+    **({"river": [value for place in river for value in tenths(*place)]} if river else {}),
     # This many of the trees stand near the lab. In tenths of a metre: x, z and how tall, one tree after the other.
     "grove": GROVE,
     "trees": [value for tree in trees for value in tenths(*tree)],
