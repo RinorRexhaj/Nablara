@@ -36,7 +36,8 @@ export function earth(kit: Kit, { facing = 0, up = 'pole', sun = [-3, 2, 4] }: E
   if (real && sun) {
     const lamp = new DirectionalLight(0xffffff, 2.2);
     lamp.position.set(...sun);
-    kit.add(lamp, new Mesh(new SphereGeometry(1.07, 64, 40), airMaterial(sky, lamp.position)));
+    kit.add(lamp);
+    earth.add(new Mesh(new SphereGeometry(1.07, 64, 40), airMaterial(sky, lamp.position)));
   }
   return earth;
 }

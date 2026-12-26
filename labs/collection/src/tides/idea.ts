@@ -1,0 +1,56 @@
+import { earth } from '@nablara/lab/earth';
+import type { SceneMaker } from '@nablara/lab/kit';
+import { type BulgeParams, type BulgeState, leftOver, MOON_FAR, moonPull } from '@nablara/sim/tides';
+import { ConeGeometry, Mesh, MeshLambertMaterial, SphereGeometry } from 'three';
+
+const [EARTH, SEA, MOON] = [0.72, 1, 0.2];
+const ARROWS = 12;
+const RADIUS = 6.371e6;
+
+const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
+  kit.bench(-1.25, 3.2, 2, 0.4);
+  const globe = earth(kit, { sun: null });
+  globe.scale.setScalar(EARTH);
+  const sea = new Mesh(
+    new SphereGeometry(SEA, 72, 48),
+    new MeshLambertMaterial({ color: kit.color('field'), transparent: true, opacity: 0.36, depthWrite: false }),
+  );
+  kit.add(sea);
+  const moon = kit.ball(MOON, 'soft');
+  const island = new Mesh(
+    new ConeGeometry(0.1, 0.3, 14).rotateZ(-Math.PI / 2),
+    new MeshLambertMaterial({ color: kit.color('plus') }),
+  );
+  kit.add(island);
+  const name = kit.label('Moon', [2.6, 0, 0.35]);
+  const arrows = Array.from({ length: ARROWS }, () => kit.arrow('push', 0.065));
+  return {
+    draw(s, p) {
+      // From above, Earth turns the other way round than a clock, and so does the Moon.
+      globe.rotation.y = s.earth;
+      const away = 1.35 + 1.25 * p.far;
+      const [cx, cz] = [Math.cos(s.moon), -Math.sin(s.moon)];
+      moon.position.set(away * cx, 0, away * cz);
+      name.set(away * cx, 0, away * cz + MOON + 0.16);
+      const high = 0.11 / p.far ** 3;
+      sea.rotation.y = s.moon;
+      sea.scale.set(1 + high, 1 - high / 2, 1 - high / 2);
+      const ground = EARTH + 0.13;
+      island.position.set(ground * Math.cos(s.earth), 0, -ground * Math.sin(s.earth));
+      island.rotation.y = s.earth;
+      const [tidal, whole] = [0.21 / 1.1e-6, 0.4 / 3.32e-5];
+      for (const [i, arrow] of arrows.entries()) {
+        const turn = (i * 2 * Math.PI) / ARROWS;
+        const [x, y] = [RADIUS * Math.cos(turn), RADIUS * Math.sin(turn)];
+        const [ax, ay] = p.left ? leftOver(x, y, p.far * MOON_FAR) : moonPull(x, y, p.far * MOON_FAR);
+        const scale = p.left ? tidal : whole;
+        // Points and pulls are worked out with the Moon on the right. Turn them to where it is.
+        const spin = (u: number, v: number) => [u * cx + v * cz, u * cz - v * cx] as const;
+        const [px, pz] = spin(Math.cos(turn) * 1.02, Math.sin(turn) * 1.02);
+        const [dx, dz] = spin(ax * scale, ay * scale);
+        arrow.set(px, 0.02, pz, dx, 0, dz);
+      }
+    },
+  };
+};
+export default idea;

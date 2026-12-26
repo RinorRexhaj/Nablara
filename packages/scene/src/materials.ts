@@ -190,7 +190,7 @@ export function airMaterial(color: Color, sun: Vector3): ShaderMaterial {
       varying vec3 facing, outward;
       void main() {
         facing = normalize(normalMatrix * normal);
-        outward = normalize(position);
+        outward = mat3(modelMatrix) * normalize(position); // the air may be moved, turned and scaled with its planet
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
@@ -198,7 +198,7 @@ export function airMaterial(color: Color, sun: Vector3): ShaderMaterial {
       varying vec3 facing, outward;
       void main() {
         float rim = pow(clamp(-facing.z * 2.6, 0.0, 1.0), 2.4);
-        float lit = 0.12 + 0.88 * smoothstep(-0.35, 0.8, dot(outward, sun));
+        float lit = 0.12 + 0.88 * smoothstep(-0.35, 0.8, dot(normalize(outward), sun));
         gl_FragColor = vec4(color, rim * lit);
         #include <colorspace_fragment>
       }`,

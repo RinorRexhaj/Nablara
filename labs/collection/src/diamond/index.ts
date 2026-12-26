@@ -89,7 +89,7 @@ export default lab({
     simplified: [
       'Each layer moves as one stiff piece. In real graphite, small patches slide one after the other, and that takes even less push.',
       'The block is only a few atoms wide. A grain of sand has millions of layers.',
-      '1 GPa is the weight of a large car on the tip of a ballpoint pen.',
+      '1 GPa is the pressure of a grown person who stands on the tip of a ballpoint pen.',
     ],
     rule: [
       'A layer sits in the hollows of the one below. To slide, it has to climb out of them.',
