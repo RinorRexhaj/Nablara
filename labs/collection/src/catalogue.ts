@@ -1,4 +1,5 @@
 import type { Lab } from '@nablara/lab/define';
+import artery from './artery/index.ts';
 import balloon from './balloon/index.ts';
 import battery from './battery/index.ts';
 import billiards from './billiards/index.ts';
@@ -8,7 +9,9 @@ import boom from './boom/index.ts';
 import cat from './cat/index.ts';
 import coaster from './coaster/index.ts';
 import compass from './compass/index.ts';
+import ct from './ct/index.ts';
 import diamond from './diamond/index.ts';
+import dizzy from './dizzy/index.ts';
 import doubleslit from './doubleslit/index.ts';
 import drone from './drone/index.ts';
 import eclipse from './eclipse/index.ts';
@@ -28,6 +31,7 @@ import hurricane from './hurricane/index.ts';
 import microwave from './microwave/index.ts';
 import mirror from './mirror/index.ts';
 import motor from './motor/index.ts';
+import mri from './mri/index.ts';
 import orbit from './orbit/index.ts';
 import orbital from './orbital/index.ts';
 import pendulum from './pendulum/index.ts';
@@ -73,4 +77,5 @@ export const CATEGORIES: readonly Category[] = [
     labs: [orbit, seasons, phases, eclipse, tides, slingshot, threebody, exoplanet, blackhole, galaxies],
   },
   { name: 'Earth and weather', labs: [quake, hurricane, tsunami] },
+  { name: 'The body', labs: [artery, dizzy, mri, ct] },
 ];

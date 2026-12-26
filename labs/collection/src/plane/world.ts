@@ -1,9 +1,9 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { type Point, scatter } from '@nablara/scene/pieces';
 import { STORM, type StormParams, type StormState } from '@nablara/sim/lightning';
-import { CapsuleGeometry, ConeGeometry, Group, SphereGeometry } from 'three';
+import { ConeGeometry, Group, SphereGeometry } from 'three';
+import { airliner } from '../shared/airliner.ts';
 import { needles } from '../shared/needles.ts';
-import { plate } from '../shared/shapes.ts';
 
 /** Twelve squares are one scene unit. */
 const CELL = 1 / 12;
@@ -30,42 +30,8 @@ const world: SceneMaker<StormParams, StormState> = (kit) => {
     { edge: null },
   );
   const plane = kit.add(new Group());
-  const wing = (side: number, root: number, tip: number, span: number, back: number) =>
-    plate(
-      [
-        [root / 2, 0],
-        [root / 2 - back, span],
-        [root / 2 - back - tip, span],
-        [-root / 2, 0],
-      ],
-      0.035,
-    ).rotateX((side * Math.PI) / 2);
-  plane.add(
-    kit.solid(
-      {
-        ink: [
-          new CapsuleGeometry(0.12, 1.36, 8, 22).rotateZ(Math.PI / 2),
-          ...[-1, 1].flatMap((side) => [
-            wing(side, 0.42, 0.14, 0.95, 0.42),
-            wing(side, 0.2, 0.09, 0.36, 0.17).translate(-0.68, 0.04, 0),
-          ]),
-          plate(
-            [
-              [0.12, 0],
-              [-0.12, 0.32],
-              [-0.26, 0.32],
-              [-0.2, 0],
-            ],
-            0.03,
-          ).translate(-0.6, 0.06, 0),
-        ],
-        shade: [-1, 1].map((side) =>
-          new CapsuleGeometry(0.055, 0.16, 6, 14).rotateZ(Math.PI / 2).translate(0.12, -0.11, side * 0.4),
-        ),
-      },
-      { edge: null },
-    ),
-  );
+  const { body, engines } = airliner();
+  plane.add(kit.solid({ ink: body, shade: engines }, { edge: null }));
   const branches = kit.moving(3000, 'soft', 0.75);
   const main = kit.curve(600, 'ink', 4);
   const flash = kit.shine(9, kit.color('field'), 0);
