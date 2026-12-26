@@ -393,7 +393,9 @@ processor of a Windows laptop slowed 6 times (**measured** 2026-12-26; not yet m
 | `mri` 2 | Each new line painted all echoes again, and each point took a slow colour conversion | Only new rows are painted, and colours come from a table with the same bytes | 47 → 18 ms |
 | `motor` 1 | While the magnets slide, their field was worked out anew for each frame | A magnet's field is worked out once and moves along with it | 38 → 11 ms |
 | `wifi` 1 | Every point of the wave was worked out from nothing in each frame | What stays the same is worked out once | 24 → 8 ms |
-| `tsunami` 1 | After any delay, up to 24 steps run in one frame to catch up | Each step costs a third, with the same numbers to the last bit | 9 → 7 ms |
+| `tsunami` 1 | Likely: after any delay, up to 24 steps run in one frame to catch up. The iPhone's 40 ms never showed up here | Each step costs a third, with the same numbers to the last bit | 9 → 7 ms |
+
+The other 14 scenes that fell below 24 once had at most 10 ms of our own work in those frames, and weren't changed.
 
 A small delay grows when the frame after it has to catch up. So a step that is cheap enough at 60 frames a second can still be too
 dear. The time step didn't change.
