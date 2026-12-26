@@ -270,6 +270,7 @@ for (const viewport of SCREENS)
     await page.goto('/');
     await running(page);
     await button(page, 'Pause').click();
+    await expect(page.locator('.picture canvas')).toHaveCSS('opacity', '1'); // it fades in, also while paused
     const before = await scene(page);
     const heading = page.getByRole('heading', { level: 1 });
     await leave(page);

@@ -16,6 +16,8 @@ const LAB = '/labs/charged-particle/';
 const WORLD = `${LAB}real-world/`;
 const slider = (page: Page, name: string) => page.getByRole('slider', { name });
 const now = (page: Page) => page.locator('.now');
+/** Letters of the same width on Linux and on Windows, whose own monospace is narrower. */
+const WIDE_FONT = '"DejaVu Sans Mono", "Courier New", monospace';
 
 /**
  * Opens the lab, paused at the start, so that every press of Step reaches the same moment on any machine. The first flight
@@ -92,14 +94,14 @@ test.describe('opening the lab', () => {
       [LAB, 1280, 720, 0.01, ''],
       [LAB, 375, 812, 0.06, ''], // the live scene draws its ball and arrows bigger on small screens
       [LAB, 360, 740, 0.06, ''],
-      [LAB, 360, 740, 0.06, 'monospace'],
+      [LAB, 360, 740, 0.06, WIDE_FONT],
       [LAB, 768, 1024, 0.03, ''],
       [LAB, 640, 400, 0.06, ''],
       [WORLD, 1280, 720, 0.01, ''],
       [WORLD, 375, 812, 0.06, ''],
-      [WORLD, 360, 740, 0.06, 'monospace'],
+      [WORLD, 360, 740, 0.06, WIDE_FONT],
     ] as const)
-      test(`nothing moves when the live scene replaces the still: ${path} ${width} × ${height} ${font}`, async ({
+      test(`nothing moves when the live scene replaces the still: ${path} ${width} × ${height}${font && ', in a wide font'}`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height });

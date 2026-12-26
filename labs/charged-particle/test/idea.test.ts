@@ -137,5 +137,5 @@ test('the arrows in words match the arrows, from any side', () => {
   const behind = { right: [-1, 0, 0], up: [0, 1, 0], toward: [0, 0, -1] } as const;
   assert.match(describeArrows(model, behind), /moving away from you/);
   model.change({ aim: 0 });
-  assert.equal(describeArrows(model, FRONT), 'It is moving to the right, along the lines. There is no push.');
+  assert.equal(describeArrows(model, FRONT), 'It is moving right, along the lines. There is no push.');
 });
