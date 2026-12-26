@@ -174,12 +174,16 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 
 ### 5. Plane in a storm
 
-- **Arrows that stay in place (M).** Good catch, and it is better physics: the field belongs to the cloud and the ground, not to the
-  plane. Each arrow keeps its place over the land. New ones come in ahead, bend as the plane passes, and straighten behind it. Inside
+- **Arrows that stay in place (M). Built.** Good catch, and it is better physics: the field belongs to the cloud and the ground, not to
+  the plane. Each arrow keeps its place over the land. New ones come in ahead, bend as the plane passes, and straighten behind it. Inside
   the metal they shrink to nothing, which is what the lab is about.
+- **Where they stand.** From 270 m to the side, the plane changes the field by 4% at most (worked out), and nobody sees that. So the
+  arrows stand closer together in the plane's own slice, and there are fewer beside it. No arrow beside the plane stands at its height,
+  or it would look as if there were a field in the cabin. From the side, only the slice shows.
 - **The cost:** working the field out again for 420 arrows takes 2.4 ms a frame here (measured), and about 15 ms on a computer that is
   6 times slower (estimated). That is too much. The calm field around the plane never changes its shape, so it is worked out once as a
-  table and read from there. The arrows in the slice where the lightning grows are read from the solver's grid, between its points.
+  table, in about 10 ms (**measured**), and read from there. During a stroke, the arrows in the slice where the lightning grows are read
+  from the solver's grid, between its points.
 - **Land with hills and lakes (M). Built.** Seamless land from Blender. The ground right under the plane stays low, because the solver counts
   it as flat. The old trees and hedges cost about 21,500 triangles. The far ones are pictures now, and that pays for the hills. Turned all the
   way round by hand, the old scene drew 101,678 triangles at most, and the new one draws 94,370 (**measured**, also

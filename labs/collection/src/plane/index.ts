@@ -7,6 +7,8 @@ const left = (s: { inside: number; without: number }) => (s.without > 0 ? s.insi
 
 /** The view from the side of the storm, which is flat. */
 export const SIDE = 1;
+/** How high the plane flies, in squares of the solver. */
+export const UP = 32;
 
 const KILOVOLTS = { unit: 'kV/m', size: 1000, decimals: 0 };
 
@@ -129,7 +131,7 @@ export default lab({
     place: 'A plane in a thunderstorm',
     day: true,
     solver: () => new StormSolver(),
-    start: { across: 48, up: 32, metal: 1, strike: 0 },
+    start: { across: 48, up: UP, metal: 1, strike: 0 },
     controls: [
       { kind: 'button', key: 'strike', label: 'Lightning', live: true },
       {
@@ -218,7 +220,7 @@ export default lab({
     // Further out, the viewer would stand in the hills.
     farthest: 12,
     unseen:
-      'A plane flies over fields, lakes and hills, under a thundercloud. Lightning grows down in many branches, reaches the plane, runs along its metal skin and goes on to the ground. In the cabin there is no field.',
+      'A plane flies over fields, lakes and hills, under a thundercloud. It passes arrows for the electric field, which stand still in the air. Lightning grows down in many branches, reaches the plane, runs along its metal skin and goes on to the ground. In the cabin there is no field.',
     simplified: [
       'The lightning grows in one flat slice through cloud, plane and ground. Beside it, the arrows show the calm field.',
       'The plane is ten times too big here, and the houses and trees more than twice.',

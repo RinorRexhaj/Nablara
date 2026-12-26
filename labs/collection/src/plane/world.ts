@@ -2,38 +2,20 @@ import type { SceneMaker } from '@nablara/lab/kit';
 import type { LandModel } from '@nablara/scene/land';
 import { Arrows, type Point, ridges, scatter, soil } from '@nablara/scene/pieces';
 import { STORM, type StormParams, type StormState } from '@nablara/sim/lightning';
-import { airlinerSkin, fieldAround, skinCharges } from '@nablara/sim/skin';
 import { Color, Group, type Mesh, PointLight } from 'three';
 import { Country } from './country.ts';
-import { SIDE } from './index.ts';
+import { along, CELL, calm, EVEN, inSlice, REACH, rows, STEP, UNIT } from './field.ts';
+import { SIDE, UP } from './index.ts';
 import { jet } from './jet.ts';
 
-/** Twelve squares are one scene unit, which is 300 m. */
-const CELL = 1 / 12;
-const UNIT = STORM.cell / CELL;
 const { wide: W, high: H } = STORM;
 const X = (i: number) => ((i % W) - (W - 1) / 2) * CELL;
 const Y = (i: number) => Math.floor(i / W) * CELL;
 const TOP = (H - 1) * CELL;
-/** How long an arrow is in the calm field, and how far apart they stand. */
-const [LONG, STEP] = [0.34, 0.75];
-/** The rows of arrows in front of the slice with the lightning, and behind it. */
-const LAYERS = [-1.8, -0.9, 0.9];
+/** How long an arrow is in the calm field, and at most. */
+const [LONG, LONGEST] = [0.34, 0.65];
 /** How many soft lights make the glow along the stroke. */
 const GLOW = 90;
-/** Arrows close to the plane, seen from its middle, where its metal bends the field. */
-const CLOSE: Point[] = [
-  ...[-0.75, -0.4, -0.05, 0.3, 0.65].flatMap((x): Point[] => [
-    [x, x < -0.7 ? 0.6 : 0.3, 0],
-    [x, -0.3, 0],
-  ]),
-  [-1.05, 0.3, 0],
-  [1, 0, 0],
-  ...[-0.55, 0.55].flatMap((z): Point[] => [
-    [-0.05, 0.22, z],
-    [-0.05, -0.28, z],
-  ]),
-];
 
 export const world =
   (land: LandModel | null): SceneMaker<StormParams, StormState> =>
@@ -66,23 +48,9 @@ export const world =
     const finishes = [kit.finish('plastic'), kit.finish('metal')];
     plane.add(body, kit.solid({ ink: [...glass, ...dark] }, { edge: null }));
 
-    const slice: { at: Point; cell: number }[] = [];
-    const beside: Point[] = [];
-    const cells = Math.round(STEP / CELL);
-    for (let y = 5; y < H - 2; y += cells)
-      for (let x = 7; x < W - 2; x += cells) {
-        const cell = y * W + x;
-        slice.push({ at: [X(cell), Y(cell), 0], cell });
-        // Every other row stands half a step aside, so that they don't hide one another.
-        for (const [n, z] of LAYERS.entries()) beside.push([X(cell) + (n % 2 ? 0 : STEP / 2), Y(cell), z]);
-      }
-    const field = kit.add(new Arrows(slice.length + beside.length + CLOSE.length, kit.color('field'), 0.72));
-    const patches = airlinerSkin();
-    const charges = skinCharges(patches);
-    /** The calm field at each of these places, 1 far from the plane. */
-    let calm: Point[] = [];
-    let close: Point[] = [];
-    let worked = '';
+    const lines = rows(UP * CELL);
+    const field = kit.add(new Arrows(lines.length * Math.ceil((2 * REACH) / STEP), kit.color('field'), 0.72));
+    const around = calm(lines, UP * CELL);
 
     const white = new Color('#ffffff');
     const branches = kit.strokes(1500, new Color('#e4e9ff'), 1.6, false);
@@ -102,30 +70,17 @@ export const world =
         const [px, py] = [(Math.round(p.across) - (W - 1) / 2) * CELL, Math.round(p.up) * CELL];
         plane.position.set(px, py, 0);
 
-        const now = `${px} ${p.metal}`;
-        if (now !== worked) {
-          worked = now;
-          const near = (at: Point): Point => (p.metal ? fieldAround(at, patches, charges) : [0, 1, 0]);
-          calm = beside.map(([x, y, z]) => near([x - px, y - py, z]));
-          close = CLOSE.map(near);
-        }
         field.wipe();
-        const put = ([x, y, z]: Point, u: number, v: number, w: number, full = 1) => {
-          const size = Math.hypot(u, v, w);
-          field.put(x, y, z, u, v, w, LONG * full * Math.min(1.9, size));
-        };
-        for (const { at, cell } of slice) {
-          // The arrows close to the plane stand here.
-          if (Math.abs(at[0] - px) < 1.1 && Math.abs(at[1] - py) < 0.45) continue;
-          const v = (n: number) => s.volts[n] ?? 0;
-          // From plus to minus: the ground here is plus, and the cloud minus. 1 is the field without a plane.
-          const half = (H - 1) / 2;
-          put(at, (v(cell - 1) - v(cell + 1)) * half, (v(cell - W) - v(cell + W)) * half, 0);
-        }
-        // The stroke is worked out in the slice alone. While it is there, only the slice shows its field.
-        if (s.time > 0.05) {
-          for (const [i, at] of beside.entries()) put(at, ...(calm[i] as Point), s.time);
-          for (const [i, [x, y, z]] of CLOSE.entries()) put([x + px, y + py, z], ...(close[i] as Point), 0.75 * s.time);
+        for (const [n, { y, z, aside }] of lines.entries()) {
+          // The stroke is worked out in the slice alone. While it is there, only the slice shows its field. From the side, the other
+          // rows would lie right over it.
+          if (z && (s.time < 0.02 || kit.view === SIDE)) continue;
+          along(s.flown / UNIT, aside, (x, full) => {
+            const [u, v, w] = p.metal ? around(n, x - px) : EVEN;
+            const [a, b] = z ? [0, 0] : inSlice(s.volts, x, y);
+            const [e, f, g] = [a + (u - a) * s.time, b + (v - b) * s.time, w * s.time];
+            field.put(x, y, z, e, f, g, full * Math.min(LONGEST, LONG * Math.hypot(e, f, g)));
+          });
         }
         field.done();
 
