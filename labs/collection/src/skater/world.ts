@@ -1,14 +1,16 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { FigureModel } from '@nablara/scene/figure';
+import type { LandModel } from '@nablara/scene/land';
 import { person } from '@nablara/scene/pieces';
 import type { SpinParams, SpinState } from '@nablara/sim/spin';
 import { Color, Group, Vector3 } from 'three';
+import { lake } from './lake.ts';
 import { rink } from './rink.ts';
 import { Skater } from './skater.ts';
 
 /** One scene unit is one metre. */
 export const world =
-  (model: FigureModel | null): SceneMaker<SpinParams, SpinState> =>
+  (model: FigureModel | null, land: LandModel | null): SceneMaker<SpinParams, SpinState> =>
   (kit) => {
     kit.daylight({
       sun: [-4, 4.4, 5],
@@ -23,7 +25,9 @@ export const world =
       above: 0xdbe9f8,
       below: 0xb9cbdb,
     });
-    const { all, mirrored } = rink();
+    // Without the files from Blender it is a simple rink.
+    const { all, mirrored } = land ? { all: lake(land), mirrored: new Group() } : rink();
+    mirrored.scale.y = -1;
     kit.add(all, mirrored);
     const turning = [new Group(), new Group()] as const;
     kit.add(turning[0]);

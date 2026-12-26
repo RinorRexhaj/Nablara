@@ -1,0 +1,38 @@
+{
+  "fir_stem": {
+    "tris": 10,
+    "degenerateFaces": 0
+  },
+  "fir_leaves": {
+    "tris": 340,
+    "degenerateFaces": 0
+  },
+  "spruce_stem": {
+    "tris": 10,
+    "degenerateFaces": 0
+  },
+  "spruce_leaves": {
+    "tris": 294,
+    "degenerateFaces": 0
+  },
+  "sapling_stem": {
+    "tris": 10,
+    "degenerateFaces": 0
+  },
+  "sapling_leaves": {
+    "tris": 108,
+    "degenerateFaces": 0
+  },
+  "pine_1": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "pine_2": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "pine_3": {
+    "tris": 4,
+    "degenerateFaces": 0
+  }
+}

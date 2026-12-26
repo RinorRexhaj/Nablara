@@ -149,7 +149,8 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 
 ### 8. Skater
 
-- **Trees and mountains (M).** The 230 pines cost 36,570 of the scene's 74,218 triangles. A few good pines from Blender near the rink,
+- **Trees and mountains (M). Built.** The rink is a frozen lake now, without boards and glass, because they hid the mountains. The 230
+  pines cost 36,570 of the scene's 74,218 triangles. A few good pines from Blender near the rink,
   and pictures of them behind, cost far less and look better. Snowy mountains and a frozen lake come from the same script as the coaster's
   valley.
 - **A mask (S). Built.** A winter mask in the colour of the costume, with goggles, fixed to the head. A smooth show mask was tried

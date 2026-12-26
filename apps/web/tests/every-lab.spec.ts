@@ -73,7 +73,9 @@ function countDrawing(): void {
 /** The budget for a small Chromebook, in docs/ARCHITECTURE.md. */
 const BUDGET = { calls: 80, triangles: 100_000 };
 const drawn = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // What was clicked last is in the next frame. The one after it begins when that is drawn.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     const { frames } = window as unknown as { frames: { calls: number; triangles: number }[] };
     return {
       calls: Math.max(...frames.map(({ calls }) => calls)),
@@ -152,33 +154,38 @@ test('the people in freekick come from their model, and without it they are draw
   }
 });
 
-test('the valley of the coaster comes from its files, and if one is lost or damaged a simpler park is drawn', async ({
-  page,
-  errors,
-}) => {
-  const arrived: string[] = [];
-  page.on('response', (response) => {
-    const name = /\/(valley|trees)-[^/]*\.(glb|json)$/.exec(response.url());
-    if (name && response.ok()) arrived.push(`${name[1]}.${name[2]}`);
-  });
-  await page.addInitScript(countDrawing);
-  const valley = await open(page);
-  expect(arrived.sort()).toEqual(['trees.glb', 'valley.glb', 'valley.json']);
-  await page.route(/\/valley-.*\.json$/, (route) => route.fulfill({ json: { trees: [] } }));
-  const park = await open(page);
-  expect(park.calls).toBeGreaterThan(20);
-  expect(park.calls).toBeLessThan(valley.calls); // it has fewer kinds of trees
-  await page.route(/\/trees-.*\.glb$/, (route) => route.abort());
-  expect((await open(page)).calls).toBe(park.calls);
-  expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]);
+// The lab, and its files from Blender: the land and the trees.
+for (const [id, land, trees] of [
+  ['coaster', 'valley', 'trees'],
+  ['skater', 'alps', 'pines'],
+] as const)
+  test(`the land of ${id} comes from its files, and if one is lost or damaged a simpler place is drawn`, async ({
+    page,
+    errors,
+  }) => {
+    const arrived: string[] = [];
+    page.on('response', (response) => {
+      const name = /\/(valley|alps|trees|pines)-[^/]*\.(glb|json)$/.exec(response.url());
+      if (name && response.ok()) arrived.push(`${name[1]}.${name[2]}`);
+    });
+    await page.addInitScript(countDrawing);
+    const real = await open(page);
+    expect(arrived.sort()).toEqual([`${land}.glb`, `${land}.json`, `${trees}.glb`].sort());
+    await page.route(new RegExp(`/${land}-.*\\.json$`), (route) => route.fulfill({ json: { trees: [] } }));
+    const simple = await open(page);
+    expect(simple.calls).toBeGreaterThan(20);
+    expect(simple.calls).toBeLessThan(real.calls); // it has fewer kinds of trees
+    await page.route(new RegExp(`/${trees}-.*\\.glb$`), (route) => route.abort());
+    expect((await open(page)).calls).toBe(simple.calls);
+    expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]);
 
-  async function open(page: Page) {
-    await page.goto('/labs/coaster/real-world/');
-    await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
-    await button(page, 'Step').click();
-    return drawn(page);
-  }
-});
+    async function open(page: Page) {
+      await page.goto(`/labs/${id}/real-world/`);
+      await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+      await button(page, 'Step').click();
+      return drawn(page);
+    }
+  });
 
 test('a new run waits while a slider is dragged or a key is held, and begins when it settles', async ({ page }) => {
   await page.clock.install({ time: 0 });

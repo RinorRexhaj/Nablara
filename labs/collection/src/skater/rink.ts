@@ -184,7 +184,17 @@ function ice(): Mesh {
   return sheet;
 }
 
-/** Everything round the skater. `mirrored` belongs under the ice, upside down. */
+/** Clouds on all sides. */
+export const SKY = [
+  [-34, 25, -52, 26],
+  [18, 29, -56, 30],
+  [52, 22, -28, 24],
+  [-58, 24, 4, 26],
+  [36, 26, 46, 28],
+  [-30, 27, 50, 26],
+] as const;
+
+/** A simple rink with pines around it, all by code. `mirrored` belongs under the ice, upside down. */
 export function rink(): { all: Group; mirrored: Group } {
   const { solid, glass } = boards();
   const places = Array.from({ length: 230 }, (_, i) => {
@@ -193,17 +203,7 @@ export function rink(): { all: Group; mirrored: Group } {
     return [MID_X + far * 1.15 * Math.cos(turn), MID_Z + far * Math.sin(turn), 3.4 + 3 * scatter(i, 23)] as const;
   });
   const wood = pines(places, height);
-  const sky = clouds(
-    [
-      [-34, 25, -52, 26],
-      [18, 29, -56, 30],
-      [52, 22, -28, 24],
-      [-58, 24, 4, 26],
-      [36, 26, 46, 28],
-      [-30, 27, 50, 26],
-    ],
-    { base: '#d3e0ea' },
-  );
+  const sky = clouds(SKY, { base: '#d3e0ea' });
   const mirrored = new Group();
   mirrored.scale.y = -1;
   mirrored.add(new Mesh(solid.geometry, solid.material));

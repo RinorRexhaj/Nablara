@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "pines",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_trees.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "pines.glb",
+    "maxBytes": 100000
+  },
+  "bounds": {
+    "min": [-0.343, -0.0888, -0.3558],
+    "max": [0.3416, 1, 0.3414],
+    "tolerance": 0.002
+  },
+  "budget": {
+    "triangles": 784,
+    "primitives": 9,
+    "materials": 3,
+    "textureVramBytes": 873814
+  },
+  "parts": [
+    {
+      "node": "fir_leaves",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "fir_stem",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "pine_1",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL"]
+    },
+    {
+      "node": "pine_2",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL"]
+    },
+    {
+      "node": "pine_3",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL"]
+    },
+    {
+      "node": "sapling_leaves",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "sapling_stem",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "spruce_leaves",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "spruce_stem",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["NORMAL", "COLOR_0"]
+    }
+  ]
+}

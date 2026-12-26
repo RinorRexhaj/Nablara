@@ -56,7 +56,7 @@ export const world =
       path(),
       soil(FLOOR, 7),
     );
-    const land = valley ? kit.add(new Land(valley, UNIT, 15)) : null;
+    const land = valley ? kit.add(new Land(valley, { unit: UNIT, grass: 15, shadows: true })) : null;
     if (!land) simple(kit);
     const wheel = new BigWheel();
     const stands = (land ? land.height(...WHEEL) : low(...WHEEL)) + 2.95;

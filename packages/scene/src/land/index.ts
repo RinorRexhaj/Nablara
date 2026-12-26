@@ -2,9 +2,11 @@ import {
   BufferAttribute,
   type BufferGeometry,
   CanvasTexture,
+  ClampToEdgeWrapping,
   Color,
   DataTexture,
   DoubleSide,
+  FrontSide,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -27,20 +29,76 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { billows, GroundMesh, scatter } from '../pieces/index.ts';
 
-/** Made in Blender: assets/trees/build_trees.py. Every land uses the same ones. */
-const TREES = new URL('../../../../assets/trees/trees.glb', import.meta.url).href;
+type Light = [red: number, green: number, blue: number];
+/** One set of trees in build_trees.py: two for close by, a simpler one, and three pictures of whole trees. */
+interface Trees {
+  file: string;
+  near: [string, string];
+  middle: string;
+  woods: [string, string, string];
+  /** How much light the leaves throw back, near, simple and in the pictures. */
+  light: [Light, Light, Light];
+  /** Whether people see the leaves from below too. */
+  bothSides?: boolean;
+}
+/** Made in Blender: assets/trees/build_trees.py. */
+const TREES = {
+  broad: {
+    file: new URL('../../../../assets/trees/trees.glb', import.meta.url).href,
+    near: ['oak', 'ash'],
+    middle: 'small',
+    woods: ['wood_1', 'wood_2', 'wood_3'],
+    light: [
+      [1.7, 1.75, 1.25],
+      [1.7, 1.75, 1.25],
+      [1.55, 1.5, 0.85],
+    ],
+  },
+  pines: {
+    file: new URL('../../../../assets/trees/pines.glb', import.meta.url).href,
+    near: ['fir', 'spruce'],
+    middle: 'sapling',
+    woods: ['pine_1', 'pine_2', 'pine_3'],
+    light: [
+      [1.5, 1.5, 1.5],
+      [1.5, 1.5, 1.5],
+      [1.35, 1.35, 1.35],
+    ],
+    bothSides: true,
+  },
+} satisfies Record<string, Trees>;
+
+/** How a land looks. All lengths are in metres. */
+interface Look {
+  trees: Trees;
+  /** The relief of clumps and stones: how wide it is before it starts again, and how strong. */
+  relief: [wide: number, strong: number];
+  /** How much light the ground throws back. */
+  light: number;
+  /** What is lower than this is a bush: its stem is in the ground. */
+  bush: number;
+}
 /** Made in Blender: assets/land/build_land.py. A lab downloads only its own. */
 const LANDS = {
   valley: {
     land: new URL('../../../../assets/land/valley.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/valley.json', import.meta.url).href,
+    look: { trees: TREES.broad, relief: [46, 1], light: 1.25, bush: 4.5 },
   },
-};
+  alps: {
+    land: new URL('../../../../assets/land/alps.glb', import.meta.url).href,
+    notes: new URL('../../../../assets/land/alps.json', import.meta.url).href,
+    look: { trees: TREES.pines, relief: [9, 0.3], light: 1.1, bush: 0 },
+  },
+} satisfies Record<string, { land: string; notes: string; look: Look }>;
 
 /** What build_land.py says about a land. */
 interface Notes {
-  /** The rings of points: how many, how many points in each, how much closer they are in the middle, and the last one's radius, m. */
-  rings: [count: number, around: number, closer: number, radius: number];
+  /**
+   * The rings of points: how many, how many points in each, how much closer they are in the middle, and the last one's radius,
+   * m. With a `first`, that is the radius of the second ring, and they are close together from there.
+   */
+  rings: [count: number, around: number, closer: number, radius: number, first?: number];
   /** How far the picture reaches to each side, m. */
   edge: number;
   /** In tenths of a metre: the middle, the level of the water, and how far it may reach. */
@@ -50,7 +108,6 @@ interface Notes {
   /** In tenths of a metre: x, z and how tall, one tree after the other. */
   trees: number[];
 }
-type Near = 'oak' | 'ash' | 'small';
 /** x, z and how tall, in the units of the scene, and a number of its own. */
 type Tree = readonly [x: number, z: number, tall: number, n: number];
 type Shape = Mesh<BufferGeometry, Material & { map: Texture | null }>;
@@ -61,10 +118,11 @@ export interface LandModel {
   land: Pictured;
   /** How high the land is at each point of its rings, m. */
   heights: Float32Array;
-  leaves: Record<Near, Pictured>;
-  stems: Record<Near, Shape>;
+  /** The two trees for close by, and the simpler one. */
+  trees: { leaves: Pictured; stem: Shape }[];
   woods: Pictured[];
   notes: Notes;
+  look: Look;
 }
 
 const loads = new Map<string, Promise<LandModel | null>>();
@@ -72,12 +130,12 @@ const loads = new Map<string, Promise<LandModel | null>>();
 export function loadLand(name: keyof typeof LANDS): Promise<LandModel | null> {
   const known = loads.get(name);
   if (known) return known;
-  const { land, notes } = LANDS[name];
+  const { land, notes, look }: { land: string; notes: string; look: Look } = LANDS[name];
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const loading = Promise.all([loader.loadAsync(land), loader.loadAsync(TREES), fetch(notes)])
+  const loading = Promise.all([loader.loadAsync(land), loader.loadAsync(look.trees.file), fetch(notes)])
     .then(async ([ground, wood, answer]) => {
       if (!answer.ok) throw new Error(`${answer.status} for the notes`);
-      return whole(ground.scene, wood.scene, (await answer.json()) as Notes);
+      return whole(ground.scene, wood.scene, (await answer.json()) as Notes, look);
     })
     .catch((error) => {
       console.warn('The land did not load, so a simpler one is drawn.', error);
@@ -89,7 +147,7 @@ export function loadLand(name: keyof typeof LANDS): Promise<LandModel | null> {
 }
 
 /** Finds everything in the files that a scene will need, so that a file with something missing counts as one that never came. */
-function whole(land: Group, trees: Group, notes: Notes): LandModel {
+function whole(land: Group, wood: Group, notes: Notes, look: Look): LandModel {
   // Compression puts the mesh of a part on a child without a name.
   const shape = (model: Group, name: string): Shape => {
     const mesh = model.getObjectByName(name)?.getObjectByProperty('isMesh', true) as Shape | undefined;
@@ -102,31 +160,40 @@ function whole(land: Group, trees: Group, notes: Notes): LandModel {
     if (!mesh.material.map) throw new Error(`${name} has lost its picture`);
     return mesh as Pictured;
   };
-  const near = <T>(of: (kind: Near) => T): Record<Near, T> => ({ oak: of('oak'), ash: of('ash'), small: of('small') });
   const ground = pictured(land, 'land');
   return {
     land: ground,
     heights: readHeights(ground, notes.rings),
-    leaves: near((kind) => pictured(trees, `${kind}_leaves`)),
-    stems: near((kind) => shape(trees, `${kind}_stem`)),
-    woods: ['wood_1', 'wood_2', 'wood_3'].map((name) => pictured(trees, name)),
+    trees: [...look.trees.near, look.trees.middle].map((name) => ({
+      leaves: pictured(wood, `${name}_leaves`),
+      stem: shape(wood, `${name}_stem`),
+    })),
+    woods: look.trees.woods.map((name) => pictured(wood, name)),
     notes,
+    look,
   };
 }
 
+/** Which ring goes through a place so far out, m. It can be between two of them. */
+function ringAt(far: number, [rings, , closer, radius, first]: Notes['rings']): number {
+  if (first === undefined) return (far / radius) ** (1 / closer) * (rings - 1);
+  return far < first ? far / first : 1 + ((far - first) / (radius - first)) ** (1 / closer) * (rings - 2);
+}
+
 /** The height of every point of the rings. Compression has mixed up their order, so each is found by its place. */
-function readHeights(land: Shape, [rings, around, closer, radius]: Notes['rings']): Float32Array {
+function readHeights(land: Shape, form: Notes['rings']): Float32Array {
+  const [rings, around, , , first] = form;
   const places = land.geometry.getAttribute('position');
   const heights = new Float32Array(rings * around).fill(Number.NaN);
   const at = new Vector3();
   for (let k = 0; k < places.count; k++) {
     at.fromBufferAttribute(places, k).applyMatrix4(land.matrixWorld);
-    const j = Math.round((Math.hypot(at.x, at.z) / radius) ** (1 / closer) * (rings - 1));
+    const j = Math.min(rings - 1, Math.round(ringAt(Math.hypot(at.x, at.z), form)));
     heights[j * around + (Math.round(share(at.x, at.z) * around) % around)] = at.y;
   }
   // The rings in the very middle are so narrow that rounding mixes them up. The ground is level there.
-  const level = heights[4 * around] as number;
-  heights.fill(level, 0, 4 * around);
+  const narrow = (first === undefined ? 4 : 1) * around;
+  heights.fill(heights[narrow] as number, 0, narrow);
   if (heights.some(Number.isNaN)) throw new Error('The land has holes');
   return heights;
 }
@@ -137,10 +204,17 @@ function showing<M extends Material>(material: M, picture: Texture): M {
   return material;
 }
 
-/**
- * Land from Blender with its lakes and trees, in scene units of `unit` metres. Its colours and the shade of its trees are one
- * picture. That is too coarse for close by, so there drawn grass lies on it, out to `grass` scene units.
- */
+/** What a lab wants from a land. Lengths are in units of the scene. */
+export interface LandWishes {
+  /** How many metres one unit is. */
+  unit: number;
+  /** How far drawn grass lies on the picture, which is too coarse for close by. */
+  grass?: number;
+  /** Whether the trees near the lab throw shadows in its sun. */
+  shadows?: boolean;
+}
+
+/** Land from Blender with its lakes and trees. Its colours and the shade of its trees are one picture. */
 export class Land extends Group {
   private readonly unit: number;
   private readonly ground: Mesh;
@@ -149,9 +223,9 @@ export class Land extends Group {
   private readonly heights: Float32Array;
   private readonly rings: Notes['rings'];
 
-  constructor(model: LandModel, unit: number, grass: number) {
+  constructor(model: LandModel, { unit, grass = 0, shadows = false }: LandWishes) {
     super();
-    const { land, heights, notes } = model;
+    const { land, heights, notes, look } = model;
     this.unit = unit;
     this.rings = notes.rings;
     this.heights = heights;
@@ -160,15 +234,22 @@ export class Land extends Group {
     // One dot of the picture is about a metre wide, which is many dots of the screen. Clumps and stones too small for it are a
     // relief that lies on the land again and again, and that the sun shines on.
     const rough = relief();
-    rough.repeat.setScalar((2 * notes.edge) / RELIEF);
-    const look = new MeshLambertMaterial({ map, color: new Color().setScalar(1.25), normalMap: rough });
-    this.ground = new Mesh(land.geometry, showing(showing(look, map), rough));
+    const [wide, strong] = look.relief;
+    rough.repeat.setScalar((2 * notes.edge) / wide);
+    const paint = new MeshLambertMaterial({
+      map,
+      color: new Color().setScalar(look.light),
+      normalMap: rough,
+      normalScale: new Vector2(strong, strong),
+    });
+    this.ground = new Mesh(land.geometry, showing(showing(paint, map), rough));
     this.ground.applyMatrix4(
       land.matrixWorld.clone().premultiply(new Matrix4().makeScale(1 / unit, 1 / unit, 1 / unit)),
     );
     this.ground.receiveShadow = true;
     this.ground.renderOrder = GROUND;
-    this.add(this.ground, ...this.meadow(map, rough, notes.edge / unit, grass));
+    this.add(this.ground);
+    if (grass) this.add(...this.meadow(map, rough, unit / wide, notes.edge / unit, grass));
     const wet = new MeshLambertMaterial({ vertexColors: true });
     for (const lake of notes.lakes) {
       const [x, y, z, halfLong, halfWide] = lake.map((v) => v / 10 / unit) as Notes['lakes'][number];
@@ -181,7 +262,7 @@ export class Land extends Group {
       );
       this.add(water);
     }
-    this.plant(model);
+    this.plant(model, shadows);
   }
 
   /**
@@ -201,8 +282,8 @@ export class Land extends Group {
 
   /** How high the land is at a place, in scene units. */
   readonly height = (x: number, z: number): number => {
-    const [rings, around, closer, radius] = this.rings;
-    const ring = Math.min(rings - 1.001, ((Math.hypot(x, z) * this.unit) / radius) ** (1 / closer) * (rings - 1));
+    const [rings, around] = this.rings;
+    const ring = Math.min(rings - 1.001, ringAt(Math.hypot(x, z) * this.unit, this.rings));
     const turn = share(x, z) * around;
     const [j, i] = [Math.floor(ring), Math.floor(turn) % around];
     const [b, a] = [ring - j, turn - Math.floor(turn)];
@@ -214,7 +295,7 @@ export class Land extends Group {
    * Grass on top of the picture, in the picture's own colours. It fades out where the picture is sharp enough. Its inner part
    * is solid, so nothing is worked out for the land underneath.
    */
-  private meadow(map: Texture, rough: Texture, reach: number, far: number): [Mesh, Mesh] {
+  private meadow(map: Texture, rough: Texture, often: number, reach: number, far: number): [Mesh, Mesh] {
     const size = 256;
     const pen = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d');
     pen?.drawImage(map.image as ImageBitmap, 0, 0, size, size);
@@ -256,7 +337,7 @@ export class Land extends Group {
     mesh.material.dispose();
     const blades = grass();
     const gentle = rough.clone();
-    gentle.repeat.setScalar(this.unit / BLADES / RELIEF);
+    gentle.repeat.setScalar(often / BLADES);
     const whole = new MeshLambertMaterial({
       map: blades,
       color: new Color().setScalar(1.75),
@@ -285,7 +366,9 @@ export class Land extends Group {
    * Trees near the lab have leaves on cards, the first ones on the hills are simpler, and the rest are crossed pictures. The
    * shade of all of them is in the picture of the land. Only the near ones throw a shadow in the sun of the lab.
    */
-  private plant({ leaves, stems, woods, notes: { trees, grove } }: LandModel): void {
+  private plant({ trees: kinds, woods, look, notes: { trees, grove } }: LandModel, shadows: boolean): void {
+    const isTree = ([, , tall]: Tree) => tall * this.unit > look.bush;
+    const [close, simple, pictures] = look.trees.light;
     const all: Tree[] = [];
     for (let k = 0; k < trees.length; k += 3) {
       const [x = 0, z = 0, tall = 0] = trees.slice(k, k + 3).map((v) => v / 10 / this.unit);
@@ -295,26 +378,27 @@ export class Land extends Group {
     hills.sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
     const [middle, far] = [hills.slice(0, 40), hills.slice(40)];
     const every = (list: Tree[], of: number, rest: number) => list.filter(([, , , n]) => n % of === rest);
-    for (const [kind, list] of [
-      ['oak', every(near, 2, 0)],
-      ['ash', every(near, 2, 1)],
-      ['small', [...middle, ...all.filter((one) => !isTree(one))]],
-    ] as const) {
-      this.row(
-        list,
-        leaves[kind],
-        leafy(new MeshLambertMaterial({ vertexColors: true }), leaves[kind], [1.7, 1.75, 1.25]),
-      );
-      this.row(list, stems[kind], new MeshLambertMaterial({ vertexColors: true })).castShadow = kind !== 'small';
+    const lists = [every(near, 2, 0), every(near, 2, 1), [...middle, ...all.filter((one) => !isTree(one))]];
+    for (const [i, { leaves, stem }] of kinds.entries()) {
+      const list = lists[i] ?? [];
+      const green = new MeshLambertMaterial({
+        vertexColors: true,
+        side: look.trees.bothSides ? DoubleSide : FrontSide,
+      });
+      this.row(list, leaves, leafy(green, leaves, i < 2 ? close : simple), isTree);
+      const stems = this.row(list, stem, new MeshLambertMaterial({ vertexColors: true }), isTree);
+      stems.castShadow = shadows && i < 2;
     }
     for (const [i, picture] of woods.entries())
       this.row(
         every(far, 3, i),
         picture,
-        leafy(new MeshBasicMaterial({ side: DoubleSide }), picture, [1.55, 1.5, 0.85]),
+        leafy(new MeshBasicMaterial({ side: DoubleSide }), picture, pictures),
+        isTree,
       );
     // Hills far away are lower in a flat view, and nothing may float above them.
     this.onHills.push(...(this.children.slice(-5) as InstancedMesh[]));
+    if (!shadows) return;
     // Shadows of single leaves cost a lot and flicker. An uneven crown that nobody sees throws one instead.
     const crown = new IcosahedronGeometry(0.36, 1);
     const corners = crown.getAttribute('position');
@@ -338,7 +422,12 @@ export class Land extends Group {
     this.add(crowns);
   }
 
-  private row(list: readonly Tree[], source: Shape, material: Material): InstancedMesh {
+  private row(
+    list: readonly Tree[],
+    source: Shape,
+    material: Material,
+    isTree: (tree: Tree) => boolean,
+  ): InstancedMesh {
     const row = new InstancedMesh(source.geometry, material, list.length);
     const [at, turn, up, color] = [new Matrix4(), new Quaternion(), new Vector3(0, 1, 0), new Color()];
     const picture = material instanceof MeshBasicMaterial;
@@ -348,7 +437,7 @@ export class Land extends Group {
       const wide = picture ? high : high * (0.9 + 0.3 * scatter(n, 5)) * (bush ? 1.5 : 1);
       turn.setFromAxisAngle(up, scatter(n, 6) * 6.3);
       at.compose(
-        new Vector3(x, this.height(x, z) - (bush ? high * 0.32 : 0.02), z),
+        new Vector3(x, this.height(x, z) - high * (bush ? 0.32 : 0.02), z),
         turn,
         new Vector3(wide, high, wide),
       );
@@ -363,14 +452,10 @@ export class Land extends Group {
 const [HILLS, SKY] = ['#3f6a72', '#86b4cf'].map((hex) => new Color(hex).toArray()) as [number[], number[]];
 /** The ground is drawn after everything that hides it, so nothing is worked out for the hidden part. */
 const GROUND = 1;
-/** How wide the relief of clumps and stones is before it starts again, m. */
-const RELIEF = 46;
 /** How often the drawn blades start again in one unit of the scene. */
 const BLADES = 0.7;
 /** How high hills are in a flat view, as a share. */
 const LOW = 0.3;
-/** What is lower than this is a bush: its stem is in the ground, and it throws no shadow of its own. */
-const isTree = ([, , tall]: Tree) => tall > 0.5;
 
 /** Which part of a turn a place is at, from 0 to 1, in the order of the rings' points. */
 const share = (x: number, z: number) => (((-Math.atan2(z, x) / (2 * Math.PI)) % 1) + 1) % 1;
@@ -378,9 +463,10 @@ const share = (x: number, z: number) => (((-Math.atan2(z, x) / (2 * Math.PI)) % 
 function leafy(
   material: MeshLambertMaterial | MeshBasicMaterial,
   { material: { map } }: Pictured,
-  light: [number, number, number],
+  light: Light,
 ): Material {
   map.anisotropy = 1;
+  map.wrapS = map.wrapT = ClampToEdgeWrapping; // or a tree would show its lowest branches over its top too
   material.map = map;
   material.alphaTest = 0.4;
   material.color.setRGB(...light);

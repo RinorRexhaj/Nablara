@@ -80,17 +80,21 @@ part its name, role, pivot, joint and collision shape.
 
 ## Trees and land
 
-[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day. The roller coaster's valley is the
-first one. All numbers are **measured**.
+[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and
+`alps` for the skater. All numbers are **measured**.
 
-- **Trees:** 500 triangles and 86 KB for all kinds together. Two have leaves on cards, for close by. A smaller one is for the first
+- **Trees:** `trees` are broadleaf trees in summer: 500 triangles and 86 KB for all kinds together. `pines` stand in the snow: 784
+  triangles and 97 KB. Two have leaves on cards, for close by. A smaller one is for the first
   hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree is 1 m tall, and the page
-  makes it as tall as it needs. All lands share this file.
-- **Land:** 7,832 triangles and 91 KB. The script raises hills, lets rain wear them down, digs a lake, and decides where every tree
+  makes it as tall as it needs. Each land names its file.
+- **Land:** the valley has 7,832 triangles and 91 KB, and the mountains 9,072 and 101 KB. The script raises hills, lets rain wear them down, digs a lake, and decides where every tree
   stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
   places come in a small file beside the land.
 - **A new land** is one entry in `LANDS` in [`build_land.py`](../assets/land/build_land.py), one in
-  [`land/index.ts`](../packages/scene/src/land/index.ts), and a manifest. `flat` keeps the ground level where the lab stands.
+  [`land/index.ts`](../packages/scene/src/land/index.ts) with its trees and its relief, a manifest, and a line in the `gate` script of
+  [`reference-kit/package.json`](../reference-kit/package.json).
+- **Mountains look big because their trees shrink.** The skater's peaks are 12 to 17 m high and 50 m away. The pines get smaller with
+  the distance, so the eye takes them for far away.
 - **Traps:** one dot of a picture of 800 m of land is 1 m wide, so the picture alone is blurred, even far away. A larger picture costs
   a lot and helps little. So code lays a relief of clumps and stones on all of the land, and grass on it close by. Shadows of single leaves cost a lot and
   flicker, so an uneven crown that nobody sees throws the shadow. Without colours on their points the leaves lose their depth, so the
