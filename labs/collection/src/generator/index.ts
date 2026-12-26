@@ -4,6 +4,9 @@ import { AIR, CRANK, CrankSolver, TurbineSolver } from '@nablara/sim/magnets';
 const watts = (power: number) =>
   power < 1e6 ? `${Math.round(power / 1e4) * 10} kW` : `${(power / 1e6).toFixed(1)} MW`;
 
+/** One lit window stands for this much power, W. That is about 240 homes in the EU, which use 3,600 kWh a year each. */
+export const WINDOW = 1e5;
+
 export default lab({
   id: 'generator',
   name: 'Wind turbine',
@@ -124,6 +127,7 @@ export default lab({
     intro:
       'The wind turns the crank now. Change the wind and the size of the blades, and see how much power comes out.',
     place: 'A wind turbine',
+    day: true,
     solver: () => new TurbineSolver(),
     start: { wind: 6, blade: 30 },
     controls: [
@@ -190,18 +194,22 @@ export default lab({
         share: { word: 'share', sign: 'C', value: (s) => s.share },
       },
     },
-    key: [{ mark: 'line', color: 'field', text: 'Wind. Shorter lines are slower' }],
-    views: [
-      { name: '3D', from: [1.35, 0.25, 1.4], fit: [3.1, 2.5] },
-      { name: 'From the front', from: [1, 0, 0.001], fit: [3, 2.45], flat: true },
+    key: [
+      { mark: 'streak', color: '#ffffff', text: 'Wind. Shorter lines are slower' },
+      { mark: 'pane', color: '#ffd257', text: 'Power for about 240 homes' },
     ],
-    middle: [0, 2.25, 0],
+    views: [
+      { name: '3D', from: [1.15, 0.5, 1.75], fit: [3.7, 2.85] },
+      { name: 'From the front', from: [1, 0, 0.001], fit: [3.1, 2.8], flat: true },
+    ],
+    middle: [-0.4, 1.95, 0],
     unseen:
-      'A wind turbine on a hill, next to a house and trees. The air behind its blades is slower than in front, because the blades have taken energy out of it.',
+      'A wind turbine on a piece of green land, with hills, a stream and a village. The air behind its blades is slower than in front, because the blades have taken energy out of it. The more power it makes, the more windows light up.',
     simplified: [
       'It takes 45% of the wind’s energy at best. That is what good real ones reach.',
       'Its blades always face the wind, and the wind blows evenly from the ground up.',
       'The air spreads out behind the blades here, as it does in truth, but without any whirls.',
+      'The houses are drawn larger than they are. One lit window stands for the power that about 240 homes use on average in Europe.',
     ],
     rule: [
       'The power in the wind grows with the circle that the blades sweep, and with the third power of the wind.',

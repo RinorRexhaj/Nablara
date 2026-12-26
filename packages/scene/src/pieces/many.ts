@@ -135,6 +135,27 @@ export class Lines extends LineSegments<BufferGeometry, LineBasicMaterial> {
   }
 }
 
+/** Many lines that are as thick as a pencil's, drawn anew as often as needed: `wipe`, then `line` for each, then `done`. */
+export class Strokes extends Ribbon {
+  private readonly most: number;
+  private used = 0;
+
+  constructor(most: number, color: Color, width: number) {
+    super(most, color, width);
+    this.most = most;
+  }
+
+  wipe(): void {
+    this.used = 0;
+  }
+  line(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void {
+    if (this.used <= this.most) this.put(this.used++, ax, ay, az, bx, by, bz);
+  }
+  done(): void {
+    this.show(this.used);
+  }
+}
+
 /** A thick line that is drawn anew as often as needed. For a path that only grows, use a Ribbon. */
 export class Curve extends Ribbon {
   private readonly from = new Vector3();

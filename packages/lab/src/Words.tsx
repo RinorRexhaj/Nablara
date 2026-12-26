@@ -50,6 +50,15 @@ function Mark({ mark, color }: { mark: KeyItem['mark']; color: string }) {
   switch (mark) {
     case 'line':
       return <path d="M0 6h30" stroke={color} strokeWidth="2" />;
+    case 'streak':
+      return (
+        <>
+          <path d="M1 6h28" stroke="#5b7285" strokeWidth="5" strokeLinecap="round" />
+          <path d="M1 6h28" stroke={color} strokeWidth="3" strokeLinecap="round" />
+        </>
+      );
+    case 'pane':
+      return <rect x="10" y="1" width="10" height="10" fill={color} stroke="#5b7285" strokeWidth="1.5" />;
     case 'dash':
       return <path d="M0 6h30" stroke={color} strokeWidth="2" strokeDasharray="5 4" />;
     case 'arrows':

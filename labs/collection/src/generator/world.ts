@@ -1,42 +1,53 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { person, scatter } from '@nablara/scene/pieces';
+import { PAINT, person, scatter } from '@nablara/scene/pieces';
 import type { TurbineParams, TurbineState } from '@nablara/sim/magnets';
-import { BoxGeometry, CapsuleGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry } from 'three';
+import {
+  CapsuleGeometry,
+  Color,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshLambertMaterial,
+  SphereGeometry,
+  Vector3,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { plate } from '../shared/shapes.ts';
+import { WINDOW } from './index.ts';
+import { around, CABLE, cable, height, land } from './land.ts';
 
 /** One scene unit is 40 m. The wind blows from the right, toward −x. */
 const UNIT = 40;
-const AIR = 340;
+const AIR = 260;
+const SPARKS = 26;
 
 const world: SceneMaker<TurbineParams, TurbineState> = (kit) => {
-  kit.outdoors(0, 7.5, { share: 0.32, light: [4, 5, 5] });
-  kit.stars(700);
-  kit.solid(
-    {
-      soft: [new BoxGeometry(0.22, 0.13, 0.3).translate(-1.5, 0.065, 1.35)],
-      line: [
-        new ConeGeometry(0.22, 0.1, 4)
-          .rotateY(Math.PI / 4)
-          .scale(0.95, 1, 1.25)
-          .translate(-1.5, 0.18, 1.35),
-      ],
-      shade: Array.from({ length: 16 }, (_, i) =>
-        new ConeGeometry(0.1, 0.42, 9).translate(-1.6 + scatter(i, 3) * 4, 0.21, -1.5 - scatter(i, 4) * 1.6),
-      ),
-    },
-    { edge: null },
-  );
+  kit.daylight({
+    sun: [3, 5, 4],
+    middle: [-0.5, 1.6, -0.4],
+    reach: 4.2,
+    clear: 60,
+    gone: 90,
+    low: new Color('#9fcbe4'),
+    high: new Color('#3d82c4'),
+  });
+  kit.add(around());
+  // Everything that is measured in metres.
+  const place = kit.add(new Group());
+  place.scale.setScalar(1 / UNIT);
+  const { all, houses } = land();
   const figure = kit.solid({ ink: person() }, { edge: null });
-  figure.scale.setScalar(1 / UNIT);
-  figure.position.set(0.35, 0, 0.45);
-  const tower = kit.solid({ soft: [new CylinderGeometry(0.036, 0.062, 1, 28).translate(0, 0.5, 0)] }, { edge: null });
+  figure.position.set(11, height(11, 14), 14);
+  place.add(all, cable(), figure);
+  // Where the power runs under the ground.
+  const sparks = kit.dots(SPARKS, 0.1, new Color('#ffd257'));
+  const spot = new Vector3();
+
+  const white = new MeshLambertMaterial({ color: PAINT });
+  const grey = new MeshLambertMaterial({ color: 0xcfd6da });
+  const tower = kit.add(new Mesh(new CylinderGeometry(0.036, 0.064, 1, 28).translate(0, 0.5, 0), white));
   const head = kit.add(new Group());
-  head.add(
-    kit.solid(
-      { soft: [new CapsuleGeometry(0.055, 0.2, 6, 18).rotateZ(Math.PI / 2).translate(-0.04, 0, 0)] },
-      { edge: null },
-    ),
-  );
+  head.add(new Mesh(new CapsuleGeometry(0.055, 0.2, 6, 18).rotateZ(Math.PI / 2).translate(-0.04, 0, 0), grey));
   const wheel = new Group();
   wheel.position.x = 0.16;
   head.add(wheel);
@@ -57,23 +68,23 @@ const world: SceneMaker<TurbineParams, TurbineState> = (kit) => {
     )
       .rotateY(Math.PI / 2 - 0.25)
       .rotateX(turn);
-  const blades = kit.solid(
-    { ink: [0, 1, 2].map((i) => blade((i * 2 * Math.PI) / 3)), soft: [new SphereGeometry(0.05, 20, 14)] },
-    { edge: null },
-  );
-  wheel.add(blades);
-  const air = kit.moving(AIR, 'field', 0.85);
+  const three = [0, 1, 2].map((i) => blade((i * 2 * Math.PI) / 3));
+  const blades = new Mesh(mergeGeometries(three), white);
+  for (const shape of three) shape.dispose();
+  wheel.add(blades, new Mesh(new SphereGeometry(0.05, 20, 14), grey));
+  for (const part of [tower, ...head.children, ...wheel.children]) part.castShadow = part.receiveShadow = true;
+
+  const air = kit.strokes(AIR, new Color(0xffffff), 1.5, false);
   /** For each puff of air: how far along it is, as time at the speed of the wind, and where in the stream. */
   const puffs = Array.from({ length: AIR }, (_, i) => ({
     from: scatter(i, 1) * 9,
     r: Math.sqrt(scatter(i, 2)),
     turn: scatter(i, 5) * 2 * Math.PI,
   }));
-  let gone = 0;
-  let last = 0;
+  let [gone, last, run] = [0, 0, 0];
   return {
     begin() {
-      gone = last = 0;
+      gone = last = run = 0;
     },
     draw(s, p, time) {
       const long = p.blade / UNIT;
@@ -82,8 +93,9 @@ const world: SceneMaker<TurbineParams, TurbineState> = (kit) => {
       head.position.y = high;
       wheel.rotation.x = -s.angle;
       blades.scale.set(1, long, long);
-      gone += (Math.max(0, time - last) * p.wind) / UNIT / 3;
+      const passed = Math.max(0, time - last);
       last = time;
+      gone += (passed * p.wind) / UNIT / 3;
       // The stream gets slower and wider as it passes the wheel: speed 1, 1 − a, 1 − 2a, and always as much air.
       air.wipe();
       for (const { from, r, turn } of puffs) {
@@ -91,11 +103,20 @@ const world: SceneMaker<TurbineParams, TurbineState> = (kit) => {
         const near = 0.5 * (1 - Math.tanh((x - 0.16) / (0.9 * long)));
         const speed = 1 - 2 * s.slowed * near;
         const wide = long * Math.sqrt((1 - s.slowed) / speed) * r;
-        const y = high + wide * Math.cos(turn);
+        const [y, z] = [high + wide * Math.cos(turn), wide * Math.sin(turn)];
         const streak = p.wind * speed * 0.03;
-        if (y > 0.02 && streak > 0) air.line(x, y, wide * Math.sin(turn), x - streak, y, wide * Math.sin(turn));
+        if (streak > 0 && y > 0.12) air.line(x, y, z, x - streak, y, z);
       }
-      air.show();
+      air.done();
+      houses.light(s.power / WINDOW);
+      // The more power, the more of it is on its way.
+      const many = Math.min(SPARKS, Math.ceil((s.power / 8e6) * SPARKS));
+      run += passed * 0.018;
+      for (let i = 0; i < many; i++) {
+        CABLE.getPointAt((i / many + run) % 1, spot).divideScalar(UNIT);
+        sparks.put(i, spot.x, spot.y, spot.z + 0.05);
+      }
+      sparks.show(many);
     },
   };
 };

@@ -36,8 +36,8 @@ export interface Part<P extends object, S extends object> {
   controls: readonly Control<NoInfer<P>>[];
   /** Simulated seconds in one real second. 0 when nothing moves by itself: then a change shows its result at once. */
   pace: number;
-  /** How time runs, where "Slowed 30 times" says too little. */
-  timeLabel?: string;
+  /** How time runs, where "Slowed 30 times" says too little. It may depend on the state and on the view that was chosen last. */
+  timeLabel?: string | ((s: NoInfer<S>, view: number) => string);
   /** Simulated seconds in one press of Step. */
   stepTime?: number;
   /** What the first button does, such as "Launch". */
@@ -177,7 +177,8 @@ export type Role =
   | 'soft'
   | 'ink';
 export interface KeyItem {
-  mark: 'line' | 'arrows' | 'going' | 'push' | 'path' | 'dot' | 'area' | 'dash';
+  /** `streak` and `pane` have a dark edge, for things that are as pale as the words' own ground. */
+  mark: 'line' | 'arrows' | 'going' | 'push' | 'path' | 'dot' | 'area' | 'dash' | 'streak' | 'pane';
   /** One of the scene's colours, or for real light a colour of its own. */
   color: Role | `#${string}`;
   text: string;

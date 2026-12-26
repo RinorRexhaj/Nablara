@@ -87,6 +87,24 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     this.buffer.needsUpdate = true;
   }
 
+  /** Puts a piece at a place of its own, for many short lines that all move. Call `show` after the last one. */
+  put(slot: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number): void {
+    const { data } = this;
+    const at = slot * SIZE;
+    data[at] = ax;
+    data[at + 1] = ay;
+    data[at + 2] = az;
+    data[at + 3] = bx;
+    data[at + 4] = by;
+    data[at + 5] = bz;
+  }
+  show(count: number): void {
+    this.geometry.instanceCount = count;
+    this.buffer.clearUpdateRanges();
+    if (count) this.buffer.addUpdateRange(0, count * SIZE);
+    this.buffer.needsUpdate = true;
+  }
+
   set now(seconds: number) {
     if (this.material.uniforms.now) this.material.uniforms.now.value = seconds;
   }

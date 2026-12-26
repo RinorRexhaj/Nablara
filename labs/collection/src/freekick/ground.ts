@@ -1,4 +1,4 @@
-import { CONCRETE, GRASS, GRASS_DARK, limb, PAINT, scatter, trees } from '@nablara/scene/pieces';
+import { CONCRETE, GRASS, GRASS_DARK, GroundMesh, limb, PAINT, scatter, trees } from '@nablara/scene/pieces';
 import { AROUND, GOAL } from '@nablara/sim/ball-flight';
 import {
   BoxGeometry,
@@ -20,50 +20,9 @@ import { PITCH } from './index.ts';
 
 const { goal } = PITCH;
 
-/** Flat pieces of grass and paint in one mesh, all in metres. */
-class Flat {
-  private readonly at: number[] = [];
-  private readonly paint: number[] = [];
-  /** A piece with four corners, x and z, against the clock as seen from above. */
-  piece(corners: readonly (readonly [number, number])[], color: Color, y = 0): void {
-    for (const i of [0, 1, 2, 0, 2, 3]) {
-      const [x, z] = corners[i] as readonly [number, number];
-      this.at.push(x, y, z);
-      this.paint.push(color.r, color.g, color.b);
-    }
-  }
-  box(x0: number, z0: number, x1: number, z1: number, color: Color, y = 0): void {
-    this.piece(
-      [
-        [x0, z0],
-        [x0, z1],
-        [x1, z1],
-        [x1, z0],
-      ],
-      color,
-      y,
-    );
-  }
-  mesh(): Mesh {
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new Float32BufferAttribute(this.at, 3));
-    geometry.setAttribute('color', new Float32BufferAttribute(this.paint, 3));
-    geometry.setAttribute(
-      'normal',
-      new Float32BufferAttribute(
-        this.at.map((_, i) => (i % 3 === 1 ? 1 : 0)),
-        3,
-      ),
-    );
-    const mesh = new Mesh(geometry, new MeshLambertMaterial({ vertexColors: true }));
-    mesh.receiveShadow = true;
-    return mesh;
-  }
-}
-
 /** The mown pitch with its lines. All in metres, with the ball's place in the middle. */
 export function lawn(): Mesh {
-  const flat = new Flat();
+  const flat = new GroundMesh();
   const [side, far] = [34, goal - 105];
   // Mown in bands, first one way and then the other, so every second one looks darker.
   const band = 5.5;

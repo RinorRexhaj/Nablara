@@ -10,6 +10,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  type OrthographicCamera,
   Quaternion,
   SphereGeometry,
   Vector3,
@@ -43,11 +44,21 @@ export function sky(low: Color, high: Color, radius = 70): Mesh {
     new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false }),
   );
   dome.renderOrder = -10;
+  dome.frustumCulled = false;
+  // A flat view looks straight ahead everywhere, so it would see the colour of the horizon only. There the sky is pressed flat.
+  dome.onBeforeRender = (_, __, camera) => {
+    dome.matrixWorld.makeScale(1, (camera as OrthographicCamera).isOrthographicCamera ? 0.12 : 1, 1);
+  };
   return dome;
 }
 
-/** Trees at the given places: x, z and how tall. Two draw calls for all of them, and one more for each when they cast shadows. */
-export function trees(places: readonly (readonly [x: number, z: number, tall: number])[], y = 0): Group {
+/** Trees at the given places: x, z and how tall. Two draw calls for all of them, and one more for each when they cast
+ * shadows. On hills, `height` says how high the ground is. */
+export function trees(
+  places: readonly (readonly [x: number, z: number, tall: number])[],
+  y = 0,
+  height?: (x: number, z: number) => number,
+): Group {
   // Two round parts, so that a tree looks different from every side.
   const parts = [
     [0.28, -0.05, 0.71, 0.03],
@@ -66,7 +77,7 @@ export function trees(places: readonly (readonly [x: number, z: number, tall: nu
   for (const [i, [x, z, tall]] of places.entries()) {
     const wide = tall * (0.85 + 0.4 * scatter(i, 5));
     turn.setFromAxisAngle(up, scatter(i, 6) * 6.3);
-    place.compose(new Vector3(x, y, z), turn, new Vector3(wide, tall, wide));
+    place.compose(new Vector3(x, height?.(x, z) ?? y, z), turn, new Vector3(wide, tall, wide));
     crowns.setMatrixAt(i, place);
     stems.setMatrixAt(i, place);
     crowns.setColorAt(i, LEAVES.clone().multiplyScalar(0.8 + 0.5 * scatter(i, 7)));

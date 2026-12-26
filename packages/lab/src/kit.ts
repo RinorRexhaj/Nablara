@@ -23,6 +23,7 @@ import {
   Mold,
   type Point,
   Rod,
+  Strokes,
   shine,
   sky,
   solid,
@@ -177,6 +178,13 @@ export class Kit {
   moving(most: number, role: Role, opacity = 1): Lines {
     return this.add(new Lines(most, this.color(role), opacity));
   }
+  /** Many thick lines that change. By day they have a white edge, unless they are white. */
+  strokes(most: number, role: Role | Color, width = 2, edge = true): Strokes {
+    const strokes = new Strokes(most, typeof role === 'string' ? this.color(role) : role, width);
+    this.add(strokes);
+    if (edge && this.ground === 'day') this.add(strokes.outline(WHITE, width + 2));
+    return strokes;
+  }
   /** A thick line that changes. */
   curve(pieces: number, role: Role | Color, width = 3): Curve {
     return this.add(new Curve(pieces, typeof role === 'string' ? this.color(role) : role.clone(), width));
@@ -235,11 +243,20 @@ export class Kit {
     clear = 14,
     gone = 60,
     map = 1024,
+    /** Another sky than on a fine day: its colours at the horizon and straight up. */
+    low = this.color('ground'),
+    high = token('--day-high'),
+    /** The light of the sun, and what comes from the whole sky and back from the ground. */
+    shine = 2.7,
+    sunlight = 0xfff0d8,
+    fill = 1.45,
+    above = 0xdcebff,
+    below = 0x8a9a70,
   } = {}): DirectionalLight {
-    const haze = this.color('ground');
-    this.add(sky(haze, token('--day-high')));
+    const haze = low;
+    this.add(sky(haze, high));
     this.scene.fog = new Fog(haze, clear, gone);
-    const lamp = new DirectionalLight(0xfff0d8, 2.7);
+    const lamp = new DirectionalLight(sunlight, shine);
     const from = new Vector3(...sun).normalize().multiplyScalar(reach * 3);
     lamp.position.set(...middle).add(from);
     lamp.target.position.set(...middle);
@@ -256,7 +273,7 @@ export class Kit {
       far: reach * 5,
     });
     this.shadows = true;
-    this.add(lamp, lamp.target, new HemisphereLight(0xdcebff, 0x8a9a70, 1.45));
+    this.add(lamp, lamp.target, new HemisphereLight(above, below, fill));
     return lamp;
   }
 

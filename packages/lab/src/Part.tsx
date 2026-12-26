@@ -35,6 +35,8 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
   const { part } = model;
   const status = useSyncExternalStore(model.subscribe, model.getStatus);
   const [view, setView] = useState<{ index: number; axes: ViewAxes } | null>(null);
+  /** The named view that was chosen last. It stays when the scene is turned by hand. */
+  const chosen = useRef(0);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   /** How often the values were reset. Each time the sliders are new, so none still talks about a number typed before. */
   const [resets, setResets] = useState(0);
@@ -46,7 +48,10 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
     if (trouble || !stage.current) return;
     try {
       scene.current = new LabScene(stage.current, model, ground, make, {
-        onView: (index, axes) => setView({ index, axes }),
+        onView: (index, axes) => {
+          if (index >= 0) chosen.current = index;
+          setView({ index, axes });
+        },
         onLost: () => setTrouble('lost'),
       });
     } catch (error) {
@@ -80,6 +85,8 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
   };
   const goals = part.goals.map(({ text }, i) => ({ id: `${i}`, text }));
   const reached = new Set([...done].map(String));
+  const { timeLabel: say = timeLabel(part.pace) } = part;
+  const slow = typeof say === 'string' ? say : say(model.now, chosen.current);
   /** In the scene, or in the panel on screens too small for that. */
   const key = <Key items={part.key} />;
 
@@ -109,7 +116,7 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
               <Readouts model={model} />
             </div>
             <ChartLine model={model} />
-            {model.moves && <p className="slow">{part.timeLabel ?? timeLabel(part.pace)}</p>}
+            {model.moves && <p className="slow">{slow}</p>}
             <fieldset className="views">
               <legend className="sr">Look from</legend>
               {part.views.map(({ name }, index) => (
