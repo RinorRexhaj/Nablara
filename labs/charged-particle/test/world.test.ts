@@ -87,6 +87,38 @@ test('the ending stays up long enough to read: over four seconds from the landin
   assert.ok(seconds > 4 && seconds < 8, `${seconds}`);
 });
 
+test('a flight that waits at its start counts once the learner presses Play or Step', () => {
+  // The usual start reaches no goal, so these start where the particle gets trapped. Nobody has touched anything yet.
+  const trapped = (paused: boolean) => {
+    const model = new WorldModel({ paused });
+    model.startOver({ aim: 50 });
+    return model;
+  };
+  const played = trapped(true);
+  play(played, 1);
+  assert.equal(played.runner.tick, 0);
+  played.playOrPause();
+  play(played, 9);
+  assert.deepEqual([...played.getStatus().done], ['trap']);
+
+  const stepped = trapped(true);
+  for (let i = 0; i < 120; i++) stepped.stepForward();
+  assert.deepEqual([...stepped.getStatus().done], ['trap']);
+
+  const arrived = trapped(false);
+  play(arrived, 1);
+  arrived.playOrPause();
+  arrived.playOrPause();
+  play(arrived, 9);
+  assert.equal(arrived.getStatus().done.size, 0, 'pausing the one that ran on arrival doesn’t make it theirs');
+});
+
+test('it runs as much slower than a real particle as the page says', () => {
+  const model = new WorldModel();
+  for (let i = 0; i < 60; i++) model.advance(FRAME);
+  assert.ok(Math.abs(model.time * 8 - 1) < 0.01, `${model.time * 8} s of 1`);
+});
+
 test('every aim up to 13 degrees reaches the air, and wider aims turn back', () => {
   for (let aim = 0; aim <= 20; aim++) {
     const model = new WorldModel();
@@ -167,7 +199,7 @@ test('the words say how high it is and where both arrows point', () => {
   const model = new WorldModel();
   assert.equal(
     describeArrows(model, FRONT),
-    'It is 12,700 km high, moving toward you. The push points to the left.', // v × B: z × y = −x, toward Earth
+    'It is 12,700 km high, moving toward you. The push points left.', // v × B: z × y = −x, toward Earth
   );
   model.change({ aim: 0 });
   assert.equal(describeArrows(model, FRONT), 'It is 12,700 km high, moving up. There is almost no push.');

@@ -48,6 +48,19 @@ test.describe('the sidebar', () => {
     await expect(menu).toBeHidden();
   });
 
+  for (const path of [LABS, LAB])
+    test(`turning a tablet closes an open menu, so that it doesn't cover the page: ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.goto(path);
+      await button(page, 'Menu').click();
+      await expect(button(page, 'Close menu')).toBeVisible();
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await expect(page.locator('#side:popover-open')).toHaveCount(0);
+      const side = await page.locator('#side').boundingBox();
+      expect(side?.width).toBeLessThan(260);
+      await expect(page.locator('h1').first()).toBeInViewport();
+    });
+
   test('wide screens: open on the page of labs, a strip inside a lab', async ({ page }) => {
     await page.goto(LAB);
     await expect(page.getByText('Gravity slingshot')).not.toBeInViewport();

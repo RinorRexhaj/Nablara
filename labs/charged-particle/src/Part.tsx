@@ -58,6 +58,8 @@ export function Part<S extends Status, M extends PartModel<S>>({
   const [view, setView] = useState<{ index: number; axes: ViewAxes } | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [before, setBefore] = useState<1 | -1 | null>(null);
+  /** How often the values were reset. Each time the sliders are new, so none still talks about a number typed before. */
+  const [resets, setResets] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const scene = useRef<FlightScene>(null);
@@ -90,6 +92,11 @@ export function Part<S extends Status, M extends PartModel<S>>({
   const atStart =
     params.sign === start.sign &&
     words.sliders.every(({ key, size, step }) => Math.abs(params[key] - start[key]) < (size * step) / 2);
+  const reset = () => {
+    if (atStart) return;
+    setResets(resets + 1);
+    model.change(start);
+  };
   const again = () => {
     flushSync(() => {
       setTrouble(null);
@@ -157,7 +164,7 @@ export function Part<S extends Status, M extends PartModel<S>>({
             <div className="controls">
               {words.sliders.map(({ key, size, ...slider }) => (
                 <Slider
-                  key={key}
+                  key={`${key} ${resets}`}
                   {...slider}
                   value={params[key] / size}
                   onChange={(value) => model.change({ [key]: value * size })}
@@ -176,7 +183,7 @@ export function Part<S extends Status, M extends PartModel<S>>({
                 className="text-btn"
                 aria-disabled={atStart}
                 title={atStart ? 'These are the starting values' : undefined}
-                onClick={() => atStart || model.change(start)}
+                onClick={reset}
               >
                 Reset values
               </button>

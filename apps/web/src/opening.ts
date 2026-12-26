@@ -1,6 +1,6 @@
 import type { OpeningScene, Place } from '@nablara/lab-charged-particle/opening';
 import { TAKEN_FROM } from './card-picture.ts';
-import { leave } from './leave.ts';
+import { leave, nextPage } from './leave.ts';
 
 /** The words and the button are plain HTML and never wait for this file, which adds the live picture behind them. */
 const find = <T extends HTMLElement>(id: string): T => {
@@ -29,6 +29,8 @@ let scene: OpeningScene | null = null;
 let playing = !reducedMotion;
 /** The learner has moved the line, so a change of size leaves it alone. */
 let moved = false;
+/** The way in was pressed, so pressing it again does nothing. */
+let asked = false;
 /** On the way to the page of labs. The line then moves by itself, and Earth may have to stay in one place. */
 let leaving = false;
 let heldEarth: Place | null = null;
@@ -92,19 +94,28 @@ function showLive(shown: boolean): void {
   for (const element of [find('line'), find('tools'), facts, factsOnBench]) element.hidden = !shown;
 }
 
+/** Why there is no live picture, and what the visitor can do. */
+const NOT_LOADED = 'The live 3D version didn’t load. Check your connection, then reload the page.';
+const NO_3D =
+  'Your browser can’t draw the live 3D version. Update it, or turn on “hardware acceleration” in its settings.';
+const LOST = 'The browser needed the graphics memory for something else. Reload the page to see it live.';
+
 /** No live picture: show a still one, and say so. */
-function giveUp(): void {
+function giveUp(why: string): void {
   scene?.dispose();
   scene = null;
   page.classList.add('without-3d');
+  const onTool = find('tools').contains(document.activeElement);
   showLive(false);
-  find('still-note').hidden = false;
+  if (onTool) wayIn.focus({ preventScroll: true }); // the tools are gone
+  find('still-note').textContent = `This is a still picture. ${why}`;
 }
 
 async function start(): Promise<void> {
+  const live = await import('@nablara/lab-charged-particle/opening').catch(() => null);
+  if (!live) return giveUp(NOT_LOADED);
   try {
-    const { OpeningScene } = await import('@nablara/lab-charged-particle/opening');
-    scene = new OpeningScene(picture, {
+    scene = new live.OpeningScene(picture, {
       place,
       markedTurn: narrow.matches ? -1 : 0.42, // where it stays in view for its whole flight
       goodbye: TAKEN_FROM,
@@ -112,12 +123,13 @@ async function start(): Promise<void> {
         writeFacts();
         if (scene) page.style.setProperty('--split', `${scene.split * 100}%`); // with the picture, never a frame ahead
       },
-      onLost: giveUp,
+      onLost: () => giveUp(LOST),
     });
   } catch {
-    return giveUp();
+    return giveUp(NO_3D);
   }
   await scene.getReady();
+  if (!scene) return; // the graphics memory was taken away in the meantime
   showLive(true);
   setLimits();
   setPlaying(playing);
@@ -138,13 +150,21 @@ async function start(): Promise<void> {
   wayIn.addEventListener('click', wayOut);
 }
 
-/** Without motion, without 3D or into a new tab, the way in stays an ordinary link. */
-function wayOut(event: MouseEvent): void {
+/** Without motion, without 3D, into a new tab or to a page that is slow to come, the way in stays an ordinary link. */
+async function wayOut(event: MouseEvent): Promise<void> {
   if (!scene || reducedMotion || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  if (leaving) return;
+  if (asked) return;
+  asked = true;
+  const isHere = await nextPage(wayIn.href);
+  if (!isHere || !scene) {
+    asked = false;
+    location.href = wayIn.href;
+    return;
+  }
   leaving = true;
   about.open = false;
+  const hadFocus = document.activeElement === wayIn;
   void leave(wayIn.href, {
     page,
     picture,
@@ -154,9 +174,10 @@ function wayOut(event: MouseEvent): void {
       heldEarth = place;
     },
     comeBack() {
-      leaving = false;
+      asked = leaving = false;
       heldEarth = null;
       setLimits();
+      if (hadFocus) wayIn.focus({ preventScroll: true }); // it was hidden, and that takes the keyboard away
     },
   });
 }

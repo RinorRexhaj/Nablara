@@ -25,7 +25,12 @@ export function Lab({ question, pages, allLabs }: LabProps) {
   const { done } = useSyncExternalStore(world.subscribe, world.getStatus);
 
   useEffect(() => {
-    const goThere = () => setOpen({ part: partHere(pages), focus: false });
+    const goThere = () => {
+      // The tabs stay. A control inside a part goes with it, so the keyboard goes to the first control of the other part.
+      const focus = !!document.activeElement?.closest('.lab > :not(.parts)');
+      const to = partHere(pages);
+      setOpen((open) => (open.part === to ? open : { part: to, focus }));
+    };
     addEventListener('popstate', goThere); // the browser's Back and Forward
     return () => removeEventListener('popstate', goThere);
   }, [pages]);
@@ -65,5 +70,7 @@ export function Lab({ question, pages, allLabs }: LabProps) {
   );
 }
 
-const partHere = (pages: LabProps['pages']): PartName => (location.pathname === pages.world.url ? 'world' : 'idea');
+/** The address can also have the name of the file in it, "index.html". */
+const partHere = (pages: LabProps['pages']): PartName =>
+  location.pathname.startsWith(pages.world.url) ? 'world' : 'idea';
 const motionIsOff = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

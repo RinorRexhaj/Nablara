@@ -25,6 +25,8 @@ export class Stage {
   private readonly renderer: WebGLRenderer;
   private readonly sizes: ResizeObserver;
   private readonly sight: IntersectionObserver;
+  /** Matches as long as the screen has as many pixels as now. */
+  private sharpness: MediaQueryList | null = null;
   private request = 0;
   /** Time of the last frame, or null after a break, so that a break doesn't count as a long frame. */
   private last: number | null = null;
@@ -39,7 +41,7 @@ export class Stage {
     const context = this.canvas.getContext('webgl2', { antialias: true, alpha: false });
     if (!context) throw new NoWebGL('WebGL 2 is not available');
     this.renderer = new WebGLRenderer({ canvas: this.canvas, context });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
+    this.watchSharpness();
     this.canvas.setAttribute('aria-hidden', 'true'); // the page says the same in words
     this.canvas.addEventListener('webglcontextlost', this.lose);
     host.prepend(this.canvas);
@@ -63,6 +65,13 @@ export class Stage {
     if (!this.request && !this.disposed) this.request = requestAnimationFrame(this.tick);
   };
 
+  /** Draws this frame at once, for a page that moves together with the picture. `now` is the time the browser gave its frame. */
+  drawNow(now: number): void {
+    if (this.disposed) return;
+    cancelAnimationFrame(this.request);
+    this.tick(now);
+  }
+
   /** Draws a scene on its ground. `from` and `to` limit it to an upright strip, as shares of the width from the left. */
   render(scene: Scene, camera: Camera, ground: Color, from = 0, to = 1): void {
     this.renderer.setScissorTest(from > 0 || to < 1);
@@ -76,6 +85,7 @@ export class Stage {
     cancelAnimationFrame(this.request);
     this.sizes.disconnect();
     this.sight.disconnect();
+    this.sharpness?.removeEventListener('change', this.resharpen);
     document.removeEventListener('visibilitychange', this.invalidate);
     this.canvas.removeEventListener('webglcontextlost', this.lose);
     this.renderer.dispose();
@@ -91,6 +101,20 @@ export class Stage {
     this.last = goOn ? now : null;
     if (goOn) this.invalidate();
   };
+
+  /** The page was zoomed, or moved to another screen. That can leave its size as it was. */
+  private readonly resharpen = (): void => {
+    this.watchSharpness();
+    this.fit();
+  };
+
+  /** A question about one number of pixels, so every change needs a new one. */
+  private watchSharpness(): void {
+    this.sharpness?.removeEventListener('change', this.resharpen);
+    this.sharpness = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    this.sharpness.addEventListener('change', this.resharpen);
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, MAX_PIXEL_RATIO));
+  }
 
   private fit(): void {
     const { clientWidth, clientHeight } = this.host;

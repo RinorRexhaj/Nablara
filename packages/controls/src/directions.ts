@@ -17,7 +17,7 @@ export function directionWords(direction: Direction, view: ViewAxes): string {
   if (length === 0) return 'nowhere';
   return (
     [
-      [dot(direction, view.right), 'to the right', 'to the left'],
+      [dot(direction, view.right), 'right', 'left'],
       [dot(direction, view.up), 'up', 'down'],
       [dot(direction, view.toward), 'toward you', 'away from you'],
     ] as const

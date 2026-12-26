@@ -43,7 +43,7 @@ pnpm dev                                                                   # htt
 
 The labs are at http://localhost:5180/labs/, and lab 1 is at http://localhost:5180/labs/charged-particle/.
 
-To see how the second half of a lab should look, run the look-and-feel prototype:
+The owner chose the look from three directions. To see all three, run the look-and-feel prototype:
 
 ```bash
 cd prototypes/platform-feel

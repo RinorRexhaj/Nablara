@@ -268,6 +268,10 @@ summary::-webkit-details-marker {
   color: var(--world-ink);
   font-size: var(--t-small);
 }
+.still-note:empty {
+  align-self: end; /* or it would be as high as the numbers on narrow pages, and lie over them */
+  padding: 0;
+}
 
 /* ---------- middle sizes */
 @media (max-width: 999px) {
