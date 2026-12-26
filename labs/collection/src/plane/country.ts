@@ -1,3 +1,4 @@
+import { Land, type LandModel, lawn, plants } from '@nablara/scene/land';
 import { bumps, clouds, GroundMesh, Houses, LEAVES, scatter } from '@nablara/scene/pieces';
 import {
   Color,
@@ -37,14 +38,31 @@ const river = (x: number) =>
   -4.7 + 1.1 * Math.sin((2 * Math.PI * x) / ROUND) + 0.5 * Math.sin((6 * Math.PI * x) / ROUND + 1);
 const road = (x: number) => -1.7 + 0.45 * Math.sin((2 * Math.PI * x) / ROUND + 2);
 
-/** Fields, a river, villages, woods and the cloud above. All of it passes by while the plane flies. */
+/** With the land from Blender, the fields drawn here end at this row, just behind where that land comes out of the ground. */
+const LAST = 18;
+/** Trees and hills are this bright under the storm. */
+const DAY = 0.62;
+const JOINT = BACK + (LAST / ROWS) * DEEP;
+
+/**
+ * Fields, a river, villages, woods and the cloud above. All of it passes by while the plane flies. With `model`, hills and lakes
+ * from Blender lie behind. Without it they are simple ones by code.
+ */
 export class Country extends Group {
+  private readonly land: Land | null = null;
   private readonly puffs = new MeshLambertMaterial({ color: 0x8f989e });
   private readonly heaps: Group[] = [];
 
-  constructor(base: number) {
+  constructor(base: number, model: LandModel | null) {
     super();
-    const one = new Group().add(fields(), woods(), villages());
+    // Next to the land from Blender, plain colours would look too smooth.
+    const near = model ? [lawn(fields(LAST), 20 / ROUND), greens(model)] : [fields(0), woods()];
+    const one = new Group().add(...near, villages());
+    if (model) {
+      // Its round is as long as that of the fields.
+      this.land = new Land(model, { unit: 300, day: DAY });
+      this.add(this.land);
+    }
     const cloud = this.cloud(base);
     for (const k of [-1, 0, 1]) {
       const [land, storm] = k ? [one.clone(), cloud.clone()] : [one, cloud];
@@ -68,6 +86,11 @@ export class Country extends Group {
   glow(share: number, under: boolean): void {
     this.puffs.emissive.copy(DARK).lerp(FLASH, share);
     for (const heap of this.heaps) heap.visible = under;
+  }
+
+  /** For the view from the side, which has no perspective. */
+  lie(flat: boolean): void {
+    this.land?.lie(flat);
   }
 
   /** Moves it all back by so many units. */
@@ -100,7 +123,7 @@ export class Country extends Group {
   }
 }
 
-function fields(): Mesh {
+function fields(first: number): ReturnType<GroundMesh['mesh']> {
   const ground = new GroundMesh();
   // Corners of the fields, a little out of line. The first column is the last one again.
   const corner = (i: number, j: number): [number, number, number] => {
@@ -111,14 +134,14 @@ function fields(): Mesh {
   };
   const between = (a: readonly number[], b: readonly number[], t: number) =>
     [0, 1, 2].map((k) => (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * t) as [number, number, number];
-  for (let j = 0; j < ROWS; j++)
+  for (let j = first; j < ROWS; j++)
     for (let i = 0; i < COLUMNS; i++) {
       // Some neighbours belong together, so that not all fields have one size.
       const joined = scatter(i * 7 + j * 131, 3) > 0.62 && i % COLUMNS ? i - 1 : i;
       const kind = Math.floor(scatter(joined * 7 + j * 131, 4) * CROPS.length);
       const color = CROPS[kind] as Color;
       const [a, b, c, d] = [corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1)];
-      const rows = 6;
+      const rows = 4;
       const across = scatter(joined + j * 17, 5) > 0.5;
       ground.sheet(
         rows + 1,
@@ -147,11 +170,12 @@ function fields(): Mesh {
   strip(road, 0.085, new Color('#d3cfc4'), 0.014);
   // A road across, from the front to the hills.
   const cross = -6.4;
+  const start = first ? JOINT : -12.2;
   ground.sheet(
     2,
     60,
     (i, j) => {
-      const z = -12.2 + j * 0.36;
+      const z = start + ((9.04 - start) * j) / 59;
       const x = cross + 0.5 * Math.sin(z * 0.55) + (i ? 0.045 : -0.045);
       return [x, height(x, z) + 0.016, z];
     },
@@ -160,8 +184,8 @@ function fields(): Mesh {
   return ground.mesh();
 }
 
-/** Woods on the hills, hedges between fields and trees along the river. */
-function woods(): InstancedMesh {
+/** Woods on the hills, hedges between fields and trees along the river: x, z and how large. */
+function places(): [number, number, number][] {
   const places: [number, number, number][] = [];
   for (let w = 0; w < 12; w++) {
     const [x, z] = [(scatter(w, 11) - 0.5) * (ROUND - 3), -1 - 19 * scatter(w, 12)];
@@ -176,13 +200,31 @@ function woods(): InstancedMesh {
     places.push([x, river(x) + (i % 2 ? 0.4 : -0.4) + 0.1 * scatter(i, 16), 0.07 + 0.05 * scatter(i, 17)]);
     if (i % 3) places.push([x + 0.1, road(x) - 0.14, 0.05 + 0.03 * scatter(i, 18)]);
   }
+  return places;
+}
+
+/** The same trees with leaves, as far as the fields reach. Nobody sees their stems from up here. */
+function greens(model: LandModel): Group {
+  const near = places().filter(([, z], i) => z > JOINT + 0.2 && scatter(i, 61) > 0.4);
+  return plants(
+    model,
+    near.map(([x, z, r]) => [x, z, 2 * r]),
+    () => 0,
+    Number.POSITIVE_INFINITY,
+    DAY,
+  );
+}
+
+/** The same trees by code alone. */
+function woods(): InstancedMesh {
+  const all = places();
   const trees = new InstancedMesh(
     new OctahedronGeometry(1, 1),
     new MeshLambertMaterial({ flatShading: true }),
-    places.length,
+    all.length,
   );
   const [place, turn] = [new Matrix4(), new Quaternion()];
-  for (const [i, [x, z, r]] of places.entries()) {
+  for (const [i, [x, z, r]] of all.entries()) {
     trees.setMatrixAt(i, place.compose(new Vector3(x, height(x, z) + r * 0.7, z), turn, new Vector3(r, r * 0.95, r)));
     trees.setColorAt(i, LEAVES.clone().multiplyScalar(0.75 + 0.45 * scatter(i, 19)));
   }

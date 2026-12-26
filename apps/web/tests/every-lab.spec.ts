@@ -159,6 +159,7 @@ for (const [id, land, trees] of [
   ['coaster', 'valley', 'trees'],
   ['skater', 'alps', 'pines'],
   ['motor', 'country', 'trees'],
+  ['plane', 'highland', 'trees'],
 ] as const)
   test(`the land of ${id} comes from its files, and if one is lost or damaged a simpler place is drawn`, async ({
     page,
@@ -166,7 +167,7 @@ for (const [id, land, trees] of [
   }) => {
     const arrived: string[] = [];
     page.on('response', (response) => {
-      const name = /\/(valley|alps|country|trees|pines)-[^/]*\.(glb|json)$/.exec(response.url());
+      const name = /\/(valley|alps|country|highland|trees|pines)-[^/]*\.(glb|json)$/.exec(response.url());
       if (name && response.ok()) arrived.push(`${name[1]}.${name[2]}`);
     });
     await page.addInitScript(countDrawing);

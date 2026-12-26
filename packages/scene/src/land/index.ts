@@ -17,6 +17,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  type Object3D,
   PlaneGeometry,
   Quaternion,
   RepeatWrapping,
@@ -96,6 +97,11 @@ const LANDS = {
     land: new URL('../../../../assets/land/country.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/country.json', import.meta.url).href,
     look: { trees: TREES.broad, relief: [30, 1], light: 1.25, bush: 0, simple: 0 },
+  },
+  highland: {
+    land: new URL('../../../../assets/land/highland.glb', import.meta.url).href,
+    notes: new URL('../../../../assets/land/highland.json', import.meta.url).href,
+    look: { trees: TREES.broad, relief: [312, 0.8], light: 1.25, bush: 0, simple: 0 },
   },
 } satisfies Record<string, { land: string; notes: string; look: Look }>;
 
@@ -263,18 +269,21 @@ export interface LandWishes {
   grass?: number;
   /** Whether the trees near the lab throw shadows in its sun. */
   shadows?: boolean;
+  /** How bright the day is: 1 in the sun, and less under clouds. Trees far away are pictures, which no light reaches. */
+  day?: number;
 }
 
 /** Land from Blender with its lakes and trees. Its colours and the shade of its trees are one picture. */
 export class Land extends Group {
   private readonly unit: number;
-  private readonly ground: Mesh;
-  private readonly onHills: InstancedMesh[] = [];
+  /** One for each round of a strip. */
+  private readonly grounds: Object3D[];
+  private onHills: Object3D[] = [];
   private flat = false;
   private readonly heights: Float32Array;
   private readonly form: Form;
 
-  constructor(model: LandModel, { unit, grass = 0, shadows = false }: LandWishes) {
+  constructor(model: LandModel, { unit, grass = 0, shadows = false, day = 1 }: LandWishes) {
     super();
     const { land, heights, form, notes, look } = model;
     this.unit = unit;
@@ -291,17 +300,16 @@ export class Land extends Group {
     if (form.round) map.wrapS = RepeatWrapping;
     const paint = new MeshLambertMaterial({
       map,
-      color: new Color().setScalar(look.light),
+      color: new Color().setScalar(look.light * (0.5 + day / 2)),
       normalMap: rough,
       normalScale: new Vector2(strong, strong),
     });
-    this.ground = new Mesh(land.geometry, showing(showing(paint, map), rough));
-    this.ground.applyMatrix4(
-      land.matrixWorld.clone().premultiply(new Matrix4().makeScale(1 / unit, 1 / unit, 1 / unit)),
-    );
-    this.ground.receiveShadow = true;
-    this.ground.renderOrder = GROUND;
-    this.add(this.ground);
+    const ground = new Mesh(land.geometry, showing(showing(paint, map), rough));
+    this.grounds = [ground];
+    ground.applyMatrix4(land.matrixWorld.clone().premultiply(new Matrix4().makeScale(1 / unit, 1 / unit, 1 / unit)));
+    ground.receiveShadow = true;
+    ground.renderOrder = GROUND;
+    this.add(ground);
     if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass));
     const wet = new MeshLambertMaterial({ vertexColors: true });
     for (const lake of notes.lakes) {
@@ -315,16 +323,21 @@ export class Land extends Group {
       );
       this.add(water);
     }
-    this.plant(model, shadows);
+    this.plant(model, shadows, day);
     if (!form.round) return;
     // Two more rounds, before and after.
-    const one = new Group().add(...this.children);
+    const parts = [...this.children];
+    const one = new Group().add(...parts);
     const more = [-1, 1].map((k) => {
       const copy = one.clone();
       copy.position.x = (k * along) / unit;
       return copy;
     });
     this.add(one, ...more);
+    const everywhere = (some: Object3D[]) =>
+      [one, ...more].flatMap(({ children }) => some.map((part) => children[parts.indexOf(part)] as Object3D));
+    this.grounds = everywhere(this.grounds);
+    this.onHills = everywhere(this.onHills);
   }
 
   /** Moves a strip back by so many units, for a lab that drives or flies past it. */
@@ -341,10 +354,11 @@ export class Land extends Group {
     if (flat === this.flat) return;
     this.flat = flat;
     const floor = this.height(0, 0);
-    const { position, scale } = this.ground;
     const low = flat ? LOW : 1 / LOW;
-    scale.y *= low;
-    position.y = floor + (position.y - floor) * low;
+    for (const { position, scale } of this.grounds) {
+      scale.y *= low;
+      position.y = floor + (position.y - floor) * low;
+    }
     for (const trees of this.onHills) trees.visible = !flat;
   }
 
@@ -433,7 +447,11 @@ export class Land extends Group {
    * Trees near the lab have leaves on cards, the first ones on the hills are simpler, and the rest are crossed pictures. The
    * shade of all of them is in the picture of the land. Only the near ones throw a shadow in the sun of the lab.
    */
-  private plant({ trees: kinds, woods, look, notes: { trees, grove } }: LandModel, shadows: boolean): void {
+  private plant(
+    { trees: kinds, woods, look, notes: { trees, grove } }: LandModel,
+    shadows: boolean,
+    day: number,
+  ): void {
     const isTree = ([, , tall]: Tree) => tall * this.unit > look.bush;
     const [close, simple, pictures] = look.trees.light;
     const all: Tree[] = [];
@@ -457,7 +475,7 @@ export class Land extends Group {
       if (i === 2) this.onHills.push(crowns, stems);
     }
     for (const [i, picture] of woods.entries()) {
-      const material = leafy(new MeshBasicMaterial({ side: DoubleSide }), picture, pictures);
+      const material = leafy(new MeshBasicMaterial({ side: DoubleSide }), picture, dim(pictures, day));
       const wood = row(every(far, 3, i), picture, material, this.height, isTree);
       this.add(wood);
       this.onHills.push(wood);
@@ -496,6 +514,7 @@ export function plants(
   places: readonly (readonly [x: number, z: number, tall: number])[],
   height: (x: number, z: number) => number,
   bush: number,
+  day = 1,
 ): Group {
   const isTree = ([, , tall]: Tree) => tall > bush;
   const all = places.map(([x, z, tall], n): Tree => [x, z, tall, n]);
@@ -505,12 +524,15 @@ export function plants(
   for (const [i, { leaves, stem }] of kinds.entries()) {
     const list = lists[i] ?? [];
     if (!list.length) continue;
-    group.add(row(list, leaves, leafy(green(look.trees), leaves, look.trees.light[i < 2 ? 0 : 1]), height, isTree));
+    group.add(
+      row(list, leaves, leafy(green(look.trees), leaves, dim(look.trees.light[i < 2 ? 0 : 1], day)), height, isTree),
+    );
     if (i < 2) group.add(row(list, stem, new MeshLambertMaterial({ vertexColors: true }), height, isTree));
   }
   return group;
 }
 
+const dim = ([r, g, b]: Light, day: number): Light => [r * day, g * day, b * day];
 const green = ({ bothSides }: Trees) =>
   new MeshLambertMaterial({ vertexColors: true, side: bothSides ? DoubleSide : FrontSide });
 

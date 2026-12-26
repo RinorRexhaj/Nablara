@@ -5,6 +5,9 @@ const kilovolts = (field: number) =>
   `${(Math.round(field / 1000 / (field > 2e4 ? 5 : 1)) * (field > 2e4 ? 5 : 1)).toLocaleString('en-US')} kV/m`;
 const left = (s: { inside: number; without: number }) => (s.without > 0 ? s.inside / s.without : 0);
 
+/** The view from the side of the storm, which is flat. */
+export const SIDE = 1;
+
 const KILOVOLTS = { unit: 'kV/m', size: 1000, decimals: 0 };
 
 export default lab({
@@ -213,7 +216,7 @@ export default lab({
     ],
     middle: [0, 2.45, 0],
     unseen:
-      'A plane flies over fields, under a thundercloud. Lightning grows down in many branches, reaches the plane, runs along its metal skin and goes on to the ground. In the cabin there is no field.',
+      'A plane flies over fields, lakes and hills, under a thundercloud. Lightning grows down in many branches, reaches the plane, runs along its metal skin and goes on to the ground. In the cabin there is no field.',
     simplified: [
       'The lightning grows in one flat slice through cloud, plane and ground. Beside it, the arrows show the calm field.',
       'The plane is ten times too big here, and the houses and trees more than twice.',
@@ -226,6 +229,12 @@ export default lab({
       'With one voltage everywhere, there is no field inside, and so no current through the people.',
     ],
     picture: { seconds: 3.4, set: { strike: 1 } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, land] = await Promise.all([
+        import('./world.ts'),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('highland')),
+      ]);
+      return { default: world(land) };
+    },
   }),
 });

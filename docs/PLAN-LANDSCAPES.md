@@ -144,8 +144,9 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 - **The cost:** working the field out again for 420 arrows takes 2.4 ms a frame here (measured), and about 15 ms on a computer that is
   6 times slower (estimated). That is too much. The calm field around the plane never changes its shape, so it is worked out once as a
   table and read from there. The arrows in the slice where the lightning grows are read from the solver's grid, between its points.
-- **Land with hills and lakes (M).** Seamless land from Blender. The ground right under the plane stays low, because the solver counts
-  it as flat. Today's trees and hedges cost about 21,500 triangles. As pictures they cost about 2,700, and that pays for the hills.
+- **Land with hills and lakes (M). Built.** Seamless land from Blender. The ground right under the plane stays low, because the solver counts
+  it as flat. The old trees and hedges cost about 21,500 triangles. The far ones are pictures now, and that pays for the hills. Turned all the
+  way round by hand, the old scene drew 101,678 triangles at most, and the new one draws 94,996 (**measured**).
 
 ### 8. Skater
 

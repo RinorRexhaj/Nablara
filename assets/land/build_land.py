@@ -3,8 +3,7 @@
   blender --background --factory-startup --python-exit-code 1 --python build_land.py -- valley out/raw.glb
 
 Writes the land, a report, and `raw.json`: its lakes, and where its trees stand. The shade in the picture belongs to those
-trees. Lengths in here are in the units of the lab that uses the land, and `unit` says how many metres that is. The files are
-in metres.
+trees. Lengths in here are in units of `unit` metres, so that every land is some 100 units wide. The files are in metres.
 """
 import json
 import math
@@ -19,7 +18,8 @@ WHICH, OUT = sys.argv[sys.argv.index("--") + 1 :][:2]
 OUT = os.path.abspath(OUT)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
-# The land is a disc of `radius`, or a strip that starts again after `round`, so that a lab can move it past forever.
+# The land is a disc of `radius`, a strip that starts again after `round`, so that a lab can move it past forever, or a block
+# that is `wide` and has edges.
 LANDS = {
     # The roller coaster's park. `flat` is the level ground on which it stands: x and z, from and to.
     "valley": {
@@ -50,6 +50,7 @@ LANDS = {
         "water": 0.0,
         "level": [],
         "ice": True,  # the lab draws it
+        "quality": 60,
         "sky": 5,
     },
     # What the electric car drives past: fields, a lake, woods and hills. Its lab draws the first 15 units itself.
@@ -66,21 +67,42 @@ LANDS = {
         "level": [],
         "sky": 4,
     },
+    # What the plane flies past under the storm: fields, two lakes and high hills. Its lab draws the fields under the plane.
+    "highland": {
+        "unit": 60.0,
+        "round": 130.0,
+        "from": -33.0,
+        "to": -150.0,
+        "strip": (96, 34, 1.15),
+        "picture": (1024, 896),
+        "quality": 58,
+        "wild": 0.9,  # how far the shores and the borders of the fields stray from a plain shape
+        "floor": 0.0,
+        "lake": (-22.0, -62.0, 17.0, 7.0),
+        "more_lakes": [(35.0, -84.0, 13.0, 8.0)],
+        "deep": 0.5,
+        "water": -0.8,
+        "level": [],
+        "sky": 5,
+    },
 }
 PLACE = LANDS[WHICH]
 UNIT, FLOOR, ROUND = PLACE["unit"], PLACE["floor"], PLACE.get("round")
-if ROUND:
+WIDE = ROUND or PLACE.get("wide")
+if WIDE:
     # Everything on a strip is worked out for one round. The column after the last one is the first one again.
     FRONT, BACK = PLACE["from"], PLACE["to"]
-    COLUMNS, PICTURE = 384, (1024, 512)
-    CELL = ROUND / COLUMNS
+    COLUMNS, PICTURE = 384, PLACE.get("picture", (1024, 512))
+    CELL = WIDE / (COLUMNS if ROUND else COLUMNS - 1)
     LINES = round((FRONT - BACK) / CELL) + 1
-    LEFT, TOP = -ROUND / 2, BACK
+    LINE = (FRONT - BACK) / (LINES - 1)  # how far apart the lines are, which is nearly a cell
+    LEFT, TOP = PLACE.get("left", -WIDE / 2), BACK
 else:
     RADIUS = PLACE["radius"]
     EDGE = RADIUS + PLACE["margin"]  # the square that everything is worked out on reaches a little farther
     GRID, PICTURE, SHIPPED = 257, (1024, 1024), 768
     CELL, COLUMNS, LINES, LEFT, TOP = 2 * EDGE / (GRID - 1), GRID, GRID, -EDGE, -EDGE
+    LINE = CELL
     AROUND, RINGS, CLOSER, INNER = PLACE["rings"]
 
 
@@ -125,7 +147,7 @@ def noise(x, z, size, salt, sizes=5):
     return total / sum(0.5**k for k in range(sizes))
 
 
-if ROUND:
+if WIDE:
     X, Z = np.meshgrid(LEFT + CELL * np.arange(COLUMNS), np.linspace(BACK, FRONT, LINES))
 else:
     X, Z = np.meshgrid(np.linspace(-EDGE, EDGE, GRID), np.linspace(-EDGE, EDGE, GRID))
@@ -133,7 +155,7 @@ else:
 
 def read(field, x, z):
     """A value between the points of the grid."""
-    u, v = (np.asarray(x) - LEFT) / CELL, np.clip((np.asarray(z) - TOP) / CELL, 0, LINES - 1.001)
+    u, v = (np.asarray(x) - LEFT) / CELL, np.clip((np.asarray(z) - TOP) / LINE, 0, LINES - 1.001)
     u = u % COLUMNS if ROUND else np.clip(u, 0, COLUMNS - 1.001)
     i, j = u.astype(int) % COLUMNS, v.astype(int)
     a, b, next_ = u - np.floor(u), v - j, (i + 1) % COLUMNS
@@ -177,16 +199,20 @@ def rain(height, where, turns=28):
 
 
 mx, mz, long, wide = PLACE["lake"]
+LAKES = [PLACE["lake"], *PLACE.get("more_lakes", [])]
 DEEP, WATER = PLACE["deep"], PLACE["water"]
 SAND = WATER - 0.1 if ROUND else 0.06  # how far under the floor the beach is
 
 
 def off_lake(x, z):
     """0 in the middle of the lake. Its shore is near 1."""
-    along = x - mx
-    if ROUND:
-        along = (along + ROUND / 2) % ROUND - ROUND / 2
-    return np.hypot(along / long, (z - mz) / wide)
+    far = np.inf
+    for a, b, half_long, half_wide in LAKES:
+        along = x - a
+        if ROUND:
+            along = (along + ROUND / 2) % ROUND - ROUND / 2
+        far = np.minimum(far, np.hypot(along / half_long, (z - b) / half_wide))
+    return far
 
 
 def outside(x, z):
@@ -235,11 +261,25 @@ def raise_country():
     return rain(raw, smooth((away - 6) / 14), 22)
 
 
-land, steep, wet = {"valley": raise_valley, "alps": raise_alps, "country": raise_country}[WHICH]()
+def raise_highland():
+    """Under the fields of the lab at first, then rolling land, and hills with long backs."""
+    away = FRONT - Z
+    crest = 1 - np.abs(2 * noise(X, Z, 32, 235) - 1)
+    raw = -0.4 + 0.9 * smooth(away / 9) + 1.8 * smooth((away - 6) / 20) * noise(X, Z, 18, 245, 3)
+    raw += smooth((away - 14) / 45) * (1 + 13 * crest**2 * noise(X, Z, 43, 255, 3))
+    raw = 0.95 + (raw - 0.95) * smooth((off_lake(X, Z) - 1.1) / 1.2)
+    return rain(raw, smooth((away - 9) / 14), 20)
+
+
+RAISE = {"valley": raise_valley, "alps": raise_alps, "country": raise_country, "highland": raise_highland}
+land, steep, wet = RAISE[WHICH]()
 for x, z, around in PLACE["level"]:
     share = smooth((around * 1.8 - np.hypot(X - x, Z - z)) / (around * 0.8))
     land = land + (float(read(land, x, z)) - land) * share
-lake = np.clip(1.25 - off_lake(X, Z) + 0.35 * (noise(X, Z, 3, 25, 3) - 0.5), 0, 1)
+lake = 1.25 - off_lake(X, Z) + 0.35 * (noise(X, Z, 3, 25, 3) - 0.5)
+if PLACE.get("wild"):
+    lake = lake + PLACE["wild"] * (noise(X, Z, 13, 27, 2) - 0.5)
+lake = np.clip(lake, 0, 1)
 if PLACE.get("ice"):
     lake = np.clip(lake * 7, 0, 1)  # deep right behind the shore, so that nothing shows through the ice
 land = FLOOR + land * (1 - lake) - (WATER + DEEP if ROUND else DEEP) * lake
@@ -294,7 +334,7 @@ def plant_alps():
 def plots(x, z, wide=10.0, deep=6.0):
     """Which field a place is in, as a number from 0 to 1, and how far it is to the next one."""
     u = (np.asarray(x) + 5 * noise(x, z, 15, 301, 2)) / ROUND * round(ROUND / wide) + 0.37 * np.floor(z / deep)
-    v = (np.asarray(z) + 3 * noise(x, z, 12, 305, 2)) / deep
+    v = (np.asarray(z) + 3 * noise(x, z, 12, 305, 2) + 14 * PLACE.get("wild", 0) * noise(x, z, 43, 307, 2)) / deep
     i, j = np.floor(u), np.floor(v)
     border = np.minimum(np.minimum(u - i, 1 - u + i) * wide, np.minimum(v - j, 1 - v + j) * deep)
     return scatter((i % round(ROUND / wide)) * 7 + j * 131, 4), border
@@ -320,7 +360,24 @@ def plant_country():
     return 0
 
 
-GROVE = {"valley": plant_valley, "alps": plant_alps, "country": plant_country}[WHICH]()
+def plant_highland():
+    """Woods in the valleys and on the slopes, and bushes between the fields. All of it is seen from high above."""
+    many = np.arange(16000)
+    x, z = ROUND * (scatter(many, 501) - 0.5), BACK + (FRONT - 4 - BACK) * scatter(many, 502)
+    away, wood = FRONT - z, noise(x, z, 16, 511, 4)
+    _, border = plots(x, z)
+    free = (read(lake, x, z) < 0.02) & (read(steep, x, z) < 1) & (FRONT - BACK - away > 6)
+    woods = free & (away > 8) & (wood > 0.615)
+    hedges = free & ~woods & (away < 60) & (border < 0.35) & (scatter(many, 505) > 0.72)
+    for i in np.flatnonzero(woods | hedges).tolist():
+        if not any(abs(a - x[i]) + abs(b - z[i]) < (1.35 if woods[i] else 1.1) for a, b, _ in trees):
+            share = float(scatter(i, 503))
+            trees.append((float(x[i]), float(z[i]), 0.9 + 0.5 * share if woods[i] else 0.5 + 0.4 * share))
+    return 0
+
+
+PLANT = {"valley": plant_valley, "alps": plant_alps, "country": plant_country, "highland": plant_highland}
+GROVE = PLANT[WHICH]()
 
 
 def add(name, points, faces, uvs):
@@ -375,7 +432,7 @@ def shade():
     look.node_tree.nodes.active = node
     fine.data.materials.append(look)
     scene = bpy.context.scene
-    scene.render.engine, scene.cycles.samples, scene.cycles.seed = "CYCLES", 96 if ROUND else 48, 1
+    scene.render.engine, scene.cycles.samples, scene.cycles.seed = "CYCLES", 96 if WIDE else 48, 1
     scene.world = bpy.data.worlds.new("sky")
     scene.world.light_settings.distance = PLACE["sky"]
     bpy.ops.object.select_all(action="DESELECT")
@@ -415,6 +472,7 @@ def white(x, z, high, slope, wetness, shore, broad, rough, fine):
     return mix(out, color("#9fbacb"), np.where(high < -0.05, 1, 0))
 
 
+FIELDS = 34 if WHICH == "country" else 75  # how far from the front they reach
 CROPS = ["#83a850", "#6f9a44", "#96b05a", "#c9b765", "#7ba04a", "#b5ae5e", "#5f8d3f", "#8f7f58"]
 
 
@@ -424,21 +482,24 @@ def farmed(x, z, high, slope, wetness, shore, broad, rough, fine):
     crop, border = plots(x, z)
     crops = np.array([color(code) for code in CROPS])[np.minimum((crop * len(CROPS)).astype(int), len(CROPS) - 1)]
     rows = 0.95 + 0.1 * (np.sin(2 * np.pi * np.where(crop * 57 % 1 > 0.5, x + 0.2 * z, z) / 0.6) > 0)
-    level = np.clip((0.42 - slope) * 6, 0, 1) * np.clip((34 - (FRONT - z)) / 5, 0, 1) * (shore <= 0)
+    level = np.clip((0.42 - slope) * 6, 0, 1) * np.clip((FIELDS - (FRONT - z)) / 5, 0, 1) * (shore <= 0)
     out = mix(out, crops * rows[..., None] * (0.92 + 0.16 * rough)[..., None], level)
     return mix(out, color("#46692f"), level * np.clip((0.3 - border) * 8, 0, 1))
 
 
 def paint(sky, path):
-    if ROUND:
+    if WIDE:
         # Twice as fine as it ships. The middle of each dot is a place, so the last column goes on into the first.
         many, lines = 2 * PICTURE[0], 2 * PICTURE[1]
         x, z = np.meshgrid(
-            LEFT + (np.arange(many) + 0.5) * ROUND / many, BACK + (np.arange(lines) + 0.5) * (FRONT - BACK) / lines
+            LEFT + (np.arange(many) + 0.5) * WIDE / many, BACK + (np.arange(lines) + 0.5) * (FRONT - BACK) / lines
         )
         high = read(land, x, z) - FLOOR
         down = np.gradient(high, (FRONT - BACK) / lines, axis=0)
-        right = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / (2 * ROUND / many)
+        if ROUND:
+            right = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / (2 * ROUND / many)
+        else:
+            right = np.gradient(high, WIDE / many, axis=1)
         sky = sky.repeat(2, 0).repeat(2, 1)
     else:
         fine = np.linspace(-EDGE, EDGE, PICTURE[0])
@@ -447,21 +508,22 @@ def paint(sky, path):
         down, right = np.gradient(high, 2 * EDGE / PICTURE[0])
     slope, wetness, shore = np.hypot(down, right), read(wet, x, z), read(lake, x, z)
     broad, rough, fine_ = noise(x, z, 5, 41), noise(x, z, 0.8, 47, 3), noise(x, z, 0.25, 53, 2)
-    out = {"valley": green, "alps": white, "country": farmed}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
+    out = {"valley": green, "alps": white, "country": farmed, "highland": farmed}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
     light = np.clip(1 - (right * 0.22 - down * 0.12), 0.7, 1.25)
     sky = np.clip(sky, 0, 1)[..., None]
     if WHICH == "alps":  # snow is smooth, and its shade is blue
         out = out * (0.96 + 0.08 * fine_)[..., None] * (np.array([0.42, 0.54, 0.70]) * (1 - sky) + sky) * light[..., None]
     else:
         out = out * (0.86 + 0.28 * fine_)[..., None] * (0.42 + 0.58 * sky) * light[..., None]
-    if ROUND:
+    if WIDE:
         out = (out[::2, ::2] + out[1::2, ::2] + out[::2, 1::2] + out[1::2, 1::2]) / 4
+    if ROUND:
         report["seamInPicture"] = seam(out.mean(2))
     pixels = np.ones((PICTURE[1], PICTURE[0], 4), np.float32)
     pixels[..., :3] = np.clip(out, 0, 1)[::-1]
     image = bpy.data.images.new("land", *PICTURE)
     image.pixels.foreach_set(pixels.ravel())
-    if not ROUND:
+    if not WIDE:
         image.scale(SHIPPED, SHIPPED)
     image.filepath_raw, image.file_format = path, "PNG"
     image.save()
@@ -483,12 +545,12 @@ for made in list(bpy.context.scene.collection.all_objects):
 
 # The land as it ships. A disc has rings around the middle, and a strip has rows. They are close together where people look.
 points, faces, uvs = [], [], []
-if ROUND:
+if WIDE:
     ALONG, ROWS, CLOSER = PLACE["strip"]
     for j in range(ROWS):
         z = FRONT + (BACK - FRONT) * (j / (ROWS - 1)) ** CLOSER
         for i in range(ALONG + 1):
-            x = LEFT + ROUND * i / ALONG
+            x = LEFT + WIDE * i / ALONG
             points.append((x * UNIT, -z * UNIT, float(read(land, x, z)) * UNIT))
             uvs.append((i / ALONG, 1 - (z - BACK) / (FRONT - BACK)))
     for j in range(ROWS - 1):
@@ -512,11 +574,12 @@ else:
             # In the middle a ring is a single point.
             faces.append((k + AROUND + 1, k + AROUND + 2, k + 1) if j == 0 else (k, k + AROUND + 1, k + AROUND + 2, k + 1))
 made = add("land", points, faces, uvs)
-if ROUND:
-    # Light falls on the last column as on the first, so its corners lean as the whole land does there.
+if WIDE:
+    # Light falls on the last column of a strip as on the first, so its corners lean as the whole land does there.
     at = np.array(points) / UNIT
     east, south = (read(land, at[:, 0] + a, -at[:, 1] + b) - read(land, at[:, 0] - a, -at[:, 1] - b) for a, b in ((0.6, 0), (0, 0.6)))
     made.data.normals_split_custom_set_from_vertices([(-e / 1.2, n / 1.2, 1) for e, n in zip(east.tolist(), south.tolist())])
+if ROUND:
     report["seamInHeight"] = seam(land)
 look = bpy.data.materials.new("land")
 look.use_nodes = True
@@ -537,12 +600,12 @@ if [x.name for x in bpy.data.objects] != ["land"] or report["land"]["degenerateF
 bpy.ops.export_scene.gltf(
     filepath=OUT, export_format="GLB", export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
     export_lights=False, export_tangents=False, export_materials="EXPORT", export_texcoords=True, export_normals=True,
-    export_image_format="WEBP", export_image_quality=60 if WHICH == "alps" else 78)
+    export_image_format="WEBP", export_image_quality=PLACE.get("quality", 78))
 with open(OUT.replace(".glb", ".source.json"), "w", encoding="utf-8") as file:
     json.dump(report, file, indent=2)
     file.write("\n")
 tenths = lambda *values: [round(value * UNIT * 10) for value in values]
-if ROUND:
+if WIDE:
     form = {"strip": [ROWS, ALONG, CLOSER, ROUND * UNIT, FRONT * UNIT, BACK * UNIT]}
 else:
     form = {
@@ -553,7 +616,7 @@ else:
 notes = {
     **form,
     # In tenths of a metre: the middle, the level of the water, and how far it may reach.
-    "lakes": [] if PLACE.get("ice") else [tenths(mx, FLOOR - WATER, mz, long * 1.4, wide * 1.5)],
+    "lakes": [] if PLACE.get("ice") else [tenths(a, FLOOR - WATER, b, c * 1.4, d * 1.5) for a, b, c, d in LAKES],
     # This many of the trees stand near the lab. In tenths of a metre: x, z and how tall, one tree after the other.
     "grove": GROVE,
     "trees": [value for tree in trees for value in tenths(*tree)],
