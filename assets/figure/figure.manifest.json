@@ -3,16 +3,7 @@
   "id": "figure",
   "units": "m",
   "upAxis": "+Y",
-  "source": {
-    "script": "build_figure.py",
-    "blender": "5.2.1",
-    "from": {
-      "url": "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
-      "sha256": "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515",
-      "licence": "CC0",
-      "taken": "GEO-body_male_realistic, and the place of its left eye"
-    }
-  },
+  "source": { "script": "build_figure.py", "blender": "5.2.1", "from": { "url": "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip", "sha256": "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515", "licence": "CC0", "taken": "GEO-body_male_realistic, and the place of its left eye"} },
   "glb": { "path": "figure.glb", "maxBytes": 60000 },
   "bounds": { "min": [-0.4688, 0.0013, -0.1241], "max": [0.4687, 1.8233, 0.1921], "tolerance": 0.002 },
   "budget": { "triangles": 5000, "primitives": 1, "materials": 1, "textureVramBytes": 0 },
@@ -37,7 +28,7 @@
     { "node": "shin_r", "role": "bone", "parent": "thigh_r", "pivot": [-0.1347, 0.5442, 0] },
     { "node": "thigh_r", "role": "bone", "parent": "hips", "pivot": [-0.0975, 0.9577, 0] },
     { "node": "hips", "role": "bone", "parent": "figure", "pivot": [0, 1.0001, -0.0053] },
-    { "node": "person", "role": "static", "parent": "figure", "pivot": [0, 0, 0], "closed": false },
+    { "node": "person", "role": "static", "parent": "figure", "pivot": [0, 0, 0], "closed":false },
     { "node": "figure", "role": "static", "pivot": [0, 0, 0] }
   ]
 }

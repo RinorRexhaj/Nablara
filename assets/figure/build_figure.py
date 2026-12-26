@@ -17,7 +17,7 @@ os.makedirs(os.path.dirname(OUT), exist_ok=True)
 TALL = 1.8
 SOLE = 0.014
 #          0       1       2        3         4        5        6        7        8      9
-PIECES = ["skin", "hair", "shirt", "shorts", "socks", "shoes", "hands", "arms", "eyes", "trim"]
+PIECES = ["skin", "hair", "shirt", "shorts", "socks", "shoes", "hands", "arms", "eyes", "trim", "knees"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -290,7 +290,7 @@ for side in "lr":
     things += [
         piece(f"arm_{side}", "arms", [(over(other(sleeve), 0.03), ANY), (over(wrist, 0.01), ANY)], 130, only=arm),
         piece(f"hand_{side}", "hands", [(other(wrist), ANY)], 230, smooth=1, out=lambda c: 0.002, only=arm),
-        piece(f"knee_{side}", "skin", [(level(0.65), ANY), (other(level(0.42)), ANY)], 110, only=leg),
+        piece(f"knee_{side}", "knees", [(level(0.65), ANY), (other(level(0.42)), ANY)], 110, only=leg),
         piece(f"sock_{side}", "socks", [(level(0.45), ANY), (other(level(0.07)), ANY)], 130, smooth=4, lip=0.02,
               out=grows(0.005, 0.009, 0.36, 0.45), only=leg),
         shoe(side, leg),

@@ -1,10 +1,21 @@
 {
-  "person": {
-    "tris": 4786,
-    "openEdges": 602,
-    "inconsistentWinding": 0,
-    "degenerateFaces": 0,
-    "pointsWithoutJoint": 0,
-    "bounds": [[-0.4688, -0.1921, 0.0013], [0.4687, 0.1241, 1.8233]]
-  }
+ "person": {
+  "tris": 4786,
+  "openEdges": 602,
+  "inconsistentWinding": 0,
+  "degenerateFaces": 0,
+  "pointsWithoutJoint": 0,
+  "bounds": [
+   [
+    -0.4688,
+    -0.1921,
+    0.0013
+   ],
+   [
+    0.4687,
+    0.1241,
+    1.8233
+   ]
+  ]
+ }
 }

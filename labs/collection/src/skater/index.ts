@@ -102,6 +102,7 @@ export default lab({
     title: 'A spin on the ice',
     intro: 'The skater has just started to spin, with arms and one leg wide out. Now it’s your turn.',
     place: 'A spinning skater',
+    day: true,
     solver: () => new SpinSolver(SKATER),
     start: { reach: 1, mass: 5, spin: 1.2 * TURN },
     controls: [
@@ -169,10 +170,10 @@ export default lab({
     },
     key: [{ mark: 'going', color: 'going', text: 'How fast a hand goes' }],
     views: [
-      { name: '3D', from: [0.8, 0.6, 2.2], fit: [2, 1.35] },
+      { name: '3D', from: [0.55, 0.2, 2.2], fit: [2.1, 1.42] },
       { name: 'From above', from: [0.001, 1, 0.02], fit: [2, 1.6], flat: true },
     ],
-    middle: [0, 1, 0],
+    middle: [0, 1.12, 0],
     unseen:
       'A skater spins on the ice with arms and a leg stretched out. When they pull them in, they turn almost four times as fast.',
     simplified: [
@@ -186,6 +187,12 @@ export default lab({
       'Pulling the arms in takes strength: they want to fly outward. That work becomes the extra speed.',
     ],
     picture: { seconds: 2.5, set: { reach: 1 } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, model] = await Promise.all([
+        import('./world.ts'),
+        import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
+      ]);
+      return { default: world(model) };
+    },
   }),
 });

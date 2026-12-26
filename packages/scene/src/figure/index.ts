@@ -7,11 +7,13 @@ import {
   Group,
   LinearFilter,
   type Material,
+  type Matrix4,
   MeshLambertMaterial,
   type Object3D,
   Quaternion,
   type SkinnedMesh,
   SRGBColorSpace,
+  type Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -21,11 +23,12 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const FILE = new URL('../../../../assets/figure/figure.glb', import.meta.url).href;
 
 /** What a figure is made of, in the order that the file counts in. */
-const PIECES = ['skin', 'hair', 'shirt', 'shorts', 'socks', 'shoes', 'hands', 'arms', 'eyes', 'trim'] as const;
-/** Hands and arms are skin unless they have a colour: gloves, and long sleeves. */
-export type Clothes = Record<Exclude<(typeof PIECES)[number], 'hands' | 'arms' | 'eyes'>, Color> & {
+const PIECES = ['skin', 'hair', 'shirt', 'shorts', 'socks', 'shoes', 'hands', 'arms', 'eyes', 'trim', 'knees'] as const;
+/** Hands, arms and knees are skin unless they have a colour: gloves, long sleeves and long trousers. */
+export type Clothes = Record<Exclude<(typeof PIECES)[number], 'hands' | 'arms' | 'knees' | 'eyes'>, Color> & {
   hands?: Color;
   arms?: Color;
+  knees?: Color;
   eyes?: Color;
 };
 
@@ -82,6 +85,8 @@ interface Turn {
   /** From the way a joint points in the file to the lines of the body, and back. */
   before: Quaternion;
   after: Quaternion;
+  /** From the standing figure to this joint. */
+  into: Matrix4;
 }
 const angles = new Euler();
 const turned = new Quaternion();
@@ -101,7 +106,8 @@ export class Figure extends Group {
       if (!(part as Bone).isBone) return;
       const rest = part.getWorldQuaternion(new Quaternion());
       const parent = part.parent?.getWorldQuaternion(new Quaternion()) ?? new Quaternion();
-      this.joints.set(part.name, { bone: part as Bone, before: parent.invert(), after: rest });
+      const into = part.matrixWorld.clone().invert();
+      this.joints.set(part.name, { bone: part as Bone, before: parent.invert(), after: rest, into });
     });
     if (!skin) throw new Error('The figure has no body');
     (skin.material as Material).dispose();
@@ -114,11 +120,32 @@ export class Figure extends Group {
     this.skin.castShadow = this.skin.receiveShadow = true;
   }
 
+  /** Puts a thing on: a skate, or something in a hand. Its shape is given as it lies on the figure that stands at rest. */
+  wear(name: Joint, thing: Object3D): void {
+    const joint = this.joint(name);
+    thing.applyMatrix4(joint.into);
+    joint.bone.add(thing);
+  }
+
+  /** Where a joint is now, in the lines of whatever the figure stands in. */
+  where(name: Joint, out: Vector3): Vector3 {
+    this.updateWorldMatrix(true, false);
+    const { bone } = this.joint(name);
+    bone.updateWorldMatrix(true, false);
+    out.setFromMatrixPosition(bone.matrixWorld);
+    return this.parent ? this.parent.worldToLocal(out) : out;
+  }
+
+  private joint(name: string): Turn {
+    const joint = this.joints.get(name);
+    if (!joint) throw new Error(`The figure has no ${name}`);
+    return joint;
+  }
+
   /** Turns the joints that are named. The others stay as they are. */
   pose(pose: Pose): this {
     for (const [name, turn] of Object.entries(pose)) {
-      const joint = this.joints.get(name);
-      if (!joint) throw new Error(`The figure has no ${name}`);
+      const joint = this.joint(name);
       turned.setFromEuler(angles.set(...turn));
       joint.bone.quaternion.copy(joint.before).multiply(turned).multiply(joint.after);
     }

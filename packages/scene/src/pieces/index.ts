@@ -7,6 +7,7 @@ export {
   type House,
   Houses,
   meadow,
+  pines,
   type Ridge,
   ridges,
   terrain,

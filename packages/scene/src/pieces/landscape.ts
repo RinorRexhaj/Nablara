@@ -3,6 +3,8 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  ConeGeometry,
+  CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
   Group,
@@ -239,6 +241,48 @@ export function clouds(
   all.renderOrder = -9.5;
   all.frustumCulled = false;
   return all;
+}
+
+/** Pines with snow on their branches. Each place is x, z and how tall. */
+export function pines(
+  places: readonly (readonly [x: number, z: number, tall: number])[],
+  height: (x: number, z: number) => number,
+): InstancedMesh {
+  const [needles, snow, bark] = ['#3d5c4b', '#f4f8fb', '#6b5341'].map((hex) => new Color(hex)) as [Color, Color, Color];
+  const parts = [
+    [0.27, 0.42, 0.3],
+    [0.21, 0.38, 0.52],
+    [0.14, 0.34, 0.74],
+  ].map(([wide, high, y], i) => {
+    const cone = new ConeGeometry(wide, high, 9, 3, true).rotateY(i).translate(0, y as number, 0);
+    const at = cone.getAttribute('position');
+    const paint: number[] = [];
+    for (let k = 0; k < at.count; k++) {
+      // Snow lies on the upper side of every branch, and more on some sides than on others.
+      const up = (at.getY(k) - (y as number)) / (high as number) + 0.5;
+      const side = 0.25 * scatter(k % 10, 90 + i);
+      needles
+        .clone()
+        .lerp(snow, Math.min(1, Math.max(0, up * 2.8 - 1.25 + side * 2.6)))
+        .toArray(paint, k * 3);
+    }
+    return cone.setAttribute('color', new Float32BufferAttribute(paint, 3));
+  });
+  const stem = new CylinderGeometry(0.03, 0.04, 0.16, 6).translate(0, 0.06, 0);
+  const count = stem.getAttribute('position').count;
+  stem.setAttribute('color', new Float32BufferAttribute(Array.from({ length: count }, () => bark.toArray()).flat(), 3));
+  const all = [...parts, stem];
+  const trees = new InstancedMesh(mergeGeometries(all), new MeshLambertMaterial({ vertexColors: true }), places.length);
+  for (const part of all) part.dispose();
+  const place = new Matrix4();
+  const turn = new Quaternion();
+  const up = new Vector3(0, 1, 0);
+  for (const [i, [x, z, tall]] of places.entries()) {
+    const wide = tall * (0.8 + 0.4 * scatter(i, 5));
+    turn.setFromAxisAngle(up, scatter(i, 6) * 6.3);
+    trees.setMatrixAt(i, place.compose(new Vector3(x, height(x, z), z), turn, new Vector3(wide, tall, wide)));
+  }
+  return trees;
 }
 
 export interface House {
