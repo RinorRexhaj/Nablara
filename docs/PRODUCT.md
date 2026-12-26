@@ -75,6 +75,8 @@ as a flat panel inside a 3D lab.
 | 3D | Crystal lattices, molecular geometry | Coordination and planes are spatial | Down a crystal axis |
 | 3D | Polarisation and EM waves | E, B and k are mutually perpendicular | Isometric |
 | 3D | Inclined orbits, seasons, eclipses | The tilt is the concept | Edge-on and pole-on |
+| 3D | Slingshot past a planet | The pull can throw the probe out of the planets' plane | Isometric and edge-on |
+| 3D | Rainbow | Each ray stays flat in its drop, but the light leaves as a cone and the bow is seen from inside it | Isometric, with a flat side view of one drop |
 | 2.5D | Lens and mirror bench | Rays lie in one plane; 3D only shows the apparatus | Side, orthographic |
 | 2.5D | Ripple tank, double slit | A height field on a plane; full 3D hides the far fringes | Top, orthographic |
 | 2.5D | Capacitors, dielectrics, induction coils | The interior matters, so cut it open | Section cut |
@@ -90,18 +92,26 @@ shapes have no live solver yet, so they stay out of the first catalogue. See [PH
 
 ## First five labs
 
-The labs and their order are a working default, and so are the real-world examples after lab 1. Gates are in
-[ROADMAP.md](ROADMAP.md).
+On 2026-12-26 the owner chose labs 3 and 4, and the real-world examples for labs 2 and 5. The rest is a working
+default. Gates are in [ROADMAP.md](ROADMAP.md).
 
 | # | Lab | Class | The idea | In the real world |
 | --- | --- | --- | --- | --- |
 | 1 | Charged particle in a magnetic field | 3D | Steer it in an even field | The northern lights |
-| 2 | Gyroscope and free rotation | 3D | Spin a wheel and push it | Turning a space telescope without fuel |
-| 3 | Lens and mirror bench | 2.5D | Bend light with one lens | Correcting short sight with glasses |
-| 4 | Collision track | 2.5D | Two carts on a track | A Newton's cradle, or curling stones |
-| 5 | Electric field and Gaussian surface | 3D | Charges and a surface around them | Why a car protects you from lightning |
+| 2 | Gyroscope and free rotation | 3D | Spin a wheel and push it | Turn the space station without fuel |
+| 3 | Rainbow | 3D | Shine light into one drop of water | Stand in front of a rain shower and find the bow |
+| 4 | Gravity slingshot | 3D | Throw a ball past a heavy moving one | Fly a probe past Jupiter and over the Sun's poles |
+| 5 | Electric field and Gaussian surface | 3D | Charges and a surface around them | A plane in a thunderstorm |
 
-Lab 5's car is a lopsided shape with no live solver yet, so it needs a simplified rounded shell that says it is one.
+Lab 2's station tilts wheels that spin at a steady speed, which is what part 1 teaches. In 2007 NASA
+[turned it 180 degrees that way](https://ntrs.nasa.gov/citations/20080012664), with no fuel. The lab has to say that the
+wheels have a limit, and that the station normally has thrusters to help. A telescope like Hubble
+[speeds its wheels up and down](https://science.nasa.gov/mission/hubble/observatory/design/pointing-control/) instead,
+which is a different idea.
+
+Lab 5's plane is solved as a long metal tube with round ends, and the lab says so. The wings are left out and the field
+runs along the body, because a live field needs an axis of symmetry. That solver has only been tested on a ball so far;
+see [PHYSICS.md](PHYSICS.md#field-grids).
 
 ## PhET as the benchmark
 
@@ -136,7 +146,7 @@ marketing.
 
 Owner's call:
 
-- [ ] **Subjects:** all five first labs are physics. When do chemistry, biology or astronomy start?
+- [ ] **Subjects:** lab 4 is the first about space. When do chemistry, biology and more astronomy start?
 - [ ] **Business model:** free, paid, or a mix?
 - [ ] **Languages** at launch.
 - [ ] **First testers:** where do we find people without a physics background?

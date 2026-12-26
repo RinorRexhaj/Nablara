@@ -46,11 +46,14 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 | Lab | Class | What it proves |
 | --- | --- | --- |
 | Gyroscope and free rotation | 3D | Rotation solver, vector overlays, torque handles |
-| Lens and mirror bench | 2.5D | Analytic rays, parametric glass on authored mounts, orthographic measuring |
-| Collision track | 2.5D | Rapier adapter, lazy loading, collider contract |
+| Rainbow | 3D | Analytic rays, one drop and a whole sky from the same calculation, orthographic measuring |
+| Gravity slingshot | 3D | Orbit solver, very large distances, a whole path redrawn while the learner drags |
 | Electric field and Gaussian surface | 3D | Field sampling in workers, instancing, flux check |
 
 Each lab ships with its real-world part; the examples are in [PRODUCT.md](PRODUCT.md#first-five-labs).
+
+None of these labs needs contact. The Rapier adapter, loading it only when needed and the collider contract wait for the
+first lab that does. Parametric glass on authored mounts waits for the first lab with a lens.
 
 **Exit gate:**
 

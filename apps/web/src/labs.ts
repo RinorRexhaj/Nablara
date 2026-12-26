@@ -34,22 +34,22 @@ export const BUILT: readonly BuiltLab[] = [CHARGED_PARTICLE];
 export const NOT_BUILT: readonly Lab[] = [
   {
     name: 'Gyroscope',
-    question: 'How does a space telescope turn around without burning any fuel?',
+    question: 'How can a space station turn around without burning any fuel?',
     pictures: ['drawings/gyroscope-idea.svg', 'drawings/gyroscope-world.svg'],
   },
   {
-    name: 'Lenses and mirrors',
-    question: 'How can a thin piece of glass make a blurry world sharp?',
-    pictures: ['drawings/lenses-idea.svg', 'drawings/lenses-world.svg'],
+    name: 'Rainbow',
+    question: 'Why can you never reach the end of a rainbow?',
+    pictures: ['drawings/rainbow-idea.svg', 'drawings/rainbow-world.svg'],
   },
   {
-    name: 'Collisions',
-    question: 'Drop one ball on a row of five. Why does just one fly off the other end?',
-    pictures: ['drawings/collisions-idea.svg', 'drawings/collisions-world.svg'],
+    name: 'Gravity slingshot',
+    question: 'Why did a probe to the Sun’s poles fly to Jupiter first?',
+    pictures: ['drawings/slingshot-idea.svg', 'drawings/slingshot-world.svg'],
   },
   {
     name: 'Electric field',
-    question: 'Why are you safer from lightning inside a car?',
+    question: 'How can lightning hit a plane and not hurt the people inside?',
     pictures: ['drawings/electric-field-idea.svg', 'drawings/electric-field-world.svg'],
   },
 ];

@@ -1,19 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" aria-hidden="true" fill="none" stroke="var(--on-ground)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M-60 258h440" stroke="var(--on-ground-soft)" stroke-width="1.5"/>
-  <path d="M214-40 176 46l24 4-36 58 20 4-24 44" stroke-width="4.5"/>
-  <path d="M58 140L84.5 163.4" stroke="var(--field)" stroke-width="2"/>
-  <path d="M92 170L81.2 167.1L87.8 159.6z" fill="var(--field)" stroke="none"/>
-  <path d="M268 142L241.5 165.4" stroke="var(--field)" stroke-width="2"/>
-  <path d="M234 172L238.2 161.6L244.8 169.1z" fill="var(--field)" stroke="none"/>
-  <path d="M20 200L50.1 204.5" stroke="var(--field)" stroke-width="2"/>
-  <path d="M60 206L49.4 209.5L50.9 199.6z" fill="var(--field)" stroke="none"/>
-  <path d="M308 200L277.9 204.5" stroke="var(--field)" stroke-width="2"/>
-  <path d="M268 206L277.1 199.6L278.6 209.5z" fill="var(--field)" stroke="none"/>
-  <path d="M46 244v-28q0-13 15-16l31-6q20-36 52-38h34q32 2 52 38l28 5q16 3 16 17v28z" fill="var(--ui-raised)"/>
-  <path d="M108 194q14-22 36-24h10v24zM166 194v-24h12q22 2 34 24z" fill="var(--world)"/>
-  <circle cx="184" cy="183" r="6" fill="var(--on-ground)" stroke="none"/>
-  <circle cx="96" cy="246" r="18" fill="var(--world)"/>
-  <circle cx="226" cy="246" r="18" fill="var(--world)"/>
-  <circle cx="96" cy="246" r="6" stroke="var(--on-ground-soft)" stroke-width="1.5"/>
-  <circle cx="226" cy="246" r="6" stroke="var(--on-ground-soft)" stroke-width="1.5"/>
+  <path d="M261.2 156.3L271 145.1L284.1 138L298.4 133.6L313.2 130.9L328.1 129.2L332.1 128.8" stroke="var(--field)" stroke-width="2"/>
+  <path d="M340 128.1L327.6 123.7L328.6 134.7z" fill="var(--field)" stroke="none"/>
+  <path d="M58.8 156.3L49 145.1L35.9 138L21.6 133.6L6.8 130.9L-8.1 129.2L-12.1 128.8" stroke="var(--field)" stroke-width="2"/>
+  <path d="M21.6 133.6L11.7 124.9L8.5 135.4z" fill="var(--field)" stroke="none"/>
+  <path d="M261.2 179.7L271 190.9L284.1 198L298.4 202.4L313.2 205.1L328.1 206.8L332.1 207.2" stroke="var(--field)" stroke-width="2"/>
+  <path d="M340 207.9L328.6 201.3L327.6 212.3z" fill="var(--field)" stroke="none"/>
+  <path d="M58.8 179.7L49 190.9L35.9 198L21.6 202.4L6.8 205.1L-8.1 206.8L-12.1 207.2" stroke="var(--field)" stroke-width="2"/>
+  <path d="M21.6 202.4L8.5 200.6L11.7 211.1z" fill="var(--field)" stroke="none"/>
+  <path d="M234.1 147.7L239.8 133.9L249.8 122.8L262.3 114.6L276.1 108.7L290.5 104.5L305.2 101.5L320 99.4L332.2 98.1" stroke="var(--field)" stroke-width="2"/>
+  <path d="M340.2 97.2L327.6 93L328.8 104z" fill="var(--field)" stroke="none"/>
+  <path d="M85.9 147.7L80.2 133.9L70.2 122.8L57.7 114.6L43.9 108.7L29.5 104.5L14.8 101.5L0 99.4L-12.2 98.1" stroke="var(--field)" stroke-width="2"/>
+  <path d="M43.9 108.7L35 98.9L30.7 109z" fill="var(--field)" stroke="none"/>
+  <path d="M234.1 188.3L239.8 202.1L249.8 213.2L262.3 221.4L276.1 227.3L290.5 231.5L305.2 234.5L320 236.6L332.2 237.9" stroke="var(--field)" stroke-width="2"/>
+  <path d="M340.2 238.8L328.8 232L327.6 243z" fill="var(--field)" stroke="none"/>
+  <path d="M85.9 188.3L80.2 202.1L70.2 213.2L57.7 221.4L43.9 227.3L29.5 231.5L14.8 234.5L0 236.6L-12.2 237.9" stroke="var(--field)" stroke-width="2"/>
+  <path d="M43.9 227.3L30.7 227L35 237.1z" fill="var(--field)" stroke="none"/>
+  <path d="M18-40 44 34l-24 6 36 54-20 8 18 58M268 172l24 34-18 8 34 56-16 6 26 84" stroke-width="4.5"/>
+  <path d="M218 146 252 92h24l-10 60z" fill="var(--ui-raised)"/>
+  <path d="M80 141h150q34 4 44 18-10 24-46 36H80q-32-3-32-27t32-27z" fill="var(--ui-raised)"/>
+  <path d="M58 160l13-12h13v12z" fill="var(--world)"/>
+  <path d="M104 158v8M156 158v8M182 158v8M208 158v8" stroke="var(--on-ground-soft)" stroke-width="9"/>
+  <circle cx="130" cy="162" r="8" fill="var(--on-ground)" stroke="none"/>
+  <path d="M118 182h56l40 42h-26z" fill="var(--world-body)"/>
 </svg>

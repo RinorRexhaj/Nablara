@@ -50,14 +50,14 @@ test.describe('the sidebar', () => {
 
   test('wide screens: open on the page of labs, a strip inside a lab', async ({ page }) => {
     await page.goto(LAB);
-    await expect(page.getByText('Lenses and mirrors')).not.toBeInViewport();
+    await expect(page.getByText('Gravity slingshot')).not.toBeInViewport();
     await button(page, 'Show the list of labs').click();
-    await expect(page.getByText('Lenses and mirrors')).toBeInViewport();
+    await expect(page.getByText('Gravity slingshot')).toBeInViewport();
     await expect(button(page, 'Hide the list of labs')).toHaveAttribute('aria-expanded', 'true');
     expect(await accessibilityProblems(page)).toEqual([]);
     await page.getByRole('link', { name: 'All labs' }).click();
     await expect(page).toHaveURL(LABS);
     await button(page, 'Hide the list of labs').click();
-    await expect(page.locator('.side').getByText('Lenses and mirrors')).not.toBeInViewport();
+    await expect(page.locator('.side').getByText('Gravity slingshot')).not.toBeInViewport();
   });
 });
