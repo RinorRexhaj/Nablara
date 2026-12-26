@@ -201,6 +201,13 @@ test('the land under the plane reaches the mist on every side, and stays within 
   const box = await scene.boundingBox();
   if (!box) throw new Error('The scene has no place');
   const [x, y] = [box.x + box.width * 0.75, box.y + box.height * 0.6];
+  // From the side the viewer stands inside the land of the other half, so that half must not be there. With it, only 6 of the 31
+  // draws would be gone, and without it 11.
+  const side = await view('From the side');
+  expect(side.calls).toBeLessThan((await view('3D')).calls - 8);
+  // From furthest out the most of it is in view.
+  await page.mouse.move(x, y);
+  for (let k = 0; k < 10; k++) await page.mouse.wheel(0, 300);
   for (let turn = 0; turn < 360; turn += 45) {
     const share = await land((await scene.screenshot({ style: ONLY_THE_SCENE })).toString('base64'));
     expect(share, `land under the horizon, turned by ${turn}°`).toBeGreaterThan(0.75);
@@ -214,6 +221,14 @@ test('the land under the plane reaches the mist on every side, and stays within 
   expect(calls).toBeLessThanOrEqual(BUDGET.calls);
   expect(triangles).toBeLessThanOrEqual(BUDGET.triangles);
 
+  /** What is drawn in one of the views. */
+  async function view(name: string) {
+    await page.evaluate(() => {
+      (window as unknown as { frames: unknown[] }).frames.length = 0;
+    });
+    await button(page, name).click();
+    return drawn(page);
+  }
   /** How much of the row just under the horizon is greener than the sky and the mist. */
   function land(picture: string): Promise<number> {
     return page.evaluate(async (data) => {

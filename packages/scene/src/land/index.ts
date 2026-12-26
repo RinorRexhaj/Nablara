@@ -1,6 +1,6 @@
 import {
   BufferAttribute,
-  type BufferGeometry,
+  BufferGeometry,
   CanvasTexture,
   ClampToEdgeWrapping,
   Color,
@@ -270,6 +270,36 @@ function readHeights(land: Shape, { rows, along, find, narrow }: Form): Float32A
   if (narrow) heights.fill(heights[narrow * along] as number, 0, narrow * along);
   if (heights.some(Number.isNaN)) throw new Error('The land has holes');
   return heights;
+}
+
+/**
+ * The ground of a strip with fewer faces, for where it lies far away in the mist: only every other row from row `from` on, and only
+ * every `step`th point in a row. It uses the same points, so it takes hardly any memory.
+ */
+export function coarse({ land, form: { rows, along, find } }: LandModel, from: number, step: number): BufferGeometry {
+  const places = land.geometry.getAttribute('position');
+  const points = new Uint32Array(rows * (along + 1));
+  const at = new Vector3();
+  for (let k = 0; k < places.count; k++) {
+    at.fromBufferAttribute(places, k).applyMatrix4(land.matrixWorld);
+    const [i, j] = find(at.x, at.z);
+    // A row ends where it began, one round further. Both ends have a point.
+    const n = Math.round(i) % along;
+    points[Math.round(j) * (along + 1) + (n === 0 && at.x > 0 ? along : n)] = k;
+  }
+  const faces: number[] = [];
+  const point = (i: number, j: number) => points[j * (along + 1) + i] as number;
+  for (let j = 0, next = 0; j < rows - 1; j = next) {
+    next = Math.min(rows - 1, j + (j < from ? 1 : 2));
+    for (let i = 0; i < along; i += step) {
+      const [a, b, c, d] = [point(i, j), point(i + step, j), point(i + step, next), point(i, next)];
+      faces.push(a, b, c, a, c, d);
+    }
+  }
+  const simpler = new BufferGeometry();
+  for (const [name, values] of Object.entries(land.geometry.attributes)) simpler.setAttribute(name, values);
+  simpler.setIndex(faces);
+  return simpler;
 }
 
 /** A picture leaves the graphics card with the material that shows it. */

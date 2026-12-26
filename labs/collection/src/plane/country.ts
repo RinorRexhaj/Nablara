@@ -1,4 +1,4 @@
-import { Land, type LandModel, lawn, plants } from '@nablara/scene/land';
+import { coarse, Land, type LandModel, lawn, plants } from '@nablara/scene/land';
 import { bumps, clouds, GroundMesh, Houses, LEAVES, scatter } from '@nablara/scene/pieces';
 import {
   BufferAttribute,
@@ -69,15 +69,24 @@ export class Country extends Group {
     const near = model ? [lawn(fields(LAST, FIRST), 20 / ROUND), greens(model)] : [fields(0, ROWS), woods()];
     const one = new Group().add(...near, villages());
     if (model) {
-      // Its round is as long as that of the fields.
-      this.land = new Land(model, { unit: 300, day: DAY });
-      // Copies share the shape and the pictures.
+      // Its round is as long as that of the fields. Everything is drawn when someone looks along the flight, so there is less of it
+      // where the mist is thick: no trees, and only every other row of the hills.
+      this.land = new Land(model, { unit: 300, day: DAY, free: (_, z) => z > -26 });
+      const [far, further] = [coarse(model, 17, 1), coarse(model, 0, 2)];
       for (const round of this.land.children) {
+        // The copy for the other side shares the pictures. It has two of the three kinds of trees, without the last ones, which
+        // stand furthest away.
         const copy = round.clone();
-        // In the mist over there nobody misses one of the three kinds of trees.
         const trees = copy.children.filter((part) => part instanceof InstancedMesh);
         if (trees.length > 2) copy.remove(trees[0] as InstancedMesh);
+        for (const kind of trees) kind.count = Math.ceil(kind.count * 0.75);
         this.other.add(copy);
+        for (const [some, ground] of [
+          [round, far],
+          [copy, further],
+        ] as const)
+          for (const part of some.children)
+            if (part instanceof Mesh && part.geometry === model.land.geometry) part.geometry = ground;
       }
       this.other.rotation.y = Math.PI;
       this.other.position.z = JOINT + OTHER_JOINT;
@@ -110,21 +119,20 @@ export class Country extends Group {
     for (const heap of this.heaps) heap.visible = under;
   }
 
-  /** For the view from the side, which has no perspective. */
-  lie(flat: boolean): void {
-    this.land?.lie(flat);
-  }
-
-  /** Leaves out the side that is behind the viewer. Its pieces are so large that three.js would still draw some of them. */
-  look(camera: Camera): void {
+  /**
+   * Leaves out the side that is behind the viewer. Its pieces are so large that three.js would still draw some of them. The view
+   * from the side is `flat`, without perspective. Its viewer stands inside the land on the other side, so that is left out too.
+   */
+  look(camera: Camera, flat: boolean): void {
     if (!this.land) return;
+    this.land.lie(flat);
     camera.updateMatrixWorld();
     // The eight corners of all that the viewer can see, from the front to the back.
     const ends = [-1, 1].flatMap((x) =>
       [-1, 1].flatMap((y) => [-1, 1].map((far) => new Vector3(x, y, far).unproject(camera).z)),
     );
     this.land.visible = Math.min(...ends) < JOINT + 1;
-    this.other.visible = Math.max(...ends) > OTHER_JOINT - 1;
+    this.other.visible = !flat && Math.max(...ends) > OTHER_JOINT - 1;
   }
 
   /** Moves it all back by so many units. */
@@ -136,7 +144,7 @@ export class Country extends Group {
   private cloud(base: number): Group {
     const place = new Matrix4();
     const shape = hanging();
-    const heaps = [34, 70, 32].map((count, part) => {
+    const heaps = [34, 70, 20].map((count, part) => {
       const heap = new InstancedMesh(shape, this.puffs, count);
       for (let i = 0; i < count; i++) {
         const [a, b, c] = [scatter(i, 31 + part), scatter(i, 33 + part), scatter(i, 35 + part)];

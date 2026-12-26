@@ -167,8 +167,9 @@ These run on the built site. Any console error also fails a test.
 - No console error, and no problem that axe can find.
 - The people in `freekick` come from their model, and when its file is lost the lab runs with simple ones.
 - The six lands come from their files, and when one is lost or damaged a simpler place is drawn.
-- In `plane` the land reaches the mist on every side, in eight steps all round, within the same limits. It used to end behind the
-  viewer. The other five were looked at by hand (2026-12-26).
+- In `plane` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the same limits.
+  It used to end behind the viewer. From the side, that half of the land is not there. The other five were looked at by hand
+  (2026-12-26).
 
 **Taking things by hand** ([taking-hold.spec.ts](../apps/web/tests/taking-hold.spec.ts)):
 

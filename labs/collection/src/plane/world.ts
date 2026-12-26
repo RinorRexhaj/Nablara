@@ -97,8 +97,7 @@ export const world =
     return {
       draw(s, p) {
         country.pass(s.flown / UNIT);
-        country.lie(kit.view === SIDE);
-        country.look(kit.camera);
+        country.look(kit.camera, kit.view === SIDE);
         (body as Mesh).material = finishes[p.metal] ?? body.material;
         const [px, py] = [(Math.round(p.across) - (W - 1) / 2) * CELL, Math.round(p.up) * CELL];
         plane.position.set(px, py, 0);

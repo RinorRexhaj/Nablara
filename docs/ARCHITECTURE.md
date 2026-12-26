@@ -378,7 +378,8 @@ same day it ran the scenes that the first run had missed.
 | From opening to running, on Wi-Fi | 0.2 s in the middle scene, 2.6 s at most (`exoplanet`) |
 | Errors, lost graphics, pages wider than the screen | none |
 
-- **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17).
+- **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17). `plane` has had
+  land on its far side since then, and hasn't been on the phone again.
 - **The slowest 1% is a rough number here:** each spell had about 150 frames, so it is the two slowest of them.
 - **Four scenes stuttered in that run:** in `mri` part 2, single frames took 117 ms. In `tsunami` and `wifi`, both part 1, they took
   about 40 ms, and in `motor` part 1 the slowest 1% came at 12 frames a second. The other 14 that fell below 24 once had at most
