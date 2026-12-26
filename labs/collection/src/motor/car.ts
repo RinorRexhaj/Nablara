@@ -213,10 +213,13 @@ function edges(side: 1 | -1): number[] {
   return at;
 }
 
-/** A body that one can see through. Its near side can be put away. */
+/** The side of the car that is put away: 1 where z is positive, −1 where it is negative, or neither. */
+export type Side = 1 | 0 | -1;
+
+/** A body that one can see through. One of its sides can be put away. */
 export class Body extends Group {
-  /** Each part starts with the near side, which ends here. */
-  private readonly parts: readonly { shape: BufferGeometry; near: number }[];
+  /** Each part starts with side 1, which ends here. */
+  private readonly parts: readonly { shape: BufferGeometry; first: number }[];
   constructor() {
     super();
     const around = surroundings('day');
@@ -245,7 +248,7 @@ export class Body extends Group {
       const shape = mergeGeometries(both);
       const count = both[0]?.getAttribute('position').count ?? 0;
       for (const one of both) one.dispose();
-      return { shape, near: count };
+      return { shape, first: count };
     });
     const [paint, glass, ink, small] = this.parts.map(({ shape }) => shape) as [
       BufferGeometry,
@@ -272,13 +275,13 @@ export class Body extends Group {
     );
   }
 
-  /** With `open`, one looks past the near side. */
-  open(open: boolean): void {
-    for (const part of this.parts) part.shape.setDrawRange(open ? part.near : 0, Number.POSITIVE_INFINITY);
+  open(away: Side): void {
+    for (const { shape, first } of this.parts)
+      shape.setDrawRange(away === 1 ? first : 0, away === -1 ? first : Number.POSITIVE_INFINITY);
   }
 }
 
-/** Where the four wheels stand: along the car, and to the side. The last one hides the motor. */
+/** Where the four wheels stand: along the car, and to the side. */
 const WHEELS = [
   [AXLE, TRACK],
   [AXLE, -TRACK],
@@ -337,14 +340,18 @@ export class Wheels extends Group {
     this.add(this.tyres, this.spokes, this.blur);
   }
 
-  /** `turn` is how far they have turned, and `fast` how far they turn from one picture to the next, both in radians. */
-  roll(turn: number, fast: number, all: boolean): void {
-    for (const [i, [x, z]] of WHEELS.entries()) {
+  /**
+   * `turn` is how far they have turned, and `fast` how far they turn from one picture to the next, both in radians. The back wheel
+   * on the side `away` is left out, because it hides the motor.
+   */
+  roll(turn: number, fast: number, away: Side): void {
+    const shown = WHEELS.filter(([x, z]) => x > 0 || Math.sign(z) !== away);
+    for (const [i, [x, z]] of shown.entries()) {
       this.place.makeRotationZ(-turn).setPosition(x, R, z);
       for (const part of [this.tyres, this.spokes, this.blur]) part.setMatrixAt(i, this.place);
     }
     for (const part of [this.tyres, this.spokes, this.blur]) {
-      part.count = all ? 4 : 3;
+      part.count = shown.length;
       part.instanceMatrix.needsUpdate = true;
     }
     const share = Math.min(1, Math.max(0, (fast - 0.22) / 0.4));
@@ -354,8 +361,8 @@ export class Wheels extends Group {
   }
 }
 
-/** What stands in the car: the battery in its floor, seats and the dashboard. */
-export function seats(): { cabin: Mesh; bench: Mesh } {
+/** What stands in the car: the floor with the battery, and the seats with the dashboard. */
+export function inside(): { floor: Mesh; seats: Mesh } {
   const seat = (z: number) => [
     new RoundedBoxGeometry(0.52, 0.15, 0.5, 2, 0.06).rotateZ(0.14).translate(0, 0.46, z),
     new RoundedBoxGeometry(0.15, 0.64, 0.48, 2, 0.06).rotateZ(0.32).translate(-0.33, 0.78, z),
@@ -364,11 +371,24 @@ export function seats(): { cabin: Mesh; bench: Mesh } {
   const modules = Array.from({ length: 14 }, (_, i) =>
     new BoxGeometry(0.235, 0.05, 0.56).translate(-0.8 + Math.floor(i / 2) * 0.27, 0.315, i % 2 ? 0.31 : -0.31),
   );
-  const cabin = new Mesh(
+  const floor = new Mesh(
     painted([
       ['#4d5963', [new BoxGeometry(2, 0.12, 1.3).translate(0.02, 0.24, 0)]],
       ['#8b98a1', modules],
-      ['#59646d', [...seat(-0.37), ...seat(0.37)]],
+    ]),
+    new MeshLambertMaterial({ vertexColors: true }),
+  );
+  const seats = new Mesh(
+    painted([
+      [
+        '#59646d',
+        [
+          ...seat(-0.37),
+          ...seat(0.37),
+          new RoundedBoxGeometry(0.48, 0.14, 1.2, 2, 0.05).rotateZ(0.12).translate(-0.86, 0.72, 0),
+          new RoundedBoxGeometry(0.14, 0.46, 1.2, 2, 0.05).rotateZ(0.42).translate(-1.17, 0.94, 0),
+        ],
+      ],
       [
         '#434d56',
         [
@@ -396,18 +416,6 @@ export function seats(): { cabin: Mesh; bench: Mesh } {
     ]),
     new MeshLambertMaterial({ vertexColors: true }),
   );
-  const bench = new Mesh(
-    painted([
-      [
-        '#59646d',
-        [
-          new RoundedBoxGeometry(0.48, 0.14, 1.2, 2, 0.05).rotateZ(0.12).translate(-0.86, 0.72, 0),
-          new RoundedBoxGeometry(0.14, 0.46, 1.2, 2, 0.05).rotateZ(0.42).translate(-1.17, 0.94, 0),
-        ],
-      ],
-    ]),
-    new MeshLambertMaterial({ vertexColors: true }),
-  );
-  cabin.castShadow = bench.castShadow = true;
-  return { cabin, bench };
+  floor.castShadow = seats.castShadow = true;
+  return { floor, seats };
 }

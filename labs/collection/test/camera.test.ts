@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { type BufferGeometry, type Mesh, Vector3 } from 'three';
+import { Body } from '../src/motor/car.ts';
+import motor from '../src/motor/index.ts';
+import { PARTS } from './play.ts';
+
+/** Half of what the camera sees from top to bottom, as in viewpoint.ts. */
+const HALF = Math.tan((17 * Math.PI) / 180);
+
+test('no view opens closer to its middle, or further from it, than one can zoom there', () => {
+  for (const { name, part } of PARTS)
+    for (const view of part.views) {
+      if (view.flat) continue;
+      const [away, nearest, farthest] = [view.fit[1] / HALF, view.nearest ?? part.nearest ?? 1, part.farthest ?? 20];
+      const words = `${name}, ${view.name}: ${away.toFixed(2)} away, and the limits are ${nearest} and ${farthest}`;
+      assert.ok(away >= nearest && away <= farthest, words);
+    }
+});
+
+test('the viewer never stands inside the car, except to look at its motor', () => {
+  const { middle = [0, 0, 0], nearest = 1, views } = motor.world;
+  const eye = new Vector3(...middle);
+  const at = new Vector3();
+  let furthest = 0;
+  new Body().traverse((part) => {
+    const shape = (part as Mesh<BufferGeometry>).geometry;
+    if (!shape) return;
+    const points = shape.getAttribute('position');
+    for (let i = 0; i < points.count; i++)
+      furthest = Math.max(furthest, at.fromBufferAttribute(points, i).distanceTo(eye));
+  });
+  assert.ok(
+    furthest > 2 && furthest + 0.2 < nearest,
+    `the body reaches ${furthest.toFixed(2)} m, the limit is ${nearest} m`,
+  );
+  assert.deepEqual(
+    views.filter((view) => view.nearest !== undefined).map(({ name }) => name),
+    ['The motor'],
+  );
+});

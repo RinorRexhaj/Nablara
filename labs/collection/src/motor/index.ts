@@ -209,11 +209,12 @@ export default lab({
     ],
     views: [
       { name: '3D', from: [0.62, 0.34, 1.5], fit: [2.75, 1.4] },
-      { name: 'The motor', from: [0.16, 0.2, 1], fit: [0.5, 0.31], at: [-1.12, 0.4, 0] },
+      { name: 'The motor', from: [0.16, 0.2, 1], fit: [0.5, 0.31], at: [-1.12, 0.4, 0], nearest: 0.6 },
       { name: 'From the front', from: [1.5, 0.3, 0.62], fit: [2.5, 1.55] },
     ],
     middle: [0, 0.78, 0],
-    nearest: 0.5,
+    // Closer by, the viewer could stand inside the car.
+    nearest: 2.6,
     unseen:
       'A see-through electric car on a road between fields, with hills and a lake behind and a driver whose foot follows the pedal. Cables lead from the battery in the floor to a motor at the back axle. In the motor the field of the still coils runs round, and a magnet in the middle follows it.',
     simplified: [

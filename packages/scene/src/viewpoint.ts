@@ -15,6 +15,8 @@ export interface View {
   aside?: number;
   /** Flat views have no perspective, so lengths on screen are true. Use them to measure and compare. */
   flat?: boolean;
+  /** How close the learner can zoom from here, if not as close as from the other views. */
+  nearest?: number;
 }
 
 export interface ViewpointOptions {
@@ -46,6 +48,7 @@ export class Viewpoint {
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0.05, 100);
   private readonly orbit: OrbitControls;
   private readonly middle: Triple;
+  private readonly nearest: number;
   private readonly changed: () => void;
   private aspect = 1;
   private height = 1;
@@ -61,11 +64,11 @@ export class Viewpoint {
     this.changed = changed;
     this.orbit = new OrbitControls(this.deep, canvas);
     this.middle = middle;
+    this.nearest = nearest;
     this.orbit.target.set(...middle);
     this.orbit.enablePan = false;
     this.orbit.minPolarAngle = 0.15;
     this.orbit.maxPolarAngle = fromBelow ? Math.PI - 0.15 : Math.PI / 2;
-    this.orbit.minDistance = nearest;
     this.orbit.maxDistance = farthest;
     this.orbit.addEventListener('start', () => this.takeOver());
     this.orbit.addEventListener('change', changed);
@@ -84,6 +87,7 @@ export class Viewpoint {
     const half = Math.max(halfHeight, halfWidth / this.aspect);
     this.pixelsPerUnit = this.height / 2 / half;
     this.orbit.target.set(...(view.at ?? this.middle));
+    this.orbit.minDistance = view.nearest ?? this.nearest;
     this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, view);
   }
 

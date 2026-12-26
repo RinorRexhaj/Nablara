@@ -203,6 +203,8 @@ export default lab({
       { name: 'The whole ride', from: [0.3, 0.8, 1.35], fit: [12.4, 6.4], at: [-2.6, 1.5, -0.8] },
       { name: 'From the side', from: [0, 0, 1], fit: [8.6, 3.2], at: [-2.2, 2.9, 0], flat: true },
     ],
+    // The view of the whole ride opens further out than one can usually zoom.
+    farthest: 21,
     middle: [-0.7, 1.65, 0],
     unseen:
       'A train with riders goes through a loop. In a round loop they feel more than six times their weight at the bottom. In a teardrop loop it stays below five.',

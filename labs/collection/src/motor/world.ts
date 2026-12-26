@@ -6,7 +6,7 @@ import { CAR, type DriveParams, type DriveState } from '@nablara/sim/magnets';
 import { CatmullRomCurve3, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { painted, pipe } from '../shared/shapes.ts';
-import { AXLE, Body, seats, Wheels } from './car.ts';
+import { AXLE, Body, inside, type Side, Wheels } from './car.ts';
 import { Country } from './country.ts';
 import { MOTOR, Motor } from './drive.ts';
 import { Driver } from './driver.ts';
@@ -40,9 +40,9 @@ export const world =
     // Without the files from Blender it is a simple street.
     const road = kit.add(land ? new Country(land) : new Street());
     const body = kit.add(new Body());
-    const { cabin, bench } = seats();
+    const { floor, seats } = inside();
     const driver = new Driver(model);
-    kit.add(cabin, bench, driver);
+    kit.add(floor, seats, driver);
     const wheels = kit.add(new Wheels());
     const motor = kit.add(new Motor(kit));
     const cables = new Mesh(
@@ -82,10 +82,11 @@ export const world =
         const close = kit.view === CLOSE;
         const slower = close ? SLOWER : 1;
         road.pass(s.along / slower);
-        // What stands between the motor and the viewer is put away.
-        body.open(close);
-        bench.visible = !close;
-        wheels.roll(s.along / slower / CAR.wheel, s.speed / slower / CAR.wheel / 60, !close);
+        // Close by, what stands between the motor and the viewer is put away, from whichever side they look.
+        const away: Side = !close ? 0 : kit.camera.position.z > 0 ? 1 : -1;
+        body.open(away);
+        seats.visible = driver.visible = !close;
+        wheels.roll(s.along / slower / CAR.wheel, s.speed / slower / CAR.wheel / 60, away);
         motor.draw(s, slower, close);
         driver.press(p.pedal);
         const strong = s.current / CAR.most;
