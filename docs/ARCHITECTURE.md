@@ -216,13 +216,14 @@ settings go the same way as those of a slider: they are kept to its steps and it
 keyboard can't, and the view still never steps the solver.
 
 **A thing can also be held down like a pedal**, with `kit.hold`. The scene names the shapes that can be pressed, when they can, the line to pull
-them along, and the settings while they are held and after. Only the car in `motor` uses it so far. Five things to know:
+them along, and the settings while they are held and after. Only the car in `motor` uses it so far. Six things to know:
 
 - The press is tested against the real shapes, so there is room beside them to turn the view.
 - The pull is measured on the screen, along the line as it looks there. Where the line points at the viewer, the pull counts for nothing.
 - It is let go when the pointer goes up, and also when the browser takes the pointer away.
 - A second finger lets go of it too. Then both fingers go to the camera, so people can still zoom with two fingers.
 - In a paused scene, the press starts it.
+- Pulling and letting go belong to the press. So the praise for a goal that was reached meanwhile stays, until the next press.
 
 `arrival` in a part's `index.ts` lets its settings run from other ones to the start when the page opens. The runner stands at
 its first moment until then, so the arrival is no part of the run.

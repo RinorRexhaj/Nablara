@@ -39,7 +39,7 @@ export class Handles {
   private readonly canvas: HTMLElement;
   private readonly all: readonly Handle[];
   private readonly camera: () => Camera;
-  private readonly change: (values: Values) => void;
+  private readonly change: (values: Values, same?: boolean) => void;
   private held: { handle: Handle; pointer: number; off: Vector3 } | null = null;
   private readonly holds: readonly Hold[];
   private readonly started: () => void;
@@ -54,7 +54,8 @@ export class Handles {
     canvas: HTMLElement,
     all: readonly Handle[],
     camera: () => Camera,
-    change: (values: Values) => void,
+    /** `same` means that this still belongs to the press before. */
+    change: (values: Values, same?: boolean) => void,
     holds: readonly Hold[],
     /** Runs when something is pressed, after its first values. */
     started: () => void,
@@ -116,7 +117,7 @@ export class Handles {
     if (pressed) {
       if (event.pointerId !== pressed.latest.pointerId) return;
       pressed.latest = event;
-      this.change(pressed.hold.set(this.pulled(pressed)));
+      this.change(pressed.hold.set(this.pulled(pressed)), true);
       return;
     }
     if (!held) {
@@ -142,7 +143,7 @@ export class Handles {
     const { free } = this.pressed.hold;
     this.pressed = null;
     this.canvas.style.cursor = '';
-    this.change(free);
+    this.change(free, true);
   }
 
   /** With a second finger people want to zoom. So what the first one holds is let go, and the camera gets to know that finger. */

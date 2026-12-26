@@ -417,12 +417,12 @@ export class LabScene<P extends object, S extends object> {
       this.stage.canvas,
       this.kit.handles,
       () => this.kit.camera,
-      (values) => {
+      (values, same) => {
         const { params } = model.getStatus();
         // biome-ignore lint/suspicious/noExplicitAny: which settings a part has is known only to the part itself
         const next: Record<string, number> = settle(model.part.controls as any, values);
         const now = params as Record<string, number>;
-        if (Object.keys(next).some((key) => next[key] !== now[key])) model.change(next as Partial<P>);
+        if (Object.keys(next).some((key) => next[key] !== now[key])) model.change(next as Partial<P>, false, same);
       },
       this.kit.holds,
       // Nobody holds a pedal down to see nothing happen.

@@ -67,7 +67,7 @@ test.describe('with the scene standing still', () => {
     await expect(button(page, 'Pause')).toBeVisible();
     await expect.poll(() => speed(page)).toBeGreaterThan(3);
     await page.mouse.up();
-    expect(await settings(page)).toEqual(['0']);
+    await expect.poll(() => settings(page)).toEqual(['0']);
   });
 
   test('the motor is together at once', async ({ page }) => {
@@ -120,6 +120,22 @@ test.describe('the car as its own pedal', () => {
       .locator('.scene canvas')
       .evaluate((canvas) => canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
     await expect.poll(() => settings(page)).toEqual(['0']);
+    await page.mouse.up();
+  });
+
+  test('keeps the praise for a goal when it is let go, and until it is held again', async ({ page }) => {
+    await openCar(page);
+    const praise = page.getByText('The field ran ever faster');
+    const [x, y] = await place(page, ON_THE_CAR);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 500, y);
+    await expect(praise).toBeVisible({ timeout: 20_000 }); // 100 km/h
+    await page.mouse.up();
+    await expect.poll(() => settings(page)).toEqual(['0']);
+    await expect(praise).toBeVisible();
+    await page.mouse.down();
+    await expect(praise).toBeHidden();
     await page.mouse.up();
   });
 

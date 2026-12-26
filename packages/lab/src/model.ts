@@ -114,16 +114,17 @@ export class LabModel<P extends object, S extends object> {
 
   /**
    * Changes settings. Some take effect while it runs, and the others start it again. If it is paused, it stays paused.
-   * While someone is `sliding` through values, a new run waits at its start until they settle on one.
+   * While someone is `sliding` through values, a new run waits at its start until they settle on one. With `same`, this belongs to
+   * what they did before, such as letting go of a pedal. Then the praise for that stays.
    */
-  change(params: Partial<P>, sliding = false): void {
+  change(params: Partial<P>, sliding = false, same = false): void {
     this.arrive();
     this.steered = true;
     const status = { ...this.status, params: { ...this.status.params, ...params } };
     if (this.moves && Object.keys(params).every((key) => this.live.has(key))) {
       this.runner.setParams(params);
       this.look();
-      this.update({ ...status, praise: null, ended: this.hasEnded(status.params) });
+      this.update({ ...status, praise: same ? status.praise : null, ended: this.hasEnded(status.params) });
       this.check();
     } else {
       this.restart(status);

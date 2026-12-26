@@ -19,9 +19,10 @@ const SITTING: Pose = {
   forearm_r: [-0.96, 0.25, 0.41],
   hand_l: [0.76, 0.58, -0.06],
   hand_r: [0.76, -0.58, 0.06],
-  thigh_l: [-1.5, 0, 0.1],
-  shin_l: [1, 0, 0],
-  foot_l: [0.42, 0, 0],
+  // The left foot rests on the floor.
+  thigh_l: [-1.62, 0, -0.05],
+  shin_l: [0.95, 0, 0],
+  foot_l: [0.88, 0, 0],
   thigh_r: [-1.5, 0, -0.03],
   shin_r: [0.8, 0, 0],
 };
