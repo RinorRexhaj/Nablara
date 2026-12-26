@@ -35,6 +35,10 @@ export function LabPage({ lab, scenes, pages, allLabs }: LabPageProps) {
   useEffect(() => {
     document.title = pages[part].title;
   }, [pages, part]);
+  useEffect(() => {
+    // The pictures on the page of labs are taken here: see apps/web/stills.ts.
+    if (location.hash === '#picture') (location.pathname.startsWith(pages.world.url) ? world : idea).pose();
+  }, [pages, idea, world]);
 
   const open = (to: PartName, focus = false) => {
     if (to === part) return;

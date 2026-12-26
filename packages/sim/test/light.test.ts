@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { eye, pure, sunSeen } from '../src/colour.ts';
+import type { Vec3 } from '../src/index.ts';
+import {
+  ELECTRONS,
+  SHELL,
+  ShellSolver,
+  type ShellState,
+  StormSolver,
+  type StormState,
+} from '../src/solvers/lightning.ts';
+import { onCard, wordLooks } from '../src/solvers/mirrors.ts';
+import { bowAngle, bowLight, throughDrop, waterSlows } from '../src/solvers/rainbow.ts';
+import {
+  airOnWay,
+  airTakes,
+  SKY,
+  SkySolver,
+  type SkyState,
+  straight,
+  TankSolver,
+  type TankState,
+} from '../src/solvers/sky.ts';
+
+const DEGREE = Math.PI / 180;
+
+test('colours: single wavelengths look as they should, and untouched sunlight is white', () => {
+  const strongest = (nm: number) => {
+    const rgb = pure(nm);
+    return rgb.indexOf(Math.max(...rgb));
+  };
+  assert.deepEqual([650, 530, 450].map(strongest), [0, 1, 2]);
+  const [r, g] = pure(580);
+  assert.ok(r > 0.8 && g > 0.3, `yellow is red and green: ${r} ${g}`);
+  for (const v of sunSeen(() => 1)) assert.ok(Math.abs(v - 1) < 1e-9);
+  // The eye is most sensitive at 555 nm.
+  assert.ok(Math.abs(eye(555)[1] - 1) < 0.02 && eye(555)[1] > eye(520)[1] && eye(555)[1] > eye(600)[1]);
+});
+
+test('a metal shell keeps the field out: the electrons move until nothing pushes inside', () => {
+  const solver = new ShellSolver();
+  const settings = { charge: 1e-6, away: 0.22, metal: 0 };
+  solver.reset(settings, 1);
+  solver.step();
+  const plastic = solver.read({} as ShellState);
+  assert.ok(Math.abs(plastic.inside / plastic.without - 1) < 0.02);
+  solver.setParams({ metal: 1 });
+  for (let i = 0; i < 400; i++) solver.step();
+  const { inside, without, at } = solver.read({} as ShellState);
+  // With only 520 electrons in place of billions, a little of the field is left.
+  assert.ok(inside < 0.07 * without, `${inside / without}`);
+  for (const place of [
+    [0.4, 0.2, 0],
+    [-0.5, 0, 0.3],
+  ] as Vec3[])
+    assert.ok(Math.hypot(...solver.field(place)) < 0.12 * without);
+  // The exact answer: a neutral ball next to a charge q becomes a dipole. Its mean x is q R² / d² over the free charge.
+  let mean = 0;
+  for (let i = 0; i < ELECTRONS; i++) mean += (at[i * 3] as number) / ELECTRONS;
+  const exact = (settings.charge * (SHELL / settings.away) ** 2) / 6e-6;
+  assert.ok(Math.abs(mean / exact - 1) < 0.07, `${mean} ${exact}`);
+});
+
+test('a metal plane has no field in its cabin, and lightning never goes through it', () => {
+  for (const seed of [1, 2, 3]) {
+    const solver = new StormSolver();
+    solver.reset({ across: 48, up: 34, metal: 1, strike: 1 }, seed);
+    let state = solver.read({} as StormState);
+    for (let i = 0; i < 1500 && state.stage < 2; i++) {
+      solver.step();
+      state = solver.read(state);
+      assert.ok(state.within < 0.02 * state.outside, `${state.within} ${state.outside}`);
+    }
+    assert.equal(state.stage, 2);
+    assert.equal(state.cabin, 0);
+  }
+});
+
+test('the rainbow: rays pile up at 42.5° for red and 40.5° for violet, whatever way it is worked out', () => {
+  for (const [nm, degrees] of [
+    [656, 42.37],
+    [405, 40.68],
+  ] as const)
+    assert.ok(Math.abs(bowAngle(nm) / DEGREE - degrees) < 0.2, `${bowAngle(nm) / DEGREE}`);
+  // Following ray after ray finds the same furthest angle as the formula.
+  let most = 0;
+  for (let b = 0; b < 1; b += 0.0005) most = Math.max(most, throughDrop(b, waterSlows(589)).angle);
+  assert.ok(Math.abs(most - bowAngle(589)) < 1e-6);
+  // The path that is drawn leaves in the direction that the angles give.
+  const { points, way } = throughDrop(0.8, waterSlows(589));
+  const [[ax, ay], [bx, by], [cx, cy]] = points as [[number, number], [number, number], [number, number]];
+  assert.ok(Math.abs(ay - 0.8) < 1e-9 && Math.abs(Math.hypot(bx, by) - 1) < 1e-9);
+  assert.ok(Math.abs(Math.hypot(bx - ax, by - ay) - Math.hypot(cx - bx, cy - by)) < 1e-9);
+  assert.ok(way[0] < 0 && way[1] < 0);
+});
+
+test('the bow is red outside, violet inside, and dark beyond', () => {
+  const light = bowLight();
+  const at = (degrees: number) => [0, 1, 2].map((k) => light[Math.round(degrees * 10) * 3 + k] as number);
+  const [outer, inner, dark] = [at(42.3), at(40.8), at(46)] as [number[], number[], number[]];
+  assert.ok((outer[0] as number) > 2 * (outer[2] as number), `${outer}`);
+  assert.ok((inner[2] as number) > (inner[0] as number), `${inner}`);
+  assert.ok(Math.max(...dark) < 0.01, `${dark}`);
+});
+
+test('milky water: as much of each colour gets through as the exact law says', () => {
+  const solver = new TankSolver();
+  solver.reset({ milk: 12 }, 4);
+  for (let i = 0; i < 5000; i++) solver.step();
+  const { endBlue, sideBlue, endRed, sideRed } = solver.read({} as TankState);
+  const mean = (from: number, to: number) => {
+    let sum = 0;
+    for (let nm = from; nm < to; nm++) sum += straight(12, nm) / (to - from);
+    return sum;
+  };
+  // Some scattered light also reaches the end, so a little more arrives than goes straight.
+  const [blue, red] = [endBlue / (endBlue + sideBlue), endRed / (endRed + sideRed)];
+  assert.ok(blue > mean(400, 490) && blue < mean(400, 490) + 0.1, `${blue} ${mean(400, 490)}`);
+  assert.ok(red > mean(600, 700) - 0.01 && red < mean(600, 700) + 0.08, `${red} ${mean(600, 700)}`);
+});
+
+test('the sky: air takes the measured share of light, the sky is blue overhead and the low sun is red', () => {
+  assert.ok(Math.abs(airTakes(550) - 0.097) < 0.002);
+  assert.ok(Math.abs(airOnWay(0, 1, 400) - 1) < 0.01);
+  // At the horizon there is about 38 times as much air as overhead (Kasten and Young, 1989).
+  assert.ok(Math.abs(airOnWay(0, 0, 400) - 36) < 4, `${airOnWay(0, 0, 400)}`);
+  const solver = new SkySolver();
+  solver.reset({ sun: 50 * DEGREE, air: 1 }, 1);
+  const noon = solver.read({} as SkyState);
+  const top = (SKY.rows - 1) * SKY.columns * 3;
+  assert.ok((noon.colour[top + 2] as number) > 2 * (noon.colour[top] as number), `${noon.colour.slice(top, top + 3)}`);
+  solver.setParams({ sun: 1 * DEGREE });
+  const { sun } = solver.read({} as SkyState);
+  assert.ok((sun[0] as number) > 2.5 * (sun[1] as number) && (sun[1] as number) > 4 * (sun[2] as number), `${sun}`);
+  solver.setParams({ air: 0, sun: 50 * DEGREE });
+  assert.ok(Math.max(...solver.read({} as SkyState).colour) === 0);
+});
+
+test('a mirror swaps near and far, and a card is swapped only when it was turned sideways', () => {
+  assert.deepEqual(wordLooks({ turn: 0, over: 0 }), { swapped: false, upsideDown: false });
+  assert.deepEqual(wordLooks({ turn: Math.PI, over: 0 }), { swapped: true, upsideDown: false });
+  assert.deepEqual(wordLooks({ turn: 0, over: Math.PI }), { swapped: false, upsideDown: true });
+  assert.deepEqual(wordLooks({ turn: Math.PI, over: Math.PI }), { swapped: true, upsideDown: true });
+  // Turning keeps the size of things.
+  const [x, y, z] = onCard([0.3, -0.4, 1.2], { turn: 0.7, over: 2.1 });
+  assert.ok(Math.abs(Math.hypot(x, y, z) - 1.3) < 1e-12);
+});

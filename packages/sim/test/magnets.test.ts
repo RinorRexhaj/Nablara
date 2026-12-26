@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  BETZ,
+  CAR,
+  COIL,
+  CRANK,
+  CrankSolver,
+  type CrankState,
+  DriveSolver,
+  type DriveState,
+  groundField,
+  LoopSolver,
+  type LoopState,
+  NeedleSolver,
+  type NeedleState,
+  swingTime,
+  TurbineSolver,
+  type TurbineState,
+  tableField,
+} from '../src/solvers/magnets.ts';
+
+const wait = (solver: { step(): void; dt: number }, seconds: number) => {
+  for (let i = 0; i < seconds / solver.dt; i++) solver.step();
+};
+
+test('a needle swings as often as the exact law says, and keeps its energy', () => {
+  const solver = new NeedleSolver<{ b: number; to: number }>(({ b, to }) => [b * Math.cos(to), b * Math.sin(to)], 0);
+  solver.reset({ b: 40e-6, to: 0.05 }, 1);
+  solver.setParams({ to: 0 });
+  const before = solver.invariants().energy as number;
+  let crossed = 0;
+  let [first, last] = [0, 0];
+  let state = solver.read({} as NeedleState);
+  for (let i = 1; i < 40 / solver.dt; i++) {
+    const old = state.angle;
+    solver.step();
+    state = solver.read(state);
+    if (old < 0 && state.angle >= 0) {
+      if (!crossed) first = i;
+      crossed++;
+      last = i;
+    }
+  }
+  const period = ((last - first) * solver.dt) / (crossed - 1);
+  assert.ok(Math.abs(period / swingTime(40e-6) - 1) < 1e-3, `${period} ${swingTime(40e-6)}`);
+  assert.ok(Math.abs((solver.invariants().energy as number) - before) < 1e-2 * 1.75e-2);
+});
+
+test('the field over a round magnet dips with twice the tangent of the latitude', () => {
+  for (const degrees of [-70, -20, 10, 45, 80]) {
+    const latitude = (degrees * Math.PI) / 180;
+    const [north, down] = groundField({ latitude, way: 1 });
+    assert.ok(Math.abs(down / north - 2 * Math.tan(latitude)) < 1e-9);
+  }
+  // Twice as strong at the poles as at the equator.
+  assert.ok(
+    Math.abs(
+      Math.hypot(...groundField({ latitude: Math.PI / 2, way: 1 })) /
+        Math.hypot(...groundField({ latitude: 0, way: 1 })) -
+        2,
+    ) < 1e-9,
+  );
+});
+
+test('a bar magnet is twice as strong off its end as off its side', () => {
+  const side = tableField({ away: 0.2, turn: 0 })[0] - 20e-6;
+  const end = tableField({ away: 0.2, turn: Math.PI / 2 })[1];
+  assert.ok(Math.abs(end / -side - 2) < 1e-9);
+  assert.ok(Math.abs(end - (2e-7 * 1) / 0.2 ** 3) < 1e-12);
+});
+
+test('a motor without rubbing or load runs up to the speed whose own voltage balances the battery', () => {
+  const solver = new LoopSolver();
+  const settings = { volts: 6, field: 0.4, swap: 1 };
+  solver.reset(settings, 1);
+  wait(solver, 6);
+  const { turning } = solver.read({} as LoopState);
+  // ∫ |sin| (V − k |sin| ω) = rubbing: with k = N A B, 2V/π − k ω/2 = rub ω R / k.
+  const k = COIL.wires * COIL.area * settings.field;
+  const wanted = (2 * settings.volts) / Math.PI / (k / 2 + (COIL.rub * COIL.ohms) / k);
+  assert.ok(Math.abs(turning / wanted - 1) < 0.03, `${turning} ${wanted}`);
+});
+
+test('without swapping the current, the coil only lines up with the magnets', () => {
+  const solver = new LoopSolver();
+  solver.reset({ volts: 6, field: 0.4, swap: 0 }, 1);
+  wait(solver, 16);
+  const { angle, turning } = solver.read({} as LoopState);
+  assert.ok(Math.abs(angle) < 0.05 && Math.abs(turning) < 0.05, `${angle} ${turning}`);
+});
+
+test('an electric car wastes and wins back energy, and none gets lost on the way', () => {
+  const solver = new DriveSolver();
+  solver.reset({ pedal: 1 }, 1);
+  let at100 = 0;
+  while (solver.read({} as DriveState).speed < 100 / 3.6) {
+    solver.step();
+    at100 += solver.dt;
+  }
+  assert.ok(at100 > 4.5 && at100 < 8, `${at100}`);
+  solver.setParams({ pedal: -0.6 });
+  wait(solver, 14);
+  const { used, back, speed } = solver.read({} as DriveState);
+  assert.ok(speed < 0.2, `${speed}`);
+  assert.ok(back > 0.5 * used && back < used);
+  assert.ok(Math.abs((solver.invariants().energy as number) / used) < 1e-9);
+  assert.ok(CAR.grip * CAR.most > 300);
+});
+
+test('a generator makes the exact voltage, and every joule in the lamp comes from the hand', () => {
+  const solver = new CrankSolver();
+  solver.reset({ speed: 2, wires: 400, lamp: 1 }, 1);
+  wait(solver, 4);
+  let top = 0;
+  let mean = 0;
+  const n = 1 / 2 / solver.dt;
+  for (let i = 0; i < n; i++) {
+    solver.step();
+    const { volts, amps } = solver.read({} as CrankState);
+    top = Math.max(top, volts);
+    mean += amps ** 2 / n;
+  }
+  const peak = 400 * CRANK.field * CRANK.area * 4 * Math.PI;
+  assert.ok(Math.abs(top / peak - 1) < 1e-3, `${top} ${peak}`);
+  assert.ok(Math.abs(mean / (peak ** 2 / 2 / (CRANK.lamp + 400 * CRANK.wire) ** 2) - 1) < 2e-3);
+  assert.ok(Math.abs(solver.invariants().energy as number) < 1e-9);
+});
+
+test('twice the wind gives eight times the power, and never more than nature allows', () => {
+  const power = (wind: number) => {
+    const solver = new TurbineSolver();
+    solver.reset({ wind, blade: 50 }, 1);
+    wait(solver, 400);
+    const { power, share } = solver.read({} as TurbineState);
+    assert.ok(
+      share < BETZ && Math.abs(power / TurbineSolver.wind({ wind, blade: 50 }) - 0.45) < 0.005,
+      `${power} ${share}`,
+    );
+    return power;
+  };
+  assert.ok(Math.abs(power(10) / power(5) - 8) < 0.1);
+});

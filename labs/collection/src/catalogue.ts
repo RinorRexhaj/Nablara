@@ -1,17 +1,26 @@
 import type { Lab } from '@nablara/lab/define';
 import balloon from './balloon/index.ts';
 import billiards from './billiards/index.ts';
+import bluesky from './bluesky/index.ts';
 import cat from './cat/index.ts';
 import coaster from './coaster/index.ts';
+import compass from './compass/index.ts';
+import doubleslit from './doubleslit/index.ts';
 import drone from './drone/index.ts';
 import engine from './engine/index.ts';
+import fibre from './fibre/index.ts';
 import freekick from './freekick/index.ts';
 import fridge from './fridge/index.ts';
 import gas from './gas/index.ts';
+import generator from './generator/index.ts';
 import glasses from './glasses/index.ts';
 import gyroscope from './gyroscope/index.ts';
+import mirror from './mirror/index.ts';
+import motor from './motor/index.ts';
 import orbit from './orbit/index.ts';
 import pendulum from './pendulum/index.ts';
+import plane from './plane/index.ts';
+import rainbow from './rainbow/index.ts';
 import sailing from './sailing/index.ts';
 import ship from './ship/index.ts';
 import skater from './skater/index.ts';
@@ -28,10 +37,10 @@ export interface Category {
  * list, and the tests play every lab in it. Lab 1 has a package of its own and stands first in the first category.
  */
 export const CATEGORIES: readonly Category[] = [
-  { name: 'Electricity and magnetism', labs: [] },
+  { name: 'Electricity and magnetism', labs: [compass, motor, generator, plane] },
   { name: 'Motion and forces', labs: [gyroscope, pendulum, skater, coaster, freekick, billiards, cat] },
   { name: 'Flight, wind and water', labs: [wing, balloon, drone, sailing, ship] },
-  { name: 'Light', labs: [glasses] },
+  { name: 'Light', labs: [rainbow, bluesky, mirror, glasses, fibre, doubleslit] },
   { name: 'Heat and engines', labs: [gas, fridge, engine] },
   { name: 'Space', labs: [orbit] },
 ];

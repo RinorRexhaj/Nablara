@@ -148,6 +148,19 @@ export class LabModel<P extends object, S extends object> {
     this.check();
   }
 
+  /** Goes to the moment that the part picked for its picture, and waits there. */
+  pose(): void {
+    const { picture, pace } = this.part;
+    this.restart({ ...this.status, params: { ...this.status.params, ...picture?.set }, paused: true });
+    // A start forgets how often buttons were pressed, so they are pressed after it.
+    if (picture?.set) this.runner.setParams(picture.set as Partial<P>);
+    const steps = Math.round(((picture?.seconds ?? 0) * pace) / this.dt);
+    for (let i = 0; i < steps && !this.hasEnded(this.status.params); i++) this.runner.stepOnce();
+    this.look();
+    this.update({ ...this.status, paused: this.moves });
+    this.check();
+  }
+
   /** Moves on by one frame. */
   advance(frameSeconds: number): void {
     if (!this.running) return;
