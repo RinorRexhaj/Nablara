@@ -12,7 +12,7 @@ const radius = (s: LoopState) => {
   const bend = (s.feel - (s.up[1] ?? 1)) * 9.81;
   return s.stage === 3 ? NaN : Math.abs(bend) < 1e-6 ? Infinity : fast(s) ** 2 / bend;
 };
-/** 0 is level, 90° straight up or down, and 180° upside down. */
+/** How far it is tipped over: 0 is level, 90° straight up or down, and 180° upside down. */
 const slope = (s: LoopState) => Math.acos(Math.min(1, Math.max(-1, s.up[1] ?? 1)));
 
 export default lab({
@@ -41,7 +41,7 @@ export default lab({
     pace: 0.22,
     stepTime: 0.03,
     again: 'Let go',
-    ended: (s) => s.stage === 4 || (s.stage === 3 && (s.at[1] ?? 0) <= 0) || (s.stage === 2 && (s.at[0] ?? 0) > 0.4),
+    ended: (s) => s.stage === 4 || (s.stage === 3 && (s.at[1] ?? 0) <= 0),
     goals: [
       {
         text: 'Get the ball all the way round',
@@ -64,6 +64,7 @@ export default lab({
         return s.least < 0.5
           ? 'It got round, but only just.'
           : 'It got round, and was pressed against the track all the way.';
+      if (s.stage === 5) return 'A belt pulls it back up the hill. Then the next round begins.';
       if (s.stage === 4) return 'It was too slow for the loop, and rolled back.';
       return 'Too slow at the top. Its weight bends its way more than the loop does, so it falls away from the track.';
     },
@@ -83,7 +84,7 @@ export default lab({
         },
         speed: { word: 'speed', sign: 'v', value: fast, unit: 'm/s', decimals: 1 },
         bend: { word: 'bend radius', sign: 'r', value: radius, unit: 'm', endless: 'straight' },
-        slope: { word: 'slope', sign: 'θ', value: slope, unit: '°', size: Math.PI / 180, decimals: 0 },
+        slope: { word: 'tilt', sign: 'θ', value: slope, unit: '°', size: Math.PI / 180, decimals: 0 },
       },
     },
     key: [
@@ -93,6 +94,7 @@ export default lab({
     ],
     views: [
       { name: '3D', from: [0.75, 0.5, 2.3], fit: [4.1, 1.95] },
+      { name: 'The whole track', from: [0.3, 0.75, 1.5], fit: [10.6, 5.4], at: [-2.2, 1.6, -0.7] },
       { name: 'From the side', from: [0, 0, 1], fit: [4.3, 2.1], flat: true },
     ],
     middle: [-1.5, 1.35, 0],
@@ -101,6 +103,7 @@ export default lab({
     simplified: [
       'The ball slides without rubbing or rolling. A ball that rolls needs a slightly higher hill, because some of its energy goes into turning.',
       'The loop leans a little to the side, so that the ways in and out pass each other. That is left out of the sums.',
+      'After the loop, brakes and a belt take over. They decide how fast the ball goes on the way back.',
     ],
     rule: [
       'Things fly straight on if nothing pushes them. To go round a bend, something has to push toward its middle.',
@@ -116,6 +119,7 @@ export default lab({
     intro:
       'Build the ride, and test it with dummies first. People shouldn’t feel more than about five times their weight.',
     place: 'A roller coaster',
+    day: true,
     solver: () => new LoopSolver(1 / 500),
     start: { height: 30, drop: 0, loop: REAL },
     controls: [
@@ -141,7 +145,7 @@ export default lab({
     ],
     pace: 1,
     again: 'Go',
-    ended: (s) => s.stage === 4 || (s.stage === 3 && (s.at[1] ?? 0) <= 0) || (s.stage === 2 && (s.at[0] ?? 0) > 34),
+    ended: (s) => s.stage === 4 || (s.stage === 3 && (s.at[1] ?? 0) <= 0),
     goals: [
       {
         text: 'Get the train through the round loop, and see how heavy people would feel',
@@ -166,6 +170,7 @@ export default lab({
         return s.most < 5
           ? 'Through the loop, and nobody was pressed too hard.'
           : 'Through the loop, but the push at the bottom was too much for people.';
+      if (s.stage === 5) return 'The chain pulls the train up the hill again. All its speed comes from this height.';
       if (s.stage === 4) return 'Too slow for the loop. The train rolls back.';
       return 'Too slow. A real train has wheels on both sides of the rail, so it would hang there instead of falling.';
     },
@@ -186,7 +191,7 @@ export default lab({
         },
         speed: { word: 'speed', sign: 'v', value: fast, unit: 'm/s', decimals: 1 },
         bend: { word: 'bend radius', sign: 'r', value: radius, unit: 'm', endless: 'straight' },
-        slope: { word: 'slope', sign: 'θ', value: slope, unit: '°', size: Math.PI / 180, decimals: 0 },
+        slope: { word: 'tilt', sign: 'θ', value: slope, unit: '°', size: Math.PI / 180, decimals: 0 },
       },
     },
     key: [
@@ -194,14 +199,16 @@ export default lab({
       { mark: 'going', color: 'going', text: 'Where it’s going' },
     ],
     views: [
-      { name: '3D', from: [0.85, 0.35, 2.2], fit: [3.9, 1.85] },
-      { name: 'From the side', from: [0, 0, 1], fit: [4.1, 2.1], flat: true },
+      { name: '3D', from: [1.25, 0.42, 1.7], fit: [4.6, 2.5] },
+      { name: 'The whole ride', from: [0.3, 0.8, 1.35], fit: [12.4, 6.4], at: [-2.6, 1.5, -0.8] },
+      { name: 'From the side', from: [0, 0, 1], fit: [8.6, 3.2], at: [-2.2, 2.9, 0], flat: true },
     ],
-    middle: [-0.9, 1.45, 0],
+    middle: [-0.7, 1.65, 0],
     unseen:
       'A train with riders goes through a loop. In a round loop they feel more than six times their weight at the bottom. In a teardrop loop it stays below five.',
     simplified: [
       'The train doesn’t rub on the rails or the air. A real one loses some speed, so its hill is higher.',
+      'After the loop, brakes and a chain take over. They decide how fast the train goes on the way back.',
       'It is worked out for the car in the middle. In front and at the back it feels a little different.',
       'If it is too slow, it falls here. Real trains also have wheels under the rail that hold them on.',
     ],
