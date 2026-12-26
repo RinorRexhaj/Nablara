@@ -207,7 +207,9 @@ export default lab({
       if (end === 2) return touched === 1 ? 'It bounces into the goal!' : 'It’s in the goal!';
       if (end === 3) return 'It hit the wall.';
       if (end === 4) return s.held > 0.5 ? 'The keeper has it.' : 'The keeper got a hand to it.';
-      if (end === 5) return touched === 4 ? 'It came back from the post, and stayed out.' : 'It missed the goal.';
+      if (touched === 4)
+        return end ? 'It came back from the frame of the goal, and stayed out.' : 'It hit the frame of the goal!';
+      if (end === 5) return 'It missed the goal.';
       if (end === 1) return 'It stopped before the goal.';
       return touched ? 'It bounces. That counts too, if it goes in.' : 'The ball is on its way.';
     },
