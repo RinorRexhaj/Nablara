@@ -15,7 +15,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   // One picture for every system, because the software renderer draws the same everywhere.
   snapshotPathTemplate: '{testDir}/pictures/{arg}{ext}',
-  expect: { toHaveScreenshot: { maxDiffPixels: 50 } },
+  // Vite's preview server now and then holds a page back for five seconds, on Windows at least. Checks wait longer than that.
+  expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixels: 50 } },
   use: {
     baseURL: `http://localhost:${PORT}`,
     browserName: 'chromium',

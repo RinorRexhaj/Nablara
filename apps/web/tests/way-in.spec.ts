@@ -78,7 +78,7 @@ for (const viewport of SCREENS)
 
     /** Where Earth is on the page: first where the opening page had it, then on the card. */
     const places = await page
-      .locator('.card [data-ground="world"] img')
+      .locator('#charged-particle [data-ground="world"] img')
       .evaluate(async (img: HTMLImageElement, earth) => {
         await img.decode(); // it may still be loading, and would be an empty square in the photographs
         const { x, y, width, height } = img.getBoundingClientRect();
@@ -113,7 +113,11 @@ for (const viewport of SCREENS)
       const place = { x: Math.round(earth.x) - half, y: Math.round(earth.y) - half, width: 2 * half, height: 2 * half };
       const pictures = [await only('old', 'new', place), await only('new', 'old', place)];
       const fit = await blank.evaluate(layOnEachOther, { pictures, radius: Math.floor(earth.radius * 0.8) });
-      expect(Math.hypot(fit?.right ?? 9, fit?.down ?? 9), `pixels between the two, ${moment}`).toBeLessThanOrEqual(1.5);
+      // The browser photographs the card at its small size, on whole pixels, and blows that up for the start. Nobody sees it
+      // yet: it fades in once Earth is nearly there. One pixel of the card covers about four then, and half of one may be off.
+      const allowed = Math.max(1.5, earth.radius / places.end.radius / 2);
+      const between = Math.hypot(fit?.right ?? 99, fit?.down ?? 99);
+      expect(between, `pixels between the two, ${moment}`).toBeLessThanOrEqual(allowed);
       expect(fit?.difference, `average difference in colour, out of 255, ${moment}`).toBeLessThan(12);
     }
   });

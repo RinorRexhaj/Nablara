@@ -43,15 +43,17 @@ export async function fits(page: Page, mustSee: string[], mayScroll = (page.view
       if (mayScroll) await item.scrollIntoViewIfNeeded();
       await expect(item, selector).toBeInViewport({ ratio: mayScroll ? 0.9 : 0.99 });
     }
-  const problems = await page.evaluate(() => {
+  expect(await cutOff(page)).toEqual({ sideways: 0, cut: [] });
+  expect(await accessibilityProblems(page)).toEqual([]);
+}
+/** How far the page scrolls sideways, and texts that don't fit where they are. */
+export const cutOff = (page: Page) =>
+  page.evaluate(() => {
     const cut = [...document.querySelectorAll<HTMLElement>('button, .btn, li, h1, h2, p, dd, output, label')]
       .filter((e) => e.checkVisibility() && !e.closest('.sr, nav .words, .names') && e.clientWidth > 1)
       .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1);
     return { sideways: document.documentElement.scrollWidth - innerWidth, cut: cut.map((e) => e.textContent) };
   });
-  expect(problems).toEqual({ sideways: 0, cut: [] });
-  expect(await accessibilityProblems(page)).toEqual([]);
-}
 
 /** Holds back every script until the returned function is called. */
 export async function holdScripts(page: Page) {

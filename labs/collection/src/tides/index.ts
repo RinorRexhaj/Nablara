@@ -143,7 +143,7 @@ export default lab({
       {
         text: 'Make the water at the end rise and fall by more than 12 metres',
         praise:
-          'The bay swings along, like a swing that gets a push at just the right moment. The real bay is about 280 km long.',
+          'The bay swings along, like a swing that gets a push at just the right moment. The real one needs about 13 hours a swing.',
         reached: (s) => s.range > 12,
         by: [{ long: 300e3 }, 25],
       },

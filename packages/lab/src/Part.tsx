@@ -104,8 +104,10 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
         )}
         {!trouble && (
           <>
-            {key}
-            <Readouts model={model} />
+            <div className="over">
+              {key}
+              <Readouts model={model} />
+            </div>
             <ChartLine model={model} />
             {model.moves && <p className="slow">{part.timeLabel ?? timeLabel(part.pace)}</p>}
             <fieldset className="views">

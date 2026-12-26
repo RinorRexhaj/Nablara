@@ -137,7 +137,8 @@ export default lab({
     goals: [
       {
         text: 'Meet the wave where the sea is more than 100 m deep',
-        praise: 'A few captains did just that in 2011 and saved their boats. The wave passed under them.',
+        praise:
+          'Many fishermen did this in 2011. In deep water the wave only lifted their boats. Others left too late.',
         reached: (s) => s.met > 100 && s.crest > s.ship + 3000,
         by: [{ leave: 1, speed: 35 * KMH }, 15],
       },
@@ -179,7 +180,7 @@ export default lab({
       'The sea off Japan, cut open from the side: a deep trench on the left, and a harbour on the right. A wide wave runs toward the coast and grows. A small ship sails out to meet it. In deep water it only lifts the ship. At the harbour it is more than ten metres high.',
     simplified: [
       'Heights of waves are drawn about 3,000 times too large for the width of the sea, and the depth on a scale that stretches the shallow part.',
-      'The shape of the sea floor and the lift by the quake are plain curves, chosen so that a buoy 20 km from the coast rises as much as the real one did, by almost 7 m.',
+      'The shape of the sea floor and the lift by the quake are plain curves, chosen so that a buoy in 200 m of water rises as much as the real one off Kamaishi did, by almost 7 m.',
       'Real harbours are narrow, and the water can climb much higher there.',
     ],
     rule: [

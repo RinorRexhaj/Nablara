@@ -54,7 +54,7 @@ test('a low wave grows on a slope with the fourth root of the depth (Green’s l
 test('the wave off Japan is as high and as fast as the one of March 2011', () => {
   const solver = new sea.CaptainSolver();
   solver.reset({ leave: 60, speed: 8 }, 1);
-  // A buoy about 20 km off Kamaishi, where the sea is 204 m deep, rose by 6.7 m.
+  // A buoy 18 km off Kamaishi, where the sea is 204 m deep, rose by 6.7 m.
   const floor = sea.coast();
   const buoy = floor.findIndex((v) => v > -204);
   let [most, time] = [0, 0];

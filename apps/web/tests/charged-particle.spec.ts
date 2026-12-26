@@ -1,3 +1,4 @@
+import { CATEGORIES } from '@nablara/labs/catalogue';
 import {
   accessibilityProblems,
   button,
@@ -168,7 +169,8 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await page.goto('/');
   await press('Tab', 'Enter');
   await expect(page).toHaveTitle('All labs | Nablara');
-  await press('Tab', 'Enter', 'Tab'); // past the sidebar, to the first card
+  await press('Tab', 'Enter'); // past the sidebar
+  for (let i = 0; i < CATEGORIES.length + 1; i++) await press('Tab'); // the subjects, and then the first card
   await expect(page.getByRole('link', { name: /northern lights/ })).toBeFocused();
   await press('Enter');
   await expect(page).toHaveTitle('Charged particle | Nablara');
@@ -578,7 +580,7 @@ for (const viewport of SIZES)
       await onlyThePanelScrolls(page);
       await openAllFolds(page);
       await fits(page, ['.run button', '.go', '.now']); // still in view, without scrolling
-      await fits(page, ['details[open] p', 'details[open] li'], true);
+      await fits(page, ['.panel details[open] p', '.panel details[open] li'], true);
     });
 
     test('the real world fits, first while it is trapped, then with the sky glowing and everything open', async ({
@@ -602,6 +604,6 @@ for (const viewport of SIZES)
       expect(await panel.evaluate((panel) => panel.clientWidth)).toBe(width); // no scrollbar pushed the words together
       await openAllFolds(page);
       await fits(page, ['.run button', '.go', '.now']);
-      await fits(page, ['details[open] p', 'details[open] li'], true);
+      await fits(page, ['.panel details[open] p', '.panel details[open] li'], true);
     });
   });

@@ -1,10 +1,21 @@
 /* What labs made with this package have in their scene besides lab 1's: numbers, a chart, and buttons that do something. */
 
-/* ---------- numbers beside the scene, at the top right. The key keeps to the left of them. */
-.readouts {
+/* ---------- over the top of the scene: the key, and to the right of it the numbers. Neither ever covers the other. */
+.over {
   position: absolute;
-  top: var(--s-3);
-  right: var(--s-4);
+  inset: var(--s-3) var(--s-4) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s-4);
+  pointer-events: none;
+}
+.over .key {
+  position: static;
+  flex: 1 1 0;
+}
+.readouts {
+  flex: none;
   display: grid;
   gap: 2px;
   margin: 0;
@@ -13,7 +24,6 @@
   background: color-mix(in srgb, var(--ground) 88%, transparent);
   font-size: var(--t-small);
   line-height: 1.5;
-  pointer-events: none;
 }
 .readouts div {
   display: flex;
@@ -30,9 +40,6 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
-}
-.stage:has(.readouts) > .key {
-  right: 230px;
 }
 
 .chart {
@@ -81,10 +88,10 @@
   }
 }
 @media (max-width: 599px), (max-height: 520px) {
+  .over {
+    inset: var(--s-1) auto auto var(--s-1);
+  }
   .readouts {
-    top: var(--s-1);
-    right: auto;
-    left: var(--s-1);
     gap: 0;
     line-height: 1.35;
   }
