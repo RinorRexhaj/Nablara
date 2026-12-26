@@ -1,0 +1,21 @@
+import type { Lab } from '@nablara/lab/define';
+import gas from './gas/index.ts';
+import glasses from './glasses/index.ts';
+import orbit from './orbit/index.ts';
+
+export interface Category {
+  name: string;
+  /** Every lab here works, in both parts. */
+  labs: readonly Lab[];
+}
+
+/**
+ * All labs made with this package, in the order the site shows them. The site builds its pages, cards and menu from this
+ * list, and the tests play every lab in it. Lab 1 has a package of its own and stands first in the first category.
+ */
+export const CATEGORIES: readonly Category[] = [
+  { name: 'Electricity and magnetism', labs: [] },
+  { name: 'Light', labs: [glasses] },
+  { name: 'Heat and engines', labs: [gas] },
+  { name: 'Space', labs: [orbit] },
+];

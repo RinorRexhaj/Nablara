@@ -4,6 +4,8 @@ import type { Solver } from './solver.ts';
 const KEYFRAME_EVERY = 240;
 /** With more snapshots than this, every second one goes. So a run that never ends doesn't fill the memory. */
 const MOST_KEYFRAMES = 512;
+/** The same for labs with a large state, such as a gas or a grid. */
+const MOST_BYTES = 16e6;
 /** A longer frame drops time, so a slow device lags instead of falling further and further behind. */
 const LONGEST_FRAME_SECONDS = 0.1;
 
@@ -54,6 +56,7 @@ export class FixedStepRunner<P extends object, S> {
     for (const tick of this.keyframes.keys()) if (tick > this.tick) this.keyframes.delete(tick);
     this.inputs.push({ tick: this.tick, params });
     this.solver.setParams(params);
+    this.solver.read(this.curr);
   }
 
   /** Takes the whole steps that fit in this frame. Returns the blend factor between `prev` and `curr`, in [0, 1). */
@@ -95,8 +98,9 @@ export class FixedStepRunner<P extends object, S> {
   }
 
   private store(): void {
-    this.keyframes.set(this.tick, this.solver.snapshot());
-    if (this.keyframes.size <= MOST_KEYFRAMES) return;
+    const snapshot = this.solver.snapshot();
+    this.keyframes.set(this.tick, snapshot);
+    if (this.keyframes.size <= Math.min(MOST_KEYFRAMES, MOST_BYTES / snapshot.byteLength)) return;
     this.keyframeEvery *= 2;
     for (const tick of this.keyframes.keys()) if (tick % this.keyframeEvery) this.keyframes.delete(tick);
   }

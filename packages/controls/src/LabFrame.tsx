@@ -56,6 +56,8 @@ export interface RunBarProps {
   /** What the first button does in this lab, such as "Launch". Where there is room it says "again" too. */
   launch: string;
   playing: boolean;
+  /** Nothing moves by itself in this lab, so there is nothing to run or stop. */
+  still?: boolean;
   onAgain: () => void;
   onPlayOrPause: () => void;
   onStep: () => void;
@@ -69,10 +71,10 @@ export interface RunBarProps {
  * Under the scene: run it, stop it, move it on a little, what is happening in words, and where to go next. Phones show the
  * words under the scene and the rest at the bottom of the screen, where a thumb reaches.
  */
-export function RunBar({ launch, playing, onAgain, onPlayOrPause, onStep, next, children }: RunBarProps) {
+export function RunBar({ launch, playing, still, onAgain, onPlayOrPause, onStep, next, children }: RunBarProps) {
   return (
     <div className="bar">
-      <div className="run">
+      <div className="run" hidden={still}>
         <button type="button" className="btn" onClick={onAgain}>
           <RestartIcon />
           <span>

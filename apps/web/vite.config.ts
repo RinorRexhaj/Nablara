@@ -2,8 +2,9 @@ import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { markup } from './markup.ts';
+import { LAB_PAGES, labPages } from './pages.ts';
 
-/** Every page is its own HTML file, so its words show before any script loads. A page missing here is missing from the site. */
+/** Every page is its own HTML file, so its words show before any script loads. The labs in the collection add theirs. */
 const PAGES = [
   'index.html',
   'labs/index.html',
@@ -12,11 +13,11 @@ const PAGES = [
 ];
 
 export default defineConfig({
-  plugins: [markup(), react()],
+  plugins: [labPages(), markup(), react()],
   server: { port: 5180, strictPort: true },
   preview: { port: 5189, strictPort: true },
   build: {
-    rolldownOptions: { input: PAGES.map((page) => path.resolve(import.meta.dirname, page)) },
+    rolldownOptions: { input: [...PAGES.map((page) => path.resolve(import.meta.dirname, page)), ...LAB_PAGES] },
     chunkSizeWarningLimit: 900, // three.js, React and the lab are one 830 KB file before compression
   },
 });

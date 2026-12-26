@@ -2,9 +2,14 @@
   "name": "@nablara/scene",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./earth": "./src/earth/index.ts",
+    "./earth/map": "./src/earth/map.ts",
+    "./pieces": "./src/pieces/index.ts"
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p . && tsc -p tools"
   },
   "dependencies": {
     "three": "catalog:"

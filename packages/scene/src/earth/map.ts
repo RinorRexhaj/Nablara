@@ -20,9 +20,10 @@ export function place([longitude, latitude]: Point, radius = 1): Vector3 {
   return new Vector3(out * Math.cos(east), radius * Math.sin(north), -out * Math.sin(east));
 }
 
-/** The solver's magnet stands straight up, so the map is turned to fit it. The longitude `facing` ends up toward +z. */
-export function mapTurn(facing: number): Quaternion {
-  const lean = new Quaternion().setFromUnitVectors(place(MAGNET_POLE), UP);
+/** Turns the map so that the chosen axis stands straight up. The longitude `facing` ends up toward +z. */
+export function mapTurn(facing: number, up: 'magnet' | 'pole' = 'magnet'): Quaternion {
+  const lean = new Quaternion();
+  if (up === 'magnet') lean.setFromUnitVectors(place(MAGNET_POLE), UP);
   const front = place([facing, 0]).applyQuaternion(lean);
   return new Quaternion().setFromAxisAngle(UP, -Math.atan2(front.x, front.z)).multiply(lean);
 }

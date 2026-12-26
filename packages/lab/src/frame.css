@@ -1,0 +1,101 @@
+/* What labs made with this package have in their scene besides lab 1's: numbers, a chart, and buttons that do something. */
+
+/* ---------- numbers beside the scene, at the top right. The key keeps to the left of them. */
+.readouts {
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-4);
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  /* Never quite solid. Chromium leaves out what a solid box hides of the scene, and does so at the wrong height. */
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  font-size: var(--t-small);
+  line-height: 1.5;
+  pointer-events: none;
+}
+.readouts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.readouts dt {
+  color: var(--on-ground-soft);
+}
+.readouts dd {
+  min-width: 5.5em;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.stage:has(.readouts) > .key {
+  right: 230px;
+}
+
+.chart {
+  position: absolute;
+  right: var(--s-4);
+  bottom: calc(var(--s-4) + 34px);
+  width: 216px;
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  color: var(--on-ground-soft);
+  font-size: var(--t-small);
+  pointer-events: none;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 58px;
+}
+.chart path {
+  fill: none;
+  stroke: var(--on-ground);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.chart .floor {
+  stroke: var(--on-ground-soft);
+  stroke-width: 1;
+}
+
+/* ---------- a button in the panel that does something in the scene */
+.act {
+  justify-self: start;
+}
+.act + .act {
+  margin-top: calc(-0.5 * var(--s-2));
+}
+.choice .row:has(> :nth-child(3)) {
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+}
+
+/* ---------- small: the key is in the panel there, so the numbers move to the left, and the chart goes */
+@media (max-width: 999px), (max-height: 520px) {
+  .chart {
+    display: none;
+  }
+}
+@media (max-width: 599px), (max-height: 520px) {
+  .readouts {
+    top: var(--s-1);
+    right: auto;
+    left: var(--s-1);
+    gap: 0;
+    line-height: 1.35;
+  }
+  .readouts dd {
+    min-width: 0;
+  }
+  /* The numbers have its place at the top. */
+  .stage:has(.readouts) > .slow {
+    inset: auto var(--s-1) var(--s-1) auto;
+    max-width: 42%;
+    text-align: right;
+    line-height: 1.3;
+  }
+}

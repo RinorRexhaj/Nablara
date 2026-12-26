@@ -1,6 +1,6 @@
 import { airMaterial, token } from '@nablara/scene';
+import { globe } from '@nablara/scene/earth';
 import { DirectionalLight, Mesh, MeshLambertMaterial, type Object3D, SphereGeometry, Vector3 } from 'three';
-import { globe } from './globe.ts';
 
 /** The longitude toward +z, which is in the middle of the picture when nobody has turned it. */
 export const FACING = 15;

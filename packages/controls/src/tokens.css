@@ -59,6 +59,8 @@
   --phys-plus-world: #ff7fb3;
   --phys-minus-bench: #006d7a;
   --phys-minus-world: #4fd3e4;
+  --phys-hot-bench: #c4161c; /* heat. Cold things keep the quiet grey of the apparatus */
+  --phys-hot-world: #ff6257;
   --phys-glow: #5cf09c; /* light from oxygen in the air: real light only, never a button or a tick */
   --phys-glow-high: #ff5566; /* the same gas, higher up */
 
@@ -97,6 +99,15 @@
   --push: var(--phys-push-bench);
   --plus: var(--phys-plus-bench);
   --minus: var(--phys-minus-bench);
+  --hot: var(--phys-hot-bench);
+  --glow: var(--phys-glow);
+  --body: var(--bench-body);
+  --line: var(--bench-line);
+  --shade: var(--bench-shade);
+  --land: var(--bench-land);
+  --lit: var(--bench-land);
+  --soft: var(--bench-soft);
+  --ink: var(--bench-ink);
   --ui-focus: #15171a;
   --ui-focus-gap: #ffffff;
 }
@@ -110,4 +121,13 @@
   --push: var(--phys-push-world);
   --plus: var(--phys-plus-world);
   --minus: var(--phys-minus-world);
+  --hot: var(--phys-hot-world);
+  --glow: var(--phys-glow);
+  --body: var(--world-body);
+  --line: color-mix(in srgb, var(--world), var(--world-lit) 45%);
+  --shade: color-mix(in srgb, var(--world), var(--world-body) 55%);
+  --land: var(--world-land);
+  --lit: var(--world-lit);
+  --soft: var(--world-soft);
+  --ink: var(--world-ink);
 }

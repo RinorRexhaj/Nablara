@@ -1,4 +1,3 @@
-import { segments } from '@nablara/scene';
 import {
   CanvasTexture,
   type Color,
@@ -10,11 +9,14 @@ import {
   type Texture,
   type Vector3,
 } from 'three';
+import { segments } from '../parts.ts';
 import { mapTurn, outlines, place } from './map.ts';
 
 export interface GlobeLook {
   /** The longitude that faces +z. */
   facing: number;
+  /** Which axis stands straight up: that of Earth's magnet, or the one it turns around. */
+  up?: 'magnet' | 'pole';
   sea: Color;
   land: Color;
   coast: Color;
@@ -24,13 +26,13 @@ export interface GlobeLook {
   surface: (map: Texture) => Material;
 }
 
-/** Earth, one unit in radius, with real coastlines. Its axis of magnetism stands straight up, as in the solver. */
-export function globe({ facing, sea, land, coast, grid, gridOpacity, surface }: GlobeLook): Group {
+/** Earth, one unit in radius, with real coastlines. */
+export function globe({ facing, up = 'magnet', sea, land, coast, grid, gridOpacity, surface }: GlobeLook): Group {
   const map = landPicture(sea, land);
   const material = surface(map);
   material.addEventListener('dispose', () => map.dispose());
   const earth = new Group();
-  earth.quaternion.copy(mapTurn(facing));
+  earth.quaternion.copy(mapTurn(facing, up));
   earth.add(
     new Mesh(new SphereGeometry(1, 96, 64), material),
     segments(gridLines(1.002), grid, gridOpacity),

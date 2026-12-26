@@ -1,0 +1,310 @@
+import type { ViewAxes } from '@nablara/controls/directions';
+import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, segments, type Turning, token, Viewpoint } from '@nablara/scene';
+import { between, Curve, Dots, grid, island, Lines, type Point, shine, solid, stars } from '@nablara/scene/pieces';
+import {
+  type BufferGeometry,
+  Color,
+  DirectionalLight,
+  HemisphereLight,
+  type LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  type Object3D,
+  Scene,
+  SphereGeometry,
+  type Sprite,
+  Vector3,
+} from 'three';
+import type { Role } from './define.ts';
+import type { LabModel } from './model.ts';
+
+/** What a scene does with the physics. It only ever reads. */
+export interface Drawing<P, S> {
+  /** Runs for every picture. `s` lies between the two latest steps. */
+  draw(s: S, p: Readonly<P>, time: number): void;
+  /** Runs after every step of the physics, for paths. So they are the same on fast and slow devices. */
+  step?(s: S, p: Readonly<P>, time: number): void;
+  /** Runs at every start. */
+  begin?(s: S, p: Readonly<P>): void;
+}
+/** Builds a scene: puts everything in place once, and returns how to draw it. */
+export type SceneMaker<P extends object, S extends object> = (kit: Kit) => Drawing<P, S>;
+
+export interface SceneEvents {
+  /** The viewer now looks from somewhere else. `view` is an index in the views, or BY_HAND. */
+  onView(view: number, axes: ViewAxes): void;
+  onLost(): void;
+}
+
+const UP = new Vector3(0, 1, 0);
+
+/** What scenes are made with. It knows whether they stand on the pale bench or in the real, dark world. */
+export class Kit {
+  readonly ground: 'bench' | 'world';
+  readonly scene = new Scene();
+  readonly names: ArrowNames;
+  /** Where the names of the arrows stand: above this turn. */
+  readonly turning: Turning = { middle: new Vector3(), reach: 0 };
+  private readonly viewpoint: Viewpoint;
+
+  constructor(ground: 'bench' | 'world', names: ArrowNames, viewpoint: Viewpoint) {
+    this.ground = ground;
+    this.names = names;
+    this.viewpoint = viewpoint;
+  }
+
+  /** How many scene units one pixel covers in the middle of the picture. Marks that must stay visible use it. */
+  get pixel(): number {
+    return 1 / this.viewpoint.pixelsPerUnit;
+  }
+  get camera() {
+    return this.viewpoint.camera;
+  }
+
+  /** The colour with this job on this ground. */
+  color(role: Role | 'ground'): Color {
+    if (role === 'ground') return token(`--${this.ground}`);
+    if (role === 'glow') return token('--phys-glow');
+    if (/^(field|going|push|plus|minus|hot)$/.test(role)) return token(`--phys-${role}-${this.ground}`);
+    if (this.ground === 'world' && role === 'shade') return between(token('--world'), token('--world-body'), 0.55);
+    if (this.ground === 'world' && role === 'line') return between(token('--world'), token('--world-lit'), 0.45);
+    if (this.ground === 'bench' && role === 'lit') return token('--bench-land');
+    return token(`--${this.ground}-${role}`);
+  }
+
+  /** Colours from one to another, for a value from 0 to 1. */
+  range(from: Role | 'ground' | Color, to: Role | Color, steps = 48): (share: number) => Color {
+    const color = (role: Role | 'ground' | Color) => (typeof role === 'string' ? this.color(role) : role);
+    const [a, b] = [color(from), color(to)];
+    const all = Array.from({ length: steps + 1 }, (_, i) => between(a, b, i / steps));
+    return (share) => all[Math.round(Math.min(1, Math.max(0, share)) * steps)] ?? a;
+  }
+
+  add<T extends Object3D>(first: T, ...rest: Object3D[]): T {
+    this.scene.add(first, ...rest);
+    return first;
+  }
+
+  /** Shapes with their edges drawn, given by colour. */
+  solid(
+    shapes: Partial<Record<Role, readonly BufferGeometry[]>>,
+    {
+      edge = this.ground === 'bench' ? 'shade' : 'line',
+      edgeOpacity = 1,
+    }: { edge?: Role | null; edgeOpacity?: number } = {},
+  ): Mesh<BufferGeometry, MeshLambertMaterial> {
+    const painted = Object.entries(shapes).map(([role, shapes]) => [this.color(role as Role), shapes] as const);
+    return this.add(solid(painted, edge && this.color(edge), edgeOpacity));
+  }
+
+  ball(radius: number, role: Role | Color, { lit = true, detail = 32 } = {}): Mesh {
+    const color = typeof role === 'string' ? this.color(role) : role;
+    const material = lit ? new MeshLambertMaterial({ color }) : new MeshBasicMaterial({ color });
+    return this.add(new Mesh(new SphereGeometry(radius, detail, Math.round(detail * 0.7)), material));
+  }
+
+  /** Still, thin lines. Each pair of points is one line. */
+  lines(ends: readonly Point[], role: Role, opacity = 1): LineSegments {
+    return this.add(
+      segments(
+        ends.map((end) => new Vector3(...end)),
+        this.color(role),
+        opacity,
+      ),
+    );
+  }
+  /** Thin lines that change. */
+  moving(most: number, role: Role, opacity = 1): Lines {
+    return this.add(new Lines(most, this.color(role), opacity));
+  }
+  /** A thick line that changes. */
+  curve(pieces: number, role: Role | Color, width = 3): Curve {
+    return this.add(new Curve(pieces, typeof role === 'string' ? this.color(role) : role.clone(), width));
+  }
+  dots(count: number, size: number, role: Role | Color, options?: ConstructorParameters<typeof Dots>[3]): Dots {
+    return this.add(new Dots(count, size, typeof role === 'string' ? this.color(role) : role, options));
+  }
+
+  /** The path of something that moves. */
+  path(role: Role | Color, { width = 3, most = 4000, spacing = 0.02 } = {}): Path {
+    const path = new Path(most, typeof role === 'string' ? this.color(role) : role.clone(), width, spacing);
+    this.add(path);
+    return path;
+  }
+
+  /** An arrow whose length means something. With a `name`, the name stands above the turn that the arrow is on. */
+  arrow(role: 'going' | 'push' | 'field', head: number, name?: string): Force {
+    const force = new Force(this.color(role), head);
+    if (name) this.names.add(name, role, force);
+    this.add(force);
+    return force;
+  }
+
+  /** A name that stands at a place. Move the point it returns, and the name goes along. */
+  label(text: string, at: Point): Vector3 {
+    const place = new Vector3(...at);
+    this.names.addPlace(text, place);
+    return place;
+  }
+
+  /** The pale work surface that "The idea" stands on, and its light. */
+  bench(y = 0, halfX = 1.5, halfZ = 0.75, cell = 0.25): void {
+    this.add(grid(y, halfX, halfZ, cell, this.color('line')));
+    this.light([-2, 4, 3]);
+  }
+
+  /** Light from one side, and a little from everywhere. */
+  light(from: Point, strength = 1): DirectionalLight {
+    const bench = this.ground === 'bench';
+    const lamp = new DirectionalLight(0xffffff, (bench ? 1.6 : 2.6) * strength);
+    lamp.position.set(...from);
+    this.add(lamp, new HemisphereLight(0xffffff, bench ? 0xaab4b8 : 0x3a4a5c, (bench ? 2.4 : 0.9) * strength));
+    return lamp;
+  }
+
+  /** A real place at night: a round piece of ground that fades into the dark, and light from one side. */
+  outdoors(y: number, radius: number, { role = 'land' as Role, share = 0.3, light = [-3, 5, 4] as Point } = {}): Mesh {
+    this.light(light);
+    const dark = this.color('ground');
+    return this.add(island(y, radius, between(dark, this.color(role), share), dark));
+  }
+
+  stars(count = 1400): void {
+    this.add(stars(count, 60, new Color(0xffffff)));
+  }
+
+  shine(size: number, color: Color, opacity = 1): Sprite {
+    return this.add(shine(size, color, opacity));
+  }
+}
+
+/** An arrow that takes a whole vector: its direction, and its length times a scale. */
+export class Force extends Arrow {
+  private readonly from = new Vector3();
+  private readonly way = new Vector3();
+
+  /** Starts at `x, y, z`. `gap` keeps it clear of the thing that it starts from. */
+  set(x: number, y: number, z: number, dx: number, dy: number, dz: number, scale = 1, gap = 0): void {
+    const length = this.way.set(dx, dy, dz).length();
+    if (length > 0) this.way.divideScalar(length);
+    else this.way.copy(UP);
+    this.point(this.from.set(x, y, z), gap, this.way, length * scale);
+  }
+}
+
+/** A path that grows behind a thing. It keeps points only as often as needed. */
+export class Path extends Ribbon {
+  spacing: number;
+  private readonly last = new Vector3();
+  private readonly here = new Vector3();
+  private started = false;
+
+  constructor(most: number, color: Color, width: number, spacing: number) {
+    super(most, color, width);
+    this.spacing = spacing;
+  }
+
+  restart(): void {
+    this.empty();
+    this.started = false;
+  }
+  /** Call this after each step of the physics. */
+  grow(x: number, y: number, z: number): void {
+    this.here.set(x, y, z);
+    if (!this.started) this.last.copy(this.here);
+    this.started = true;
+    if (this.here.distanceTo(this.last) < this.spacing) return;
+    this.addPiece(this.last, this.here);
+    this.last.copy(this.here);
+  }
+  /** Call this for every picture, so the path reaches the thing itself. */
+  reach(x: number, y: number, z: number): void {
+    if (this.started) this.setLiveEnd(this.last, this.here.set(x, y, z));
+  }
+}
+
+/** Shows one part of a lab: makes its scene, and draws it as often as needed. It never moves the physics itself. */
+export class LabScene<P extends object, S extends object> {
+  private readonly model: LabModel<P, S>;
+  private readonly events: SceneEvents;
+  private readonly stage: Stage;
+  private readonly viewpoint: Viewpoint;
+  private readonly kit: Kit;
+  private readonly drawing: Drawing<P, S>;
+  private readonly ground: Color;
+  private readonly unsubscribe: () => void;
+  private launches = -1;
+
+  constructor(
+    host: HTMLElement,
+    model: LabModel<P, S>,
+    ground: 'bench' | 'world',
+    make: SceneMaker<P, S>,
+    events: SceneEvents,
+  ) {
+    this.model = model;
+    this.events = events;
+    this.ground = token(`--${ground}`);
+    this.stage = new Stage(host, {
+      frame: (seconds) => this.draw(seconds),
+      resize: (width, height) => {
+        this.viewpoint.resize(width, height);
+        this.sizeLines();
+      },
+      lost: () => events.onLost(),
+    });
+    const { views, middle = [0, 0, 0], nearest, farthest = 20, fromBelow } = model.part;
+    const tell = () => events.onView(this.viewpoint.current, this.viewpoint.axes());
+    this.viewpoint = new Viewpoint(
+      this.stage.canvas,
+      { views, middle, farthest, ...(nearest && { nearest }), ...(fromBelow && { fromBelow }) },
+      this.stage.invalidate,
+      tell,
+    );
+    this.kit = new Kit(ground, new ArrowNames(host), this.viewpoint);
+    this.drawing = make(this.kit);
+    // Paths are drawn while they are flown. A run that began before this scene did would have half a path.
+    if (model.runner.tick > 0) model.startOver();
+    model.runner.onStep = (state) => this.drawing.step?.(state, model.getStatus().params, model.time);
+    this.unsubscribe = model.subscribe(this.follow);
+    this.show(0);
+    this.follow();
+  }
+
+  show(view: number): void {
+    this.viewpoint.show(view);
+    this.events.onView(view, this.viewpoint.axes());
+  }
+
+  dispose(): void {
+    this.unsubscribe();
+    this.model.runner.onStep = null;
+    this.viewpoint.dispose();
+    this.kit.names.dispose();
+    disposeOf(this.kit.scene);
+    this.stage.dispose();
+  }
+
+  private readonly follow = (): void => {
+    const { launches, params } = this.model.getStatus();
+    if (launches !== this.launches) this.drawing.begin?.(this.model.runner.curr, params);
+    this.launches = launches;
+    this.stage.playing = this.model.running;
+  };
+
+  private sizeLines(): void {
+    this.kit.scene.traverse((object) => {
+      if (object instanceof Ribbon) object.resize(this.stage.width, this.stage.height);
+    });
+  }
+
+  private draw(seconds: number): void {
+    const { model, kit } = this;
+    model.advance(seconds);
+    this.drawing.draw(model.now, model.getStatus().params, model.time);
+    const { camera } = this.viewpoint;
+    this.stage.render(kit.scene, camera, this.ground);
+    kit.names.draw(camera, this.stage.width, this.stage.height, kit.turning);
+  }
+}

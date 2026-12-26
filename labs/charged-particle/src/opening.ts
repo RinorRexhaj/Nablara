@@ -1,4 +1,5 @@
 import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, token } from '@nablara/scene';
+import { globe } from '@nablara/scene/earth';
 import { EARTH_RADIUS, magneticAcceleration, middleOfTurn, START_RADIUS } from '@nablara/sim/charged-particle';
 import {
   BackSide,
@@ -17,7 +18,6 @@ import {
   SphereGeometry,
   Vector3,
 } from 'three';
-import { globe } from './earth/globe.ts';
 import { Lights } from './earth/lights.ts';
 import { lineDirection } from './earth/lines.ts';
 import { magnetLines } from './earth/magnet.ts';
