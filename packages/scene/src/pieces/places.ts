@@ -3,7 +3,7 @@ import {
   BufferAttribute,
   BufferGeometry,
   CanvasTexture,
-  type Color,
+  Color,
   Float32BufferAttribute,
   type LineSegments,
   Mesh,
@@ -91,43 +91,35 @@ export function softRound(hardness = 0): CanvasTexture {
   return picture;
 }
 
-/** The light around a lamp in front of something pale, where adding light would change nothing: a glow and long soft rays. */
+/**
+ * The light around a lamp in front of something pale, where adding light would change nothing. It is the same in every
+ * direction: nearly white at the lamp, then `color`, thinner and thinner until nobody can tell where it ends.
+ */
 export function lampLight(size: number, color: Color): Sprite {
   const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
   const pen = canvas.getContext('2d');
   if (pen) {
-    const fade = (from: number, to: number, strength: number) => {
-      const paint = pen.createRadialGradient(128, 128, from, 128, 128, to);
-      paint.addColorStop(0, `rgba(255,255,255,${strength})`);
-      paint.addColorStop(0.4, `rgba(255,255,255,${strength * 0.38})`);
-      paint.addColorStop(1, 'rgba(255,255,255,0)');
-      return paint;
-    };
-    pen.fillStyle = fade(18, 100, 0.9);
-    pen.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 16; i++) {
-      const long = i % 2 ? 92 : 126;
-      pen.fillStyle = fade(30, long, 0.6);
-      pen.save();
-      pen.translate(128, 128);
-      pen.rotate((i * Math.PI) / 8);
-      pen.beginPath();
-      pen.moveTo(26, -7);
-      pen.lineTo(long, -2);
-      pen.lineTo(long, 2);
-      pen.lineTo(26, 7);
-      pen.translate(-128, -128);
-      pen.fill();
-      pen.restore();
+    const paint = pen.createRadialGradient(128, 128, 0, 128, 128, 128);
+    const [white, steps] = [new Color('#fff0c0'), 24];
+    for (let i = 0; i <= steps; i++) {
+      const out = i / steps;
+      const { r, g, b } = white
+        .clone()
+        .lerp(color, Math.min(1, out * 3.4))
+        .convertLinearToSRGB();
+      const part = [r, g, b].map((v) => Math.round(v * 255)).join();
+      paint.addColorStop(out, `rgba(${part},${0.95 * (1 - out * out) ** 2 * Math.exp(-2.4 * out)})`);
     }
+    pen.fillStyle = paint;
+    pen.fillRect(0, 0, 256, 256);
   }
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
-  const material = new SpriteMaterial({ map, color, depthWrite: false });
+  const material = new SpriteMaterial({ map, depthWrite: false });
   material.addEventListener('dispose', () => map.dispose());
-  const sprite = new Sprite(material);
-  sprite.scale.setScalar(size);
-  return sprite;
+  const glow = new Sprite(material);
+  glow.scale.setScalar(size);
+  return glow;
 }
 
 /** The light around a lamp or a star. It always faces the viewer. */

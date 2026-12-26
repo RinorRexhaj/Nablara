@@ -112,7 +112,7 @@ const idea: SceneMaker<CrankParams, CrankState> = (kit) => {
   );
   kit.solid({ soft: holders }, { edge: null });
   const wire = new Mesh(pipe(coil, 0.007), new MeshBasicMaterial());
-  const halo = kit.add(lampLight(1.5, new Color('#ffb229')));
+  const halo = kit.add(lampLight(1.8, new Color('#ffb229')));
   halo.position.set(lx, ly + 0.1, lz);
   halo.renderOrder = 1;
   // Its light falls on the coils and on the magnet.

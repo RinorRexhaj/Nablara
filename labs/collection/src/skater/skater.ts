@@ -1,5 +1,5 @@
 import { between, type Clothes, type Figure, type FigureModel, type Pose } from '@nablara/scene/figure';
-import { limb } from '@nablara/scene/pieces';
+import { GroundMesh as Ground, limb, type Point } from '@nablara/scene/pieces';
 import { BoxGeometry, Color, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -75,6 +75,7 @@ export class Skater extends Group {
       this.figure.wear(`foot_${side}`, blade);
       return blade;
     });
+    this.figure.wear('head', mask(CLOTHES.shirt, CLOTHES.trim));
     this.add(this.figure);
   }
 
@@ -109,4 +110,50 @@ function skate(side: 1 | -1): Mesh {
   blade.geometry.rotateY(side * FOOT.turn).translate(side * FOOT.x, 0, FOOT.z);
   blade.castShadow = true;
   return blade;
+}
+
+/** From under the chin to the brows, m, and the middle of the head, as the figure stands at rest. */
+const FACE = { low: 1.56, high: 1.754, middle: 0.044 };
+/** A point on the mask: how far around the head from its front, in radians, how far up, from 0 to 1, and `lift` m away from it. */
+function onFace(turn: number, up: number, lift = 0): Point {
+  const chin = (1 - up) ** 4;
+  const x = (0.101 - 0.05 * chin + lift) * Math.sin(turn);
+  const behind = Math.cos(turn) < 0;
+  // The nose shows through the cloth.
+  const ridge = Math.max(0, Math.sin(Math.PI * Math.min(1, up * 1.12 + 0.02))) ** 1.6;
+  const nose = behind ? 0 : 0.02 * ridge * Math.exp(-((x / (0.02 - 0.008 * up)) ** 2));
+  const deep = (behind ? 0.115 : 0.126 - 0.012 * (up ** 3 + chin)) + lift;
+  return [x, FACE.low + (FACE.high - FACE.low) * up, FACE.middle + deep * Math.cos(turn) + nose];
+}
+
+/** A winter mask with goggles, which leave nothing of the face to see. */
+function mask(cloth: Color, frame: Color): Mesh {
+  const shape = new Ground();
+  /** A piece that goes `wide` to both sides of the nose, narrower at its ends, with a dent above the nose. */
+  const glasses = (wide: number, low: number, high: number, lift: number) => (i: number, j: number) => {
+    const share = 1 - i / 10;
+    const middle = (low + high) / 2;
+    const edge = j < 2 ? low + 0.05 * Math.exp(-(((share * wide) / 0.16) ** 2)) : high;
+    const up = middle + ((edge - middle) * Math.abs(j - 2) * (1 - 0.35 * share ** 4)) / 2;
+    return onFace(share * wide, up, lift + 0.004 * Math.sin((Math.PI * j) / 4));
+  };
+  const [dark, sky] = [new Color('#20242c'), new Color('#8fb4cf')];
+  // Its lower edge turns in under the chin.
+  shape.sheet(
+    19,
+    11,
+    (i, j) => onFace((1 - i / 9) * 1.75, j / 10 - (j ? 0 : 0.06), j ? 0 : -0.008),
+    () => cloth,
+  );
+  shape.sheet(21, 5, glasses(1.12, 0.53, 0.92, 0.01), () => frame);
+  shape.sheet(21, 5, glasses(1, 0.565, 0.885, 0.014), (i, j) =>
+    dark.clone().lerp(sky, 0.75 * Math.max(0, j / 4 - 0.1 - i / 80) ** 1.3),
+  );
+  shape.sheet(
+    17,
+    2,
+    (i, j) => onFace(1.05 + (1 - i / 16) * (2 * Math.PI - 2.1), 0.64 + 0.15 * j, 0.008),
+    () => frame,
+  );
+  return shape.mesh();
 }
