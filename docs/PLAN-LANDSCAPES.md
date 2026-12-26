@@ -89,16 +89,17 @@ which shows more than any of the views that a lab opens with. Zoomed out as far 
 | | Skater | Car | Plane | Wind turbine | Free kick | Limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
-| Download of the page | 367 → 555 KB | 377 → 546 KB | 340 → 533 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
-| Triangles, with shadows, at most | 54,950 | 90,446 → 86,072 | 101,678 → 94,370 | 70,830 | 92,210 → 98,372 | 100,000 |
-| Draw calls in its views, at most | 38 | 60 | 31 | 32 | 42 | 80 |
-| Memory for pictures and the shadow | 22 MB | 13 MB | 15 MB | 17 MB | 12 MB | 32 MB |
-| A frame on the graphics chip, 1440 × 900 at 1.5 | 1.8 → 2.6 ms | 2.8 → 2.8 ms | 2.4 → 2.5 ms | 1.9 → 2.3 ms | 2.2 → 2.5 ms | 16.7 ms |
-| A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 37 ms | 22 → 29 ms | 26 → 45 ms | |
+| Download of the page | 367 → 555 KB | 377 → 546 KB | 340 → 565 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
+| Triangles, with shadows, at most | 54,950 | 90,446 → 86,072 | 101,678 → 88,264 | 70,830 | 92,210 → 98,372 | 100,000 |
+| Draw calls in its views, at most | 38 | 60 | 28 | 32 | 42 | 80 |
+| Memory for pictures and the shadow | 22 MB | 13 MB | 20 MB | 17 MB | 12 MB | 32 MB |
+| A frame on the graphics chip, 1440 × 900 at 1.5 | 1.8 → 2.6 ms | 2.8 → 2.8 ms | 2.4 → 2.6 ms | 1.9 → 2.3 ms | 2.2 → 2.5 ms | 16.7 ms |
+| A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 40 ms | 22 → 29 ms | 26 → 45 ms | |
 
 - **Up to 100 KB of each page** is the picture that stands in while the scene loads.
 - **What got worse:** without a graphics chip these labs draw 22 to 35 frames a second instead of 38 to 47. A real iPhone keeps
-  about 60 in all of them (**measured** 2026-12-26), also in the plane with its far side finished and the car with its robot.
+  about 60 in all of them (**measured** 2026-12-26), also in the plane with its far side finished and the car with its robot. The plane's new
+  cloud and standing arrows haven't been on the phone yet.
 - **The free kick has almost no triangles left.** Its seven people take 67,000 of them. So few of its trees have leaves on cards, until
   dummies stand in for the wall and the keeper.
 
@@ -186,14 +187,21 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
   from the solver's grid, between its points.
 - **Land with hills and lakes (M). Built.** Seamless land from Blender. The ground right under the plane stays low, because the solver counts
   it as flat. The old trees and hedges cost about 21,500 triangles. The far ones are pictures now, and that pays for the hills. Turned all the
-  way round by hand, the old scene drew 101,678 triangles at most, and the new one draws 94,370 (**measured**, also
-  zoomed out and in lightning).
+  way round by hand, the old scene drew 101,678 triangles at most, and the new one drew 94,370 (**measured**, also
+  zoomed out and in lightning). With the new cloud it is 88,264.
 - **The far side (S). Built.** The land ended in the air behind the viewer, and the storm did too. Nobody saw it, because every view that
   the lab opens with faces the other way. Now the same land lies there once more, turned round, under the same cloud. It adds nothing
   to the download, and the side behind the viewer isn't drawn. To pay for it, what lies in thick mist got simpler on both sides: fewer
   rows in the hills, and no trees at the very back. Without a graphics chip, a frame takes 37 ms instead of 42 in the opening view,
   48 as before along the flight, and 31 instead of 26 from the far side (**measured**). You can zoom out to 12 units instead of 20, or
   you would stand in the new hills. If the files don't load, the simple land still ends on that side.
+- **A cloud that looks like one (M). Built.** The storm was 372 flat balls under a grey ceiling, and you called them blobs. Now Blender
+  fills a block with mist, thick and thin, sends daylight through it, and takes a picture from below. The shape of the underside comes
+  from the same mist. A thin veil of it hangs right under the cloud, so that no fold has a sharp edge. It lights up during a stroke, and
+  the stroke now comes out of the cloud. It starts again after 7.8 km, like the land, and no seam shows.
+- **What the cloud costs:** 28 KB, 5 MB of memory for its picture, and at most 4 ms a frame without a graphics chip, from the far side
+  (**measured**). It has fewer triangles than the balls. The first version took 22 ms more, mostly to keep the picture sharp from the
+  side. Mist doesn't need that.
 
 ### 8. Skater
 
@@ -228,8 +236,8 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 1. **Quick ones:** inputs that wait, the lamp, and the skater's mask. *Built.*
 2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land. *Built.*
 3. **The same land elsewhere:** skater, car, plane, wind turbine and free kick. *Built.*
-4. **What moves in them:** the car's robot and holding the car (*built*), the plane's standing arrows, then dummies and net for the free kick, and
-   gusts for the turbine.
+4. **What moves in them:** the car's robot and holding the car (*built*), the plane's standing arrows and its cloud (*built*), then dummies and net
+   for the free kick, and gusts for the turbine.
 5. **Northern lights up close.** The largest piece, with new physics to source and test.
 
 The page limit of 600 KB holds for all of them (at most 555 KB so far, **measured**). Every step ends with all tests, new

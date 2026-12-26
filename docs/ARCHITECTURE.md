@@ -242,6 +242,9 @@ doesn't come, code draws a simpler place. A land is a disc, a strip that starts 
 block with edges. A lab keeps trees out of its way with `free`. Things
 that stand on the land ask it for its `height`. In a flat view the scene calls `lie`, or the hills would tower over everything.
 
+**The storm cloud** over `plane` is a file of its own, which [`sky/index.ts`](../packages/scene/src/sky/index.ts) fetches. Without it there is
+a grey ceiling. It can only be seen from below, so from above it never hides the plane.
+
 **Apparatus with moving parts** is still a design. `mountApparatus` ([reference-kit](../reference-kit/mountApparatus.ts)) loads a GLB and checks it against its manifest
 again at runtime, so a stale file fails loudly. Part names are meant to be a union type generated from the manifest, so
 renaming a part in Blender breaks the build and not the lab. The generator doesn't exist yet.
@@ -390,6 +393,7 @@ same day it ran the scenes that the first run had missed.
 
 - **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17). Later that day
   `plane`, with land on its far side, and `motor`, with its robot, ran there again: about 60, and the slowest 1% above 47.
+  The storm cloud from Blender came after that.
 - **The slowest 1% is a rough number here:** each spell had about 150 frames, so it is the two slowest of them.
 - **Four scenes stuttered in that run:** in `mri` part 2, single frames took 117 ms. In `tsunami` and `wifi`, both part 1, they took
   about 40 ms, and in `motor` part 1 the slowest 1% came at 12 frames a second. The other 14 that fell below 24 once had at most

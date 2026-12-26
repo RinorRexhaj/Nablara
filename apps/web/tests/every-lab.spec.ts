@@ -139,11 +139,12 @@ for (const { name, labs } of CATEGORIES)
 for (const { who, id, file, count, least } of [
   { who: 'the people', id: 'freekick', file: 'figure', count: 7, least: 4000 },
   { who: 'the robot', id: 'motor', file: 'robot', count: 1, least: 3000 },
+  { who: 'the storm', id: 'plane', file: 'storm', count: 1, least: 4000 },
 ] as const)
-  test(`${who} in ${id} come from a model, and without it the lab still runs`, async ({ page, errors }) => {
+  test(`${who} in ${id}: made from a file, and without it the lab still runs`, async ({ page, errors }) => {
     await page.addInitScript(countDrawing);
     const { triangles: full } = await open(page);
-    expect(full).toBeGreaterThan(count * 2 * least); // with their shadows
+    expect(full).toBeGreaterThan(count * 2 * least); // with their shadows, and the storm with its veil
     await page.route(new RegExp(`/${file}-.*\\.glb$`), (route) => route.abort());
     const { triangles: simple } = await open(page);
     expect(simple).toBeGreaterThan(5000);

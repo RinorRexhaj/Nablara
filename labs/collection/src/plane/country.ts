@@ -1,12 +1,10 @@
 import { coarse, Land, type LandModel, lawn, plants } from '@nablara/scene/land';
 import { bumps, clouds, GroundMesh, Houses, LEAVES, scatter } from '@nablara/scene/pieces';
+import { Storm, type StormModel } from '@nablara/scene/sky';
 import {
-  BufferAttribute,
-  type BufferGeometry,
   type Camera,
   Color,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -28,7 +26,7 @@ const CROPS = ['#7f9c55', '#93aa5f', '#bba963', '#a48d61', '#6d8a4a', '#8a9f59',
   (hex) => new Color(hex),
 );
 const HEDGE = new Color('#4c6538');
-/** The light inside the cloud: in calm air, and during a stroke. */
+/** The light inside the plain cloud: in calm air, and during a stroke. */
 const [DARK, FLASH] = [new Color('#3d454c'), new Color('#d5dcff')];
 
 /** The same at both ends of a round, so that the pieces of land fit together. */
@@ -60,10 +58,11 @@ export class Country extends Group {
   private readonly land: Land | null = null;
   /** The same land on the viewer's side. */
   private readonly other = new Group();
-  private readonly puffs = new MeshLambertMaterial({ color: 0x8f989e });
-  private readonly heaps: Group[] = [];
+  private readonly storm: Storm | null = null;
+  /** The cloud without its file: a grey ceiling. */
+  private readonly plain = new MeshLambertMaterial({ color: 0x8f989e, emissive: DARK });
 
-  constructor(base: number, model: LandModel | null) {
+  constructor(base: number, model: LandModel | null, storm: StormModel | null) {
     super();
     // Next to the land from Blender, plain colours would look too smooth.
     const near = model ? [lawn(fields(LAST, FIRST), 20 / ROUND), greens(model)] : [fields(0, ROWS), woods()];
@@ -92,14 +91,21 @@ export class Country extends Group {
       this.other.position.z = JOINT + OTHER_JOINT;
       this.add(this.land, this.other);
     }
-    const cloud = this.cloud(base);
     for (const k of [-1, 0, 1]) {
-      const [land, storm] = k ? [one.clone(), cloud.clone()] : [one, cloud];
-      land.position.x = storm.position.x = k * ROUND;
-      this.heaps.push(storm);
-      this.add(land, storm);
+      const land = k ? one.clone() : one;
+      land.position.x = k * ROUND;
+      this.add(land);
     }
-    // What needs no copies: soft clouds on the way, and the grey ceiling.
+    if (storm) {
+      this.storm = new Storm(storm, 300);
+      this.storm.position.y = base;
+      this.add(this.storm);
+    } else {
+      const ceiling = new Mesh(new PlaneGeometry(3 * ROUND, 2 * STORM_ENDS), this.plain).rotateX(Math.PI / 2);
+      ceiling.position.y = base;
+      this.add(ceiling);
+    }
+    // Soft clouds on the way need no copies.
     const drift = [-1, 0, 1].flatMap((k) =>
       Array.from({ length: 13 }, (_, i) => {
         const x = (i / 13 - 0.5 + k) * ROUND + scatter(i, 21);
@@ -108,15 +114,13 @@ export class Country extends Group {
         return [x, 2.6 + 1.3 * scatter(i, 23), z, 2.6 + 2.2 * scatter(i, 24)] as const;
       }),
     );
-    const ceiling = new Mesh(new PlaneGeometry(3 * ROUND, 2 * STORM_ENDS), this.puffs).rotateX(Math.PI / 2);
-    ceiling.position.y = base + 0.62;
-    this.add(clouds(drift, { top: '#c3cbd0', base: '#98a3ab', opacity: 0.8 }), ceiling);
+    this.add(clouds(drift, { top: '#c3cbd0', base: '#98a3ab', opacity: 0.8 }));
   }
 
-  /** Lights the cloud up from inside, 0 to 1. `under` is whether the viewer is below it: from above it would hide the plane. */
-  glow(share: number, under: boolean): void {
-    this.puffs.emissive.copy(DARK).lerp(FLASH, share);
-    for (const heap of this.heaps) heap.visible = under;
+  /** Lights the cloud up from inside, 0 to 1. */
+  glow(share: number): void {
+    this.storm?.glow(share);
+    this.plain.emissive.copy(DARK).lerp(FLASH, share);
   }
 
   /**
@@ -124,6 +128,7 @@ export class Country extends Group {
    * from the side is `flat`, without perspective. Its viewer stands inside the land on the other side, so that is left out too.
    */
   look(camera: Camera, flat: boolean): void {
+    this.storm?.look(flat);
     if (!this.land) return;
     this.land.lie(flat);
     camera.updateMatrixWorld();
@@ -139,47 +144,6 @@ export class Country extends Group {
   pass(units: number): void {
     this.position.x = -((((units + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
   }
-
-  /** The dark underside of the storm: heaps that hang from a grey ceiling, close by and further away on both sides. */
-  private cloud(base: number): Group {
-    const place = new Matrix4();
-    const shape = hanging();
-    const heaps = [34, 70, 20].map((count, part) => {
-      const heap = new InstancedMesh(shape, this.puffs, count);
-      for (let i = 0; i < count; i++) {
-        const [a, b, c] = [scatter(i, 31 + part), scatter(i, 33 + part), scatter(i, 35 + part)];
-        const r = part ? 1.1 + 1.5 * a : 0.55 + 0.65 * a;
-        const z = [1.6 - 5 * b, -3.5 - 21 * b, 2.5 + 22 * b][part] ?? 0;
-        const x = ((i + 0.7 * c) / count - 0.5) * ROUND * (part ? 5 : 2);
-        const at = ((((x + ROUND / 2) % ROUND) + ROUND) % ROUND) - ROUND / 2;
-        place.compose(
-          new Vector3(at, base + 0.22 + 0.36 * r * scatter(i, 37 + part) + 0.18 * r, z),
-          new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), 6.3 * c),
-          new Vector3(1.35 * r, 0.42 * r, r),
-        );
-        heap.setMatrixAt(i, place);
-      }
-      return heap;
-    });
-    return new Group().add(...heaps);
-  }
-}
-
-/** A round heap without its top, which nobody sees: it is inside the cloud. */
-function hanging(): BufferGeometry {
-  const whole = new IcosahedronGeometry(1, 1);
-  const at = whole.getAttribute('position');
-  const kept: number[] = [];
-  for (let k = 0; k < at.count; k += 3)
-    if (at.getY(k) + at.getY(k + 1) + at.getY(k + 2) < 1.2) kept.push(k, k + 1, k + 2);
-  for (const name of ['position', 'normal', 'uv']) {
-    const old = whole.getAttribute(name);
-    const size = old.itemSize;
-    const list = new Float32Array(kept.length * size);
-    for (const [n, k] of kept.entries()) for (let c = 0; c < size; c++) list[n * size + c] = old.getComponent(k, c);
-    whole.setAttribute(name, new BufferAttribute(list, size));
-  }
-  return whole;
 }
 
 /** The fields from one row to another. */

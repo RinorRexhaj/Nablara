@@ -118,6 +118,10 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   a lot and helps little. So code lays a relief of clumps and stones on all of the land, and grass on it close by. Shadows of single leaves cost a lot and
   flicker, so an uneven crown that nobody sees throws the shadow. Without colours on their points the leaves lose their depth, so the
   manifest lists what each part must carry.
+- **A storm cloud** is in [`assets/sky`](../assets/sky/): 2,592 triangles and 38 KB. [`build_storm.py`](../assets/sky/build_storm.py) fills a block
+  with mist from random waves that start again at every edge. Cycles sends light through it and looks up at it. That takes 80 s on
+  the processor. The shape is the height at which the mist gets thick, and only half as uneven, or its folds would look like cloth. The
+  noise filter is worse at the edges of a picture, so the script renders a little more and blends the ends. It stops if a seam shows.
 - **Rebuild them** with the command at the top of each script, then run `optimize.mjs` and the gate from `reference-kit/`. The same
   script gives the same file, byte for byte.
 

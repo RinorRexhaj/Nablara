@@ -1,0 +1,11 @@
+{
+  "storm": {
+    "seamInPicture": 1.13,
+    "seamInHeight": 1.27,
+    "tris": 2592,
+    "degenerateFaces": 0,
+    "facesUp": 0,
+    "lowest": -43.7,
+    "highest": 149.7
+  }
+}

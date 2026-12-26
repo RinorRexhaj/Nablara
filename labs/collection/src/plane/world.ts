@@ -1,6 +1,7 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { LandModel } from '@nablara/scene/land';
 import { Arrows, type Point, ridges, scatter, soil } from '@nablara/scene/pieces';
+import type { StormModel } from '@nablara/scene/sky';
 import { STORM, type StormParams, type StormState } from '@nablara/sim/lightning';
 import { Color, Group, type Mesh, PointLight } from 'three';
 import { Country } from './country.ts';
@@ -18,7 +19,7 @@ const [LONG, LONGEST] = [0.34, 0.65];
 const GLOW = 90;
 
 export const world =
-  (land: LandModel | null): SceneMaker<StormParams, StormState> =>
+  (land: LandModel | null, storm: StormModel | null): SceneMaker<StormParams, StormState> =>
   (kit) => {
     kit.daylight({
       sun: [-3, 4, 3],
@@ -39,7 +40,7 @@ export const world =
       ]),
       soil(0, 7),
     );
-    const country = kit.add(new Country(TOP, land));
+    const country = kit.add(new Country(TOP, land, storm));
 
     const plane = kit.add(new Group());
     const { skin, glass, dark } = jet();
@@ -86,6 +87,8 @@ export const world =
 
         branches.wipe();
         for (let n = 1; n < s.tree.length; n++) branches.line(...point(s.tree[n] ?? 0), ...point(s.from[n] ?? 0));
+        if (s.tree.length)
+          for (let n = 0; n < INSIDE; n++) branches.line(...point(inside(s, n)), ...point(inside(s, n + 1)));
         branches.done();
         const way = s.stage === 2 ? throughAll(s, p, point) : [];
         main.visible = halo.visible = way.length > 3;
@@ -100,10 +103,14 @@ export const world =
         }
         lamp.position.set(px, 2.6, 0.9);
         lamp.intensity = 26 * s.flash;
-        country.glow(0.75 * s.flash + (s.stage === 1 ? 0.12 : 0), kit.camera.position.y < TOP);
+        country.glow(0.75 * s.flash + (s.stage === 1 ? 0.12 : 0));
       },
     };
   };
+
+/** So many squares further up, the stroke goes on inside the cloud, or it would begin in the air where the cloud hangs less low. */
+const INSIDE = 14;
+const inside = (s: StormState, n: number) => (s.tree[0] ?? 0) + n * W;
 
 /** The way from the ground back to the cloud, which lights up when it is complete. */
 function throughAll(s: StormState, p: Readonly<StormParams>, point: (i: number) => Point): number[] {
@@ -113,7 +120,10 @@ function throughAll(s: StormState, p: Readonly<StormParams>, point: (i: number) 
   for (let i = 0; i < 480; i++) {
     way.push(...point(at));
     const next = parent.get(at);
-    if (next === at) break;
+    if (next === at) {
+      for (let n = 1; n <= INSIDE; n++) way.push(...point(inside(s, n)));
+      break;
+    }
     if (next !== undefined) at = next;
     else {
       // It left the metal here. It came in where the first branch touched the skin.

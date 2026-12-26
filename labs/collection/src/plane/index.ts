@@ -234,11 +234,12 @@ export default lab({
     ],
     picture: { seconds: 3.4, set: { strike: 1 } },
     scene: async () => {
-      const [{ world }, land] = await Promise.all([
+      const [{ world }, land, storm] = await Promise.all([
         import('./world.ts'),
         import('@nablara/scene/land').then(({ loadLand }) => loadLand('highland')),
+        import('@nablara/scene/sky').then(({ loadStorm }) => loadStorm()),
       ]);
-      return { default: world(land) };
+      return { default: world(land, storm) };
     },
   }),
 });
