@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import type { Control } from './define.ts';
 import { LabScene, type SceneMaker } from './kit.ts';
 import type { LabModel } from './model.ts';
-import { ChartLine, Key, Readouts, Rule } from './Words.tsx';
+import { ChartLine, FormulaNow, Key, Readouts, Rule } from './Words.tsx';
 
 type Values = Record<string, number>;
 /** The page treats every part alike. What a setting or a state means is known only to the part itself. */
@@ -162,6 +162,7 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
               )}
             </div>
             <Goals goals={goals} done={reached} />
+            <FormulaNow model={model} />
             <details className="key-fold">
               <summary>What the lines and colours mean</summary>
               <div data-ground={ground}>{key}</div>

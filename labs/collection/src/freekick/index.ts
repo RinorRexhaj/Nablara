@@ -1,5 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
-import { BallFlightSolver, type FlightState, type Pitch } from '@nablara/sim/ball-flight';
+import { AIR, BALL, BallFlightSolver, CROSS, type FlightState, type Pitch } from '@nablara/sim/ball-flight';
 
 const DEGREE = Math.PI / 180;
 const KMH = 1 / 3.6;
@@ -12,6 +12,17 @@ export const PITCH: Pitch = {
 };
 
 const bend = (s: FlightState) => `${Math.abs(s.bent).toFixed(1)} m`;
+
+const fast = (s: FlightState) => Math.hypot(...s.going);
+/** The air's push to the side, N. */
+const sideways = (s: FlightState) => Math.hypot(...s.side) * BALL.mass * 9.81;
+/** Radius of the circle that it flies along, seen from above, m. */
+const radius = (s: FlightState) =>
+  sideways(s) ? (Math.hypot(s.going[0] ?? 0, s.going[2] ?? 0) ** 2 * BALL.mass) / sideways(s) : Infinity;
+const AIR_AND_BALL = {
+  air: { word: 'air', sign: 'ρ', value: () => AIR, unit: 'kg/m³' },
+  circle: { word: 'circle', sign: 'A', value: () => CROSS, unit: 'm²' },
+};
 
 export default lab({
   id: 'freekick',
@@ -84,6 +95,19 @@ export default lab({
         : `The air pushes it to the ${side} the whole way, so its path is a curve.`;
     },
     readouts: [{ label: 'Off its line', value: bend }],
+    formula: {
+      line: '{push} = ½ · {air} · {circle} · {grip} · {speed}²',
+      terms: {
+        push: { word: 'push', sign: 'F', value: sideways, unit: 'N' },
+        ...AIR_AND_BALL,
+        grip: {
+          word: 'spin effect',
+          sign: 'C',
+          value: (s) => (2 * sideways(s)) / (AIR * CROSS * fast(s) ** 2),
+        },
+        speed: { word: 'speed', sign: 'v', value: fast, unit: 'm/s', decimals: 1 },
+      },
+    },
     key: [
       { mark: 'path', color: 'plus', text: 'Its path' },
       { mark: 'push', color: 'push', text: 'Push of the air to the side' },
@@ -187,6 +211,15 @@ export default lab({
         'It missed the goal.',
       ][Math.round(s.end)] ?? '',
     readouts: [{ label: 'The air bent it by', value: bend }],
+    formula: {
+      line: '{bend} = 2 · {mass} / ({air} · {circle} · {grip})',
+      terms: {
+        bend: { word: 'bend radius', sign: 'r', value: radius, unit: 'm', decimals: 0, endless: 'straight on' },
+        mass: { word: 'mass', sign: 'm', value: () => BALL.mass, unit: 'kg' },
+        ...AIR_AND_BALL,
+        grip: { word: 'spin effect', sign: 'C', value: (s) => (2 * BALL.mass) / (AIR * CROSS * radius(s)) },
+      },
+    },
     key: [
       { mark: 'path', color: 'plus', text: 'Path of the ball' },
       { mark: 'line', color: 'line', text: 'Under it on the ground' },

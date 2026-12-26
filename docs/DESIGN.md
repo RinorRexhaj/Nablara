@@ -93,6 +93,8 @@ This is part of done, not a later pass.
 ## Materials
 
 - Plain material colours with no textures by default. A map drawn from outline data, like Earth's land, is the exception.
+- **Metal shines, plastic is matte and dull yellow, glass is clear** ([`finish.ts`](../packages/scene/src/pieces/finish.ts)),
+  where people have to tell them apart or know the thing by its shine.
 - One shared library of 8 to 12 materials across all labs, so they look like one product.
 - Apparatus stays quiet and neutral. The physics gets the colour.
 

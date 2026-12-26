@@ -35,6 +35,8 @@ const DISTANCE_FOR_FLAT = 10;
 /** The camera: a few named views, plus turning by hand. No roll and no sliding away. */
 export class Viewpoint {
   current = 0;
+  /** The named view that was chosen last. It stays when the learner turns the scene by hand. */
+  chosen = 0;
   /** CSS pixels per scene unit in the middle of the current named view. */
   pixelsPerUnit = 1;
   private readonly views: readonly View[];
@@ -73,7 +75,7 @@ export class Viewpoint {
   show(index: number): void {
     const view = this.views[index];
     if (!view) return;
-    this.current = index;
+    this.current = this.chosen = index;
     const [halfWidth, halfHeight] = view.fit;
     const half = Math.max(halfHeight, halfWidth / this.aspect);
     this.pixelsPerUnit = this.height / 2 / half;

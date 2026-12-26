@@ -7,6 +7,7 @@ export {
   type Fade,
   type HoleTable,
   holeMaterial,
+  orbitMaterial,
 } from './materials.ts';
 export { DropLine, disposeOf, lineHeads, segments, signs, token } from './parts.ts';
 export { Ribbon } from './ribbon.ts';

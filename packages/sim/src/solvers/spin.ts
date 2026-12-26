@@ -29,6 +29,16 @@ export interface SpinBody {
   time: number;
 }
 
+const ends = ({ near, far }: SpinBody, reach: number): [number, number] => [
+  near[0] + (far[0] - near[0]) * reach,
+  near[1] + (far[1] - near[1]) * reach,
+];
+/** How hard such a body is to turn with two weights of this mass, kg m². */
+export function inertia(body: SpinBody, mass: number, reach: number): number {
+  const [a, b] = ends(body, reach);
+  return body.core + (2 * mass * (a * a + a * b + b * b)) / 3;
+}
+
 /** Something that turns freely while two weights on it move in or out. Nothing outside turns it, so its spin is kept. */
 export class SpinSolver extends StateSolver<SpinParams, SpinState> {
   readonly dt = 1 / 240;
@@ -64,18 +74,12 @@ export class SpinSolver extends StateSolver<SpinParams, SpinState> {
 
   /** How hard it is to turn, kg m². */
   inertia(reach: number): number {
-    const [a, b] = this.ends(reach);
-    return this.body.core + (2 * this.p.mass * (a * a + a * b + b * b)) / 3;
-  }
-
-  private ends(reach: number): [number, number] {
-    const { near, far } = this.body;
-    return [near[0] + (far[0] - near[0]) * reach, near[1] + (far[1] - near[1]) * reach];
+    return inertia(this.body, this.p.mass, reach);
   }
 
   /** The energy that one unit of `reach` costs at this spin, J. */
   private pull(reach: number, spin: number): number {
-    const [a, b] = this.ends(reach);
+    const [a, b] = ends(this.body, reach);
     const { near, far } = this.body;
     const [da, db] = [far[0] - near[0], far[1] - near[1]];
     return ((spin ** 2 / 2) * 2 * this.p.mass * (2 * a * da + a * db + b * da + 2 * b * db)) / 3;

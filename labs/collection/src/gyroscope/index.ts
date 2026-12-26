@@ -1,9 +1,12 @@
 import { lab, part } from '@nablara/lab/define';
-import { GyroSolver, StationSolver } from '@nablara/sim/gyro';
+import { ABOUT_AXLE, type GyroParams, GyroSolver, STATION, StationSolver, WHEEL } from '@nablara/sim/gyro';
 
 const TURN = 2 * Math.PI;
 const DEGREE = Math.PI / 180;
 const degrees = (radians: number) => `${Math.round(radians / DEGREE)}°`;
+
+/** The pull of the wheel's weight, and of the extra one at the end, times how far out each hangs. */
+const twist = ({ load }: GyroParams) => (WHEEL.mass * WHEEL.axle + load * 2 * WHEEL.axle) * 9.81;
 
 export default lab({
   id: 'gyroscope',
@@ -68,6 +71,19 @@ export default lab({
           Math.abs(s.round) < 0.3 || s.fell ? '–' : `${((time * TURN) / Math.abs(s.round)).toFixed(1)} s`,
       },
     ],
+    formula: {
+      line: '{round} = {twist} / {spin}',
+      terms: {
+        round: {
+          word: 'turns round',
+          sign: 'Ω',
+          value: (s, p) => twist(p) / (s.fell ? NaN : p.spin * ABOUT_AXLE),
+          unit: 'rad/s',
+        },
+        twist: { word: 'twist', sign: 'τ', value: (_, p) => twist(p), unit: 'N·m' },
+        spin: { word: 'spin', sign: 'L', value: (_, p) => p.spin * ABOUT_AXLE, unit: 'kg·m²/s' },
+      },
+    },
     key: [
       { mark: 'push', color: 'push', text: 'Pull of its weight' },
       { mark: 'path', color: 'plus', text: 'Path of the axle’s end' },
@@ -146,20 +162,32 @@ export default lab({
           `${Math.floor(time / 3600)} h ${String(Math.floor((time % 3600) / 600) * 10).padStart(2, '0')} min`,
       },
     ],
+    formula: {
+      line: '{station} = 4 · {wheel} · sin({tilt})',
+      terms: {
+        station: { word: 'station’s spin', sign: 'L', value: (s) => STATION.inertia * s.turning, unit: 'N·m·s' },
+        wheel: { word: 'wheel’s spin', sign: 'h', value: () => STATION.spin, unit: 'N·m·s' },
+        tilt: { word: 'tilt', sign: 'β', value: (s) => s.tilt, unit: '°', size: DEGREE, decimals: 0 },
+      },
+    },
     key: [
       { mark: 'going', color: 'going', text: 'Spin of each wheel' },
       { mark: 'dash', color: 'soft', text: 'Where the station pointed first' },
       { mark: 'line', color: 'ink', text: 'Where it points now' },
+      { mark: 'dot', color: 'going', text: 'The station, from far away' },
     ],
     views: [
-      { name: '3D', from: [0.7, 0.62, 1.7], fit: [3.7, 2.2] },
+      { name: '3D', from: [0.7, 0.62, 1.7], fit: [3.7, 2.15] },
       { name: 'From above', from: [0.001, 1, 0.02], fit: [3.5, 3.1], flat: true },
+      { name: 'Far away', from: [0.5, 0.3, 1.7], fit: [2.2, 2.15] },
     ],
     middle: [0, 0.35, 0],
     unseen:
       'The Space Station floats above Earth. When its four wheels are tipped, the whole station slowly turns the other way. When they stand up again, it stops.',
     simplified: [
-      'The four wheels are drawn about twelve times too big. In truth each is about a metre wide, and they sit together in the middle.',
+      'The four wheels are enlarged about eight times. In truth each is about a metre wide, and they sit together in the middle.',
+      'In ten minutes the station flies a ninth of the way round Earth. Up close, Earth is drawn standing still.',
+      'Earth’s clouds are made up. From far away, the dot is about a thousand times bigger than the station.',
       'Air and gravity also twist the station a little. Its wheels have to make up for that all day long.',
       'The wheels can only take up so much spin. When they can’t take more, the station does use fuel.',
     ],

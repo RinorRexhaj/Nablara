@@ -94,8 +94,8 @@ export const groundField = ({ latitude, way }: Readonly<PlaceParams>): [north: n
   way * 2 * EQUATOR * Math.sin(latitude),
 ];
 
-/** A flat coil between two magnets: windings, area m², resistance Ω, how hard it is to turn kg m², and rubbing N m s. */
-export const COIL = { wires: 60, area: 0.0048, ohms: 3, heavy: 6e-4, rub: 6e-4 };
+/** A flat coil between two magnets: windings, how long the coil is, m, area m², resistance Ω, how hard it is to turn kg m², and rubbing N m s. */
+export const COIL = { wires: 60, long: 0.08, area: 0.0048, ohms: 3, heavy: 6e-4, rub: 6e-4 };
 export type LoopParams = {
   volts: number;
   /** Field of the magnets, T. */
@@ -246,7 +246,7 @@ export class CrankSolver extends StateSolver<CrankParams, CrankState> {
   }
 }
 
-const AIR = 1.225;
+export const AIR = 1.225;
 /** The largest share of the wind's power that any wheel can take (Betz). */
 export const BETZ = 16 / 27;
 /** What this one takes at best, and how many times faster than the wind the tips of its blades then move. */

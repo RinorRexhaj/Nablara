@@ -29,7 +29,12 @@ for (const { name, part, lab } of PARTS)
     assert.ok(goals.length >= 2 && goals.length <= 3);
     assert.ok(controls.length >= 1 && controls.length <= 4);
     assert.ok(
-      readouts.length <= 3 && key.length <= 5 && views.length === 2 && simplified.length >= 2 && rule.length >= 2,
+      readouts.length <= 3 &&
+        key.length <= 5 &&
+        views.length >= 2 &&
+        views.length <= 3 &&
+        simplified.length >= 2 &&
+        rule.length >= 2,
     );
     assert.equal(views[0]?.name, '3D');
     assert.ok(unseen.length > 60);

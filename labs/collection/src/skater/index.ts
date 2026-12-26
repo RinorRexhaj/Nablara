@@ -1,10 +1,19 @@
 import { lab, part } from '@nablara/lab/define';
-import { SpinSolver } from '@nablara/sim/spin';
+import { inertia, type SpinBody, SpinSolver } from '@nablara/sim/spin';
 
 const TURN = 2 * Math.PI;
 const turns = (spin: number) => `${(spin / TURN).toFixed(1)} turns a second`;
 /** Where the weights are on the rod, m. */
 export const WEIGHTS = { near: 0.13, far: 0.5 };
+
+/** What turns: the rod with its two weights, and the skater with arms and one leg. */
+const ROD: SpinBody = {
+  core: 0.05,
+  near: [WEIGHTS.near, WEIGHTS.near],
+  far: [WEIGHTS.far, WEIGHTS.far],
+  time: 1,
+};
+const SKATER: SpinBody = { core: 0.9, near: [0, 0.18], far: [0.15, 0.85], time: 0.6 };
 
 export default lab({
   id: 'skater',
@@ -14,8 +23,7 @@ export default lab({
   idea: part({
     title: 'Closer in, faster round',
     intro: 'Two weights turn on a rod. Slide them in and out while they turn.',
-    solver: () =>
-      new SpinSolver({ core: 0.05, near: [WEIGHTS.near, WEIGHTS.near], far: [WEIGHTS.far, WEIGHTS.far], time: 1 }),
+    solver: () => new SpinSolver(ROD),
     start: { reach: 1, mass: 2, spin: 0.5 * TURN },
     controls: [
       {
@@ -67,6 +75,14 @@ export default lab({
       return 'The weights have a long way round, so it turns slowly.';
     },
     readouts: [{ label: 'It turns', value: (s) => turns(s.spin) }],
+    formula: {
+      line: '{spin} = {heavy} · 2π · {turns}',
+      terms: {
+        spin: { word: 'spin', sign: 'L', value: (s, p) => inertia(ROD, p.mass, s.reach) * s.spin, unit: 'kg·m²/s' },
+        heavy: { word: 'how hard to turn', sign: 'I', value: (s, p) => inertia(ROD, p.mass, s.reach), unit: 'kg·m²' },
+        turns: { word: 'turns a second', sign: 'f', value: (s) => s.spin / TURN },
+      },
+    },
     key: [{ mark: 'going', color: 'going', text: 'How fast the weight goes' }],
     views: [
       { name: '3D', from: [0.6, 0.9, 2.2], fit: [1.9, 1.15] },
@@ -86,7 +102,7 @@ export default lab({
     title: 'A spin on the ice',
     intro: 'The skater has just started to spin, with arms and one leg wide out. Now it’s your turn.',
     place: 'A spinning skater',
-    solver: () => new SpinSolver({ core: 0.9, near: [0, 0.18], far: [0.15, 0.85], time: 0.6 }),
+    solver: () => new SpinSolver(SKATER),
     start: { reach: 1, mass: 5, spin: 1.2 * TURN },
     controls: [
       {
@@ -138,6 +154,19 @@ export default lab({
       return 'With arms and leg wide out, the skater turns slowly. Opening them is also how a spin is ended.';
     },
     readouts: [{ label: 'The skater turns', value: (s) => turns(s.spin) }],
+    formula: {
+      line: '{spin} = {heavy} · 2π · {turns}',
+      terms: {
+        spin: { word: 'spin', sign: 'L', value: (s, p) => inertia(SKATER, p.mass, s.reach) * s.spin, unit: 'kg·m²/s' },
+        heavy: {
+          word: 'how hard to turn',
+          sign: 'I',
+          value: (s, p) => inertia(SKATER, p.mass, s.reach),
+          unit: 'kg·m²',
+        },
+        turns: { word: 'turns a second', sign: 'f', value: (s) => s.spin / TURN },
+      },
+    },
     key: [{ mark: 'going', color: 'going', text: 'How fast a hand goes' }],
     views: [
       { name: '3D', from: [0.8, 0.6, 2.2], fit: [2, 1.35] },

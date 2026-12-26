@@ -6,8 +6,10 @@
     ".": "./src/start.tsx",
     "./define": "./src/define.ts",
     "./model": "./src/model.ts",
+    "./number": "./src/number.ts",
     "./kit": "./src/kit.ts",
     "./earth": "./src/earth.ts",
+    "./orbit": "./src/orbit.ts",
     "./*.css": "./src/*.css"
   },
   "scripts": {

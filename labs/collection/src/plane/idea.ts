@@ -1,18 +1,24 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { Point } from '@nablara/scene/pieces';
 import { ELECTRONS, SHELL, type ShellParams, type ShellState, shellField } from '@nablara/sim/lightning';
-import { BackSide, CylinderGeometry, Mesh, MeshLambertMaterial, SphereGeometry } from 'three';
+import { BackSide, CylinderGeometry, Group, Mesh, type MeshLambertMaterial, SphereGeometry } from 'three';
 import { needles } from '../shared/needles.ts';
 
 /** One scene unit is the radius of the hollow ball, 10 cm. */
 const idea: SceneMaker<ShellParams, ShellState> = (kit) => {
   kit.light([-2, 4, 3]);
-  // Only its far half, so that it doesn't hide the field inside.
-  const skin = new Mesh(
-    new SphereGeometry(1, 56, 36),
-    new MeshLambertMaterial({ color: kit.color('body'), transparent: true, opacity: 0.55, side: BackSide }),
-  );
-  kit.add(skin);
+  // Its far half, seen from inside, and only a breath of the near half. So nothing hides the field in it.
+  const round = new SphereGeometry(1, 72, 48);
+  const skins = (['plastic', 'metal'] as const).map((kind) => {
+    const far = kit.finish(kind);
+    far.side = BackSide;
+    far.depthWrite = false;
+    const near = kit.finish(kind);
+    Object.assign(near, { transparent: true, opacity: kind === 'metal' ? 0.22 : 0.14, depthWrite: false });
+    const halves = [new Mesh(round, far), new Mesh(round, near)] as const;
+    halves[0].renderOrder = -1; // behind everything else, electrons too
+    return kit.add(new Group().add(...halves));
+  });
   const electrons = kit.dots(ELECTRONS, 0.06, 'minus');
   const ball = kit.ball(0.22, 'plus');
   const thread = kit.solid({ soft: [new CylinderGeometry(0.012, 0.012, 1.6, 8).translate(0, 1, 0)] }, { edge: null });
@@ -29,7 +35,7 @@ const idea: SceneMaker<ShellParams, ShellState> = (kit) => {
       (ball.material as MeshLambertMaterial).color.copy(
         p.charge > 0 ? colours.plus : p.charge < 0 ? colours.minus : colours.none,
       );
-      skin.material.color.copy(kit.color(p.metal ? 'shade' : 'body'));
+      for (const [i, skin] of skins.entries()) skin.visible = i === p.metal;
       const now = `${p.charge} ${p.away} ${p.metal} ${s.inside.toFixed(0)} ${s.busy.toFixed(2)}`;
       if (now === drawn) return;
       drawn = now;

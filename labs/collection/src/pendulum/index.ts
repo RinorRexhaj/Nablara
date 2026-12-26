@@ -1,5 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
-import { EARTH_TURN, PendulumSolver, type PendulumState } from '@nablara/sim/pendulum';
+import { EARTH_TURN, GRAVITY, PendulumSolver, type PendulumState } from '@nablara/sim/pendulum';
 
 const RPM = (2 * Math.PI) / 60;
 const HOUR = 3600;
@@ -8,6 +8,8 @@ const degrees = (radians: number) => Math.round((Math.abs(radians) * 180) / Math
 /** Length of the wire and of the swing to each side, m. */
 export const TABLE_SWING = { length: 1, start: 0.3 };
 export const HALL_SWING = { length: 67, start: 3, pegs: 36 };
+
+const AN_HOUR = { unit: '° an hour', size: Math.PI / 180 / 3600, decimals: 1 };
 
 export default lab({
   id: 'pendulum',
@@ -71,6 +73,19 @@ export default lab({
       { label: 'The table has turned', value: (s) => `${degrees(s.floor)}°` },
       { label: 'On it, the line has turned', value: (s) => `${degrees(s.line)}°` },
     ],
+    formula: {
+      line: '{time} = 2π · √({length} / {fall})',
+      terms: {
+        time: {
+          word: 'one swing',
+          sign: 'T',
+          value: () => 2 * Math.PI * Math.sqrt(TABLE_SWING.length / GRAVITY),
+          unit: 's',
+        },
+        length: { word: 'length', sign: 'l', value: () => TABLE_SWING.length, unit: 'm' },
+        fall: { word: 'pull of Earth', sign: 'g', value: () => GRAVITY, unit: 'm/s²' },
+      },
+    },
     key: [{ mark: 'path', color: 'plus', text: 'What the weight draws on the table' }],
     views: [
       { name: '3D', from: [0.9, 1, 2.2], fit: [2.1, 1.95] },
@@ -115,9 +130,9 @@ export default lab({
         unit: '° north',
       },
     ],
-    pace: 1800,
-    timeLabel: 'Half an hour every second',
-    stepTime: 600,
+    pace: 7200,
+    timeLabel: '2 hours every second',
+    stepTime: 1800,
     again: 'Let go',
     ended: (_, __, time) => time > 36 * HOUR,
     goals: [
@@ -150,9 +165,24 @@ export default lab({
       },
       { label: 'The line has turned', value: (s) => `${degrees(s.line)}°` },
     ],
+    formula: {
+      line: '{line} = {earth} · sin({latitude})',
+      terms: {
+        line: { word: 'line', sign: 'ω', value: (s) => Math.abs(s.turn), ...AN_HOUR },
+        earth: { word: 'Earth', sign: 'Ω', value: () => EARTH_TURN, ...AN_HOUR },
+        latitude: {
+          word: 'latitude',
+          sign: 'φ',
+          value: (_, p) => (Math.abs(p.latitude) * Math.PI) / 180,
+          unit: '°',
+          size: Math.PI / 180,
+          decimals: 0,
+        },
+      },
+    },
     key: [
       { mark: 'area', color: 'lit', text: 'The swing, too fast to see' },
-      { mark: 'line', color: 'plus', text: 'Its line on the floor' },
+      { mark: 'line', color: 'plus', text: 'Its line on the floor, and on the globe' },
     ],
     views: [
       { name: '3D', from: [0.75, 0.75, 2.2], fit: [2.9, 1.75] },
@@ -171,7 +201,7 @@ export default lab({
       '= *turn of the line* = *turn of Earth* · sin(*latitude*)',
       'So the time for one full turn tells you how far north or south you are, without looking at the sky.',
     ],
-    picture: { seconds: 9 },
+    picture: { seconds: 2.25 },
     scene: () => import('./world.ts'),
   }),
 });

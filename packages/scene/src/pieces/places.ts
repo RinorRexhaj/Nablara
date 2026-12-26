@@ -91,6 +91,45 @@ export function softRound(hardness = 0): CanvasTexture {
   return picture;
 }
 
+/** The light around a lamp in front of something pale, where adding light would change nothing: a glow and long soft rays. */
+export function lampLight(size: number, color: Color): Sprite {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+  const pen = canvas.getContext('2d');
+  if (pen) {
+    const fade = (from: number, to: number, strength: number) => {
+      const paint = pen.createRadialGradient(128, 128, from, 128, 128, to);
+      paint.addColorStop(0, `rgba(255,255,255,${strength})`);
+      paint.addColorStop(0.4, `rgba(255,255,255,${strength * 0.38})`);
+      paint.addColorStop(1, 'rgba(255,255,255,0)');
+      return paint;
+    };
+    pen.fillStyle = fade(18, 100, 0.9);
+    pen.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 16; i++) {
+      const long = i % 2 ? 92 : 126;
+      pen.fillStyle = fade(30, long, 0.6);
+      pen.save();
+      pen.translate(128, 128);
+      pen.rotate((i * Math.PI) / 8);
+      pen.beginPath();
+      pen.moveTo(26, -7);
+      pen.lineTo(long, -2);
+      pen.lineTo(long, 2);
+      pen.lineTo(26, 7);
+      pen.translate(-128, -128);
+      pen.fill();
+      pen.restore();
+    }
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  const material = new SpriteMaterial({ map, color, depthWrite: false });
+  material.addEventListener('dispose', () => map.dispose());
+  const sprite = new Sprite(material);
+  sprite.scale.setScalar(size);
+  return sprite;
+}
+
 /** The light around a lamp or a star. It always faces the viewer. */
 export function shine(size: number, color: Color, opacity = 1): Sprite {
   const map = softRound();

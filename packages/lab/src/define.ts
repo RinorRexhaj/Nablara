@@ -53,6 +53,7 @@ export interface Part<P extends object, S extends object> {
   /** Numbers that belong beside the scene. Three at most. */
   readouts?: readonly Readout<NoInfer<P>, NoInfer<S>>[];
   chart?: Chart<NoInfer<P>, NoInfer<S>>;
+  formula?: Formula<NoInfer<P>, NoInfer<S>>;
   key: readonly KeyItem[];
   /** The first is the 3D view that the part opens with. */
   views: readonly View[];
@@ -122,6 +123,29 @@ export interface Goal<P, S> {
 export interface Readout<P, S> {
   label: string;
   value: (s: S, p: P, time: number) => string;
+}
+
+/**
+ * The formula behind the part, with the numbers of the moment under it. In `line`, each `{name}` is one of the `terms`, and
+ * the rest is written as it is: `{push} = ½ · {air} · {speed}²`. A test works out both sides, so the numbers always fit.
+ */
+export interface Formula<P, S> {
+  line: string;
+  terms: Record<string, Term<P, S>>;
+}
+export interface Term<P, S> {
+  /** In words, and as the letter that people who know the formula expect. */
+  word: string;
+  sign: string;
+  /** In the solver's own unit. Not a number when it means nothing now. */
+  value: (s: S, p: P, time: number) => number;
+  unit?: string;
+  /** How much one of the units shown is in the solver's, such as 1000 for kilometres. */
+  size?: number;
+  /** How many decimals to show. Without it, about three digits. */
+  decimals?: number;
+  /** Said when the value has no end, such as the radius of a straight line. */
+  endless?: string;
 }
 
 /** A line that shows how one number has changed. The same number is a readout too, for people who can't see the line. */

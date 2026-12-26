@@ -1,7 +1,7 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { type Point, scatter } from '@nablara/scene/pieces';
 import { STORM, type StormParams, type StormState } from '@nablara/sim/lightning';
-import { ConeGeometry, Group, SphereGeometry } from 'three';
+import { ConeGeometry, Group, type Mesh, SphereGeometry } from 'three';
 import { airliner } from '../shared/airliner.ts';
 import { needles } from '../shared/needles.ts';
 
@@ -31,7 +31,10 @@ const world: SceneMaker<StormParams, StormState> = (kit) => {
   );
   const plane = kit.add(new Group());
   const { body, engines } = airliner();
-  plane.add(kit.solid({ ink: body, shade: engines }, { edge: null }));
+  const skin = kit.solid({ ink: body }, { edge: null });
+  skin.material.dispose();
+  const finishes = [kit.finish('plastic'), kit.finish('metal')];
+  plane.add(skin, kit.solid({ shade: engines }, { edge: null }));
   const branches = kit.moving(3000, 'soft', 0.75);
   const main = kit.curve(600, 'ink', 4);
   const flash = kit.shine(9, kit.color('field'), 0);
@@ -54,6 +57,7 @@ const world: SceneMaker<StormParams, StormState> = (kit) => {
   ];
   return {
     draw(s, p) {
+      (skin as Mesh).material = finishes[p.metal] ?? skin.material;
       plane.position.set((Math.round(p.across) - (W - 1) / 2) * CELL, Math.round(p.up) * CELL, 0);
       field.draw((at) => {
         const i = cells.get(at) ?? 0;

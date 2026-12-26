@@ -1,7 +1,7 @@
 import { earth } from '@nablara/lab/earth';
 import type { SceneMaker } from '@nablara/lab/kit';
 import { person } from '@nablara/scene/pieces';
-import type { PendulumState } from '@nablara/sim/pendulum';
+import { EARTH_TURN, type PendulumState } from '@nablara/sim/pendulum';
 import {
   BufferGeometry,
   CylinderGeometry,
@@ -96,10 +96,17 @@ const world: SceneMaker<{ latitude: number }, PendulumState> = (kit) => {
   globe.position.set(2.2, 1.35, -1.9);
   globe.scale.setScalar(0.55);
   const ball = earth(kit, { facing: 10, sun: null });
-  const hall = kit.ball(0.06, 'plus', { lit: false });
+  // The hall sits on the globe, with its floor and the same line. Beside a pole, the line keeps its direction while the
+  // globe turns away under it.
+  const hall = new Group();
+  const line = new Group();
+  const mark = kit.rod(0.022, 'plus');
+  mark.between([-0.2, 0.02, 0], [0.2, 0.02, 0]);
+  line.add(mark);
+  hall.add(kit.solid({ land: [new CylinderGeometry(0.1, 0.1, 0.02, 24)] }, { edge: null }), line);
+  const turning = new Group().add(ball, hall);
   globe.add(
-    ball,
-    hall,
+    turning,
     kit.lines(
       [
         [0, 1, 0],
@@ -111,12 +118,15 @@ const world: SceneMaker<{ latitude: number }, PendulumState> = (kit) => {
     ),
   );
   return {
-    draw(s, p) {
+    draw(s, p, time) {
       swing.rotation.y = s.line;
       for (const [i, peg] of pegs.entries()) peg.rotation.z = s.pegs[i] ? -Math.PI / 2 + 0.1 : 0;
-      ball.rotation.y = 0;
+      turning.rotation.y = EARTH_TURN * time;
+      // Its floor lies flat on the globe: +x is east and -z north, as in the hall itself.
       const latitude = (p.latitude * Math.PI) / 180;
       hall.position.set(0, Math.sin(latitude), Math.cos(latitude));
+      hall.rotation.x = Math.PI / 2 - latitude;
+      line.rotation.y = s.line;
     },
   };
 };

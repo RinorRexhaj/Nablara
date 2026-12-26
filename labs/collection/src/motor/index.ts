@@ -1,9 +1,12 @@
 import { lab, part } from '@nablara/lab/define';
-import { DriveSolver, LoopSolver } from '@nablara/sim/magnets';
+import { CAR, COIL, DriveSolver, type DriveState, LoopSolver } from '@nablara/sim/magnets';
 
 const TURN = 2 * Math.PI;
 /** The motor is drawn this many times slower than it turns. */
 export const SLOWER = 60;
+
+/** What the wheels push the road back with, N. */
+const push = (s: DriveState) => (CAR.grip * s.current * CAR.gear) / CAR.wheel;
 
 export default lab({
   id: 'motor',
@@ -80,6 +83,20 @@ export default lab({
       { label: 'Turns a second', value: (s) => Math.abs(s.turning / TURN).toFixed(1) },
       { label: 'Current', value: (s) => `${Math.abs(s.current).toFixed(1)} A` },
     ],
+    formula: {
+      line: '{push} = {current} · {wire} · {field}',
+      terms: {
+        push: {
+          word: 'push',
+          sign: 'F',
+          value: (s, p) => Math.abs(s.current) * COIL.wires * COIL.long * p.field,
+          unit: 'N',
+        },
+        current: { word: 'current', sign: 'I', value: (s) => Math.abs(s.current), unit: 'A' },
+        wire: { word: 'wire', sign: 'L', value: () => COIL.wires * COIL.long, unit: 'm' },
+        field: { word: 'field', sign: 'B', value: (_, p) => p.field, unit: 'T' },
+      },
+    },
     key: [
       { mark: 'line', color: 'field', text: 'Field of the magnets' },
       { mark: 'push', color: 'push', text: 'Push on the wires' },
@@ -156,6 +173,14 @@ export default lab({
       { label: 'Used', value: (s) => `${(s.used / 3.6e6).toFixed(2)} kWh` },
       { label: 'Won back', value: (s) => `${(s.back / 3.6e6).toFixed(2)} kWh` },
     ],
+    formula: {
+      line: '{power} = {push} · {speed}',
+      terms: {
+        power: { word: 'power', sign: 'P', value: (s) => push(s) * s.speed, unit: 'kW', size: 1000, decimals: 1 },
+        push: { word: 'push', sign: 'F', value: push, unit: 'N' },
+        speed: { word: 'speed', sign: 'v', value: (s) => s.speed, unit: 'm/s', decimals: 1 },
+      },
+    },
     key: [
       { mark: 'arrows', color: 'field', text: 'Field of the coils' },
       { mark: 'area', color: 'ink', text: 'North end of the magnet' },

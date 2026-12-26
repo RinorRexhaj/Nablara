@@ -15,6 +15,8 @@ const settled = (s: NeedleState) => Math.cos(s.angle - s.wanted) > 0.985 && Math
 const tesla = (s: NeedleState) => `${Math.round(s.strength * 1e6)} millionths of a tesla`;
 const WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 
+const MICRO = { unit: 'µT', size: 1e-6, decimals: 0 };
+
 export default lab({
   id: 'compass',
   name: 'Compass',
@@ -80,6 +82,14 @@ export default lab({
       { label: 'The needle points', value: (s) => WAYS[((Math.round(degrees(s.angle) / 45) % 8) + 8) % 8] ?? '' },
       { label: 'Field at the needle', value: tesla },
     ],
+    formula: {
+      line: 'tan({turn}) = {east} / {north}',
+      terms: {
+        turn: { word: 'turn', sign: 'α', value: (s) => s.wanted, unit: '°', size: DEGREE, decimals: 0 },
+        east: { word: 'east part', sign: 'E', value: (s) => s.strength * Math.sin(s.wanted), ...MICRO },
+        north: { word: 'north part', sign: 'N', value: (s) => s.strength * Math.cos(s.wanted), ...MICRO },
+      },
+    },
     key: [
       { mark: 'line', color: 'field', text: 'The field, all over the table' },
       { mark: 'area', color: 'ink', text: 'North ends' },
@@ -170,6 +180,27 @@ export default lab({
       { label: 'It tips', value: (s) => `${Math.abs(degrees(s.wanted))}° ${s.wanted >= 0 ? 'down' : 'up'}` },
       { label: 'Field', value: tesla },
     ],
+    formula: {
+      line: 'tan({tip}) = 2 · tan({latitude})',
+      terms: {
+        tip: {
+          word: 'tip',
+          sign: 'I',
+          value: (s) => Math.atan(Math.tan(s.wanted)),
+          unit: '°',
+          size: DEGREE,
+          decimals: 0,
+        },
+        latitude: {
+          word: 'latitude',
+          sign: 'x',
+          value: (_, p) => p.latitude,
+          unit: '°',
+          size: DEGREE,
+          decimals: 0,
+        },
+      },
+    },
     key: [
       { mark: 'line', color: 'field', text: 'Earth’s field' },
       { mark: 'area', color: 'ink', text: 'North end of the needle' },

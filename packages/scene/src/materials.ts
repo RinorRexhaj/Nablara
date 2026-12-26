@@ -3,11 +3,15 @@ import {
   BackSide,
   type Color,
   CustomBlending,
-  type DataTexture,
+  DataTexture,
   DoubleSide,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   OneFactor,
   OneMinusSrcColorFactor,
+  RepeatWrapping,
   ShaderMaterial,
+  type Texture,
   Vector2,
   Vector3,
   ZeroFactor,
@@ -204,6 +208,105 @@ export function airMaterial(color: Color, sun: Vector3): ShaderMaterial {
         #include <colorspace_fragment>
       }`,
   });
+}
+
+export interface OrbitColors {
+  sea: Color;
+  shore: Color;
+  land: Color;
+  air: Color;
+}
+
+/** Soft random patches that repeat without a seam, for clouds. */
+function patches(size = 256): DataTexture {
+  const data = new Uint8Array(size * size * 4);
+  let random = 7;
+  const next = () => {
+    random = (Math.imul(random, 1103515245) + 12345) & 0x7fffffff;
+    return random / 0x7fffffff;
+  };
+  const layers = [4, 8, 16, 32, 64].map((many) => ({ many, all: Float32Array.from({ length: many * many }, next) }));
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      let [sum, weight] = [0, 0.5];
+      for (const { many, all } of layers) {
+        const [u, v] = [(x / size) * many, (y / size) * many];
+        const [i, j] = [Math.floor(u), Math.floor(v)];
+        const ease = (t: number) => t * t * (3 - 2 * t);
+        const [a, b] = [ease(u - i), ease(v - j)];
+        const at = (p: number, q: number) => all[(q % many) * many + (p % many)] ?? 0;
+        sum +=
+          weight *
+          ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b);
+        weight /= 2;
+      }
+      data.fill(Math.round((sum / 0.97) * 255), (y * size + x) * 4, (y * size + x) * 4 + 4);
+    }
+  const picture = new DataTexture(data, size, size);
+  picture.wrapS = picture.wrapT = RepeatWrapping;
+  picture.magFilter = LinearFilter;
+  picture.minFilter = LinearMipmapLinearFilter;
+  picture.anisotropy = 4;
+  picture.generateMipmaps = true;
+  picture.needsUpdate = true;
+  return picture;
+}
+
+/**
+ * The part of Earth that a spacecraft sees: sea, land, drawn clouds, the glint of the sun, and more and more air toward the
+ * horizon. Use it on the cap of a ball around +y. `land` is a picture from `landBelow` that reaches as far as `reach`.
+ */
+export function orbitMaterial(land: Texture, reach: number, sun: Vector3, colors: OrbitColors): ShaderMaterial {
+  const cloud = patches();
+  const material = new ShaderMaterial({
+    depthWrite: false,
+    uniforms: {
+      map: { value: land },
+      cloud: { value: cloud },
+      reach: { value: reach },
+      sun: { value: sun.clone().normalize() },
+      sea: { value: colors.sea },
+      shore: { value: colors.shore },
+      land: { value: colors.land },
+      air: { value: colors.air },
+    },
+    vertexShader: `
+      varying vec3 way, toViewer;
+      void main() {
+        way = normalize(position);
+        vec4 there = modelMatrix * vec4(position, 1.0);
+        toViewer = cameraPosition - there.xyz;
+        gl_Position = projectionMatrix * viewMatrix * there;
+      }`,
+    fragmentShader: `
+      uniform sampler2D map, cloud;
+      uniform vec3 sun, sea, shore, land, air;
+      uniform float reach;
+      varying vec3 way, toViewer;
+      void main() {
+        vec3 up = normalize(way);
+        vec3 eye = normalize(toViewer);
+        vec2 place = up.xz / max(length(up.xz), 0.00001) * acos(clamp(up.y, -1.0, 1.0));
+        float fine = texture2D(cloud, place * 9.0).r;
+        float broad = texture2D(cloud, place * 1.7 + 0.31).r;
+        // A little roughness hides how coarse the outlines are.
+        vec2 rough = (vec2(fine, texture2D(cloud, place * 9.0 + 0.5).r) - 0.5) * 0.006;
+        vec2 on = (place + rough) / reach * 0.5 + 0.5;
+        float dry = smoothstep(0.35, 0.65, texture2D(map, vec2(on.x, 1.0 - on.y)).r);
+        float near = smoothstep(0.02, 0.5, texture2D(map, vec2(on.x, 1.0 - on.y), 4.0).r);
+        vec3 color = mix(mix(sea, shore, 0.16 + 0.4 * near), land * (0.62 + 0.5 * fine), dry);
+        float glint = pow(max(dot(reflect(-sun, up), eye), 0.0), 24.0);
+        color += (1.0 - dry) * glint * 0.3;
+        float cover = smoothstep(0.5, 0.72, 0.62 * broad + 0.38 * fine) * 0.9;
+        color = mix(color, vec3(0.93), cover);
+        color *= 0.25 + 0.85 * max(dot(up, sun), 0.0);
+        float haze = pow(1.0 - max(dot(up, eye), 0.0), 3.0);
+        gl_FragColor = vec4(mix(color, mix(air, vec3(1.0), 0.35 * haze), 0.85 * haze), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  material.addEventListener('dispose', () => cloud.dispose());
+  return material;
 }
 
 /** What `table` in `holeMaterial` holds: how light near a black hole is bent. The physics gives these numbers. */

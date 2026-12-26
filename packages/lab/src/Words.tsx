@@ -1,5 +1,6 @@
-import { Fragment, type ReactNode, useEffect, useRef } from 'react';
+import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { AnyPart, KeyItem } from './define.ts';
+import { shown } from './number.ts';
 import type { AnyModel } from './Part.tsx';
 
 /** `*x*` becomes slanted, `**x**` bold, `_x_` low and `^x^` high. That is all a formula here needs. */
@@ -84,21 +85,11 @@ function Mark({ mark, color }: { mark: KeyItem['mark']; color: string }) {
 /** The page writes these numbers itself, because React would be too slow to do it for every picture. */
 const TIMES_A_SECOND = 8;
 
-/** Numbers beside the scene. They change all the time, so screen readers read them only when asked. */
-export function Readouts({ model }: { model: AnyModel }) {
-  const list = useRef<HTMLDListElement>(null);
-  const { readouts = [] } = model.part;
+/** Runs `write` whenever something changes, and a few times a second while anything moves. */
+function useNumbers(model: AnyModel, write: () => void): void {
   useEffect(() => {
-    const places = list.current?.querySelectorAll('dd') ?? [];
     let last = 0;
     let request = 0;
-    const write = () => {
-      for (const [i, { value }] of readouts.entries()) {
-        const place = places[i];
-        const text = value(model.now, model.getStatus().params, model.time);
-        if (place && place.textContent !== text) place.textContent = text;
-      }
-    };
     const often = (now: number) => {
       request = 0;
       if (now - last > 1000 / TIMES_A_SECOND) {
@@ -120,8 +111,25 @@ export function Readouts({ model }: { model: AnyModel }) {
       stop();
       cancelAnimationFrame(request);
     };
-  }, [model, readouts]);
-  if (!readouts.length) return null;
+  }, [model, write]);
+}
+
+/** Numbers beside the scene. They change all the time, so screen readers read them only when asked. */
+export function Readouts({ model }: { model: AnyModel }) {
+  const list = useRef<HTMLDListElement>(null);
+  const { readouts } = model.part;
+  useNumbers(
+    model,
+    useCallback(() => {
+      const places = list.current?.querySelectorAll('dd') ?? [];
+      for (const [i, { value }] of (readouts ?? []).entries()) {
+        const place = places[i];
+        const text = value(model.now, model.getStatus().params, model.time);
+        if (place && place.textContent !== text) place.textContent = text;
+      }
+    }, [model, readouts]),
+  );
+  if (!readouts?.length) return null;
   return (
     <dl className="readouts" ref={list}>
       {readouts.map(({ label }) => (
@@ -131,6 +139,56 @@ export function Readouts({ model }: { model: AnyModel }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The formula of a part. Under each quantity stands what it is right now. It can be folded away. */
+export function FormulaNow({ model }: { model: AnyModel }) {
+  const [signs, setSigns] = useState(false);
+  const line = useRef<HTMLParagraphElement>(null);
+  const { formula } = model.part;
+  useNumbers(
+    model,
+    useCallback(() => {
+      for (const place of line.current?.querySelectorAll<HTMLElement>('[data-term]') ?? []) {
+        const term = formula?.terms[place.dataset.term ?? ''];
+        if (!term) continue;
+        const text = shown(term, term.value(model.now, model.getStatus().params, model.time));
+        if (place.textContent === text) continue;
+        place.textContent = text;
+        // It only ever gets wider, so the line doesn't break somewhere else each time a number changes.
+        const wide = Math.max(Number(place.dataset.wide ?? 0), text.length);
+        place.dataset.wide = `${wide}`;
+        place.style.minWidth = `${wide * 0.5}em`;
+      }
+    }, [model, formula]),
+  );
+  if (!formula) return null;
+  const pieces = formula.line.split(/(\{\w+\}[²³]?)/).filter((piece) => piece.trim());
+  return (
+    <details className="formula" open>
+      <summary>The formula, right now</summary>
+      <p ref={line}>
+        {pieces.map((piece, i) => {
+          const [, name = '', power = ''] = piece.match(/^\{(\w+)\}(.?)$/) ?? [];
+          const term = formula.terms[name];
+          const key = `${i} ${piece}`;
+          if (!term) return <span key={key}>{piece.trim()}</span>;
+          return (
+            <span key={key} className="term">
+              <span>
+                {signs ? <i>{term.sign}</i> : term.word}
+                {power}{' '}
+              </span>
+              <span data-term={name} />
+            </span>
+          );
+        })}
+      </p>
+      <button type="button" className="text-btn" onClick={() => setSigns(!signs)}>
+        {signs ? 'Show words' : 'Show symbols'}
+      </button>
+    </details>
   );
 }
 

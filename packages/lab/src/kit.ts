@@ -4,6 +4,8 @@ import {
   between,
   Curve,
   Dots,
+  type Finish,
+  finish,
   grid,
   island,
   Lines,
@@ -13,6 +15,7 @@ import {
   shine,
   solid,
   stars,
+  surroundings,
 } from '@nablara/scene/pieces';
 import {
   type BufferGeometry,
@@ -23,10 +26,12 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  type MeshStandardMaterial,
   type Object3D,
   Scene,
   SphereGeometry,
   type Sprite,
+  type Texture,
   Vector3,
 } from 'three';
 import type { Role } from './define.ts';
@@ -60,6 +65,8 @@ export class Kit {
   /** Where the names of the arrows stand: above this turn. */
   readonly turning: Turning = { middle: new Vector3(), reach: 0 };
   private readonly viewpoint: Viewpoint;
+  private around: Texture | null = null;
+  private readonly finishes: MeshStandardMaterial[] = [];
 
   constructor(ground: 'bench' | 'world', names: ArrowNames, viewpoint: Viewpoint) {
     this.ground = ground;
@@ -73,6 +80,10 @@ export class Kit {
   }
   get camera() {
     return this.viewpoint.camera;
+  }
+  /** The number of the view that was chosen last, for scenes that show something else in one of them. */
+  get view(): number {
+    return this.viewpoint.chosen;
   }
 
   /** The colour with this job on this ground. */
@@ -92,6 +103,14 @@ export class Kit {
     const [a, b] = [color(from), color(to)];
     const all = Array.from({ length: steps + 1 }, (_, i) => between(a, b, i / steps));
     return (share) => all[Math.round(Math.min(1, Math.max(0, share)) * steps)] ?? a;
+  }
+
+  /** Shiny metal, matte plastic or glass. Everything shiny in a scene reflects the same made-up place. */
+  finish(kind: Finish, color?: Color): MeshStandardMaterial {
+    this.around ??= surroundings(this.ground);
+    const material = finish(kind, this.around, color);
+    this.finishes.push(material);
+    return material;
   }
 
   add<T extends Object3D>(first: T, ...rest: Object3D[]): T {
@@ -200,6 +219,14 @@ export class Kit {
   shine(size: number, color: Color, opacity = 1): Sprite {
     return this.add(shine(size, color, opacity));
   }
+
+  dispose(): void {
+    this.names.dispose();
+    disposeOf(this.scene);
+    // A thing may wear another finish now than the one it had.
+    for (const material of this.finishes) material.dispose();
+    this.around?.dispose();
+  }
 }
 
 /** An arrow that takes a whole vector: its direction, and its length times a scale. */
@@ -304,8 +331,7 @@ export class LabScene<P extends object, S extends object> {
     this.unsubscribe();
     this.model.runner.onStep = null;
     this.viewpoint.dispose();
-    this.kit.names.dispose();
-    disposeOf(this.kit.scene);
+    this.kit.dispose();
     this.stage.dispose();
   }
 

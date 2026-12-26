@@ -1,5 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
-import { CrankSolver, TurbineSolver } from '@nablara/sim/magnets';
+import { AIR, CRANK, CrankSolver, TurbineSolver } from '@nablara/sim/magnets';
 
 const watts = (power: number) =>
   power < 1e6 ? `${Math.round(power / 1e4) * 10} kW` : `${(power / 1e6).toFixed(1)} MW`;
@@ -79,6 +79,21 @@ export default lab({
       { label: 'Your arm has to push with', value: (s) => `${((s.hard / 0.12 / 9.81) * 1000).toFixed(0)} g` },
     ],
     chart: { label: 'Voltage', value: (s) => s.volts, from: -13, to: 13, seconds: 3 },
+    formula: {
+      line: '{volts} = {wires} · {field} · {area} · 2π · {speed}',
+      terms: {
+        volts: {
+          word: 'highest voltage',
+          sign: 'U',
+          value: (s, p) => p.wires * CRANK.field * CRANK.area * s.turning,
+          unit: 'V',
+        },
+        wires: { word: 'windings', sign: 'N', value: (_, p) => p.wires },
+        field: { word: 'field', sign: 'B', value: () => CRANK.field, unit: 'T' },
+        area: { word: 'area', sign: 'A', value: () => CRANK.area, unit: 'm²' },
+        speed: { word: 'turns a second', sign: 'f', value: (s) => s.turning / (2 * Math.PI) },
+      },
+    },
     key: [
       { mark: 'line', color: 'field', text: 'Field of the magnet' },
       { mark: 'area', color: 'ink', text: 'North end' },
@@ -165,6 +180,16 @@ export default lab({
       { label: 'Tips of the blades', value: (s, p) => `${Math.round((s.turning * p.blade * 3.6) / 10) * 10} km/h` },
       { label: 'It takes', value: (s) => `${Math.round(s.share * 100)}% of the wind’s energy` },
     ],
+    formula: {
+      line: '{power} = ½ · {air} · {circle} · {wind}³ · {share}',
+      terms: {
+        power: { word: 'power', sign: 'P', value: (s, p) => s.share * TurbineSolver.wind(p), unit: 'MW', size: 1e6 },
+        air: { word: 'air', sign: 'ρ', value: () => AIR, unit: 'kg/m³' },
+        circle: { word: 'circle', sign: 'A', value: (_, p) => Math.PI * p.blade ** 2, unit: 'm²' },
+        wind: { word: 'wind', sign: 'v', value: (_, p) => p.wind, unit: 'm/s' },
+        share: { word: 'share', sign: 'C', value: (s) => s.share },
+      },
+    },
     key: [{ mark: 'line', color: 'field', text: 'Wind. Shorter lines are slower' }],
     views: [
       { name: '3D', from: [1.35, 0.25, 1.4], fit: [3.1, 2.5] },

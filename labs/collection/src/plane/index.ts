@@ -1,9 +1,11 @@
 import { lab, part } from '@nablara/lab/define';
-import { ShellSolver, StormSolver } from '@nablara/sim/lightning';
+import { ShellSolver, STORM, StormSolver } from '@nablara/sim/lightning';
 
 const kilovolts = (field: number) =>
   `${(Math.round(field / 1000 / (field > 2e4 ? 5 : 1)) * (field > 2e4 ? 5 : 1)).toLocaleString('en-US')} kV/m`;
 const left = (s: { inside: number; without: number }) => (s.without > 0 ? s.inside / s.without : 0);
+
+const KILOVOLTS = { unit: 'kV/m', size: 1000, decimals: 0 };
 
 export default lab({
   id: 'plane',
@@ -78,6 +80,20 @@ export default lab({
         : 'The electrons have run to the far side. Inside, the fields cancel.';
     },
     readouts: [{ label: 'Field left inside', value: (s) => `${Math.round(100 * left(s))}%` }],
+    formula: {
+      line: '{field} = 9·10⁹ · {charge} / {away}² − {electrons}',
+      terms: {
+        field: { word: 'field inside', sign: 'E', value: (s) => s.inside, ...KILOVOLTS },
+        charge: { word: 'charge', sign: 'Q', value: (_, p) => Math.abs(p.charge), unit: 'µC', size: 1e-6, decimals: 1 },
+        away: { word: 'distance', sign: 'r', value: (_, p) => p.away, unit: 'm' },
+        electrons: {
+          word: 'electrons’ push',
+          sign: 'E′',
+          value: (s) => s.without - s.inside,
+          ...KILOVOLTS,
+        },
+      },
+    },
     key: [
       { mark: 'line', color: 'field', text: 'Electric field' },
       { mark: 'dot', color: 'minus', text: 'Electrons (minus)' },
@@ -170,6 +186,21 @@ export default lab({
       { label: 'Field at the skin', value: (s) => kilovolts(s.outside) },
       { label: 'Field in the cabin', value: (s) => kilovolts(s.within) },
     ],
+    formula: {
+      line: '{field} = {volts} / {high}',
+      terms: {
+        field: { word: 'cabin’s field', sign: 'E', value: (s) => s.within, ...KILOVOLTS },
+        volts: {
+          word: 'voltage',
+          sign: 'U',
+          value: (s) => s.within * STORM.cell,
+          unit: 'kV',
+          size: 1000,
+          decimals: 0,
+        },
+        high: { word: 'distance', sign: 'd', value: () => STORM.cell, unit: 'm' },
+      },
+    },
     key: [
       { mark: 'line', color: 'ink', text: 'Lightning' },
       { mark: 'line', color: 'field', text: 'Electric field' },

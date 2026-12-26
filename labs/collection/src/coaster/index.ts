@@ -1,10 +1,19 @@
 import { lab, part } from '@nablara/lab/define';
-import { LoopSolver } from '@nablara/sim/loop';
+import { LoopSolver, type LoopState } from '@nablara/sim/loop';
 
 const CM = 0.01;
 /** Height of the toy loop and of the real one, m. */
 export const TOY = 0.3;
 export const REAL = 26;
+
+const fast = (s: LoopState) => Math.hypot(...s.going);
+/** The track pushes as hard as the bend and the slope need together. So the push says how tight the bend is here, m. */
+const radius = (s: LoopState) => {
+  const bend = (s.feel - (s.up[1] ?? 1)) * 9.81;
+  return s.stage === 3 ? NaN : Math.abs(bend) < 1e-6 ? Infinity : fast(s) ** 2 / bend;
+};
+/** 0 is level, 90° straight up or down, and 180° upside down. */
+const slope = (s: LoopState) => Math.acos(Math.min(1, Math.max(-1, s.up[1] ?? 1)));
 
 export default lab({
   id: 'coaster',
@@ -62,6 +71,21 @@ export default lab({
       { label: 'Speed', value: (s) => `${Math.hypot(...s.going).toFixed(1)} m/s` },
       { label: 'Push of the track', value: (s) => `${Math.max(0, s.feel).toFixed(1)} × its weight` },
     ],
+    formula: {
+      line: '{push} = {speed}² / (9.81 · {bend}) + cos({slope})',
+      terms: {
+        push: {
+          word: 'push',
+          sign: 'n',
+          value: (s) => (s.stage === 3 ? NaN : s.feel),
+          unit: '× weight',
+          decimals: 1,
+        },
+        speed: { word: 'speed', sign: 'v', value: fast, unit: 'm/s', decimals: 1 },
+        bend: { word: 'bend radius', sign: 'r', value: radius, unit: 'm', endless: 'straight' },
+        slope: { word: 'slope', sign: 'θ', value: slope, unit: '°', size: Math.PI / 180, decimals: 0 },
+      },
+    },
     key: [
       { mark: 'going', color: 'going', text: 'Where it’s going' },
       { mark: 'push', color: 'push', text: 'Push of the track' },
@@ -150,6 +174,21 @@ export default lab({
       { label: 'Most so far', value: (s) => `${s.most.toFixed(1)} ×` },
       { label: 'Speed', value: (s) => `${Math.round(Math.hypot(...s.going) * 3.6)} km/h` },
     ],
+    formula: {
+      line: '{push} = {speed}² / (9.81 · {bend}) + cos({slope})',
+      terms: {
+        push: {
+          word: 'push',
+          sign: 'n',
+          value: (s) => (s.stage === 3 ? NaN : s.feel),
+          unit: '× weight',
+          decimals: 1,
+        },
+        speed: { word: 'speed', sign: 'v', value: fast, unit: 'm/s', decimals: 1 },
+        bend: { word: 'bend radius', sign: 'r', value: radius, unit: 'm', endless: 'straight' },
+        slope: { word: 'slope', sign: 'θ', value: slope, unit: '°', size: Math.PI / 180, decimals: 0 },
+      },
+    },
     key: [
       { mark: 'push', color: 'push', text: 'Push of the seat' },
       { mark: 'going', color: 'going', text: 'Where it’s going' },

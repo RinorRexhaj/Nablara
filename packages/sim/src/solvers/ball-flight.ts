@@ -3,10 +3,10 @@ import { StateSolver } from '../state.ts';
 
 const G = 9.81;
 /** Air at sea level, kg/m³. */
-const AIR = 1.2;
+export const AIR = 1.2;
 /** A football: its mass, kg, and its radius, m. */
 export const BALL = { mass: 0.43, radius: 0.11 };
-const CROSS = Math.PI * BALL.radius ** 2;
+export const CROSS = Math.PI * BALL.radius ** 2;
 /** How much a fast football is held back. Measured in wind tunnels, for speeds above about 15 m/s. */
 const DRAG = 0.25;
 
