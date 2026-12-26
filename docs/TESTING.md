@@ -41,7 +41,7 @@ on the source mesh.
 | Signed volume | Above 0 | Final GLB | `WINDING` | Tested |
 | Triangles, primitives, materials, bytes | The manifest's budget | Final GLB | `TRIS`, `PRIMS`, `MATERIALS`, `BYTES` | Tested |
 | Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Passes on the trees and the land |
-| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure, the robot, the trees and the land |
+| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure, the robot, the dummy, the trees and the land |
 | Shader node allowlist | No other node types | Blender | None yet | Proposed |
 | Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine, also for the trees and the land |
 
@@ -98,8 +98,9 @@ as it is in the list.
 - The start alone reaches no goal in 12 seconds. Each goal can be reached the way the lab says, within 40.
 - The words fit: titles, questions, hints, and at most 122 letters under the scene.
 - Numbers in the words agree with the solver, where a sentence states a result.
-- The net of the free kick swings as often as the exact answer for a skin that is held at its edges. It bulges with the ball, stays behind
-  it, and hangs still again when the ball lies.
+- The net of the free kick swings as often as the exact answer for a skin that hangs from its upper edge. For five kicks, among them those
+  that reach the lab's two goals, a low one and one into a corner, it stays behind the ball, holds together at the corners, and hangs
+  still again when the ball lies.
 
 ## Visual gates
 

@@ -89,7 +89,7 @@ which shows more than any of the views that a lab opens with. Zoomed out as far 
 | | Skater | Car | Plane | Wind turbine | Free kick | Limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
-| Download of the page | 367 → 555 KB | 377 → 546 KB | 340 → 565 KB | 304 → 507 KB | 385 → 564 KB | 600 KB |
+| Download of the page | 367 → 555 KB | 377 → 546 KB | 340 → 565 KB | 304 → 507 KB | 385 → 561 KB | 600 KB |
 | Triangles, with shadows, at most | 54,950 | 90,446 → 86,072 | 101,678 → 88,264 | 70,830 | 92,210 → 64,324 | 100,000 |
 | Draw calls in its views, at most | 38 | 60 | 28 | 32 | 34 | 80 |
 | Memory for pictures and the shadow | 22 MB | 13 MB | 20 MB | 17 MB | 12 MB | 32 MB |
@@ -275,7 +275,7 @@ last the view up close. After each step there is something to look at.
 - **What got lost:** a dummy doesn't jump or dive. The lab also showed that a bend beats a keeper, who reckons with a straight
   flight. That lesson is gone. The main one stays: spin bends the ball round the wall. Both goals of the lab are as they were.
 - **A better net (M). Built.** It was a flat grid of white lines. Now it has six-sided meshes, hangs from the frame in loose folds, bulges
-  with the ball and swings back. Code draws it, because the ball changes its shape.
+  with the ball and swings back. At the ground it is loose, so it goes along with low balls too. Code draws it, because the ball changes its shape.
 - **Trees and hills behind the stadium (M). Built.** From Blender too, as the owner asked: the pitch lies in the roller coaster's
   valley, so there is no new file. Since the dummies came there are more trees near the pitch.
 

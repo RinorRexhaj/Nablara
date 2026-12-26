@@ -2,8 +2,8 @@
 
 How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
 labs, [lab 1](../labs/charged-particle/), [54 more labs](../labs/collection/), the packages they use, and the asset tools in
-[`reference-kit/`](../reference-kit/). Labs load two kinds of models so far: the figure of
-a person or a robot, and land with its trees. Loading apparatus with moving parts, embedding and hosting are still designs.
+[`reference-kit/`](../reference-kit/). Labs load these models so far: a person, a robot, a
+training dummy, a storm cloud, and land with its trees. Loading apparatus with moving parts, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
 **proposed** target until it is tested on a real Chromebook. The full investigation, with sources and test details, is in
@@ -78,12 +78,12 @@ layout changes.
 ```
 apps/web              The website and its browser tests: opening page, page of labs, two pages per lab
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
-packages/scene        three.js: the stage, views, paths, arrows and their names, the figures of a person and a robot, land. No React
+packages/scene        three.js: the stage, views, paths, arrows and their names, the figures of a person, a robot and a dummy, land. No React
 packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
 packages/lab          What all labs after the first share: their model, their page and the kit that scenes are made with
 labs/charged-particle Lab 1, and the opening page's Earth
 labs/collection       All other labs, one folder each: words, rules and two scenes. Their solvers live in packages/sim
-assets/<part>         Blender script, manifest, source report and GLB of one model: a person, a robot, trees, land
+assets/<part>         Blender script, manifest, source report and GLB of one model: a person, a robot, a dummy, trees, land
 tools/                Checks on our own source. Later also the asset optimiser, gate and contact sheets
 docs/                 Product and engineering docs
 reference-kit/        Asset tools and part loader, outside the workspace. Retire it once they have moved
@@ -230,14 +230,14 @@ its first moment until then, so the arrival is no part of the run.
 
 ## Loading models
 
-**The figure of a person** is one of the two kinds of models that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
+**The figure of a person** is the first kind of model that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
 fetches it once for all scenes, gives every person their own clothes, and turns the joints. A lab asks for it together with its
 scene, as `freekick` does for its kicker and `skater` for its skater, in their `index.ts`. `motor` asks for the robot, which has the same joints. If the file doesn't
 come, or has lost its clothes, the people are drawn from tubes as before, the car has no driver, and the lab runs on. Every person is one draw call, and one more for their
 shadow. The training dummies of `freekick` have no joints and a file of their own ([`dummy.ts`](../packages/scene/src/figure/dummy.ts)).
 Without it they are drawn as round boards with a head.
 
-**Land with its trees** is the other. [`land/index.ts`](../packages/scene/src/land/index.ts) fetches a land, the trees and their
+**Land with its trees** is the second. [`land/index.ts`](../packages/scene/src/land/index.ts) fetches a land, the trees and their
 places together. `coaster`, `skater`, `motor`, `plane`, `generator` and `freekick` ask for them in their `index.ts`. If one of the three
 doesn't come, code draws a simpler place. A land is a disc, a strip that starts again so that a lab can move past it (`pass`), or a
 block with edges. A lab keeps trees out of its way with `free`. Things

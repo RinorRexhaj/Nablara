@@ -67,16 +67,7 @@ export class Net extends Mesh<BufferGeometry, MeshLambertMaterial> {
     if (this.drawn) return;
     this.drawn = true;
     const at = this.geometry.getAttribute('position') as BufferAttribute;
-    let start = 0;
-    for (const { flat, hangs, moved, axis, out } of this.netting.sides) {
-      const array = at.array as Float32Array;
-      array.set(flat, start);
-      for (let i = 0; i < hangs.length; i++) {
-        const c = start + 3 * i + axis;
-        array[c] = (array[c] as number) + out * ((hangs[i] as number) + (moved[i] as number));
-      }
-      start += flat.length;
-    }
+    this.netting.place(at.array as Float32Array);
     at.needsUpdate = true;
     this.geometry.computeVertexNormals(); // so that folds and dents catch the sun
   }
