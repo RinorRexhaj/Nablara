@@ -8,8 +8,9 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 // Quantization rewrites the transform of any leaf node that holds a mesh. Move meshes onto
 // unnamed children first, so the rewrite never touches a pivot the manifest refers to.
 const isolatePivots = doc => { for (const n of doc.getRoot().listNodes()) { const mesh = n.getMesh();
-  if (mesh && n.getName()) n.setMesh(null).addChild(doc.createNode().setMesh(mesh)); } };
+  // A mesh with joints ignores its own node, and its skin has to stay beside it.
+  if (mesh && n.getName() && !n.getSkin()) n.setMesh(null).addChild(doc.createNode().setMesh(mesh)); } };
 const [,, input, output] = process.argv; const doc = await io.read(input);
-await doc.transform(isolatePivots, dedup(), prune({ keepLeaves: true, keepExtras: true }), weld(),
+await doc.transform(isolatePivots, dedup(), prune({ keepLeaves: true, keepExtras: true, keepAttributes: true }), weld(),
   meshopt({ encoder: MeshoptEncoder, level: 'high' }));
 await io.write(output, doc);

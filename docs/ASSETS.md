@@ -59,9 +59,28 @@ part its name, role, pivot, joint and collision shape.
 - Schema: [`apparatus.schema.json`](../reference-kit/apparatus.schema.json)
 - Example: [`retort_stand.manifest.json`](../reference-kit/retort_stand.manifest.json)
 
+## The figure
+
+[`assets/figure`](../assets/figure/) is the first model in a lab: a person in sports clothes, 1.8 m tall, with 21 joints. It is
+4,786 triangles in one mesh, and 47.5 KB (**measured**).
+
+- **Where it comes from:** the body is one mesh from Blender's
+  [human base meshes](https://www.blender.org/download/demo-files/), version 1.4.1, which are free for any use (CC0). The manifest
+  has the address and the checksum of the file. The file itself is not in the repository.
+- **What the script does:** it cuts shirt, shorts, socks and hair out of that body, smooths them and moves them outward, makes
+  the shoes, takes away the skin underneath, and adds the joints. Nobody is ever shown undressed.
+- **How it gets its colours:** each point's texture coordinate says which piece it belongs to and how much sky it sees. The code
+  makes a tiny picture of 16 × 8 pixels for each person. So everyone can be dressed differently and still be one draw call.
+- **Traps:** optimisers throw away texture coordinates that no material uses, and then everyone is the colour of skin.
+  `optimize.mjs` keeps them, the manifest lists them under `attributes`, and the gate and the page both check. A mesh with joints
+  ignores its own place in the tree, so the gate follows each point through its joints.
+- **Rebuild it** with the command at the top of
+  [`build_figure.py`](../assets/figure/build_figure.py), then run `optimize.mjs` and the gate from `reference-kit/`.
+
 ## Export checklist
 
-- [ ] Start from `read_factory_settings(use_empty=True)`; never open an existing `.blend`.
+- [ ] Start from `read_factory_settings(use_empty=True)`; never open an existing `.blend`. If a free mesh is the start, take
+  only that mesh out of its file, with `--disable-autoexec`, and put its address, checksum and licence in the manifest.
 - [ ] Metric units, scale 1.0, every object scale at 1.
 - [ ] Every pivot placed on its joint axis or centre of mass, in code.
 - [ ] Names match the pattern, with no `.001` suffixes.

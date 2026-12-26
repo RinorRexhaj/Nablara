@@ -5,7 +5,7 @@
   "scripts": {
     "build": "blender --background --factory-startup --python-exit-code 1 --python build_stand.py -- out/raw.glb",
     "optimize": "node optimize.mjs out/raw.glb retort_stand.glb && node -e \"fs.copyFileSync('out/raw.source.json', 'retort_stand.source.json')\"",
-    "gate": "node gate.mjs retort_stand.manifest.json retort_stand.glb retort_stand.source.json",
+    "gate": "node gate.mjs retort_stand.manifest.json retort_stand.glb retort_stand.source.json && node gate.mjs ../assets/figure/figure.manifest.json ../assets/figure/figure.glb ../assets/figure/figure.source.json",
     "test": "node --test simulation.test.ts",
     "typecheck": "tsc --noEmit"
   },
