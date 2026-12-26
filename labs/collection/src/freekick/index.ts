@@ -235,7 +235,7 @@ export default lab({
     ],
     middle: [0.25, 0.06, 0],
     unseen:
-      'A ball lies 24 metres from a goal, with a wall of five players and a keeper in the way. With enough spin it curves round the wall and into the goal.',
+      'A ball lies 24 metres from a goal, with a wall of five players and a keeper in the way. Behind the stand are wooded hills. With enough spin the ball curves round the wall and into the goal.',
     simplified: [
       'The keeper starts late, because the wall hides the ball, and reckons with a straight flight. Real ones read a bend a little.',
       'The ball bounces and rolls as on good grass. How much people, posts and boards give back is an estimate.',

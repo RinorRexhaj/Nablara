@@ -89,14 +89,15 @@ which shows more than any of the views that a lab opens with.
 | | Skater | Car | Plane | Wind turbine | Free kick | Limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
-| Download of the page | 367 → 521 KB | 377 → 523 KB | 340 → 534 KB | 304 → 494 KB | 385 → 534 KB | 600 KB |
-| Triangles, with shadows, at most | 54,950 | 90,446 | 101,678 → 94,996 | 77,714 | 92,210 → 98,372 | 100,000 |
-| Draw calls in its views, at most | 38 | 60 | 29 | 32 | 42 | 80 |
+| Download of the page | 367 → 555 KB | 377 → 553 KB | 340 → 533 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
+| Triangles, with shadows, at most | 54,950 | 90,446 | 101,678 → 94,996 | 70,830 | 92,210 → 98,372 | 100,000 |
+| Draw calls in its views, at most | 38 | 60 | 34 | 32 | 42 | 80 |
 | Memory for pictures and the shadow | 22 MB | 13 MB | 15 MB | 17 MB | 12 MB | 32 MB |
 | A frame on the graphics chip, 1440 × 900 at 1.5 | 1.8 → 2.6 ms | 2.8 → 2.8 ms | 2.4 → 2.6 ms | 1.9 → 2.3 ms | 2.2 → 2.5 ms | 16.7 ms |
-| A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 42 ms | 22 → 31 ms | 26 → 45 ms | |
+| A frame without any graphics chip, 1280 × 720 | 21 → 35 ms | 23 → 31 ms | 26 → 42 ms | 22 → 29 ms | 26 → 45 ms | |
 
-- **What got worse:** without a graphics chip these labs draw 22 to 32 frames a second instead of 38 to 47.
+- **Up to 100 KB of each page** is the picture that stands in while the scene loads.
+- **What got worse:** without a graphics chip these labs draw 22 to 35 frames a second instead of 38 to 47.
 - **The free kick has almost no triangles left.** Its seven people take 67,000 of them. So few of its trees have leaves on cards, until
   dummies stand in for the wall and the keeper.
 
@@ -154,8 +155,8 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
     read). These are only drawn, and the page says so. Two
     sentences there now say "evenly" and "without any whirls", and they change.
 - **The land around it (M). Built.** From Blender too, as the owner asked: the piece of land that the turbine stands on, with worn
-  hills, woods, fields, and a stream that widens into a small lake. Before: 304 KB, 26 calls and 56,000 triangles. Now: 494 KB, 32 calls
-  and 77,714 triangles, also when it is turned all round (**measured**).
+  hills, woods, fields, and a stream that widens into a small lake. Before: 304 KB, 26 calls and 56,000 triangles. Now: 507 KB, 32 calls
+  and 70,830 triangles, also when it is turned all round (**measured**).
 
 ### 5. Plane in a storm
 
@@ -206,5 +207,5 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
    gusts for the turbine.
 5. **Northern lights up close.** The largest piece, with new physics to source and test.
 
-The page limit of 600 KB holds for all of them (at most 534 KB so far, **measured**). Every step ends with all tests, new
+The page limit of 600 KB holds for all of them (at most 555 KB so far, **measured**). Every step ends with all tests, new
 pictures for the cards, and a check of size and speed. It all stays on `feat/next-labs` until the owner says otherwise.

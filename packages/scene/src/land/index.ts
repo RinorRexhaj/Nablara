@@ -486,7 +486,10 @@ export class Land extends Group {
       all.push([x, z, tall, k / 3]);
     }
     const may = ([x, z]: Tree) => free(x, z);
-    const [near, hills] = [all.slice(0, grove).filter((one) => isTree(one) && may(one)), all.slice(grove).filter(may)];
+    const [near, hills] = [
+      all.slice(0, grove).filter((one) => isTree(one) && may(one)),
+      all.slice(grove).filter((one) => isTree(one) && may(one)),
+    ];
     hills.sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
     const [middle, far] = [hills.slice(0, simple), hills.slice(simple)];
     const every = (list: Tree[], of: number, rest: number) => list.filter(([, , , n]) => n % of === rest);
