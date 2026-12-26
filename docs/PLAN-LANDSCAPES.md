@@ -1,0 +1,149 @@
+# Plan: landscapes and the second round of notes
+
+**Status: proposed on 2026-12-26. Nothing here is built.** It answers the owner's seven notes of that day. They follow the order
+of the labs' cards, so they are about labs 1, 3, 4, 5, 8, 9 and 10. Lab 2, the compass, got no note.
+
+Numbers are marked **measured**, **sourced** or **proposed**. Sizes: **S** is a change inside one scene. **M** is a new scene or
+a change to one solver. **L** is a new solver, or something many labs share.
+
+## Should Blender make the landscapes?
+
+**Yes, for land and trees. Code keeps everything that moves or changes shape.** The best result in the test used both.
+
+| | Made by | Why |
+| --- | --- | --- |
+| Hills, lake beds, the picture of the ground | Blender | Rain can wear the hills down, and shade under woods can be baked in. Code can't do that while a page loads |
+| Trees, pines, dummies, the robot driver | Blender | Made once, used in many labs |
+| Woods far away | Pictures of trees, rendered by the same script | A tree costs 8 triangles instead of 184 |
+| Grass near the camera | Code | A picture of a whole valley is blurred up close |
+| Roads, tracks, water, nets, fields, wind | Code | They move, or a setting changes their shape |
+
+Every asset comes from a Python script in the repository, as [ASSETS.md](ASSETS.md) asks. Nothing has to be downloaded or bought.
+
+**Other 3D tools:** free libraries such as [Poly Haven](https://polyhaven.com/license) (CC0, sourced) offer scanned models. They
+would be a download that needs the owner's OK, they come in someone else's style, and we couldn't rebuild them from a script.
+The test shows that we don't need them.
+
+### What it costs
+
+The test put the roller coaster's park into a copy of the page, outside the repository. All numbers are **measured** on one desktop
+computer.
+
+| | Today | Land and trees from Blender | Limit |
+| --- | --- | --- | --- |
+| Download of the page | 350 KB | 507 KB | 600 KB |
+| Trees in the scene | 91 | 920 | |
+| Triangles, with shadows | 79,316 | 90,684 | 100,000 |
+| Draw calls | 45 | 49 | 80 |
+| Memory for pictures and the shadow | 17 MB | 23 MB | 32 MB |
+| Time until land and trees are ready, without the network | nothing to load | 0.2 s, or 0.8 s on a processor slowed 6 times | |
+| Script work per frame | 0.5 ms | 0.5 ms | |
+| A frame without any graphics chip | 22 ms | 34 ms | |
+
+- **What the 157 KB are:** 65 for the land, 73 for all trees, and 18 for the code that reads 3D files. Trees and code are the
+  same in every lab, so a visitor loads them once. After that, a new landscape costs about 65 KB.
+- **On the graphics chip** both took 2.5 to 4 ms a frame. The difference is smaller than the wobble of the measurement.
+- **Shadows were the trap.** With leaves that throw their own shadows, a frame without a graphics chip took 59 ms. A simple round
+  shape now throws the shadow. That gives 34 ms.
+- **Not tested:** a real Chromebook, a phone, and land that repeats without a seam, which the car and the plane need.
+
+**One rule changes.** [ASSETS.md](ASSETS.md) says "flat material factors, no textures". Leaves and land need pictures. They would
+come from our own scripts and never from photos. When this is built, the change gets a row in [DECISIONS.md](DECISIONS.md).
+
+## Note by note
+
+### 1. Northern lights
+
+**Inputs that wait (M, every lab).** Today the run starts again at every notch, so one drag launches the particle many times.
+75 of the 176 sliders in labs 2 to 55 do that (counted), and so does lab 1.
+
+- When you change such a value, the scene goes to its start and shows the new value: the arrow turns, the track grows. It stands
+  still there, and **runs 0.3 s after your last change** (proposed), or as soon as you let go.
+- The slider and its number follow your hand at once.
+- Live settings, like the car's pedal, still react at once. A late pedal feels broken.
+- Play, Step, Reset and leaving the page must not lose a value that is still waiting.
+
+**Particles that hit the gas (L).** Yes, this is worth showing, because it is where the light comes from. One correction: it isn't
+the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magnetic field speed them up on the way down
+([US Department of Energy](https://www.energy.gov/science/fes/articles/source-aurora-borealis-electrons-surfing-alfven-waves)).
+
+- A new view, **"Up close"**, shows a column of air. Electrons come down along a line of the magnet and bump into gas. The atom they
+  hit lights up for a moment.
+- **Oxygen** glows green, and red higher up. **Nitrogen** glows blue and deep red
+  ([National Park Service](https://www.nps.gov/articles/-articles-aps-v8-i1-c9.htm)). An atom takes about 0.7 seconds to give off
+  green light, and about 100 seconds for red. Low down, another bump comes first. That is why red shines only high up, at about 200 to
+  300 km, and why green stops at about 95 km. Each gas gets its own shape too, so colour never stands alone.
+- It needs a small solver of its own: air that gets thinner with height, electrons that lose energy at each hit, and atoms that
+  shine after a while unless something bumps them first. Two of these have exact answers to test against.
+- **A trap:** the lab's proton has about 17 million electronvolts (computed). Particles that make real northern lights have about
+  1,000 to 10,000 ([NOAA handbook](https://www.ngdc.noaa.gov/stp/space-weather/online-publications/miscellaneous/afrl_publications/handbook_1985/Chptr12.pdf)).
+  So the close-up shows electrons, and the page says that these are other particles than the one you aim.
+- Other sources give other heights for the colours. They have to be compared before a number goes into the lab.
+
+### 3. Electric car
+
+- **Hold the car to drive (M).** Press the car and it speeds up for as long as you hold it. Pull it forward for more, back to brake.
+  Let go, and the pedal comes up, so the car rolls. The slider does the same from the keyboard.
+- **The catch:** the car fills the picture, and dragging it turns the view today. Then you turn the view beside the car.
+- **The country instead of the street (M).** No houses. A road between fields, with hills and a lake behind. The road's edge repeats
+  by code. The hills need the seamless land.
+- **A robot driver (M).** A test dummy of our own design, with round joints and no face, made by script. It keeps the joints of
+  today's driver, so the foot still works the pedal. About 2,500 triangles instead of 4,786 (proposed).
+
+### 4. Wind turbine
+
+- **The lamp (S).** The spikes are a drawn star with 16 rays. They go. Instead there is an even glow, brightest at the glass and the
+  same in every direction, and light that falls on the coils and the table. Only this lab uses that star.
+- **Wind (M).** Today 260 straight white lines all move alike.
+  - Long, soft ribbons that swing a little, spread out in front of the blades and turn slowly behind them.
+  - **Gusts that count:** the solver lets the wind rise and fall around the value you set, so the blades and the power follow. With
+    no gusts it must give the same exact answer as today.
+  - You see each gust cross the grass and move the trees.
+  - Whirls that leave the blade tips as a spiral. Falling snow has made them visible behind a real turbine
+    ([Nature Communications, 2014](https://www.nature.com/articles/ncomms5216); known from its summary, the paper still has to be
+    read). These are only drawn, and the page says so. Two
+    sentences there now say "evenly" and "without any whirls", and they change.
+
+### 5. Plane in a storm
+
+- **Arrows that stay in place (M).** Good catch, and it is better physics: the field belongs to the cloud and the ground, not to the
+  plane. Each arrow keeps its place over the land. New ones come in ahead, bend as the plane passes, and straighten behind it. Inside
+  the metal they shrink to nothing, which is what the lab is about.
+- **The cost:** working the field out again for 420 arrows takes 2.4 ms a frame here (measured), and about 15 ms on a computer that is
+  6 times slower. That is too much. It never changes its shape, so it is worked out once as a table and read from there.
+- **Land with hills and lakes (M).** Seamless land from Blender. The ground right under the plane stays low, because the solver counts
+  it as flat. Today's 672 trees cost about 21,500 triangles. As pictures they cost about 5,400, and that pays for the hills.
+
+### 8. Skater
+
+- **Trees and mountains (M).** The 230 pines cost 36,570 of the scene's 74,218 triangles. A few good pines from Blender near the rink,
+  and pictures of them behind, cost far less and look better. Snowy mountains and a frozen lake come from the same script as the coaster's
+  valley.
+- **A mask (S).** A smooth show mask in the colour of the costume, fixed to the head. The figure itself stays as it is.
+
+### 9. Roller coaster
+
+- **The valley from the test (M).** Worn hills, a lake, woods, and sharp grass near the ride. The park itself stays flat, so no hill
+  reaches the track at any height. It is nearly done as a test, so it is the best pilot.
+
+### 10. Free kick
+
+- **Dummies instead of people (M).** Five for the wall and one in the goal. Each person costs 9,572 triangles with the shadow, so six
+  of them cost 57,432. Six dummies cost about 3,600 (proposed). Real ones are 1.75 to 2.05 m high
+  ([one maker's sizes](https://www.forza.com/uk/forza-pro-air-mannequins), seen in search results only). The kicker stays a person.
+- **What gets lost:** a dummy doesn't jump or dive. Today the lab also shows that a bend beats a keeper, who reckons with a straight
+  flight. That lesson goes. The main one stays: spin bends the ball round the wall. The question, goals, words and tests change, and so
+  does the keeper's row in [DECISIONS.md](DECISIONS.md).
+- **A better net (M).** Today it is a flat grid of white lines. The new one hangs from the frame, sags a little, and swings when the ball
+  hits it. Code draws it, because the ball changes its shape.
+
+## Order
+
+1. **Quick ones:** inputs that wait, the lamp, and the skater's mask.
+2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land.
+3. **The same land elsewhere:** skater, then car with robot and holding, then plane with standing arrows.
+4. **Free kick and wind:** dummies, net, gusts.
+5. **Northern lights up close.** The largest piece, with new physics to source and test.
+
+The page limit of 600 KB holds for all of them (estimated: at most about 530 KB, for the car). Every step ends with all tests, new
+pictures for the cards, and a check of size and speed. It all stays on `feat/next-labs` until the owner says otherwise.
