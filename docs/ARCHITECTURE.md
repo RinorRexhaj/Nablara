@@ -388,8 +388,8 @@ same day it ran the scenes that the first run had missed.
 | From opening to running, on Wi-Fi | 0.2 s in the middle scene, 2.6 s at most (`exoplanet`) |
 | Errors, lost graphics, pages wider than the screen | none |
 
-- **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17). `plane` has had
-  land on its far side since then, and hasn't been on the phone again.
+- **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17). Later that day
+  `plane`, with land on its far side, and `motor`, with its robot, ran there again: about 60, and the slowest 1% above 47.
 - **The slowest 1% is a rough number here:** each spell had about 150 frames, so it is the two slowest of them.
 - **Four scenes stuttered in that run:** in `mri` part 2, single frames took 117 ms. In `tsunami` and `wifi`, both part 1, they took
   about 40 ms, and in `motor` part 1 the slowest 1% came at 12 frames a second. The other 14 that fell below 24 once had at most
@@ -410,6 +410,10 @@ that the change cured it. Our own work did fall. In the slowest 1% of the frames
 
 A small delay grows when the frame after it has to catch up. So a step that is cheap enough at 60 frames a second can still be too
 dear. The time step didn't change.
+
+**What is drawn for the first time can stall the picture.** In `motor`, one frame took 138 ms on the iPhone, two seconds after the car was
+first held. That is when the grey discs of the fast wheels appear, and only then did the graphics chip prepare them (seen on a laptop
+too). Now the first picture has them already, unseen. The iPhone hasn't run that version. Do the same with whatever a scene shows later.
 
 A good iPhone is not a low Chromebook, and neither is a slowed processor: the graphics chip there is weaker. That test is still to come (S2).
 

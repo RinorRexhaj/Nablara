@@ -182,7 +182,9 @@ These run on the built site. Any console error also fails a test.
 - The electric car goes while it is held down, more or less as it is pulled, and rolls when it is let go or the browser takes the pointer
   away. A press beside it, on its motor close by, or on a car that fills the picture turns the view and leaves the pedal alone. A second
   finger lets go of the car, and the two then zoom. With the scene paused, holding the car starts it. The praise for a goal stays when
-  the car is let go. The fingers in this test come from the browser's own tools, not from a phone.
+  the car is let go. The fingers in this test come from the browser's own tools. On a real iPhone, a person held, pulled
+  and let go of the car, zoomed with two fingers and turned the view and the motor (2026-12-26). All of it worked, and no menu or
+  selected text came up.
 - The pieces of the motor come together once and stay together. A key ends that at once, and with motion off it doesn't play.
 
 Not part of the checks, because it takes minutes: on 2026-12-26 a script used every slider at both ends, every choice, every

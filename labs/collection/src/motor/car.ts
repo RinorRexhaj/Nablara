@@ -294,6 +294,7 @@ export class Wheels extends Group {
   private readonly spokes: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
   private readonly blur: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
   private readonly place = new Matrix4();
+  private first = true;
 
   constructor() {
     super();
@@ -357,7 +358,9 @@ export class Wheels extends Group {
     const share = Math.min(1, Math.max(0, (fast - 0.22) / 0.4));
     this.spokes.material.opacity = 1 - 0.72 * share;
     this.blur.material.opacity = 0.6 * share;
-    this.blur.visible = share > 0;
+    // The first picture has it too, unseen. Otherwise the graphics chip would only get it ready while the car drives, and stall.
+    this.blur.visible = share > 0 || this.first;
+    this.first = false;
   }
 }
 

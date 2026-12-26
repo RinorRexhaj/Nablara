@@ -98,7 +98,7 @@ which shows more than any of the views that a lab opens with. Zoomed out as far 
 
 - **Up to 100 KB of each page** is the picture that stands in while the scene loads.
 - **What got worse:** without a graphics chip these labs draw 22 to 35 frames a second instead of 38 to 47. A real iPhone keeps
-  about 60 in all of them (**measured** 2026-12-26, the plane before its far side was finished).
+  about 60 in all of them (**measured** 2026-12-26), also in the plane with its far side finished and the car with its robot.
 - **The free kick has almost no triangles left.** Its seven people take 67,000 of them. So few of its trees have leaves on cards, until
   dummies stand in for the wall and the keeper.
 
