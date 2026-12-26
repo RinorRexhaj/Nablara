@@ -1,6 +1,6 @@
 # Plan: landscapes and the second round of notes
 
-**Status: steps 1 to 3 are built, and so is the car in step 4. The rest is proposed (2026-12-26).** The coaster's valley was the pilot:
+**Status: steps 1 to 3 are built, and so are the car and the plane in step 4. The rest is proposed (2026-12-26).** The coaster's valley was the pilot:
 the owner looked at it before any other lab got the new land. The plan answers the owner's seven notes of that day. They follow the order
 of the labs' cards, so they are about labs 1, 3, 4, 5, 8, 9 and 10. Lab 2, the compass, got no note.
 
@@ -124,22 +124,68 @@ a gentle stop, and only "In the real world". Look from where the turning ends, t
 - Live settings, like the car's pedal, still react at once. A late pedal feels broken.
 - Play, Step, Reset and leaving the page must not lose a value that is still waiting.
 
-**Particles that hit the gas (L).** Yes, this is worth showing, because it is where the light comes from. One correction: it isn't
-the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magnetic field speed them up on the way down
-([US Department of Energy](https://www.energy.gov/science/fes/articles/source-aurora-borealis-electrons-surfing-alfven-waves)).
+**From space down to the ground (L). Proposed.** The owner's idea: once the particle hits the air, the scene goes down to a northern
+landscape, and the lights wave over the horizon. It gives the lab the ending it lacks. Today the lights are only seen from space, and
+the lab says neither which gases glow nor that it starts with the Sun. It joins with the view of the gas that was already in this plan.
 
-- A new view, **"Up close"**, shows a column of air. Electrons come down along a line of the magnet and bump into gas. The atom they
-  hit lights up for a moment.
-- **Oxygen** glows green, and red higher up. **Nitrogen** glows blue and deep red
-  ([National Park Service](https://www.nps.gov/articles/-articles-aps-v8-i1-c9.htm)). An atom takes about 0.7 seconds to give off
-  green light, and about 100 seconds for red. Low down, another bump comes first. That is why red shines only high up, at about 200 to
-  300 km, and why green stops at about 95 km. Each gas gets its own shape too, so colour never stands alone.
-- It needs a small solver of its own: air that gets thinner with height, electrons that lose energy at each hit, and atoms that
-  shine after a while unless something bumps them first. Two of these have exact answers to test against.
+What happens, step by step:
+
+1. **From space, as now.** The particle lands after 3 seconds, and 56 more follow in the next 5 (measured). The ring of light has to be seen first:
+   it shows why the lights are near the poles.
+2. **The way down.** The camera moves towards the green light until it fills the picture, in at most 3 seconds, and comes out under it.
+   It can't fly all the way, because the map of Earth is only outlines and looks empty from close by.
+3. **"From the ground", a new view.** Night, snow, a frozen lake, stars, and the curtain over the horizon, slowly waving. The snow and
+   the ice take on its colour. The lights have their true height here. From space they are drawn about twice as tall.
+4. **"Up close", a new view.** A column of air inside the curtain. Electrons come down along a line of the magnet and bump into gas, and the atom
+   they hit lights up for a moment.
+
+**Something to do on the ground.** One slider: how fast the electrons are. Faster ones get deeper into the air, so the lower edge comes down
+and turns purple. Slow ones stop high up, where the glow is red. So the colours come from the physics and not from a painter. A possible goal:
+"Make the lower edge purple".
+
+**The physics:**
+
+- **Where the light comes from:** the Sun sends out a wind of particles, Earth's magnet stores its energy, and when that is let go,
+  electrons rain down ([NASA](https://science.nasa.gov/sun/auroras/)). Waves in the magnetic field speed them up on the way down
+  ([US Department of Energy](https://www.energy.gov/science/fes/articles/source-aurora-borealis-electrons-surfing-alfven-waves)). So it isn't sunlight, and
+  the lab should say "particles from the Sun, sped up by Earth's magnet".
+- **Oxygen** glows green at about 100 to 200 km, and red at about 200 to 300 km. **Nitrogen** makes the purple or pink lower edge, but only where very fast electrons
+  get that deep ([National Park Service](https://www.nps.gov/articles/-articles-aps-v8-i1-c9.htm)). An atom takes about 0.7 seconds to give off
+  green light, and about 100 seconds for red. Low down, another bump comes first. That is why red shines only high up, and why green
+  stops at about 95 km. Each gas gets its own shape too, so colour never stands alone.
+- **The waving isn't wind.** The gas stays where it is. The place where the electrons come down moves, so other gas lights up
+  ([Scientific American, summary](https://www.osti.gov/biblio/6485913)). It looks like a flag in the wind, so this is worth a sentence in the lab. The waves are
+  drawn, like the folds and rays today, and the lab says so. How fast they move needs a source first.
+- **It needs a small solver of its own:** air that gets thinner with height, electrons that lose energy at each hit, and atoms that
+  shine after a while unless something bumps them first. Two of these have exact answers to test against. It gives the colours for each height to
+  both new views.
 - **A trap:** the lab's proton has about 17 million electronvolts (computed). Particles that make real northern lights have about
   1,000 to 10,000 ([NOAA handbook](https://www.ngdc.noaa.gov/stp/space-weather/online-publications/miscellaneous/afrl_publications/handbook_1985/Chptr12.pdf)).
-  So the close-up shows electrons, and the page says that these are other particles than the one you aim.
-- Other sources give other heights for the colours. They have to be compared before a number goes into the lab.
+  So the new views show electrons, and the page says that these are other particles than the one you aim.
+- Sources differ on the heights of the colours. They have to be compared before a number goes into the lab.
+
+**The rules it has to keep:**
+
+- **Every light marks a computed landing.** The curtain over the horizon is the piece that your own particle started. Before a landing the
+  sky is dark there.
+- **It can stand over the horizon.** Aurora can be seen from 1,000 km away ([NOAA](https://www.spaceweather.gov/content/tips-viewing-aurora)).
+  From 300 km away it would reach from 17° to 43° above the horizon, from 600 km from 7° to 23° (computed, for lights from 100 to 300 km up). A picture
+  decides which.
+- **The camera goes down by itself only the first time**, and any key or press ends that. After that it is a button. With motion off the picture
+  changes at once, and the lights stand still until Play.
+- **Nobody lands in the south.** The learner's particle gets down with an aim of 0° to 13°, always in the north (measured, every whole
+  degree). Half of the others go south, and the lab can say that the same happens there.
+- **Never more than three views to choose from** ([DESIGN.md](DESIGN.md)). The lab has three already. So on the ground the buttons are "Back to space",
+  "From the ground" and "Up close".
+- **The land has no name.** The ring in the lab passes near Copenhagen, and the real one is farther north, so a real place would be wrong.
+- **You can turn all the way round**, as in every other scene.
+
+**What it costs:** try the skater's mountains and frozen lake by night first. They are finished on every side. With their pines they are
+149 KB, on a page of 284 KB (both measured), plus some code. The limit is 600 KB. They load once the lab is already running, so it opens as fast as today.
+If they look too much like the skater's place, the lights get a land of their own from the same script.
+
+**In this order:** one still picture from the ground for the owner to look at, then the solver with its tests, the view from the ground, the way down, and
+last the view up close. After each step there is something to look at.
 
 ### 3. Electric car
 
@@ -237,8 +283,8 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land. *Built.*
 3. **The same land elsewhere:** skater, car, plane, wind turbine and free kick. *Built.*
 4. **What moves in them:** the car's robot and holding the car (*built*), the plane's standing arrows and its cloud (*built*), then dummies and net
-   for the free kick, and gusts for the turbine.
-5. **Northern lights up close.** The largest piece, with new physics to source and test.
+   for the free kick. The turbine's gusts can wait until after step 5, because lab 1 is the first one that people open.
+5. **Northern lights from the ground and up close.** The largest piece, with new physics to source and test. It starts with one still picture.
 
-The page limit of 600 KB holds for all of them (at most 555 KB so far, **measured**). Every step ends with all tests, new
+The page limit of 600 KB holds for all of them (at most 565 KB so far, **measured**). Every step ends with all tests, new
 pictures for the cards, and a check of size and speed. It all stays on `feat/next-labs` until the owner says otherwise.
