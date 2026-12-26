@@ -41,6 +41,8 @@ export class Stage {
     const context = this.canvas.getContext('webgl2', { antialias: true, alpha: false });
     if (!context) throw new NoWebGL('WebGL 2 is not available');
     this.renderer = new WebGLRenderer({ canvas: this.canvas, context });
+    // So that a scene can cut a body open.
+    this.renderer.localClippingEnabled = true;
     this.watchSharpness();
     this.canvas.setAttribute('aria-hidden', 'true'); // the page says the same in words
     this.canvas.addEventListener('webglcontextlost', this.lose);

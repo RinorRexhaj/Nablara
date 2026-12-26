@@ -24,6 +24,7 @@ import generator from './generator/index.ts';
 import glasses from './glasses/index.ts';
 import gps from './gps/index.ts';
 import gyroscope from './gyroscope/index.ts';
+import hurricane from './hurricane/index.ts';
 import microwave from './microwave/index.ts';
 import mirror from './mirror/index.ts';
 import motor from './motor/index.ts';
@@ -32,6 +33,7 @@ import orbital from './orbital/index.ts';
 import pendulum from './pendulum/index.ts';
 import phases from './phases/index.ts';
 import plane from './plane/index.ts';
+import quake from './quake/index.ts';
 import rainbow from './rainbow/index.ts';
 import reactor from './reactor/index.ts';
 import sailing from './sailing/index.ts';
@@ -43,6 +45,7 @@ import slingshot from './slingshot/index.ts';
 import snowflake from './snowflake/index.ts';
 import threebody from './threebody/index.ts';
 import tides from './tides/index.ts';
+import tsunami from './tsunami/index.ts';
 import wifi from './wifi/index.ts';
 import wineglass from './wineglass/index.ts';
 import wing from './wing/index.ts';
@@ -69,4 +72,5 @@ export const CATEGORIES: readonly Category[] = [
     name: 'Space',
     labs: [orbit, seasons, phases, eclipse, tides, slingshot, threebody, exoplanet, blackhole, galaxies],
   },
+  { name: 'Earth and weather', labs: [quake, hurricane, tsunami] },
 ];
