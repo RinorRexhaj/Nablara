@@ -215,7 +215,7 @@ def paint(sky, path):
     out = mix(out, color("#a9a75c"), (waves(x / 3.4, z / 3.4, 71, 4) - 0.56) * 5 * (0.5 + 0.5 * rough))
     out = mix(out, color("#a3a05a"), (high / 6 + rough * 0.5 - 0.8) * 1.1)
     out = mix(out, color("#42702f"), (wetness - 0.45) * 1.6)
-    out = mix(out, color("#9a917c"), (slope + (rough + fine_) * 0.45 - 1.75) * 4)
+    out = mix(out, color("#9a917c"), (slope + (rough + fine_) * 0.55 - 1.85) * 9)
     out = mix(out, color("#cdbf95"), np.where(shore > 0, 1.6 - np.abs(high + 0.06 + 0.12 * rough) * 14, 0))
     out = mix(out, color("#5f6d58"), np.where(high < -WATER, 1, 0))
     light = np.clip(1 - (right * 0.22 - down * 0.12), 0.7, 1.25)
@@ -269,7 +269,7 @@ if [x.name for x in bpy.data.objects] != ["land"] or report["land"]["degenerateF
 bpy.ops.export_scene.gltf(
     filepath=OUT, export_format="GLB", export_yup=True, export_apply=True, export_animations=False, export_cameras=False,
     export_lights=False, export_tangents=False, export_materials="EXPORT", export_texcoords=True, export_normals=True,
-    export_image_format="WEBP", export_image_quality=60)
+    export_image_format="WEBP", export_image_quality=78)
 with open(OUT.replace(".glb", ".source.json"), "w", encoding="utf-8") as file:
     json.dump(report, file, indent=2)
     file.write("\n")

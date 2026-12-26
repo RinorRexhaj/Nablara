@@ -9,7 +9,7 @@
   },
   "glb": {
     "path": "valley.glb",
-    "maxBytes": 80000
+    "maxBytes": 95000
   },
   "bounds": {
     "min": [-378, -6.1632, -378],

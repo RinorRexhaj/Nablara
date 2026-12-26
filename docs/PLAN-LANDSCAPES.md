@@ -11,7 +11,7 @@ a change to one solver. **L** is a new solver, or something many labs share.
 
 **Yes, for the trees first, and for the land where it fills the picture. Code keeps everything that moves or changes shape.** In
 the test the trees made the biggest difference. Better hills came second, and code can draw decent ones too. Blender's hills look
-worn by rain and have shade under the woods. You see that most in wide views, and it costs 65 KB for each landscape.
+worn by rain and have shade under the woods. You see that most in wide views, and it costs about 75 KB for each landscape.
 
 | | Made by | Why |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ computer. Triangles and draw calls are the most in any view.
 | A frame without any graphics chip | 23 ms | 28 ms | 32 ms | |
 
 - **What the 157 KB are:** 65 for the land, 73 for all trees, and 18 for the code that reads 3D files. Trees and code are the
-  same in every lab, so a visitor loads them once. After that, a new landscape costs about 65 KB.
+  same in every lab, so a visitor loads them once. After that, a new landscape costs about 65 KB (75 KB since its picture is sharper).
 - **Triangles are the tight limit, not the download.** Only 2,600 are left in the coaster. The other labs have more room, because their
   trees or people get cheaper.
 - **A trap:** at first a frame without a graphics chip took 59 ms, because every leaf threw its own shadow and the pictures of the trees
@@ -63,17 +63,23 @@ files don't load, so both were **measured** in the same way: on the built page, 
 
 | | Old park | The valley | Limit |
 | --- | --- | --- | --- |
-| Download of the page | 350 KB | 512 KB | 600 KB |
+| Download of the page | 350 KB | 515 KB | 600 KB |
 | Trees and bushes | 91 | 1,343 | |
 | Triangles, with shadows, at most | 90,864 | 95,888 | 100,000 |
 | Draw calls, at most | 47 | 57 | 80 |
-| Memory for pictures and the shadow | 17 MB | 22 MB | 32 MB |
-| A frame on the graphics chip, 1440 × 900 at 1.5 | 3.9 to 5.0 ms | 4.4 to 5.3 ms | 16.7 ms |
-| A frame without any graphics chip, 1280 × 720 | 26 ms | 44 ms | |
+| Memory for pictures and the shadow | 17 MB | 25 MB | 32 MB |
+| A frame on the graphics chip, 1440 × 900 at 1.5 | 2.2 to 2.5 ms | 2.9 to 4.2 ms | 16.7 ms |
+| A frame without any graphics chip, 1280 × 720 | 27 ms | 49 ms | |
 
-The download, the triangles and the memory of the old park are from the test above. The picture that stands in for the scene while it
-loads has grown too, by 26 KB, because it shows more leaves. **What got worse:** without a graphics chip the
-lab falls from about 38 to about 22 frames a second. A real Chromebook and a phone are still not tested.
+The download, the triangles and the memory of the old park are from the test above. **What got worse:** without a graphics chip the lab
+falls from about 37 to about 20 frames a second. A real Chromebook and a phone are still not tested.
+
+**The hills were blurred at first**, as the owner saw. One dot of the land's picture is 1 m wide, and on the hills that is 5 to 15
+dots of the screen (**measured**). Sharper filtering changed nothing, and a picture of 2048 instead of 768 dots helped little for
+113 KB more. What helped is a relief of clumps, stones and creases, 46 m wide, that lies on the land again and again and that the sun
+shines on. The page works it out, so it downloads nothing. The picture is also saved with less loss, for 18 KB. The clouds were
+soft blobs and have billows and clear edges now, in all five labs that show them. All of it together costs 3 KB, because the picture
+that stands in while the scene loads is saved coarser, 3 MB of memory, and 5 ms in a frame without a graphics chip.
 
 ## Note by note
 

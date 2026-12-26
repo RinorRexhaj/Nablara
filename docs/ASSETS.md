@@ -86,12 +86,13 @@ first one. All numbers are **measured**.
 - **Trees:** 500 triangles and 86 KB for all kinds together. Two have leaves on cards, for close by. A smaller one is for the first
   hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree is 1 m tall, and the page
   makes it as tall as it needs. All lands share this file.
-- **Land:** 7,832 triangles and 73 KB. The script raises hills, lets rain wear them down, digs a lake, and decides where every tree
+- **Land:** 7,832 triangles and 91 KB. The script raises hills, lets rain wear them down, digs a lake, and decides where every tree
   stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
   places come in a small file beside the land.
 - **A new land** is one entry in `LANDS` in [`build_land.py`](../assets/land/build_land.py), one in
   [`land/index.ts`](../packages/scene/src/land/index.ts), and a manifest. `flat` keeps the ground level where the lab stands.
-- **Traps:** a picture of 800 m of land is blurred close by, so code draws grass on it there. Shadows of single leaves cost a lot and
+- **Traps:** one dot of a picture of 800 m of land is 1 m wide, so the picture alone is blurred, even far away. A larger picture costs
+  a lot and helps little. So code lays a relief of clumps and stones on all of the land, and grass on it close by. Shadows of single leaves cost a lot and
   flicker, so an uneven crown that nobody sees throws the shadow. Without colours on their points the leaves lose their depth, so the
   manifest lists what each part must carry.
 - **Rebuild them** with the command at the top of each script, then run `optimize.mjs` and the gate from `reference-kit/`. The same

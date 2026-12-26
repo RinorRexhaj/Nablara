@@ -3,10 +3,13 @@ import {
   type BufferGeometry,
   CanvasTexture,
   Color,
+  DataTexture,
   DoubleSide,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   type Material,
   Matrix4,
   Mesh,
@@ -17,11 +20,12 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   type Texture,
+  Vector2,
   Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GroundMesh, scatter } from '../pieces/index.ts';
+import { billows, GroundMesh, scatter } from '../pieces/index.ts';
 
 /** Made in Blender: assets/trees/build_trees.py. Every land uses the same ones. */
 const TREES = new URL('../../../../assets/trees/trees.glb', import.meta.url).href;
@@ -153,16 +157,18 @@ export class Land extends Group {
     this.heights = heights;
     const { map } = land.material;
     map.anisotropy = 2;
-    this.ground = new Mesh(
-      land.geometry,
-      showing(new MeshLambertMaterial({ map, color: new Color().setScalar(1.25) }), map),
-    );
+    // One dot of the picture is about a metre wide, which is many dots of the screen. Clumps and stones too small for it are a
+    // relief that lies on the land again and again, and that the sun shines on.
+    const rough = relief();
+    rough.repeat.setScalar((2 * notes.edge) / RELIEF);
+    const look = new MeshLambertMaterial({ map, color: new Color().setScalar(1.25), normalMap: rough });
+    this.ground = new Mesh(land.geometry, showing(showing(look, map), rough));
     this.ground.applyMatrix4(
       land.matrixWorld.clone().premultiply(new Matrix4().makeScale(1 / unit, 1 / unit, 1 / unit)),
     );
     this.ground.receiveShadow = true;
     this.ground.renderOrder = GROUND;
-    this.add(this.ground, ...this.meadow(map, notes.edge / unit, grass));
+    this.add(this.ground, ...this.meadow(map, rough, notes.edge / unit, grass));
     const wet = new MeshLambertMaterial({ vertexColors: true });
     for (const lake of notes.lakes) {
       const [x, y, z, halfLong, halfWide] = lake.map((v) => v / 10 / unit) as Notes['lakes'][number];
@@ -208,7 +214,7 @@ export class Land extends Group {
    * Grass on top of the picture, in the picture's own colours. It fades out where the picture is sharp enough. Its inner part
    * is solid, so nothing is worked out for the land underneath.
    */
-  private meadow(map: Texture, reach: number, far: number): [Mesh, Mesh] {
+  private meadow(map: Texture, rough: Texture, reach: number, far: number): [Mesh, Mesh] {
     const size = 256;
     const pen = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d');
     pen?.drawImage(map.image as ImageBitmap, 0, 0, size, size);
@@ -241,7 +247,7 @@ export class Land extends Group {
     const [uv, colors] = [new Float32Array(at.count * 2), new Float32Array(at.count * 4)];
     for (let k = 0; k < at.count; k++) {
       const [x, z] = [at.getX(k), at.getZ(k)];
-      uv.set([x * 0.7, z * 0.7], k * 2);
+      uv.set([x * BLADES, z * BLADES], k * 2);
       const alpha = Math.min(1, Math.max(0, (1 - Math.hypot(x, z) / far) / (1 - solid) + 1e-6));
       colors.set([paint.getX(k), paint.getY(k), paint.getZ(k), alpha], k * 4);
     }
@@ -249,7 +255,15 @@ export class Land extends Group {
     mesh.geometry.setAttribute('color', new BufferAttribute(colors, 4));
     mesh.material.dispose();
     const blades = grass();
-    const whole = new MeshLambertMaterial({ map: blades, color: new Color().setScalar(1.75), vertexColors: true });
+    const gentle = rough.clone();
+    gentle.repeat.setScalar(this.unit / BLADES / RELIEF);
+    const whole = new MeshLambertMaterial({
+      map: blades,
+      color: new Color().setScalar(1.75),
+      vertexColors: true,
+      normalMap: gentle,
+      normalScale: new Vector2(0.28, 0.28),
+    });
     const fading = whole.clone();
     Object.assign(fading, { transparent: true, depthWrite: false });
     const row = around * 6;
@@ -257,7 +271,10 @@ export class Land extends Group {
     const outer = mesh.geometry.clone();
     outer.setDrawRange(inner, row * (rings - 1) - inner);
     mesh.geometry.setDrawRange(0, inner);
-    const parts: [Mesh, Mesh] = [new Mesh(mesh.geometry, showing(whole, blades)), new Mesh(outer, fading)];
+    const parts: [Mesh, Mesh] = [
+      new Mesh(mesh.geometry, showing(showing(whole, blades), gentle)),
+      new Mesh(outer, fading),
+    ];
     for (const part of parts) part.receiveShadow = true;
     parts[0].renderOrder = GROUND - 0.1;
     parts[1].renderOrder = -1;
@@ -346,6 +363,10 @@ export class Land extends Group {
 const [HILLS, SKY] = ['#3f6a72', '#86b4cf'].map((hex) => new Color(hex).toArray()) as [number[], number[]];
 /** The ground is drawn after everything that hides it, so nothing is worked out for the hidden part. */
 const GROUND = 1;
+/** How wide the relief of clumps and stones is before it starts again, m. */
+const RELIEF = 46;
+/** How often the drawn blades start again in one unit of the scene. */
+const BLADES = 0.7;
 /** How high hills are in a flat view, as a share. */
 const LOW = 0.3;
 /** What is lower than this is a bush: its stem is in the ground, and it throws no shadow of its own. */
@@ -395,5 +416,40 @@ function grass(size = 512): Texture {
   picture.wrapS = picture.wrapT = RepeatWrapping;
   picture.colorSpace = SRGBColorSpace;
   picture.anisotropy = 2;
+  return picture;
+}
+
+/**
+ * Clumps of grass, stones and creases, as the way the ground leans at each place. The picture goes on at its edges. Nothing in
+ * it is larger than a tenth of it, or its repeats would show on a hill.
+ */
+function relief(size = 512): Texture {
+  const high = billows(size, [
+    [11, 0.9],
+    [23, 1],
+    [47, 0.8],
+    [97, 0.6],
+    [193, 0.4],
+  ]);
+  const pixels = new Uint8Array(size * size * 4);
+  const last = size - 1; // `size` is a power of two, so `& last` goes on at the other edge
+  for (let j = 0, k = 0; j < size; j++)
+    for (let i = 0; i < size; i++, k += 4) {
+      const row = j * size;
+      const x = 3.6 * ((high[row + ((i - 1) & last)] as number) - (high[row + ((i + 1) & last)] as number));
+      const y = 3.6 * ((high[((j - 1) & last) * size + i] as number) - (high[((j + 1) & last) * size + i] as number));
+      const long = 127.5 / Math.sqrt(x * x + y * y + 1);
+      pixels[k] = 127.5 + x * long;
+      pixels[k + 1] = 127.5 + y * long;
+      pixels[k + 2] = 127.5 + long;
+      pixels[k + 3] = 255;
+    }
+  const picture = new DataTexture(pixels, size, size);
+  picture.wrapS = picture.wrapT = RepeatWrapping;
+  picture.minFilter = LinearMipmapLinearFilter;
+  picture.magFilter = LinearFilter;
+  picture.generateMipmaps = true;
+  picture.anisotropy = 2;
+  picture.needsUpdate = true;
   return picture;
 }

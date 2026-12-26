@@ -1,14 +1,16 @@
 import {
   BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
+  DataTexture,
   DoubleSide,
   Float32BufferAttribute,
   Group,
   InstancedMesh,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -20,6 +22,7 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { billows } from './billows.ts';
 import { GRASS, GRASS_DARK } from './daylight.ts';
 import { scatter } from './places.ts';
 
@@ -182,50 +185,92 @@ export function soil(y: number, z: number, wide = 120): Mesh {
   return cut;
 }
 
-/** Clouds far away: soft pictures that face the middle. Each place is x, y, z and how wide. */
+/** The pictures of clouds: each is so many dots wide and high, and so many of them stand on top of each other. */
+const [WIDE, HIGH, KINDS] = [512, 256, 3];
+/** Billows on a cloud: how many side by side, and how high. */
+const BILLOWS = [
+  [9, 0.5],
+  [19, 0.35],
+  [41, 0.2],
+  [83, 0.12],
+] as const;
+
+/** Three clouds with round heads and level floors, in the sun from the upper left. */
+function cloudPictures(top: string, base: string): DataTexture {
+  const canvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH * KINDS });
+  const pen = canvas.getContext('2d', { willReadFrequently: true });
+  const share = (value: number) => Math.min(1, Math.max(0, value));
+  // First how far each place bulges toward the viewer: heaps of balls, of which the nearest one counts.
+  if (pen) pen.globalCompositeOperation = 'lighten';
+  for (let i = 0; pen && i < 60 * KINDS; i++) {
+    const [kind, n] = [i % KINDS, Math.floor(i / KINDS)];
+    const along = scatter(n, 51 + kind);
+    const heap = Math.sin(Math.PI * along) ** 0.7 * (0.5 + 0.5 * Math.sin(8 * along + 2.2 * kind) ** 2);
+    const r = 20 + 44 * heap * (0.4 + 0.6 * scatter(n, 61 + kind));
+    const x = 76 + along * (WIDE - 152);
+    const y = HIGH * (kind + 0.72) - r * 0.55 - 92 * heap * scatter(n, 71 + kind);
+    const ball = pen.createRadialGradient(x, y, 0, x, y, r);
+    for (const out of [0, 0.3, 0.5, 0.7, 0.85, 0.95, 1]) {
+      const light = Math.round(Math.sqrt(1 - out * out) * (90 + 2.4 * r));
+      ball.addColorStop(out, `rgb(${light},${light},${light})`);
+    }
+    pen.fillStyle = ball;
+    pen.beginPath();
+    pen.arc(x, y, r, 0, 7);
+    pen.fill();
+  }
+  const pixels = new Uint8Array(WIDE * HIGH * KINDS * 4);
+  if (pen) pixels.set(pen.getImageData(0, 0, WIDE, HIGH * KINDS).data);
+  // Then smaller billows, which also push the outline in and out.
+  const small = billows(256, BILLOWS);
+  const bulge = new Float32Array(WIDE * HIGH * KINDS);
+  for (let y = 0, k = 0; y < HIGH * KINDS; y++)
+    for (let x = 0; x < WIDE; x++, k++) {
+      // Turned by an angle, so that their rows don't show.
+      const bump = small[((y * 0.8 - x * 0.6) & 255) * 256 + ((x * 0.8 + y * 0.6) & 255)] as number;
+      const ball = pixels[(k + Math.trunc((bump - 0.45) * 26) * (WIDE + 1)) * 4] ?? 0;
+      if (ball > 0) bulge[k] = ball / 255 - 0.3 * bump;
+    }
+  const [dark, bright] = [base, top].map((hex) => new Color(hex).convertLinearToSRGB().multiplyScalar(255)) as [
+    Color,
+    Color,
+  ];
+  const [r, g, b] = [bright.r - dark.r, bright.g - dark.g, bright.b - dark.b];
+  for (let y = 0, k = 0; y < HIGH * KINDS; y++) {
+    const up = 1 - (y % HIGH) / HIGH;
+    const floor = share((up - 0.25) * 9);
+    for (let x = 0; x < WIDE; x++, k++) {
+      const here = bulge[k] as number;
+      // Where nothing is seen there is still a colour, or the edges would be dark.
+      const lit = share(0.25 + (here - (bulge[k - WIDE * 4 - 4] ?? 0)) * 2.2 + (up - 0.32) * 1.7);
+      pixels[k * 4] = dark.r + r * lit;
+      pixels[k * 4 + 1] = dark.g + g * lit;
+      pixels[k * 4 + 2] = dark.b + b * lit;
+      pixels[k * 4 + 3] = 255 * share((here - 0.06) * 4) * floor;
+    }
+  }
+  const picture = new DataTexture(pixels, WIDE, HIGH * KINDS);
+  picture.colorSpace = SRGBColorSpace;
+  picture.minFilter = LinearMipmapLinearFilter;
+  picture.magFilter = LinearFilter;
+  picture.generateMipmaps = true;
+  picture.needsUpdate = true;
+  return picture;
+}
+
+/** Clouds far away: pictures that face the middle. Each place is x, y, z and how wide. */
 export function clouds(
   places: readonly (readonly [x: number, y: number, z: number, wide: number])[],
   { top = '#ffffff', base = '#c9d8e4', opacity = 0.95 } = {},
 ): Mesh {
-  const [wide, high, kinds] = [256, 128, 3];
-  const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high * kinds });
-  const pen = canvas.getContext('2d');
-  if (pen)
-    for (let kind = 0; kind < kinds; kind++) {
-      // Heaps of round puffs on a level floor, shaded from below.
-      for (const [color, lift, size] of [
-        [base, 0, 1],
-        [top, -7, 0.93],
-      ] as const)
-        for (let i = 0; i < 26; i++) {
-          const share = scatter(i, 51 + kind);
-          const heap = Math.sin(Math.PI * share) ** 0.8;
-          const r = size * (12 + 26 * heap * (0.5 + 0.5 * scatter(i, 61 + kind)));
-          const x = 34 + share * (wide - 68);
-          const y = high * kind + high * 0.74 - r * 0.62 - scatter(i, 71 + kind) * 26 * heap + lift;
-          const fade = pen.createRadialGradient(x, y, r * 0.35, x, y, r);
-          fade.addColorStop(0, `${color}e6`);
-          fade.addColorStop(1, `${color}00`);
-          pen.fillStyle = fade;
-          pen.save();
-          pen.beginPath();
-          pen.rect(0, high * kind + 2, wide, high - 4);
-          pen.clip();
-          pen.beginPath();
-          pen.arc(x, y, r, 0, 7);
-          pen.fill();
-          pen.restore();
-        }
-    }
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
+  const map = cloudPictures(top, base);
   const [at, uv, faces]: [number[], number[], number[]] = [[], [], []];
   for (const [i, [x, y, z, size]] of places.entries()) {
     const far = Math.hypot(x, z) || 1;
     const [rx, rz] = [(-z / far) * (size / 2), (x / far) * (size / 2)];
     const up = size / 4;
-    const kind = i % kinds;
-    const [v0, v1] = [1 - (kind + 1) / kinds, 1 - kind / kinds];
+    const kind = i % KINDS;
+    const [v0, v1] = [(kind + 1) / KINDS, kind / KINDS];
     const k = i * 4;
     at.push(x - rx, y - up, z - rz, x + rx, y - up, z + rz, x + rx, y + up, z + rz, x - rx, y + up, z - rz);
     uv.push(0, v0, 1, v0, 1, v1, 0, v1);

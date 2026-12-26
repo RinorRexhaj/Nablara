@@ -328,7 +328,7 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 | Download, everything (Brotli) | 161 KB | 290 KB | 284 KB |
 | Draw calls | 30 | 16 | 15 |
 | Triangles | up to about 88,000 | about 7,300 | up to about 32,000 |
-| Texture memory | 22 MB | None | 11 MB |
+| Texture memory | 25 MB | None | 11 MB |
 | Our work per frame, median and slowest 1% | 0.3 ms and 0.7 ms | 0.1 ms and 0.3 ms | 0.2 ms and 0.5 ms |
 | The same with the processor slowed 6 times | 2.4 ms and 5.1 ms | 1 ms and 2 ms | 1.6 ms and 3.2 ms |
 | From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s | 1.0 s |
@@ -341,7 +341,7 @@ table.
 
 | | Most | Middle |
 | --- | --- | --- |
-| Download, everything (Brotli) | 512 KB | 291 KB |
+| Download, everything (Brotli) | 515 KB | 291 KB |
 | Draw calls | 73 | 11 |
 | Triangles | about 96,000 | about 6,800 |
 | Physics per frame, mean, at the most expensive of six settings | 1.2 ms | under 0.1 ms |

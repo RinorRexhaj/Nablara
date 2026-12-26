@@ -28,9 +28,15 @@ async function open(path: string, width: number, height: number, scale: number, 
   await page.addStyleTag({ content: `${hide} { display: none !important }` });
   return page;
 }
+/** Bytes. */
+const HEAVY = 110_000;
 /** The last thing that is done with a page. */
 async function save(page: Page, name: string, clip?: { x: number; y: number; width: number; height: number }) {
-  await page.screenshot({ path: `src/stills/${name}.jpg`, type: 'jpeg', quality: 80, clip });
+  // A picture full of leaves gets heavy, and it counts toward what its page may download. Then it is saved a bit coarser.
+  for (const quality of [80, 70, 60]) {
+    const picture = await page.screenshot({ path: `src/stills/${name}.jpg`, type: 'jpeg', quality, clip });
+    if (picture.length < HEAVY) break;
+  }
   await page.close();
 }
 
