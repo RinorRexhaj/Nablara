@@ -251,9 +251,11 @@ export function skyLightMaterial({ kind, colors, heights, chance, ahead, right }
       varying float km, along, strong, rise, face, high;
       varying vec2 look;
       // How fast the wide wave and the small one go along the curtain, km/s, and how long they are, km for one radian.
-      const vec2 SPEED = vec2(3.2, 5.0), LONG = vec2(27.0, 5.3);
+      const vec2 SPEED = vec2(1.6, 1.0), LONG = vec2(27.0, 5.3);
       void main() {
         vec2 turn = (wave.x - SPEED * time) / LONG;
+        // Folds grow and go flat again, here and there along the curtain.
+        vec4 swing = swing * (0.72 + 0.5 * sin(vec2(wave.x / 61.0 + time * 0.045, wave.x / 23.0 - time * 0.08))).xyxy;
         vec2 across = swing.xy * sin(turn), beside = swing.zw * sin(2.0 * turn + vec2(0.8, 0.0));
         vec2 slopeAcross = swing.xy * cos(turn) / LONG, slopeBeside = 2.0 * swing.zw * cos(2.0 * turn + vec2(0.8, 0.0)) / LONG;
         vec2 side = vec2(-way.y, way.x);
@@ -298,12 +300,15 @@ export function skyLightMaterial({ kind, colors, heights, chance, ahead, right }
           share *= 1.0 - smoothstep(0.55, 1.0, high); // the sheet ends where hardly any light is left, and not with an edge
           // How much light lies one behind the other: more where one looks along the curtain, and none past its last fold.
           float path = abs(face) / (face * face + 0.04);
-          share *= pow(path, 0.75) * (0.85 + 0.3 * sin(along / 55.0 - time * 0.05));
+          share *= pow(path, 0.75);
+          // Brighter and dimmer patches run along it, both ways.
+          share *= 0.8 + 0.34 * sin(along / 55.0 - time * 0.07) + 0.24 * sin(along / 21.0 + time * 0.05);
         #endif
         #ifdef CURTAIN
           float height = km - look.y;
-          float ray = 0.3 * texture2D(chance, vec2((along - 4.0 * time) / 1740.0, 0.5)).r
-            + 0.7 * texture2D(chance, vec2((along - 1.9 * time) / 6650.0, 0.5)).r;
+          // Two rows of rays that pass through each other, so each of them flares up and fades.
+          float ray = 0.35 * texture2D(chance, vec2((along + 0.6 * time) / 1740.0, 0.5)).r
+            + 0.65 * texture2D(chance, vec2((along - 1.1 * time) / 6650.0, 0.5)).r;
           ray = mix(ray, 0.55, 0.75 * smoothstep(1.8, 5.0, path)); // where one looks along it, its rays run together
           color = lightAt(height, 0.25);
           float most = max(color.r, max(color.g, color.b));

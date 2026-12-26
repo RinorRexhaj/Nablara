@@ -10,10 +10,13 @@ import {
   energyLeft,
   FLOOR,
   fate,
+  follow,
   glowAt,
+  noGlow,
   range,
   spreadAt,
   stop,
+  WAITS,
 } from '../src/solvers/aurora.ts';
 
 const sum = (values: Iterable<number>) => [...values].reduce((total, value) => total + value, 0);
@@ -187,4 +190,25 @@ test('aurora: faster electrons bring the lower edge down, from red through green
   const below = (light: Float64Array, height: number) => sum(light.slice(0, height - FLOOR)) / sum(light);
   assert.ok(below(usual.green, 95) < 0.02);
   assert.ok(below(fastest.nitrogen, 90) > 3 * below(fastest.green, 90));
+});
+
+test('aurora: after the rain begins, green is there at once and red builds up over minutes, by the exact law', () => {
+  const steady = glowAt(speedFor(0.5));
+  const after = (seconds: number, steps = 1) => {
+    const sky = noGlow();
+    for (let i = 0; i < steps; i++) follow(sky, steady, seconds / steps);
+    return sky;
+  };
+  // One long step or many short ones: the same sky.
+  const [once, often] = [after(60), after(60, 600)];
+  for (const color of ['green', 'red'] as const)
+    for (const [i, light] of once[color].entries()) assert.ok(Math.abs(light - (often[color][i] ?? 0)) <= 1e-9 * light);
+  // At 300 km an atom waits as long as its two ways to end the wait allow: shining after 100 s, or a bump.
+  const at = 300 - FLOOR;
+  const wait = WAITS.red * fate(airAt(300.5)).red;
+  assert.ok(wait > 50 && wait < 100);
+  assert.ok(Math.abs((after(wait).red[at] ?? 0) / (steady.red[at] ?? 1) - (1 - Math.exp(-1))) < 1e-9);
+  assert.ok(sum(after(4).green) > 0.85 * sum(steady.green), 'nearly all the green after four seconds');
+  assert.ok(sum(after(4).red) < 0.2 * sum(steady.red), 'and hardly any red');
+  assert.ok(sum(after(600).red) > 0.99 * sum(steady.red), 'all of it after ten minutes');
 });

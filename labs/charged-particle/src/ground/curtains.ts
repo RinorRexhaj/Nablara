@@ -29,6 +29,8 @@ const CELLS = TOP - FLOOR;
 const FULL = 0.083;
 /** Dim light is drawn brighter than it is, and a photo does the same: ten times less light is a quarter as bright. */
 const CURVE = 0.6;
+/** With this much light in the whole sky, in the units of the physics, the snow is as bright as it gets. */
+const PLENTY = 1.2;
 const RADIUS = 6371;
 const DEGREE = Math.PI / 180;
 
@@ -128,7 +130,7 @@ function through(way: Way, at: number): [number, number] {
  * their rays are drawn.
  */
 export class Curtains extends Group {
-  /** The colour of all the light together, for the snow and the ice. */
+  /** All the light together, for the snow and the ice: its colour, and darker while there is little of it. */
   readonly tint: Color = token('--phys-glow');
   private readonly colors = new DataTexture(new Uint16Array(CELLS * 8), CELLS, 2, RGBAFormat, HalfFloatType);
   private readonly chance = new DataTexture(
@@ -183,6 +185,7 @@ export class Curtains extends Group {
     );
   }
 
+  /** Seconds in the sky itself. */
   set time(seconds: number) {
     for (const { uniforms } of this.materials) (uniforms.time as { value: number }).value = seconds;
   }
@@ -217,13 +220,14 @@ export class Curtains extends Group {
       high = i;
     }
     this.colors.needsUpdate = true;
-    this.reach.set(FLOOR + low - 2, FLOOR + high + 40);
+    if (high >= low) this.reach.set(FLOOR + low - 2, FLOOR + high + 40);
     // Red is spread over more of the sky, so less of it falls on one place.
     color.setRGB(0, 0, 0);
     add(color, this.green, all[0]);
     add(color, this.red, 0.4 * all[1]);
     add(color, this.purple, all[2]);
-    color.multiplyScalar(1 / Math.max(color.r, color.g, color.b));
+    const most = Math.max(color.r, color.g, color.b);
+    if (most > 0) color.multiplyScalar(Math.min(1, (all[0] + all[1] + all[2]) / PLENTY) ** CURVE / most);
   }
 
   /** Which way to look from 0 to see a height, in km, over a place on the ground. */

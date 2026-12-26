@@ -1,13 +1,13 @@
 import { GasKey } from '../Key.tsx';
 import type { PartWords } from '../Part.tsx';
-import { describe, type GroundModel, type GroundParams, PERCENT } from './model.ts';
+import { describe, FASTER, type GroundModel, type GroundParams, PERCENT } from './model.ts';
 import { GroundScene, VIEWS } from './scene.ts';
 
 const SIMPLIFIED: readonly string[] = [
   'These are electrons, not the heavy proton that you aimed. Real lights have electrons of many speeds at the same time. The slider sets the speed of a typical one.',
   'The colours and their heights come from the physics: how deep the electrons get, which gas they hit, and how long an atom waits before it shines. Where the curtain hangs, its folds and its rays are only drawn.',
   'It waves like a flag, but there is no wind. The air stays where it is, and the place where the electrons come down moves. Real folds move by up to 5 km in a second.',
-  'Red light takes minutes to build up. The lab shows the sky as it looks after that.',
+  'The whole sky runs ten times faster than a real one. At real speed the folds are so far away that they hardly seem to move, and red light takes minutes to build up. How fast the electrons begin to rain down and change is made up.',
   'The colours are stronger than your eyes would see them, more like a photo. Dim light is drawn brighter than it is.',
   'Electrons that are knocked aside are left out, so the lights are a few kilometres too low.',
   'The lake and the hills are made up. The lights hang 400 km away, and they can be seen from even farther.',
@@ -52,7 +52,7 @@ export const GROUND: PartWords<GroundParams, GroundModel> = {
   ],
   charge: false,
   launch: 'Start',
-  pace: () => 'At real speed',
+  pace: () => `Speeded up ${FASTER} times`,
   unseen:
     'Slow electrons stop high up, where oxygen glows red. Faster ones get deeper, where it glows green. The fastest get so deep that the lower edge turns purple, which is nitrogen.',
   simplified: SIMPLIFIED,

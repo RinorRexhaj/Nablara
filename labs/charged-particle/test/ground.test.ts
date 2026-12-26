@@ -4,21 +4,82 @@ import { describe, GroundModel, type Kind, PERCENT } from '../src/ground/model.t
 
 /** Every speed that the slider can be set to, in percent of the speed of light. */
 const NOTCHES = Array.from({ length: 31 }, (_, i) => i + 3);
-/** A model for each of them. */
+/** A model for each of them. While paused, the sky is at once what it comes to. */
 const ALL = NOTCHES.map((percent) => {
-  const model = new GroundModel();
+  const model = new GroundModel({ paused: true });
   model.change({ speed: percent * PERCENT });
   return model;
 });
 
 test('both goals can be reached with the one slider, and neither is reached on arrival', () => {
-  const model = new GroundModel();
+  const model = new GroundModel({ paused: true });
   assert.deepEqual([model.getStatus().kind, model.getStatus().done.size], ['green', 0]);
   model.change({ speed: 4 * PERCENT });
   assert.match(model.getStatus().praise ?? '', /^Red\./);
   model.change({ speed: 30 * PERCENT });
   assert.match(model.getStatus().praise ?? '', /^Purple\./);
   assert.deepEqual([...model.getStatus().done], ['red', 'purple']);
+});
+
+/** Watches for some seconds, in frames of a screen that shows so many in a second. */
+const watch = (model: GroundModel, seconds: number, frames = 60) => {
+  for (let i = 0; i < seconds * frames; i++) model.advance(1 / frames);
+};
+const light = ({ sky }: GroundModel, color: 'red' | 'green') => sky[color].reduce((sum, one) => sum + one, 0);
+
+test('the lights come up from a dark sky, and nothing is reached or named on the way that isn’t there yet', () => {
+  const model = new GroundModel();
+  assert.equal(light(model, 'green'), 0);
+  assert.deepEqual([model.getStatus().there, model.getStatus().named], [false, []]);
+  let before = 0;
+  for (let i = 0; i < 8; i++) {
+    watch(model, 0.5);
+    assert.ok(light(model, 'green') > before, `brighter after ${(i + 1) / 2} s`);
+    before = light(model, 'green');
+    assert.equal(model.getStatus().done.size, 0);
+  }
+  watch(model, 8);
+  assert.deepEqual([model.getStatus().there, model.getStatus().named], [true, ['red', 'green']]);
+});
+
+test('when the electrons change, the light follows gradually, and red counts only once it is there', () => {
+  const model = new GroundModel();
+  watch(model, 60);
+  const [green, red] = [light(model, 'green'), light(model, 'red')];
+  const { changes } = model;
+  watch(model, 1);
+  assert.equal(model.changes, changes, 'the light has settled, so there is nothing new to draw');
+  model.change({ speed: 4 * PERCENT });
+  assert.deepEqual([light(model, 'green'), light(model, 'red')], [green, red], 'nothing jumps');
+  assert.deepEqual([model.getStatus().there, model.getStatus().done.size], [false, 0]);
+  assert.match(describe(model), /red there comes slowly/);
+  watch(model, 1);
+  assert.equal(model.getStatus().done.size, 0);
+  watch(model, 5);
+  assert.deepEqual([...model.getStatus().done], ['red']);
+  assert.deepEqual(model.getStatus().named, ['red', 'green']);
+  // From red to purple the sky passes green, which is no goal.
+  model.change({ speed: 30 * PERCENT });
+  watch(model, 6);
+  assert.deepEqual([...model.getStatus().done], ['red', 'purple']);
+});
+
+test('the sky is the same on a slow screen and a fast one, and paused it is at once what it comes to', () => {
+  const skies = [30, 60, 144].map((frames) => {
+    const model = new GroundModel();
+    watch(model, 2, frames);
+    model.change({ speed: 6 * PERCENT });
+    watch(model, 1, frames);
+    return light(model, 'red');
+  });
+  for (const sky of skies) assert.ok(Math.abs(sky / (skies[0] as number) - 1) < 0.02);
+  const model = new GroundModel();
+  watch(model, 1);
+  model.playOrPause();
+  model.change({ speed: 6 * PERCENT });
+  const other = new GroundModel({ paused: true });
+  other.change({ speed: 6 * PERCENT });
+  assert.deepEqual(model.sky, other.sky);
 });
 
 test('from slow to fast the sky goes from red to green to purple, and never back', () => {
@@ -46,7 +107,7 @@ test('no name points at red light that nobody can see', () => {
 });
 
 test('praise stays while the sky does, and the words then say what there is to see', () => {
-  const model = new GroundModel();
+  const model = new GroundModel({ paused: true });
   assert.equal(describe(model), 'Most of this light is green. It comes from oxygen, about 110 km up.');
   model.change({ speed: 4 * PERCENT });
   const { praise } = model.getStatus();
@@ -69,7 +130,8 @@ test('time runs only while it plays, a slow computer loses time instead of jumpi
   assert.ok(Math.abs(model.time - 1 / 60 - 0.1) < 1e-9);
   const before = model.time;
   model.stepForward();
-  assert.equal(model.time - before, 3);
+  assert.ok(Math.abs(model.time - before - 3) < 1e-9);
+  assert.ok(light(model, 'green') > 0, 'and the light comes up with it');
   model.launch();
-  assert.deepEqual([model.time, model.getStatus().paused], [0, false]);
+  assert.deepEqual([model.time, model.getStatus().paused, light(model, 'green')], [0, false, 0]);
 });

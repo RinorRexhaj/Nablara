@@ -1,7 +1,7 @@
 /**
  * The northern lights: how brightly the air glows at each height, and in which colour, while electrons of one typical speed
- * rain down. It works out the steady glow, as it looks once the rain has gone on for a few minutes, because red light takes
- * that long to build up.
+ * rain down. `glowAt` gives the steady glow, as it looks once the rain has gone on for a few minutes, because red light takes
+ * that long to build up. `follow` gives the way there, after the rain has changed.
  *
  * What it computes: electrons of many speeds and slants lose energy to the air on their way (Bethe's formula), so faster ones
  * get deeper. The energy goes to nitrogen and oxygen, by how many electrons each has. Nitrogen shines at once. It also hands
@@ -144,6 +144,8 @@ const HOLDS = 2;
 
 /** What becomes of the energy at a height: each is a share from 0 to 1. */
 export interface Fate {
+  /** How long nitrogen really holds on to it before one of the two happens, s. */
+  held: number;
   /** Of the energy that nitrogen holds on to, what it hands to single atoms of oxygen. The rest goes to other bumps. */
   handed: number;
   /** Of the atoms that wait to shine green, those that do before they are bumped. And the same for red. */
@@ -156,6 +158,7 @@ export function fate({ nitrogen, atoms, oxygen, temperature }: Air): Fate {
   const bumpsGreen = 4e-18 * Math.exp(-865 / temperature) * oxygen;
   const bumpsRed = 2.15e-17 * Math.exp(110 / temperature) * nitrogen + 5.2e-17 * oxygen;
   return {
+    held: 1 / (toAtoms + toOxygen + 1 / HOLDS),
     handed: toAtoms / (toAtoms + toOxygen + 1 / HOLDS),
     green: 1 / (1 + WAITS.green * bumpsGreen),
     red: 1 / (1 + WAITS.red * bumpsRed),
@@ -242,4 +245,43 @@ export function glowAt(speed: number): Glow {
     red: light(({ toAtoms, red }) => MAKES.red * toAtoms * red),
     below,
   };
+}
+
+/** How dark it is before any electron has come down. */
+export const noGlow = (): Glow => {
+  const dark = () => new Float64Array(HEIGHTS);
+  return { taken: dark(), nitrogen: dark(), green: dark(), red: dark(), below: 0 };
+};
+
+const COLORS = ['taken', 'nitrogen', 'green', 'red'] as const;
+
+/** Writes in `into` the glow on the way from one to another: 0 is `from`, 1 is `to`. Half of each rain gives half of each glow. */
+export function between(from: Glow, to: Glow, share: number, into: Glow): void {
+  into.below = from.below + (to.below - from.below) * share;
+  for (const color of COLORS)
+    for (let i = 0; i < HEIGHTS; i++) {
+      const [a, b] = [from[color][i] as number, to[color][i] as number];
+      into[color][i] = a + (b - a) * share;
+    }
+}
+
+/** Seconds until 63% of the light is there, at each height, once the rain begins. A bump ends the wait of an atom early. */
+const LAGS = FATES.map(({ held, green, red }) => ({ green: held + WAITS.green * green, red: WAITS.red * red }));
+
+/**
+ * Lets the light of the sky follow the rain for some seconds. `steady` is the glow that this rain ends up with. While the rain
+ * stays the same this is exact, so many short steps and one long one give the same sky. Green has two waits, one after the
+ * other, and they count as one here. Both are over in a second or two.
+ */
+export function follow(sky: Glow, steady: Glow, seconds: number): void {
+  sky.taken.set(steady.taken);
+  sky.nitrogen.set(steady.nitrogen);
+  sky.below = steady.below;
+  for (let i = 0; i < HEIGHTS; i++) {
+    const lag = LAGS[i] as (typeof LAGS)[number];
+    for (const color of ['green', 'red'] as const) {
+      const [now, end] = [sky[color][i] as number, steady[color][i] as number];
+      sky[color][i] = end + (now - end) * Math.exp(-seconds / lag[color]);
+    }
+  }
 }

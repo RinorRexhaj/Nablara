@@ -5,7 +5,7 @@ import type { SceneEvents } from '../flight-scene.ts';
 import { Curtains, FIRST } from './curtains.ts';
 import { LOW, NightLake } from './lake.ts';
 import { LookAround } from './look-around.ts';
-import type { GroundModel } from './model.ts';
+import { FASTER, type GroundModel, type Kind } from './model.ts';
 import { GasNames } from './names.ts';
 
 /** Where the viewer looks at first, in degrees from +x toward +z: over the lowest part of the hills. */
@@ -36,6 +36,8 @@ export class GroundScene {
   private readonly lake = new NightLake(HEADING);
   private readonly curtains = new Curtains(HEADING);
   private readonly unsubscribe: () => void;
+  /** Which light of the model is in the picture. */
+  private shown = -1;
   private gone = false;
 
   constructor(host: HTMLElement, model: GroundModel, events: SceneEvents) {
@@ -88,14 +90,17 @@ export class GroundScene {
 
   private readonly follow = (): void => {
     const { model, curtains, names } = this;
-    const { paused, kind } = model.getStatus();
-    const { edge, green, red, redShows } = model.heights;
-    curtains.shine(model.glow);
-    this.lake.light = curtains.tint;
-    const up = (km: number) => `${Math.round(km / 5) * 5} km up`;
-    names.set('red', `Oxygen, ${up(red)}`, redShows ? curtains.toward(RED_AT, red) : null);
-    names.set('green', `Oxygen, ${up(green)}`, curtains.toward(GREEN_AT, green));
-    names.set('purple', `Nitrogen, ${up(edge)}`, kind === 'purple' ? curtains.toward(PURPLE_AT, edge) : null);
+    const { paused, named } = model.getStatus();
+    const { edge, green, red } = model.heights;
+    const name = (color: Kind, gas: string, km: number, at: Place) =>
+      names.set(
+        color,
+        `${gas}, ${Math.round(km / 5) * 5} km up`,
+        named.includes(color) ? curtains.toward(at, km) : null,
+      );
+    name('red', 'Oxygen', red, RED_AT);
+    name('green', 'Oxygen', green, GREEN_AT);
+    name('purple', 'Nitrogen', edge, PURPLE_AT);
     this.stage.playing = !paused;
     this.stage.invalidate();
   };
@@ -103,7 +108,12 @@ export class GroundScene {
   private draw(seconds: number): void {
     const { model, stage, look, curtains } = this;
     model.advance(seconds);
-    curtains.time = model.time;
+    curtains.time = model.time * FASTER;
+    if (this.shown !== model.changes) {
+      this.shown = model.changes;
+      curtains.shine(model.sky);
+      this.lake.light = curtains.tint;
+    }
     stage.render(this.scene, look.camera, LOW);
     this.names.draw(look.camera, stage.width, stage.height);
   }
