@@ -186,7 +186,7 @@ export default lab({
     ],
     pace: 0.7,
     again: 'Shoot',
-    ended: (s) => s.end > 0,
+    ended: (s) => s.still > 0,
     goals: [
       {
         text: 'Bend the ball round the wall and into the goal',
@@ -198,18 +198,18 @@ export default lab({
         text: 'Lift it over the wall, so that it still drops into the goal',
         praise: 'Goal! Not too fast, or it would have gone over the bar as well.',
         reached: (s) => s.end === 2 && s.passed === 2,
-        by: [{ aside: -3 * DEGREE, up: 21 * DEGREE, speed: 80 * KMH }],
+        by: [{ aside: -7 * DEGREE, up: 21 * DEGREE, speed: 80 * KMH }],
       },
     ],
-    say: (s) =>
-      [
-        'The ball is on its way.',
-        'It hit the ground before the goal.',
-        'It’s in the goal!',
-        'It hit the wall.',
-        'The keeper has it.',
-        'It missed the goal.',
-      ][Math.round(s.end)] ?? '',
+    say: (s) => {
+      const [end, touched] = [Math.round(s.end), Math.round(s.touched)];
+      if (end === 2) return touched === 1 ? 'It bounces into the goal!' : 'It’s in the goal!';
+      if (end === 3) return 'It hit the wall.';
+      if (end === 4) return s.held > 0.5 ? 'The keeper has it.' : 'The keeper got a hand to it.';
+      if (end === 5) return touched === 4 ? 'It came back from the post, and stayed out.' : 'It missed the goal.';
+      if (end === 1) return 'It stopped before the goal.';
+      return touched ? 'It bounces. That counts too, if it goes in.' : 'The ball is on its way.';
+    },
     readouts: [{ label: 'The air bent it by', value: bend }],
     formula: {
       line: '{bend} = 2 · {mass} / ({air} · {circle} · {grip})',
@@ -233,9 +233,9 @@ export default lab({
     unseen:
       'A ball lies 24 metres from a goal, with a wall of five players and a keeper in the way. With enough spin it curves round the wall and into the goal.',
     simplified: [
-      'The wall jumps, but the keeper stands still. A real one would dive.',
-      'There is no wind, and the ball doesn’t bounce.',
-      'Ball and players are drawn a little too big.',
+      'The keeper starts late, because the wall hides the ball, and reckons with a straight flight. Real ones read a bend a little.',
+      'The ball bounces and rolls as on good grass. How much people, posts and boards give back is an estimate.',
+      'There is no wind, and the players keep out of the ball’s way after the first touch.',
     ],
     rule: [
       'The spin gives the air’s push its direction, and the push stays at a right angle to the flight. So the path is part of a circle.',
