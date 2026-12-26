@@ -15,7 +15,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
   // One picture for every system, because the software renderer draws the same everywhere.
   snapshotPathTemplate: '{testDir}/pictures/{arg}{ext}',
-  // Vite's preview server now and then holds a page back for five seconds, on Windows at least. Checks wait longer than that.
+  // On Windows, about one page in thirty takes five seconds longer to load in these tests. The cause wasn't found: the same
+  // pages, fetched without a browser, always came at once. Checks wait longer than that.
   expect: { timeout: 10_000, toHaveScreenshot: { maxDiffPixels: 50 } },
   use: {
     baseURL: `http://localhost:${PORT}`,

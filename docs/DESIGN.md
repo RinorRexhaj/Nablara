@@ -40,7 +40,7 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 
 | Element | Rule | How to check it |
 | --- | --- | --- |
-| Camera | 3 to 5 named presets per lab. Orbit has no roll and a clamped pitch. Dragging an object never orbits | The core task can be finished without orbiting |
+| Camera | Two or three named presets: "3D", and one or two flat views that show the idea best. Orbit has no roll and a clamped pitch. Dragging an object never orbits | The core task can be finished without orbiting |
 | Projection | Set by the preset: "3D" has perspective, and the flat views are orthographic and to scale. Turning a flat view by hand goes back to 3D | In orthographic presets, on-screen lengths match state within 1 px |
 | Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
 | Direct manipulation | Every handle has 1 or 2 degrees of freedom and shows its axis or plane while dragged | No drag moves an object along the view direction |

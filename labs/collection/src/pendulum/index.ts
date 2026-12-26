@@ -162,7 +162,7 @@ export default lab({
     unseen:
       'A heavy weight on a long wire swings over a circle of pegs. Its line slowly turns and knocks them over one by one: all of them within 12 hours at a pole, and none but the first two on the equator.',
     simplified: [
-      'The wire is 67 metres long, as in the hall in Paris where Léon Foucault showed this in 1851. The weight swings 3 metres to each side.',
+      'The wire is 67 metres long, as in the hall in Paris where Léon Foucault showed this in 1851. Here the weight swings 3 metres to each side.',
       'A real one has to be nudged at each swing, or the air would stop it within a day.',
       'Over the time of one swing, the line turns so little that you couldn’t see it. That is why time runs fast here.',
     ],

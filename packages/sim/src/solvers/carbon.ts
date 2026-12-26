@@ -2,10 +2,10 @@ import { StateSolver } from '../state.ts';
 
 /** One layer of atoms to the next, and one place where it fits to the next, m. */
 export const KINDS = [
-  // Graphite: strong sheets that hardly hold on to each other (C44 = 4.5 GPa).
-  { stiff: 4.5e9, apart: 3.35e-10, step: 2.46e-10, bond: 1.42e-10, bonds: 3 },
-  // Diamond: each layer is bonded to the next one (shear modulus of its planes about 530 GPa).
-  { stiff: 530e9, apart: 2.06e-10, step: 2.52e-10, bond: 1.54e-10, bonds: 4 },
+  // Graphite: strong sheets that hardly hold on to each other (C44 = 5.0 GPa).
+  { stiff: 5e9, apart: 3.35e-10, step: 2.46e-10, bond: 1.42e-10, bonds: 3 },
+  // Diamond: each layer is bonded to the next one. From its measured constants, (C11 − C12 + C44) / 3 = 510 GPa.
+  { stiff: 510e9, apart: 2.06e-10, step: 2.52e-10, bond: 1.54e-10, bonds: 4 },
 ] as const;
 export const LAYERS = 6;
 /** Mass of a layer for each square metre, kg. */

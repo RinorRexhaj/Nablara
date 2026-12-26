@@ -46,6 +46,8 @@ for (const { name, part, lab } of PARTS)
         for (const value of [min, max, (Number(part.start[control.key]) - zero) / size]) {
           assert.ok(Math.abs(value / step - Math.round(value / step)) < 1e-6, `${label}: ${value} is not a whole step`);
           assert.ok(value >= min - 1e-9 && value <= max + 1e-9, `${label}: ${value} is off the slider`);
+          const digits = value.toFixed(Number.isInteger(step) ? 0 : (String(step).split('.')[1]?.length ?? 0));
+          assert.ok(digits.replace(/[-.]/g, '').length <= 4, `${label}: ${digits} doesn't fit into its box`);
         }
       }
   });

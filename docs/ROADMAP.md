@@ -51,7 +51,7 @@ for them, so no learner and no Chromebook has tried any of them yet.
 | Gyroscope and free rotation | 3D | Rotation solver, vector overlays, torque handles |
 | Rainbow | 3D | Analytic rays, one drop and a whole sky from the same calculation, orthographic measuring |
 | Gravity slingshot | 3D | Orbit solver, very large distances, a whole path redrawn while the learner drags |
-| Electric field and Gaussian surface | 3D | Field sampling in workers, instancing, flux check |
+| Metal in an electric field | 3D | Hundreds of electrons that push each other, a field of arrows, lightning on a grid |
 
 Each lab ships with its real-world part; the examples are in [PRODUCT.md](PRODUCT.md#the-first-five).
 

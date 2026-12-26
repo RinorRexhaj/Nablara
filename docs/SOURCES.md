@@ -23,9 +23,12 @@ whole page. Before the first public release, somebody should open each one.
 | `doubleslit` | Single electrons build up stripes behind two slits, 2013 | [arXiv 1210.6243](https://arxiv.org/pdf/1210.6243) |
 | `wineglass` | A singer broke a glass at about 105 dB on television in 2005, after a dozen tries | [Live Science](https://www.livescience.com/can-a-voice-really-shatter-glass.html) |
 | `wifi` | What walls take away at 2.4 GHz | [Applied EE notebook](https://applied-ee.github.io/ee-notebook/docs/radio-rf/propagation/indoor-vs-outdoor-propagation) |
+| `gps` | The satellites fly 20,200 km up, and each goes round Earth twice a day | [GPS.gov](https://www.gps.gov/systems/gps/space) |
 | `reactor` | How much heat is left after a reactor stops | [ANS standard 5.1](https://www.ans.org/file/283/5.1-2005-APP-B-Erratum.pdf) |
 | `orbital` | How long hydrogen stays in its second level (1.6 billionths of a second) | [University of Texas](https://farside.ph.utexas.edu/teaching/qmech/Quantum/node122.html) |
 | `diamond` | One layer of carbon swallows 2.3% of the light | [arXiv 0803.3718](https://arxiv.org/abs/0803.3718) |
+| | How weakly the layers of graphite hold on to each other: 5.0 ± 0.3 GPa in single crystals | [arXiv 1008.3639](https://ar5iv.labs.arxiv.org/html/1008.3639) |
+| | How stiff diamond is: C11, C12 and C44 are 1076, 125 and 577 GPa | [arXiv 1205.4227](https://arxiv.org/pdf/1205.4227), [Nature Communications](https://ir.library.osaka-u.ac.jp/repo/ouka/all/84476/NatCommun_4_2343.pdf) |
 | | How stiff graphite is between its layers, and how far they are apart | [arXiv 1410.3593](https://arxiv.org/pdf/1410.3593), [arXiv 1803.05162](https://arxiv.org/pdf/1803.05162) |
 | `snowflake` | Which shapes grow at which cold | [arXiv 1910.09067](https://arxiv.org/abs/1910.09067) |
 | `fireworks` | Blue is the hardest colour, because copper salts break apart in the heat | [The Conversation](https://theconversation.com/red-white-but-rarely-blue-the-science-of-fireworks-colors-explained-119284), [NOVA](https://www.pbs.org/wgbh/nova/article/fireworks-chemistry-colors) |
@@ -34,13 +37,18 @@ whole page. Before the first public release, somebody should open each one.
 | `slingshot` | Ulysses passed Jupiter in February 1992 to leave the plane of the planets | [ESA](https://www.cosmos.esa.int/web/ulysses/jupiter-flyby) |
 | | Probes to Mercury brake at planets, and Voyager 2 gained speed at Jupiter | [Gravity assist](https://en.wikipedia.org/wiki/Gravity_assist) |
 | `threebody` | The path in the shape of an eight was found by computer in 1993 | [Chenciner and Montgomery](https://arxiv.org/abs/math/0011268), [Scientific American](https://www.scientificamerican.com/article/the-three-body-problem/) |
+| | The triangle lasts if 27 (*ab* + *bc* + *ca*) < (*a* + *b* + *c*)², which is 25 to 1 when the third body is light | [Lagrange points](https://vanderbei.princeton.edu/nBody_animations/LagrangeL4L5.html), [R. Fitzpatrick](https://farside.ph.utexas.edu/teaching/celestial/Celestial/node86.html) |
 | `exoplanet` | The first dip was seen in 1999, with a small telescope | [Charbonneau and others](https://arxiv.org/abs/astro-ph/9911436) |
 | | The star TRAPPIST-1 and its planets | [Agol and others](https://arxiv.org/pdf/2010.01074.pdf) |
+| | It is 40.5 light years away, and its inner planet takes 1.5 days | [Open Exoplanet Catalogue](https://www.openexoplanetcatalogue.com/planet/TRAPPIST-1%20b/), [NASA](https://science.nasa.gov/exoplanet-catalog/trappist-1-b) |
 | `blackhole` | M87*: 6.5 billion Suns, about 55 million light years away | [Event Horizon Telescope](https://iopscience.iop.org/article/10.3847/2041-8213/ab0ec7/meta) |
 | | Seen from 17 degrees beside its axis | [arXiv 1909.09385](https://arxiv.org/pdf/1909.09385) |
 | `galaxies` | Andromeda comes at about 110 km/s and moves sideways at about 57 km/s, with a large error. A later study found 82 | [van der Marel and others](https://ar5iv.labs.arxiv.org/html/1805.04079), [arXiv 2210.07250](https://arxiv.org/pdf/2210.07250), [arXiv 2603.22863](https://arxiv.org/pdf/2603.22863) |
 | | A crash within ten billion years is about as likely as none | [Sawala and others](https://arxiv.org/abs/2408.00064) |
-| `quake` | No P waves arrive from 104 to 140 degrees, and no S waves beyond 104 | [University of Houston](https://uh.edu/~geos6g/1330/interior.html), [Shadow zone](https://en.wikipedia.org/wiki/Shadow_zone) |
+| | Between the Sun and its nearest neighbour, 29 million Suns fit in a row | [SMU Physics](https://www.physics.smu.edu/jcotton/ph1311/StarCollision.html) |
+| | Our galaxy has some 300 billion stars, and Andromeda a trillion | [Wikipedia](https://en.wikipedia.org/wiki/Andromeda%E2%80%93Milky_Way_collision) |
+| `quake` | How fast waves are at each depth: the model PREM of 1981. A test compares 16 depths | [Shearer, table A.1](https://www.soest.hawaii.edu/GG/FACULTY/smithkonter/GG631/problemsets/PS14_PREM.pdf) |
+| | No P waves arrive from 104 to 140 degrees, and no S waves beyond 104 | [University of Houston](https://uh.edu/~geos6g/1330/interior.html), [Shadow zone](https://en.wikipedia.org/wiki/Shadow_zone) |
 | | Inge Lehmann, the quake of 1929 and the paper of 1936 | [APS News](https://www.aps.org/apsnews/2023/08/seismologist-lehmann-earth-inner-core), [AMNH](https://www.amnh.org/learn-teach/curriculum-collections/earth-inside-and-out/inge-lehmann-discoverer-of-the-earth-s-inner-core) |
 | | The deepest hole is 12,262 metres deep | [Scientific American](https://www.scientificamerican.com/article/how-deep-is-the-deepest-hole-in-the-world/) |
 | `hurricane` | Vamei formed at 1.4° north in December 2001 | [NASA](https://science.nasa.gov/earth/earth-observatory/a-rare-cyclone-on-the-equator-3441/) |
@@ -50,19 +58,15 @@ whole page. Before the first public release, somebody should open each one.
 | | Many fishermen sailed out in time, and some didn't | [IRIDeS](https://www.weather.gov/media/itic-car/marine_guidance/japan/OffshoreEvac_Anawat_2015_vol.32_6.pdf), [news archive](https://jdarchive.org/api/item/1515967) |
 | | Where boats are safe | [US guidance](https://www.weather.gov/media/nthmp/MMS/GuidanceforSafeMinimumOffshoreDepthforVesselMovement.pdf) |
 | `artery` | A narrow place is felt under effort from about 70% on | [Gould, 1974](https://pubmed.ncbi.nlm.nih.gov/4835753/), [Cleveland Clinic Journal](https://ccjm.org/content/60/1/19.full.pdf) |
+| | The pressure lost in a narrow place, by Young and Tsai, with their number 1.52 | [PMC8486142](https://pmc.ncbi.nlm.nih.gov/articles/PMC8486142/), [PMC8410122](https://pmc.ncbi.nlm.nih.gov/articles/PMC8410122/table/T3) |
 | `dizzy` | How the inner ear settles, and how slow a turn it misses | [PMC3060364](https://pmc.ncbi.nlm.nih.gov/articles/PMC3060364), [PMC2774407](https://pmc.ncbi.nlm.nih.gov/articles/PMC2774407) |
 | | Pilots who trust their feeling in a cloud | [FAA](https://www.faa.gov/pilots/training/airman_education/topics_of_interest/spatial_disorientation) |
 | `mri` | How fast brain tissue settles at 3 tesla | [Wansapura and others](https://utsouthwestern.elsevierpure.com/en/publications/nmr-relaxation-times-in-the-human-brain-at-30-tesla), [ISMRM 2006](https://cds.ismrm.org/protected/06MProceedings/PDFfiles/00959.pdf), [PMC6786861](https://pmc.ncbi.nlm.nih.gov/articles/PMC6786861) |
 | `ct` | Doses of a scan, and of a year of ordinary life | [ACR](https://www.acr.org/-/media/ACR/Files/Radiology-Safety/Radiation-Safety/Dose-Reference-Card.pdf), [FDA](https://www.fda.gov/radiation-emitting-products/medical-x-ray-imaging/what-are-radiation-risks-ct) |
-| | How much X-ray light bone, lung, fat and water swallow | [NIST](https://physics.nist.gov/PhysRefData/XrayMassCoef/tab4.html) |
+| | How much X-ray light bone, lung, fat and water swallow | NIST: [bone](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/bone.html), [lung](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/lung.html), [fat](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/adipose.html), [water](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/water.html) |
 
-## Used, but not looked up yet
+## Not settled
 
-These came from general knowledge. They are well known, and no search has checked them:
-
-- The orbits and signals of navigation satellites, and their 20,000 km (`gps`).
-- The speeds at each depth of the Earth, from the PREM model of 1981 (`quake`).
-- The mass ratio of about 25 that keeps three bodies in a triangle (`threebody`).
-- How fast lithium ions move through a battery (`battery`), and how stiff diamond is (`diamond`).
-- The formula for the pressure lost in a narrow artery, by Young and Tsai, 1973 (`artery`).
-- How many Suns fit between the Sun and its neighbour, and how many stars a galaxy has (`galaxies`).
+- **How fast lithium moves inside graphite** (`battery`). Measured values go from 10⁻¹⁶ to 10⁻¹¹ m²/s
+  ([a study of cracks in graphite](https://iopscience.iop.org/article/10.1149/2.0281504jes)). The lab uses 10⁻¹⁴.
+- **How far Foucault's weight swung in 1851** (`pendulum`). Accounts differ. The lab uses 3 metres to each side.

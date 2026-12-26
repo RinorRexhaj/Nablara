@@ -51,7 +51,7 @@ export default lab({
       {
         text: 'Push diamond just as hard',
         praise:
-          'Nothing moves! Each atom holds on to four others, on all sides. Diamond stands about 200 times as much.',
+          'Nothing moves! Each atom holds on to four others, on all sides. Diamond stands about 170 times as much.',
         reached: (s, p) => p.kind === 1 && p.push >= 1.95 * GIGA && s.time > 3e-12,
         by: [{ kind: 1, push: 2 * GIGA }],
       },

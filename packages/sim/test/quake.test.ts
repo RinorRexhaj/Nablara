@@ -31,6 +31,38 @@ test('where speed falls with the square of the distance from the middle, ways ar
   }
 });
 
+test('waves are as fast as in the published table of the model PREM', () => {
+  // Distance from the middle in km, which side of it, and the speeds of P and S waves in km/s. Table A.1 in Shearer's
+  // Introduction to Seismology. The liquid core carries no S waves.
+  const table = [
+    [6200, 1, 8.02, 4.44],
+    [6151, -1, 8.56, 4.64],
+    [5971, 1, 8.91, 4.77],
+    [5971, -1, 9.13, 4.93],
+    [5800, 1, 10.01, 5.43],
+    [5701, 1, 10.27, 5.57],
+    [5701, -1, 10.75, 5.95],
+    [5600, -1, 11.07, 6.24],
+    [4800, 1, 12.29, 6.73],
+    [3630, 1, 13.68, 7.27],
+    [3480, 1, 13.72, 7.26],
+    [3480, -1, 8.06],
+    [2400, 1, 9.48],
+    [1221.5, 1, 10.36],
+    [1221.5, -1, 11.03],
+    [100, 1, 11.26],
+  ] as const;
+  const speed = (planet: quake.Planet, radius: number, side: number) => {
+    const x = (radius * 1000) / quake.RADIUS;
+    const shell = planet.find(({ from, to }) => x + side * 1e-6 >= from && x + side * 1e-6 <= to);
+    return (shell?.speed(x) ?? Number.NaN) / 1000;
+  };
+  for (const [radius, side, p, s] of table) {
+    assert.ok(Math.abs(speed(quake.earthP(true), radius, side) - p) < 0.006, `P at ${radius} km`);
+    if (s) assert.ok(Math.abs(speed(quake.earthS, radius, side) - s) < 0.006, `S at ${radius} km`);
+  }
+});
+
 test('waves need as long through Earth as the tables of travel times say', () => {
   const first = (fan: quake.Fan, angle: number) => (quake.arrivals(fan, angle * DEGREE)[0]?.time ?? 0) / 60;
   const [p, s] = [quake.fanOfP(1), quake.fanOfS()];

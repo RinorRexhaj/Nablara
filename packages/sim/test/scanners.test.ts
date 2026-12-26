@@ -114,6 +114,8 @@ test('four times the radiation halves the grain', () => {
     const [a, b] = [run(1), run(2)];
     return Math.sqrt(a.reduce((sum, v, k) => sum + (v - (b[k] ?? 0)) ** 2, 0) / 2 / a.length);
   };
-  // At ordinary doses so little gets through the spine that the grain there is worse than this law says.
   near(grain(24) / grain(96), 2, 0.05, 'grain');
+  // At ordinary doses so little gets through the spine that the grain there is worse than this law says, but not by much.
+  const ordinary = grain(1.5) / grain(6);
+  assert.ok(ordinary > 2 && ordinary < 2.4, `${ordinary}`);
 });

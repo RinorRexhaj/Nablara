@@ -164,6 +164,10 @@ These run on the built site. Any console error also fails a test.
 - The first slider follows the keyboard, and "Reset values" puts it back.
 - No console error, and no problem that axe can find.
 
+Not part of the checks, because it takes minutes: on 2026-12-26 a script used every slider at both ends, every choice, every
+button and both views of all 108 parts while they ran, 1,548 presses in all. No error came up and no scene went blank
+(**measured**). Do that again after a change to the shared scene pieces.
+
 **Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
 
 - From the opening page through both parts to the northern lights, with the keyboard only.

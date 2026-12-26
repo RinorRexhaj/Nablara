@@ -111,7 +111,7 @@ The owner chose labs 3 and 4, and the real-world examples for labs 2 and 5. The 
 | 2 | Gyroscope and free rotation | 3D | Spin a wheel and push it | Turn the space station without fuel |
 | 3 | Rainbow | 3D | Shine light into one drop of water | Stand in front of a rain shower and find the bow |
 | 4 | Gravity slingshot | 3D | Throw a ball past a heavy moving one | Fly a probe past Jupiter and over the Sun's poles |
-| 5 | Electric field and Gaussian surface | 3D | Charges and a surface around them | A plane in a thunderstorm |
+| 5 | Metal in an electric field | 3D | A charged ball next to a hollow one, of metal or plastic | A plane in a thunderstorm |
 
 Lab 2's station tilts wheels that spin at a steady speed, which is what part 1 teaches. In 2007 NASA
 [turned it 180 degrees that way](https://ntrs.nasa.gov/citations/20080012664), with no fuel. The lab has to say that the
@@ -119,7 +119,10 @@ wheels have a limit, and that the station normally has thrusters to help. A tele
 [speeds its wheels up and down](https://science.nasa.gov/mission/hubble/observatory/design/pointing-control/) instead,
 which is a different idea.
 
-Lab 5's plane is solved in one flat slice through the cloud, the plane and the ground, and the lab says so. The hollow metal
+Lab 5 was planned as "Electric field and Gaussian surface". It shows why metal keeps a field out, because that is what the
+plane needs. A lab about flux through a closed surface isn't built.
+
+Its plane is solved in one flat slice through the cloud, the plane and the ground, and the lab says so. The hollow metal
 ball in part 1 is a full 3D calculation.
 
 ## PhET as the benchmark
