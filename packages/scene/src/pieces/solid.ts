@@ -1,5 +1,5 @@
 import {
-  type BufferGeometry,
+  BufferGeometry,
   CapsuleGeometry,
   Color,
   CylinderGeometry,
@@ -72,6 +72,18 @@ export class Rod extends Mesh<CylinderGeometry, MeshLambertMaterial> {
     to.sub(from);
     this.scale.set(1, Math.max(to.length(), 1e-6), 1);
     this.quaternion.setFromUnitVectors(UP, to.normalize());
+  }
+}
+
+/** A thing of one colour whose shape changes. It uses each shape up, so make a new one every time. */
+export class Mold extends Mesh<BufferGeometry, MeshLambertMaterial> {
+  constructor(color: Color) {
+    super(new BufferGeometry(), new MeshLambertMaterial({ color: color.clone() }));
+    this.frustumCulled = false;
+  }
+  take(shape: BufferGeometry): void {
+    this.geometry.dispose();
+    this.geometry = shape;
   }
 }
 

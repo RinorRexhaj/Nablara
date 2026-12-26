@@ -1,6 +1,19 @@
 import type { ViewAxes } from '@nablara/controls/directions';
 import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, segments, type Turning, token, Viewpoint } from '@nablara/scene';
-import { between, Curve, Dots, grid, island, Lines, type Point, Rod, shine, solid, stars } from '@nablara/scene/pieces';
+import {
+  between,
+  Curve,
+  Dots,
+  grid,
+  island,
+  Lines,
+  Mold,
+  type Point,
+  Rod,
+  shine,
+  solid,
+  stars,
+} from '@nablara/scene/pieces';
 import {
   type BufferGeometry,
   Color,
@@ -107,6 +120,11 @@ export class Kit {
   /** A rod that stretches between two points: an arm, a wire, a piston rod. */
   rod(radius: number, role: Role): Rod {
     return this.add(new Rod(radius, this.color(role)));
+  }
+
+  /** A thing of one colour whose shape changes. Give it each new shape with `take`. */
+  mold(role: Role | Color): Mold {
+    return this.add(new Mold(typeof role === 'string' ? this.color(role) : role));
   }
 
   /** Still, thin lines. Each pair of points is one line. */
