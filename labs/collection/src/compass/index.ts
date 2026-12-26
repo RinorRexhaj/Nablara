@@ -59,11 +59,11 @@ export default lab({
       {
         kind: 'slider',
         key: 'around',
-        label: 'Side of the compass',
-        min: -180,
-        max: 180,
+        label: 'Round the compass',
+        min: 0,
+        max: 360,
         step: 5,
-        ends: ['Left', 'Right'],
+        ends: ['North', 'Once round'],
         unit: '°',
         size: DEGREE,
         live: true,
@@ -87,10 +87,11 @@ export default lab({
     goals: [
       {
         text: 'Make the needle point at the magnet',
-        praise: 'Close to the magnet its field is far stronger than Earth’s. The needle follows the two together.',
-        // North of the compass it would point there anyway.
+        praise:
+          'The needle follows Earth’s field and the magnet’s together. The closer the magnet, the more its part counts.',
+        // With a weak magnet in the north it would point there anyway.
         reached: (s, p) =>
-          settled(s) && share(p) > 2 * EARTH_HERE && Math.cos(p.around) < 0.8 && Math.cos(s.angle - p.around) > 0.965,
+          settled(s) && Math.cos(s.angle - p.around) > 0.965 && (Math.cos(s.angle) < 0.94 || share(p) > 2 * EARTH_HERE),
         by: [{ away: 0.12, turn: 90 * DEGREE }],
       },
       {
@@ -121,12 +122,12 @@ export default lab({
       },
     },
     key: [
-      { mark: 'arrows', color: 'field', text: 'Little needles along the field' },
-      { mark: 'area', color: 'ink', text: 'North ends' },
+      { mark: 'arrows', color: 'field', text: 'Little needles, sharp end north' },
+      { mark: 'area', color: 'ink', text: 'North end of compass and magnet' },
     ],
     views: [
       { name: '3D', from: [0, 1.25, 1.5], fit: [4.3, 2.5] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [4.9, 3.4], flat: true },
+      { name: 'From above', from: [0, 1, 0.001], fit: [4.9, 3.75], flat: true },
     ],
     unseen:
       'A compass and a bar magnet on a table full of little needles. Far from the magnet the needles point north. When the magnet comes close, they swing round and lie along its field.',

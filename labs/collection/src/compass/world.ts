@@ -110,7 +110,8 @@ const world: SceneMaker<PlaceParams, NeedleState> = (kit) => {
 
       const passed = Math.max(0, time - last);
       last = time;
-      speed += (p.way - speed) * (1 - Math.exp(-passed / 0.35));
+      // While time stands still, the marks point the new way at once. Otherwise they slow down first and turn round.
+      speed = passed ? speed + (p.way - speed) * (1 - Math.exp(-passed / 0.35)) : p.way;
       run += speed * FAST * passed;
       marks.wipe();
       for (const [n, line] of field.entries()) {

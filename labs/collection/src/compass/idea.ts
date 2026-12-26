@@ -71,7 +71,7 @@ const idea: SceneMaker<TableParams, TableState> = (kit) => {
     at: new Vector3(),
     reach: 0.32,
     track: { plane: [0, 1, 0] },
-    set: ({ x, z }) => ({ away: Math.hypot(x, z) * UNIT, around: Math.atan2(x, -z) }),
+    set: ({ x, z }) => ({ away: Math.hypot(x, z) * UNIT, around: (Math.atan2(x, -z) + 2 * Math.PI) % (2 * Math.PI) }),
   });
   const tip = kit.handle({
     at: new Vector3(),

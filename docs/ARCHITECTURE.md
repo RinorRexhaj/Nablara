@@ -337,13 +337,14 @@ table.
 
 | | Most | Middle |
 | --- | --- | --- |
-| Download, everything (Brotli) | 393 KB | 284 KB |
-| Draw calls | 61 | 11 |
-| Triangles | about 93,000 | about 6,400 |
-| Physics per frame, mean, at the most expensive of six settings | 1.1 ms | under 0.1 ms |
+| Download, everything (Brotli) | 398 KB | 291 KB |
+| Draw calls | 73 | 11 |
+| Triangles | about 93,000 | about 6,800 |
+| Physics per frame, mean, at the most expensive of six settings | 1.2 ms | under 0.1 ms |
 
 Scenes by day use one shadow map of 1024 px on every device, which is more than the budget allows a low Chromebook. What that
-costs there isn't known: it goes on the list for S2. `freekick` has the most triangles of all scenes, a third of them
+costs there isn't known: it goes on the list for S2. Six labs are by day. They draw 56,000 to
+93,000 triangles, shadows included, in 26 to 73 draw calls. `freekick` has the most triangles of all scenes, a third of them
 in the shadows, so a scene by day with more than seven people needs a lighter figure or fewer shadows. Its work per frame is
 0.6 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.9 ms and 6.3 ms. On integrated Intel graphics,
 at 1440 × 900 and pixel ratio 1.5, it kept 60 frames a second (**measured** 2026-12-26).
@@ -351,7 +352,7 @@ at 1440 × 900 and pixel ratio 1.5, it kept 60 frames a second (**measured** 202
 The most expensive physics is that of `mri`. It took 30 ms before large lists were copied in one go. A browser test checks
 draw calls and triangles against the budget for a low Chromebook, with the shadows counted in.
 
-The page of labs runs no 3D. All pictures on its cards are 1.6 MB together, and a browser fetches most of them only when they
+The page of labs runs no 3D. All pictures on its cards are 1.7 MB together, and a browser fetches most of them only when they
 come near. The opening page fetches lab 1's picture on the way there. That movement takes 1.4 s. In a browser that has been open for a moment, its longest frame took 12 to
 18 ms, also at a phone's size. Right after the browser starts, single frames took up to about 160 ms, mostly in the first
 tenth of a second on the page of labs (**measured** 2026-12-26, while the laptop was doing other work).
