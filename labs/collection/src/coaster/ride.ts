@@ -19,7 +19,7 @@ import {
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { plate } from '../shared/shapes.ts';
+import { painted, plate } from '../shared/shapes.ts';
 
 /** Everything here is in metres. Cars and rails are drawn this much bigger than they are. */
 export const BIGGER = 1.35;
@@ -178,22 +178,6 @@ function pipes(frames: readonly Matrix4[]): BufferGeometry {
   geometry.setIndex(faces);
   return geometry;
 }
-
-const painted = (all: readonly (readonly [string, readonly BufferGeometry[]])[]): BufferGeometry => {
-  const shapes = all.flatMap(([hex, shapes]) => {
-    const { r, g, b } = new Color(hex);
-    return shapes.map((shape) => {
-      const plain = shape.index ? shape.toNonIndexed() : shape;
-      const count = plain.getAttribute('position').count;
-      const paint = Array.from({ length: count }, () => [r, g, b]).flat();
-      plain.deleteAttribute('uv');
-      return plain.setAttribute('color', new Float32BufferAttribute(paint, 3));
-    });
-  });
-  const joined = mergeGeometries(shapes);
-  for (const shape of shapes) shape.dispose();
-  return joined;
-};
 
 /** One car with four riders, on the track at 0, 0 and looking along x. The first one has a nose. */
 function car(first: boolean): BufferGeometry {

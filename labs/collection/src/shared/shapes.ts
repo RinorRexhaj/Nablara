@@ -2,15 +2,17 @@ import type { Role } from '@nablara/lab/define';
 import type { Kit } from '@nablara/lab/kit';
 import type { Point } from '@nablara/scene/pieces';
 import {
+  BufferAttribute,
   type BufferGeometry,
   CatmullRomCurve3,
-  type Color,
+  Color,
   ExtrudeGeometry,
   Shape,
   TubeGeometry,
   Vector2,
   Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** A flat shape in the x-y plane, this deep, with its middle at z = 0. */
 export function plate(points: readonly (readonly [number, number])[], depth: number): BufferGeometry {
@@ -46,4 +48,22 @@ export function warmth(
   const [below, above] = [kit.range(rest, 'field'), kit.range(rest, 'hot')];
   return (kelvin) =>
     kelvin < middle ? below((middle - kelvin) / (middle - cold)) : above((kelvin - middle) / (hot - middle));
+}
+
+/** Shapes of many colours joined into one, for a material with `vertexColors`. The shapes are used up. */
+export function painted(all: readonly (readonly [string, readonly BufferGeometry[]])[]): BufferGeometry {
+  const shapes = all.flatMap(([hex, some]) => {
+    const { r, g, b } = new Color(hex);
+    return some.map((shape) => {
+      const plain = shape.index ? shape.toNonIndexed() : shape;
+      if (plain !== shape) shape.dispose();
+      const paint = new Float32Array(plain.getAttribute('position').count * 3);
+      for (let i = 0; i < paint.length; i += 3) paint.set([r, g, b], i);
+      plain.deleteAttribute('uv');
+      return plain.setAttribute('color', new BufferAttribute(paint, 3));
+    });
+  });
+  const joined = mergeGeometries(shapes);
+  for (const shape of shapes) shape.dispose();
+  return joined;
 }

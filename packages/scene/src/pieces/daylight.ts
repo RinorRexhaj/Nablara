@@ -58,12 +58,23 @@ export function trees(
   places: readonly (readonly [x: number, z: number, tall: number])[],
   y = 0,
   height?: (x: number, z: number) => number,
+  close = false,
 ): Group {
-  // Two round parts, so that a tree looks different from every side.
-  const parts = [
+  // Round parts of different sizes, so that a tree looks different from every side. A tree that people see from close by has more.
+  const far = [
     [0.28, -0.05, 0.71, 0.03],
     [0.25, 0.1, 0.5, 0.06],
-  ].map(([radius, px, py, pz]) =>
+  ];
+  const near = [
+    [0.21, 0.02, 0.8, 0],
+    [0.2, -0.16, 0.62, 0.06],
+    [0.19, 0.17, 0.64, -0.05],
+    [0.18, 0.04, 0.6, 0.18],
+    [0.18, -0.02, 0.58, -0.17],
+    [0.17, 0.12, 0.47, 0.1],
+    [0.16, -0.12, 0.46, -0.08],
+  ];
+  const parts = (close ? near : far).map(([radius, px, py, pz]) =>
     new IcosahedronGeometry(radius, 1).translate(px as number, py as number, pz as number),
   );
   const crown = mergeGeometries(parts);

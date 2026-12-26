@@ -2,8 +2,9 @@ import { lab, part } from '@nablara/lab/define';
 import { CAR, COIL, DriveSolver, type DriveState, LoopSolver } from '@nablara/sim/magnets';
 
 const TURN = 2 * Math.PI;
-/** The motor is drawn this many times slower than it turns. */
+/** From close by, everything is drawn this many times slower than it is. That is the second of the views. */
 export const SLOWER = 60;
+export const CLOSE = 1;
 
 /** What the wheels push the road back with, N. */
 const push = (s: DriveState) => (CAR.grip * s.current * CAR.gear) / CAR.wheel;
@@ -125,6 +126,7 @@ export default lab({
     title: 'A field that runs ahead',
     intro: 'In a car the coils stand still, and a magnet turns inside. The current makes a field that runs round.',
     place: 'An electric car',
+    day: true,
     solver: () => new DriveSolver(),
     start: { pedal: 0 },
     controls: [
@@ -142,7 +144,7 @@ export default lab({
       },
     ],
     pace: 1,
-    timeLabel: `Drawn ${SLOWER} times slower`,
+    timeLabel: (_, view) => (view === CLOSE ? `Drawn ${SLOWER} times slower` : 'Real time'),
     stepTime: 0.1,
     again: 'Start over',
     goals: [
@@ -182,18 +184,22 @@ export default lab({
       },
     },
     key: [
+      { mark: 'dot', color: '#ffcf3f', text: 'Energy in the cables' },
       { mark: 'arrows', color: 'field', text: 'Field of the coils' },
-      { mark: 'area', color: 'ink', text: 'North end of the magnet' },
+      { mark: 'area', color: '#2b343d', text: 'North end of the magnet' },
       { mark: 'push', color: 'push', text: 'Push on the road' },
     ],
     views: [
-      { name: '3D', from: [0.35, 0.42, 1.7], fit: [3.2, 1.95] },
-      { name: 'From the front', from: [0, 0, 1], fit: [3.2, 1.85], flat: true },
+      { name: '3D', from: [0.62, 0.34, 1.5], fit: [2.75, 1.4] },
+      { name: 'The motor', from: [0.16, 0.2, 1], fit: [0.5, 0.31], at: [-1.12, 0.4, 0] },
+      { name: 'From the front', from: [1.5, 0.3, 0.62], fit: [2.5, 1.55] },
     ],
-    middle: [0.15, 0.95, 0],
+    middle: [0, 0.78, 0],
+    nearest: 0.5,
     unseen:
-      'The motor of an electric car, cut open. The field of the still coils runs round, and a magnet in the middle follows it. A gear hands the motion on to a wheel.',
+      'A see-through electric car on a street, with a driver whose foot follows the pedal. Cables lead from the battery in the floor to a motor at the back axle. In the motor the field of the still coils runs round, and a magnet in the middle follows it.',
     simplified: [
+      'The yellow dots only show which way the energy goes: to the motor, or back into the battery.',
       'The car has 1,800 kg and a motor of 330 newton metres. Its electronics and battery lose nothing here, only the wires get warm.',
       'Real motors have more magnets and many more coils. Then the field needs fewer turns for one turn of the wheel.',
     ],
@@ -203,6 +209,12 @@ export default lab({
       'Run it the other way, and motion becomes electricity: motor and generator are the same machine.',
     ],
     picture: { seconds: 3.2, set: { pedal: 0.8 } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, model] = await Promise.all([
+        import('./world.ts'),
+        import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
+      ]);
+      return { default: world(model) };
+    },
   }),
 });
