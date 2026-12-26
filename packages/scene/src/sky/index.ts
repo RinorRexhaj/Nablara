@@ -108,14 +108,15 @@ export class Storm extends Group {
         rounds.setMatrixAt(k, new Matrix4().makeTranslation(((k - 1) * ROUND) / unit, -0.12 * n, 0));
       this.add(rounds);
     }
-    // In a flat view from the side the underside is only a thin line, so the cloud is cut open there.
+    // In a flat view from the side the underside is only a thin line, so the cloud is cut open there. The cut is a little nearer to the
+    // viewer than the middle of the scene, so that it hides what is inside the cloud.
     const [wide, high] = [(3 * ROUND) / unit, (HIGH * ROUND) / unit];
     const cut = new PlaneGeometry(wide, high);
     const on = cut.getAttribute('uv');
     for (let i = 0; i < on.count; i++) on.setXY(i, on.getX(i) * 3, on.getY(i) * HIGH);
     cut.setAttribute('uv1', on);
     this.inside = new Mesh(cut, this.mist);
-    this.inside.position.y = high / 2 + 60 / unit;
+    this.inside.position.set(0, high / 2 + 60 / unit, 100 / unit);
     this.add(this.inside);
     this.look(false);
   }
