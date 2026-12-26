@@ -45,7 +45,7 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 | Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
 | Direct manipulation | Every handle has 1 or 2 degrees of freedom and shows its axis or plane while dragged | No drag moves an object along the view direction |
 | Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
-| Readouts in the scene | Only for a value tied to a place: probe, ruler, dial | Legible at the default preset on an 11.6-inch screen |
+| Readouts in the scene | At most three, at the top right, for what the learner tries to reach. One small chart at the bottom right, for something that has to be seen over time | Legible at the default preset on an 11.6-inch screen. They cover neither the key nor each other |
 | Arrows in the scene | Named in plain words, beside a small arrow drawn like the one it names. The names never turn with the arrows: they stand above the turn, clear of the arrows where there is room, and move only as the turn itself moves along. Length is in proportion to the value. If the values differ too much for that, the length grows more slowly and the lab says so | Over one turn the names stay in place, or only glide along |
 | Readouts in the HUD | Anything compared, recorded or plotted | Each in-scene value also has a text twin in the DOM |
 | Reset and scrub | Same seed and inputs give the same state | State hash matches after reset and after seek |
@@ -73,9 +73,15 @@ This is part of done, not a later pass.
 
 ## Colour and field visuals
 
-- **Each colour has one job in every lab.** Steel blue is a field. Pink with + is positive. Teal with − is negative. Orange
-  is a push. Ink on the bench, or white in the dark, is the direction of travel.
-- **Green is only light from the sky.** It is never a button, a tick or land. Every light marks one computed landing.
+- **Each colour has one job in every lab.** Steel blue is a field, and whatever is carried along by a flow. Pink with + is
+  positive. Teal with − is negative. Orange is a push. Ink on the bench, or white in the dark, is the direction of travel.
+  Red is hot, or too much.
+- **Two or three things of the same kind**, such as the stars in `threebody`, may use pink, steel blue and teal to be told
+  apart. Nothing in that lab has a charge.
+- **Real light has its real colour**, and so do a few things that people know by theirs, such as blood. The colour of a
+  wavelength comes from [`colour.ts`](../packages/sim/src/colour.ts).
+- **Green is only light**, from the sky or from a lamp that is green. It is never a button, a tick or land. In lab 1, every
+  light marks one computed landing.
 - **The light has the shape of the real aurora:** folded curtains along the magnet's lines, sharp and green at the lower
   edge, with rays that fade to red. The folds and rays are drawn, not computed, and the page says so.
 - **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
@@ -97,8 +103,8 @@ This is part of done, not a later pass.
   with room for three lines, so the scene keeps its size when the words change. Where a lab has little width, the words
   stand above the buttons. The scene also says how much time is slowed down at that moment.
 - **Moving things stay inside the scene.** Where a particle starts near an edge, the scene leaves room there for its arrows.
-- **Left sidebar: where am I?** All labs and whether they are built. Inside a lab it closes to a strip with the way home and
-  to all labs. On small screens it is a menu button.
+- **Left sidebar: where am I?** All labs under their subjects, which fold open. Inside a lab it closes to a strip with the way
+  home and to all labs, and the lab's own subject is open. On small screens it is a menu button.
 - **Right sidebar: what can I do?** In this order: the lab's question, one sentence, controls, things to try, what is
   simplified, the rule.
 - **Phones, from top to bottom:** the question, the tabs, the scene, what is happening, the panel, and the run buttons where
@@ -113,7 +119,8 @@ This is part of done, not a later pass.
   it should have.
 - **A goal means what its words say.** Anything that looks like it counts, and a near miss gets a hint on what to change.
 - **The first sentence says what the learner is looking at**, before it asks for anything.
-- **What isn't built yet says so.** Labs that don't exist are plain text with "Not built yet", never a link.
+- **Never a dead end.** What isn't built yet is plain text that says so, or isn't shown at all. Today every lab in the list
+  works.
 - **The way in**, chosen by the owner: opening page, page of labs, lab. A lab has no start screen of its own.
 - **Opening page:** a live scene that runs by itself, with a pause button. For people who turn motion off it waits, paused.
   The words and the button never wait for the 3D.
@@ -127,9 +134,9 @@ This is part of done, not a later pass.
   off, without 3D, in a new tab and when the next page is slow to come, it simply opens. No other link has a transition like
   this one.
 - **One sun:** Earth is lit from the same side on the opening page, on the card and in the lab.
-- **Page of labs**, chosen by the owner: "Ready to try" comes first, with one large card for each lab that works. The whole
-  card is the link. "Not built yet" follows, with a short row for each of the others. Stills of the running lab mean it is
-  ready, and drawings mean it isn't.
+- **Page of labs:** the labs stand under their subjects, as the owner asked. On top are links to the subjects. Each lab has a
+  small card with a picture of both parts, its question, and what to do in it. The whole card is the link. The size of the
+  cards is a working default.
 - **Opening a lab:** the words and a still picture show at once, then the running lab takes their place without anything
   moving. For people who turn motion off it opens paused. Only a lab embedded in another site waits for a press.
 - **Loading:** procedural geometry first, authored apparatus when it arrives.

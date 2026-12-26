@@ -76,7 +76,7 @@ Thresholds are proposed starting points.
 | Replay | State hash after identical inputs | Bitwise, same build | Pass |
 | Frame-rate independence | Same tick, jittery against steady frames | Bitwise | Pass |
 | Cross-browser | Final state after 60 s | Relative 10⁻⁶, non-chaotic scenes only | Not run |
-| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Lab 1 chamber: pass. Around Earth: every whole degree up to 20 reaches the air or turns back as it should |
+| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Lab 1 chamber: pass. Around Earth: every whole degree up to 20 reaches the air or turns back as it should. Other labs: up to 24 corners and 6 points between them, no NaN: pass |
 
 Three rules keep these honest:
 
@@ -84,6 +84,17 @@ Three rules keep these honest:
   2.00 because errors cancel. At 0.37 of an orbit it measured 0.99, the true value.
 - **Don't gate Rapier scenes on energy conservation.** Gate momentum, and a bounded energy rise.
 - **Keep an exact answer beside each solver**, and test against that instead of against a saved copy of its own output.
+
+## Every lab, without a browser
+
+[`labs/collection/test`](../labs/collection/test/) plays each part of each lab in the catalogue. A new lab is tested as soon
+as it is in the list.
+
+- Any settings give sound numbers and words without "NaN" or half a count.
+- Going back to a moment gives the same future, bit for bit.
+- The start alone reaches no goal in 12 seconds. Each goal can be reached the way the lab says, within 40.
+- The words fit: titles, questions, hints, and at most 122 letters under the scene.
+- Numbers in the words agree with the solver, where a sentence states a result.
 
 ## Visual gates
 
@@ -128,7 +139,8 @@ These run on the built site. Any console error also fails a test.
 - The picture is as sharp as the screen, up to the cap of 1.5, also after the window moves to another screen. The test
   browser has three screens for this. The same is tested in lab 1.
 - The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
-- Only a lab that works has a card and a link. The others are rows, and no words run out of the card.
+- Every lab in the list has a card in its subject, with both pictures. The whole card is a link, no words run out of it, and
+  the links on top lead to the subjects.
 - Turning a tablet closes an open menu, on the page of labs and in a lab.
 
 **The way between them** ([way-in.spec.ts](../apps/web/tests/way-in.spec.ts)), at 1440 × 900 and 375 × 812 where size matters:
@@ -136,12 +148,21 @@ These run on the built site. Any console error also fails a test.
 - Earth stays where it is while the line sweeps the page, and at the end nothing else is left. The line, the words and the
   name change in the same place.
 - Earth becomes the one on the card. The browser's animation is stopped at its first and at its last moment, and the two
-  Earths are laid on each other: at most 1.5 pixels apart, and nearly the same colours. The card's earlier picture, taken from
-  another side, fails this.
+  Earths are laid on each other: at most 1.5 pixels apart, and nearly the same colours. At the first moment, half a pixel of
+  the card is allowed, which is about two on the screen: the browser blows up a small photograph of the card there, and nobody
+  sees it yet. The card's earlier picture, taken from another side, fails this.
 - A key goes straight on, from either half. Back, coming back to a page the browser kept, and stopping the next page find
   everything as it was, with the keyboard on the link.
 - While the page of labs or the picture on its card is slow to come, the opening page stays as it is.
 - With motion off nothing is animated, into a new tab it is an ordinary link, and no other link animates.
+
+**Every other lab** ([every-lab.spec.ts](../apps/web/tests/every-lab.spec.ts)), both parts, opened paused:
+
+- It draws something, with at most 80 draw calls and 100,000 triangles.
+- At 1280 × 720, 640 × 400 and 375 × 812 the words under the scene are in view, nothing is cut off, and the key, the numbers,
+  the chart, the views and the note about time don't cover each other.
+- The first slider follows the keyboard, and "Reset values" puts it back.
+- No console error, and no problem that axe can find.
 
 **Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
 

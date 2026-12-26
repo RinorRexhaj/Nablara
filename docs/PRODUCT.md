@@ -87,13 +87,23 @@ as a flat panel inside a 3D lab.
 | 2D | Projectiles without spin or wind | Motion stays in a vertical plane | None |
 | 2D | Gas laws, decay, pH, equation balancing | Counts and ratios, not geometry | None |
 
+The table sorts topics, not labs. A flat topic can still have a question that isn't flat: `gas` shows balls that fly through
+a box, and not the graph of a law. Labs whose motion stays in one plane, such as `drone`, `artery` or `boom`, open in 3D like
+all others and have a flat view that is drawn to scale.
+
 **Limit set by live computation:** field labs need shapes with an axis of symmetry (spheres, discs, rods). Lopsided 3D
 shapes have no live solver yet, so they stay out of the first catalogue. See [PHYSICS.md](PHYSICS.md#field-grids).
 
-## First five labs
+## The labs
 
-On 2026-12-26 the owner chose labs 3 and 4, and the real-world examples for labs 2 and 5. The rest is a working
-default. Gates are in [ROADMAP.md](ROADMAP.md).
+There are 55, under ten subjects: electricity and magnetism, motion and forces, flight with wind and water, light, waves and
+signals, heat and engines, atoms and chemistry, space, Earth and weather, and the body. On 2026-12-26 the owner asked for
+50 more than the five below, mostly physics. How they were chosen is in [LABS.md](LABS.md).
+
+### The first five
+
+The owner chose labs 3 and 4, and the real-world examples for labs 2 and 5. The rest is a working default. Gates are in
+[ROADMAP.md](ROADMAP.md).
 
 | # | Lab | Class | The idea | In the real world |
 | --- | --- | --- | --- | --- |
@@ -109,9 +119,8 @@ wheels have a limit, and that the station normally has thrusters to help. A tele
 [speeds its wheels up and down](https://science.nasa.gov/mission/hubble/observatory/design/pointing-control/) instead,
 which is a different idea.
 
-Lab 5's plane is solved as a long metal tube with round ends, and the lab says so. The wings are left out and the field
-runs along the body, because a live field needs an axis of symmetry. That solver has only been tested on a ball so far;
-see [PHYSICS.md](PHYSICS.md#field-grids).
+Lab 5's plane is solved in one flat slice through the cloud, the plane and the ground, and the lab says so. The hollow metal
+ball in part 1 is a full 3D calculation.
 
 ## PhET as the benchmark
 
@@ -146,7 +155,7 @@ marketing.
 
 Owner's call:
 
-- [ ] **Subjects:** lab 4 is the first about space. When do chemistry, biology and more astronomy start?
+- [x] **Subjects:** physics first, with some astronomy, chemistry, Earth science and the body (2026-12-26).
 - [ ] **Business model:** free, paid, or a mix?
 - [ ] **Languages** at launch.
 - [ ] **First testers:** where do we find people without a physics background?

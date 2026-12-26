@@ -43,6 +43,9 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 
 ## Stage 2: Four labs that stress the shared kit
 
+**All four are built, and 50 more** ([LABS.md](LABS.md)). They came before Stage 1 passed its gate, because the owner asked
+for them, so no learner and no Chromebook has tried any of them yet.
+
 | Lab | Class | What it proves |
 | --- | --- | --- |
 | Gyroscope and free rotation | 3D | Rotation solver, vector overlays, torque handles |
@@ -52,19 +55,22 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 
 Each lab ships with its real-world part; the examples are in [PRODUCT.md](PRODUCT.md#first-five-labs).
 
-None of these labs needs contact. The Rapier adapter, loading it only when needed and the collider contract wait for the
-first lab that does. Parametric glass on authored mounts waits for the first lab with a lens.
+None of the 55 labs uses Rapier. In `billiards` the rubbing on the cloth is the law that is taught, so it has its own solver.
+The Rapier adapter, loading it only when needed and the collider contract wait for the first lab that stacks things. All
+apparatus is drawn by code so far.
 
 **Exit gate:**
 
 - [ ] At least 70% of non-test code in the last of these labs comes from the shared kit (under 50% means stop and fix the
   kit)
-- [ ] All four labs pass every gate
+- [ ] All four labs pass every gate. The checks on GitHub cover them; the real Chromebook and the learners are missing
 - [ ] The asset bake-off has a result
 
 ## Stage 3: Catalogue, embedding and telemetry
 
-- [ ] Static catalogue, versioned embed URLs and the message contract
+- [x] Page of labs by subject, made from one list
+- [ ] Versioned embed URLs and the message contract
+- [ ] Somebody opens every link in [SOURCES.md](SOURCES.md) and compares it with what the lab says
 - [ ] Each published lab version stays available
 - [ ] Legal review of student-privacy rules, before any telemetry is switched on
 

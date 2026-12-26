@@ -1,7 +1,7 @@
 # ARCHITECTURE.md
 
 How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
-labs, both parts of [lab 1](../labs/charged-particle/), the packages they use, and the asset tools in
+labs, [lab 1](../labs/charged-particle/), [54 more labs](../labs/collection/), the packages they use, and the asset tools in
 [`reference-kit/`](../reference-kit/). Loading apparatus into a lab, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
@@ -64,7 +64,8 @@ It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompi
 To keep a later move to WebGPU small:
 
 - Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about six.
-  There are three so far: the ribbon that draws a path, the light in the sky, and the thin air round Earth.
+  There are four so far: the ribbon that draws a path, the light in the sky, the thin air round Earth, and the bent light
+  round a black hole.
 - `onBeforeCompile` is not used anywhere.
 - Solvers stay on the CPU until a lab proves it needs compute.
 
@@ -78,7 +79,9 @@ apps/web              The website and its browser tests: opening page, page of l
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
 packages/scene        three.js: the stage, views, paths, arrows and their names. Later the part loader. No React
 packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
-labs/<lab>            One folder per lab: rules, scene, words. Its solver lives in packages/sim
+packages/lab          What all labs after the first share: their model, their page and the kit that scenes are made with
+labs/charged-particle Lab 1, and the opening page's Earth
+labs/collection       All other labs, one folder each: words, rules and two scenes. Their solvers live in packages/sim
 assets/<part>         planned. Blender script and manifest for one piece of apparatus
 tools/                Checks on our own source. Later also the asset optimiser, gate and contact sheets
 docs/                 Product and engineering docs
@@ -93,8 +96,8 @@ no DOM types, and Biome rejects the imports and clocks by name. All three were t
 ## How a lab page starts
 
 1. **The words and a still picture are plain HTML.** The question, the sidebar and the frame of the lab show before any script
-   runs. The build writes the sidebar, the list of labs and the question into each page from one list:
-   [`labs.ts`](../apps/web/src/labs.ts).
+   runs. The build writes the sidebar, the page of labs and each lab's words from one list: lab 1 in
+   [`labs.ts`](../apps/web/src/labs.ts), and all others from [`catalogue.ts`](../labs/collection/src/catalogue.ts).
 2. **The lab's code loads at once and takes over.** The still has the same layout as the running lab, so nothing jumps. A
    browser test compares the two.
 3. **If the download fails**, the page says so and offers "Try again".
@@ -113,7 +116,27 @@ step, not at every frame, so it is the same curve on a slow device.
 **The still only lines up because the camera keeps its distance.** On a stage too narrow for a view, the camera sees a wider
 angle instead of moving back. So the perspective, and the picture, is the same at every size.
 
-To add a page, list it in [`vite.config.ts`](../apps/web/vite.config.ts); to add a lab, also give it a `page` in `labs.ts`.
+### All labs after the first
+
+They share one frame, [`packages/lab`](../packages/lab/src/). A lab is an object of plain data and small functions
+([`define.ts`](../packages/lab/src/define.ts)): its words, its controls, its goals, its solver, and how to load its two scenes.
+From that,
+
+- [`pages.ts`](../apps/web/pages.ts) makes two pages for each lab when the site is built. No file has to be written for them.
+- [`LabModel`](../packages/lab/src/model.ts) runs the solver, counts goals, and says what happens. It has no DOM and no
+  three.js, so the tests can play a lab like a learner.
+- [`Part.tsx`](../packages/lab/src/Part.tsx) draws the page, and [`kit.ts`](../packages/lab/src/kit.ts) gives the scene its
+  stage, light, views, arrows and names, and cleans up after it.
+- Each scene is a file of its own, so a page loads only the one it shows.
+
+The scene gets states that lie between two steps. A whole number in them, such as a count, has to be rounded before it is
+shown.
+
+`#picture` at the end of a lab's address shows one chosen moment, paused. [`stills.ts`](../apps/web/stills.ts) photographs it
+for the card, and the first moment for the page.
+
+To add a lab, follow [labs/collection/README.md](../labs/collection/README.md). To add another kind of page, list it in
+[`vite.config.ts`](../apps/web/vite.config.ts).
 
 ### The opening page
 
@@ -170,8 +193,12 @@ export interface Solver<P, S> {
 - **Interpolation:** `advance()` returns a blend factor from 0 to 1. Blend positions linearly and rotations with slerp.
   Skip blending on the frame after a reset, a seek or a teleport.
 - **Scrubbing:** it stores a snapshot every 240 steps and re-simulates from the nearest one. After 512 snapshots it drops
-  every second one and stores half as often, so a run that never ends doesn't fill the memory. Parameter changes are logged
+  every second one and stores half as often, so a run that never ends doesn't fill the memory. The same happens at 16 MB,
+  for solvers with a large state. Parameter changes are logged
   with their tick and replayed. Editing the past discards the old future.
+
+Every other solver than lab 1's extends [`StateSolver`](../packages/sim/src/state.ts). Its state is one object of numbers and lists
+of numbers, so copying, blending, saving and restoring are written once.
 
 The runner lives on the main thread. Move it into a worker only when a solver breaks its time budget: a worker keeps
 rendering smooth but can add a frame of input delay and makes seeking asynchronous.
@@ -288,8 +315,20 @@ The downloads, the triangles, and the work per frame of the opening page and "In
 2026-12-26, with the folded lights and while the other particles come in. How long the graphics chip takes is not in this
 table.
 
-The page of labs downloads 145 KB, mostly its two pictures, and runs no 3D. The opening page fetches its card's picture
-on the way there. That movement takes 1.4 s. In a browser that has been open for a moment, its longest frame took 12 to
+**The other 54 labs** (**measured** 2026-12-26 on a fast Windows desktop; both parts of each, 1440 × 900):
+
+| | Most | Middle |
+| --- | --- | --- |
+| Download, everything (Brotli) | 321 KB | 274 KB |
+| Draw calls | 56 | 10 |
+| Triangles | about 77,500 | about 6,200 |
+| Physics per frame, mean, at the most expensive of six settings | 1.1 ms | under 0.1 ms |
+
+The most expensive physics is that of `mri`. It took 30 ms before large lists were copied in one go. A browser test checks
+draw calls and triangles against the budget for a low Chromebook.
+
+The page of labs runs no 3D. All pictures on its cards are 1.6 MB together, and a browser fetches most of them only when they
+come near. The opening page fetches lab 1's picture on the way there. That movement takes 1.4 s. In a browser that has been open for a moment, its longest frame took 12 to
 18 ms, also at a phone's size. Right after the browser starts, single frames took up to about 160 ms, mostly in the first
 tenth of a second on the page of labs (**measured** 2026-12-26, while the laptop was doing other work).
 

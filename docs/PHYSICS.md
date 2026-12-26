@@ -38,6 +38,30 @@ Rapier is also heavy: 1,169 KB gzipped, about seven times three.js with its load
 | Waves, interference | 2D finite differences on a grid | Courant limit; energy steady in a closed box |
 | Dielectrics and conductors with an axis of symmetry | Live grid solve of one axisymmetric slice, in a worker | Matches a closed form on a sphere |
 
+### What the labs use
+
+Each solver in [`packages/sim/src/solvers`](../packages/sim/src/solvers/) says at the top what it computes and what it leaves
+out. The checks are in [`packages/sim/test`](../packages/sim/test/), and each test's name says what is compared. For example:
+
+| Solver | How | Checked against |
+| --- | --- | --- |
+| `gyro`, `cat`, `spin` | The whole spin is kept by the way the step is written | Exact turning speeds; a straight body can't turn over |
+| `gas` | Every molecule flies and collides | The gas law and Maxwell's curve |
+| `artery`, `inner-ear` | Rings of liquid that drag on each other, stepped so that any step length is stable | Hagen and Poiseuille; the exact answer for a sudden turn |
+| `orbit` | Leapfrog | Kepler, and the ellipse of the exact answer |
+| `three-bodies` | Several tries with smaller and smaller steps, and the answer that they head for | The path in the shape of an eight; the exact triangle |
+| `slingshot` | Short steps close to the planet | The exact angle and speed of a flyby |
+| `galaxies` | Two centres pull 1,600 stars that don't pull each other | The orbit of two points; the measured speed of the Sun |
+| `blackhole` | A table of light rays | Einstein's formula, and the measured width of the ring |
+| `quake` | Rays through an Earth made of shells | Two media with exact paths, and tables of travel times |
+| `tsunami` | Shallow water in one line, with a limit on its slopes | √(g·depth), Green's law, a buoy in 2011 |
+| `hurricane` | Wind on a turning ground, and energy from the sea | Circles of the exact size; tables of water vapour |
+| `mri`, `ct` | Fourier transform, and filtered shadows | The slice itself, given back |
+| `atoms`, `slits` | Random events from the exact chances | Mean distances, and the exact stripes |
+| `wing` | The exact flow round a circle, bent into a wing by Joukowsky's map | 2π sin(angle), for a flat plate |
+
+Where a number was fitted so that the lab matches a measurement, the solver's own notes say so.
+
 ## Integrators
 
 | Test | Method | Relative energy error (measured) |
