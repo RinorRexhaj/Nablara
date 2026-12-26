@@ -212,8 +212,11 @@ button and every view of all 108 parts while they ran, 1,581 presses in all. No 
   end and says so. "Reset values" is off until something has changed, and takes that sentence away.
 - Dragging a flat view turns it into the 3D one.
 - The northern lights from the ground: Back, Forward, the tab and a page loaded anew all lead where they should, and the keyboard
-  never loses its place. A landing never moves the learner by itself. Without the download, part 2 goes on as before. The names of the
+  never loses its place. Without the download, part 2 goes on as before. The names of the
   gases never cover each other or anything else, at four speeds and four sizes.
+- The way down to them: the first time the camera goes by itself, and never again. A key keeps the learner in space, also in the middle of
+  the flight, and the camera is back where it was. So does anything they do while the lights come up. The button flies there, and at once if it
+  is pressed again. With motion off nobody is ever taken along, and the button changes the picture at once.
 - The names of the arrows stand still while the arrows make a whole turn.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.

@@ -10,6 +10,8 @@ import type { Playable, Status } from './part-model.ts';
 export interface PartScene {
   show(view: number): void;
   dispose(): void;
+  /** Flies the camera by itself, and calls `there` when the page can go on. What it returns ends the flight. */
+  fly?(there: () => void): () => void;
 }
 
 /** Everything that differs between the parts on the page. `P` is what the learner can change, and each value is a number. */
@@ -50,6 +52,8 @@ export interface PartProps<P, M> {
   leave?: { name: string; onPress: () => void };
   /** Something else is shown in its place. It stays as it is and waits. */
   away?: boolean;
+  /** As long as this is set, the camera flies by itself. It is called when the page can go on. */
+  fly?: (() => void) | null;
 }
 
 type Trouble = 'no-webgl' | 'lost';
@@ -70,6 +74,7 @@ export function Part<P extends object, S extends Status<P>, M extends Playable<P
   focus,
   leave,
   away = false,
+  fly = null,
 }: PartProps<P, M> & { model: Playable<P, S> }) {
   const status = useSyncExternalStore(model.subscribe, model.getStatus);
   const [view, setView] = useState<{ index: number; axes: ViewAxes } | null>(null);
@@ -98,6 +103,12 @@ export function Part<P extends object, S extends Status<P>, M extends Playable<P
       scene.current = null;
     };
   }, [model, words, trouble]);
+
+  useEffect(() => {
+    if (!fly) return;
+    if (!trouble && scene.current?.fly) return scene.current.fly(fly);
+    fly(); // without a scene there is nothing to wait for
+  }, [fly, trouble]);
 
   const firstSlider = () => panel.current?.querySelector<HTMLElement>('[type=range]');
   useEffect(() => {

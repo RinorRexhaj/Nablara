@@ -1,4 +1,4 @@
-import { MathUtils, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import { MathUtils, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 type Triple = readonly [number, number, number];
@@ -36,6 +36,19 @@ export const BY_HAND = -1;
 const FIELD_OF_VIEW = 34;
 const DISTANCE_FOR_FLAT = 10;
 
+/** Where the camera was when it set off, so that it can come back. */
+interface Departure {
+  view: number;
+  place: Vector3;
+  /** What was up in the picture. */
+  up: Vector3;
+  target: Vector3;
+  field: number;
+  aside: number;
+}
+const smooth = (share: number) => share * share * (3 - 2 * share);
+const UP = new Vector3(0, 1, 0);
+
 /** The camera: a few named views, plus turning by hand. No roll and no sliding away. */
 export class Viewpoint {
   current = 0;
@@ -52,6 +65,8 @@ export class Viewpoint {
   private readonly changed: () => void;
   private aspect = 1;
   private height = 1;
+  /** Only while the camera flies by itself. */
+  private departure: Departure | null = null;
 
   /** `changed` runs when the picture must be drawn again, and `settled` when the viewer's directions are new. */
   constructor(
@@ -96,7 +111,70 @@ export class Viewpoint {
     this.height = height;
     this.deep.aspect = this.aspect;
     this.deep.updateProjectionMatrix();
-    if (this.current !== BY_HAND) this.show(this.current);
+    if (this.current !== BY_HAND && !this.departure) this.show(this.current);
+  }
+
+  /**
+   * Takes the camera from where it is to another place, looking at `look` in the end. `share` is how much of the way is behind
+   * it, from 0 to 1. It turns around the middle of the scene while it comes closer, so it never flies through what is there.
+   * `surface` is how far from the middle that ends. Until `comeBack`, the learner can't turn the scene.
+   */
+  fly(share: number, to: Vector3, look: Vector3, surface: number): void {
+    const { deep, orbit } = this;
+    if (!this.departure) {
+      const view = this.current;
+      if (this.camera !== deep) this.takeOver();
+      this.departure = {
+        view,
+        place: deep.position.clone(),
+        up: UP.clone().applyQuaternion(deep.quaternion),
+        target: orbit.target.clone(),
+        field: deep.fov,
+        aside: deep.view?.enabled ? deep.view.offsetX : 0,
+      };
+      orbit.enabled = false;
+    }
+    const { place, up, target, field, aside } = this.departure;
+    const middle = new Vector3(...this.middle);
+    const [from, end] = [place.clone().sub(middle), to.clone().sub(middle)];
+    // It gets closer by the same share in every moment, so that it doesn't seem to rush at the end.
+    const above = (from.length() - surface) * ((end.length() - surface) / (from.length() - surface)) ** smooth(share);
+    const turn = new Quaternion().setFromUnitVectors(from.clone().normalize(), end.clone().normalize());
+    const part = new Quaternion().slerp(turn, smooth(Math.min(1, share * 1.25)));
+    deep.position.copy(
+      from
+        .normalize()
+        .applyQuaternion(part)
+        .multiplyScalar(surface + above)
+        .add(middle),
+    );
+    const soon = smooth(Math.min(1, share * 1.6));
+    deep.fov = field + (FIELD_OF_VIEW - field) * soon;
+    deep.setViewOffset(this.aspect, 1, aside * (1 - soon), 0, this.aspect, 1);
+    // From straight above the pole, up in the picture isn't up in the scene. It becomes that on the way, without a jerk.
+    deep.up.copy(up).applyQuaternion(part).lerp(UP, soon);
+    deep.lookAt(target.clone().lerp(look, soon));
+    deep.up.copy(UP);
+    this.changed();
+  }
+
+  /** Puts the camera back to where it set off. */
+  comeBack(): void {
+    if (!this.departure) return;
+    const { view, place, target, field, aside } = this.departure;
+    this.departure = null;
+    this.orbit.enabled = true;
+    if (view !== BY_HAND) {
+      this.show(view);
+      return;
+    }
+    this.current = view;
+    this.orbit.target.copy(target);
+    this.deep.position.copy(place);
+    this.deep.fov = field;
+    this.deep.setViewOffset(this.aspect, 1, aside, 0, this.aspect, 1);
+    this.deep.lookAt(target);
+    this.changed();
   }
 
   /** Which way is right, up and toward the viewer, for saying directions in words. */

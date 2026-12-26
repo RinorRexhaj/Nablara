@@ -130,8 +130,9 @@
     max-width: 42%;
     text-align: right;
     line-height: 1.3;
-  } /* Three views leave no room beside them. */
-  .stage:has(.readouts, .views button:nth-of-type(3)) > .slow:has(~ .views button:nth-of-type(3)) {
+  }
+  /* Three views leave no room beside them. */
+  .stage:has(.readouts):has(.views button:nth-of-type(3)) > .slow {
     bottom: calc(var(--s-1) + 44px);
     max-width: none;
   }

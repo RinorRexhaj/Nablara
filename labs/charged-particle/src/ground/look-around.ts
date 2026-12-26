@@ -2,6 +2,8 @@ import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 
 /** How far up and down one can look, in degrees. */
 const [LOWEST, HIGHEST] = [-25, 80];
+/** Who comes down out of the light looks up into it at first, in degrees from the horizon. */
+const INTO_THE_LIGHT = 34;
 
 export interface LookOptions {
   /** Where the viewer stands. */
@@ -48,6 +50,14 @@ export class LookAround {
     this.heading = this.options.heading;
     this.tilt = this.options.tilt;
     this.turned = false;
+    this.aim();
+  }
+
+  /** Looks from the light overhead down to where the viewer looks at first. `share` is how much of that is done, 0 to 1. */
+  lower(share: number): void {
+    if (this.turned || this.held) return;
+    const left = 1 - share * share * (3 - 2 * share);
+    this.tilt = this.options.tilt + (INTO_THE_LIGHT - this.options.tilt) * left;
     this.aim();
   }
 

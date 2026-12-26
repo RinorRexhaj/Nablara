@@ -169,6 +169,56 @@
   font-size: var(--t-small);
   pointer-events: none;
 }
+/* On the way from space down to the lights of lab 1: what comes next, and the light that fills the picture meanwhile. */
+.notice {
+  grid-area: stage;
+  align-self: end;
+  justify-self: center;
+  z-index: 2;
+  max-width: 100%;
+  padding: 0 var(--s-2) calc(var(--s-5) + var(--tap-small)); /* above the views */
+  text-align: center;
+  pointer-events: none;
+}
+.notice p {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+  background: var(--world-ink);
+  color: var(--world);
+  font: 600 var(--t-body) / 1.4 var(--font-body);
+}
+.cover {
+  grid-area: stage;
+  z-index: 1;
+  /* Bright near its lower edge and darker above, like the curtain that the camera flies into. */
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--phys-glow), black 45%),
+    color-mix(in srgb, var(--phys-glow), black 25%) 28%,
+    color-mix(in srgb, var(--phys-glow), black 68%) 70%,
+    color-mix(in srgb, var(--phys-glow), black 86%)
+  );
+}
+.cover[data-phase="by-itself"],
+.cover[data-phase="asked"] {
+  animation: cover 0.45s calc(var(--flight) - 0.45s) ease-in both;
+}
+.cover[data-phase="clearing"] {
+  animation: cover 0.8s ease-in reverse both; /* backwards, so it is fast at first */
+}
+@keyframes cover {
+  from {
+    opacity: 0;
+  }
+}
+/* What is written on the scene doesn't fit the picture while the camera flies. */
+.stage :is(.key, .views, .slow, .names) {
+  transition: opacity 0.3s;
+}
+[data-flying] .stage :is(.key, .views, .slow, .names) {
+  opacity: 0;
+}
 .message {
   position: absolute;
   left: 50%;
@@ -424,6 +474,9 @@
     bottom: calc(var(--s-5) + var(--tap-small));
     left: calc(var(--s-4) - 6px);
   }
+  .notice {
+    padding-bottom: calc(var(--s-5) + var(--tap-small) + 30px); /* above the pace of time too */
+  }
 }
 
 /* ---------- too little room for the words beside the buttons, so they go above them. This looks at the lab's own width,
@@ -624,6 +677,17 @@
     padding: var(--s-4);
     border: solid var(--ui-rule);
     border-width: 1px 0;
+  }
+}
+
+/* ---------- phones either way up: the notice is small, so that it hides little of the scene */
+@media (max-width: 599px), (max-height: 520px) {
+  .notice {
+    padding-bottom: calc(var(--s-3) + var(--tap-small));
+  }
+  .notice p {
+    padding: var(--s-1) var(--s-2);
+    font-size: var(--t-small);
   }
 }
 

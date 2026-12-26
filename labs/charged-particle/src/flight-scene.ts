@@ -147,7 +147,11 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
   /** Something changed in kind: a launch, a pause, a step or the end. */
   protected changed(_launched: boolean): void {}
   /** Everything of its own that a part moves, once the particle has its place for this frame. */
-  protected arrange(_at: Vector3): void {}
+  protected arrange(_at: Vector3, _seconds: number): void {}
+  /** Whether anything moves. */
+  protected get playing(): boolean {
+    return this.model.running;
+  }
 
   private sizeMarks(): void {
     const { ballRadius } = this.look;
@@ -162,7 +166,7 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
     const launched = launches !== this.launches;
     if (launched) this.startPath(launches);
     this.changed(launched);
-    this.stage.playing = this.model.running;
+    this.stage.playing = this.playing;
   };
 
   private startPath(launches: number): void {
@@ -221,7 +225,7 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
     this.going.point(at, ballRadius, velocity, lengths.going);
     this.push.point(at, ballRadius, pushing, lengths.push);
     this.aim.visible = model.runner.tick < this.look.aim.ticks;
-    this.arrange(at);
+    this.arrange(at, seconds);
 
     const middleAt = ({ position, velocity }: ParticleState) =>
       middleOfTurn(model.rules.place, model.getStatus().params, position, velocity);

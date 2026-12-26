@@ -159,6 +159,11 @@ export class GroundModel {
     this.notice({ ...this.status, params: all, kind, praise });
   }
 
+  /** The first time, the light has already come up a little while the camera was on its way down. */
+  headStart(): void {
+    if (this.time === 0 && !this.status.paused) this.run(1);
+  }
+
   /** Nothing waits here. */
   letGo(): void {}
 

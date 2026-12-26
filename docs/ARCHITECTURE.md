@@ -116,6 +116,11 @@ once one has landed in part 2. While they are shown, the scene in space stays as
 React hears from it only when something changes in kind. The scene reads it every frame. The path is recorded at every solver
 step, not at every frame, so it is the same curve on a slow device.
 
+**The way down hides the change from one scene to the other.** [`way-down.ts`](../labs/charged-particle/src/way-down.ts) decides when it
+begins and what ends it. The scene in space flies its camera (`Viewpoint.fly`), which turns around the middle of Earth while it comes closer, so
+it can't fly through it. When the picture is full of light, a green layer of the page lies over both scenes. It clears once the ground has
+drawn its first picture. Nothing goes into the browser's history before that, so a flight that is called off leaves no trace there.
+
 **The still only lines up because the camera keeps its distance.** On a stage too narrow for a view, the camera sees a wider
 angle instead of moving back. So the perspective, and the picture, is the same at every size.
 
@@ -355,9 +360,10 @@ The downloads, the triangles, and the work per frame of the opening page and "In
 2026-12-26, with the folded lights and while the other particles come in. How long the graphics chip takes is not in this
 table. The downloads of lab 1 were measured once more that evening.
 
-**The northern lights from the ground** (**measured** 2026-12-26 on a fast Windows desktop, 1440 × 900 at pixel ratio 1.5) come on top of
-that page, once a particle has landed: 188 KB, 19 draw calls, up to 36,000 triangles and 12 MB of pictures. Our work per frame is 0.3 ms,
-and 0.5 ms in the slowest 1%. With the processor slowed 6 times it is 1.2 ms and 2.6 ms, and one notch of the slider takes 25 ms.
+**The northern lights from the ground** (**measured** 2026-12-27 on a fast Windows desktop, 1440 × 900 at pixel ratio 1.5) come on top of
+that page, once a particle has landed: 189 KB, 19 draw calls, up to 36,000 triangles and 12 MB of pictures. While the light changes, our work
+per frame is 0.4 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.7 ms and 5.5 ms, and one notch of the slider takes
+27 ms. Without a graphics chip a frame takes 50 ms during the flight and 40 ms on the ground, where the view of space takes 29 ms.
 
 **The other 54 labs** (**measured** 2026-12-26 on a fast Windows desktop; both parts of each, 1440 × 900):
 

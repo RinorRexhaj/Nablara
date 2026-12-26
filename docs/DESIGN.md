@@ -87,6 +87,8 @@ This is part of done, not a later pass.
 - **Green is light, or by day grass and trees.** Light comes from the sky or from a lamp that is green. Green is never a
   button, a tick or an arrow. In lab 1, every light marks one computed landing. From the ground
   it is the learner's own, so nobody gets down there before a particle has landed.
+- **The camera moves by itself only in one place:** the first way down to the northern lights in lab 1. It says so before, any key or press
+  stops it, and it never does it for people who turn motion off.
 - **By day, paths and arrows have the bench's colours with a white edge**, so that they stand out from grass, sky and people
   alike. The words over the scene stand on pale plates.
 - **The light has the shape of the real aurora:** folded curtains along the magnet's lines, sharp and green at the lower

@@ -178,8 +178,8 @@ red" and "Make the lower edge purple".
 - **It can stand over the horizon.** Aurora can be seen from 1,000 km away ([NOAA](https://www.spaceweather.gov/content/tips-viewing-aurora)).
   It hangs 400 km away. Pictures showed why: from 600 km the hills hide the lower edge, and from 300 km the top is out of the picture. From 400 km
   the lower edge is about 11° above the horizon (computed).
-- **The camera goes down by itself only the first time**, and any key or press ends that. After that it is a button. With motion off the picture
-  changes at once, and the lights stand still until Play.
+- **The camera goes down by itself only the first time**, and any key or press ends that. **Built.** A notice comes 2.5 seconds before. After that
+  it is a button, and a second press on it leads down at once. With motion off the picture changes at once, and the lights stand still until Play.
 - **Nobody lands in the south.** The learner's particle gets down with an aim of 0° to 13°, always in the north (measured, every whole
   degree). Half of the others go south, and the lab can say that the same happens there.
 - **Never more than three views to choose from** ([DESIGN.md](DESIGN.md)). The lab has three already. So on the ground the buttons are "Back to space",
@@ -191,8 +191,8 @@ red" and "Make the lower edge purple".
 the limit is 600 KB. It loads only after a particle has landed, so the lab opens as fast as before. A frame has 19 draw calls and 36,000 triangles
 (all **measured**). If it looks too much like the skater's place, the lights get a land of their own from the same script.
 
-**In this order:** one still picture from the ground for the owner to look at, then the solver with its tests, the view from the ground (all built), the
-way down, and last the view up close. After each step there is something to look at.
+**In this order:** one still picture from the ground for the owner to look at, then the solver with its tests, the view from the ground, the way down (all
+built), and last the view up close. After each step there is something to look at.
 
 ### 3. Electric car
 

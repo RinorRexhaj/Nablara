@@ -255,7 +255,9 @@ test.describe('from the ground', () => {
     await expect(title(page)).toHaveText('Now the magnet is Earth');
   });
 
-  test('without lights there is no way down, and a landing never moves the learner', async ({ page }) => {
+  test('without lights there is no way down, and with motion off a landing never moves the learner', async ({
+    page,
+  }) => {
     await land(page);
     await down(page).click();
     await page.goBack();
@@ -264,8 +266,11 @@ test.describe('from the ground', () => {
     await page.goForward();
     await expect(title(page)).toHaveText('Now the magnet is Earth');
     await expect(down(page)).toBeVisible({ timeout: 15_000 }); // it has landed again
+    await expect(now(page)).toHaveText(/^That is why/, { timeout: 15_000 }); // and so have all the others
+    await expect(page.locator('.notice p')).toHaveCount(0);
     await expect(title(page)).toHaveText('Now the magnet is Earth');
     await down(page).click();
+    await expect(page.locator('.cover')).toHaveCount(0); // the picture changes at once
     await expect(title(page)).toHaveText('The same light, from the ground');
     await button(page, 'Back to space').click();
     await expect(title(page)).toHaveText('Now the magnet is Earth');
@@ -354,7 +359,10 @@ test.describe('from the ground', () => {
       await page.setViewportSize(viewport);
       await land(page);
       await fits(page, ['.go']);
+      // The words on the scene have plates, and a plate that is too big hides the scene.
+      expect((await page.locator('.slow:visible').boundingBox())?.height).toBeLessThan(40);
       await down(page).click();
+      expect((await page.locator('.slow:visible').boundingBox())?.height).toBeLessThan(40);
       await page.addStyleTag({ content: ':root { --font-body: Verdana, "DejaVu Sans", sans-serif !important }' });
       for (const speed of ['4', '30']) await slider(page, 'Electron speed').fill(speed);
       await expect(page.locator('.goals:visible .done')).toHaveCount(2);
@@ -363,6 +371,93 @@ test.describe('from the ground', () => {
       await openAllFolds(page);
       await fits(page, ['.panel:not([hidden]) details[open] p', '.panel:not([hidden]) details[open] li'], true);
     });
+});
+
+test.describe('the way down to the lights', () => {
+  const title = (page: Page) => page.locator('.title:visible');
+  const notice = (page: Page) => page.locator('.notice p');
+  /** How often the camera has set off by itself. A flight takes only 2 seconds, so the page counts them. */
+  const flights = (page: Page) => page.evaluate(() => (window as unknown as { flights: number }).flights);
+  /** Part 2 with a particle that is on its way down. `stopAfter`: a key is pressed so many ms after the camera has set off. */
+  async function aimed(page: Page, stopAfter = 0) {
+    await page.addInitScript((stopAfter) => {
+      const count = { flights: 0 };
+      Object.assign(window, count);
+      const look = () => {
+        if (!document.querySelector('.lab[data-flying]')) return;
+        Object.assign(window, { flights: ++count.flights });
+        if (!stopAfter || count.flights > 1) return;
+        setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' })), stopAfter);
+      };
+      new MutationObserver(look).observe(document, { subtree: true, attributeFilter: ['data-flying'] });
+    }, stopAfter);
+    await page.goto(WORLD);
+    await slider(page, 'Aim').fill('5');
+  }
+
+  test('the first time the camera goes down by itself, and never again', async ({ page }) => {
+    test.slow(); // it waits until the lights are up, twice
+    await aimed(page);
+    await expect(notice(page)).toHaveText('Going down to the lights. Press anything to stay.', { timeout: 30_000 });
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 30_000 });
+    expect(await flights(page)).toBe(1);
+    await expect(slider(page, 'Electron speed')).toBeFocused(); // the keyboard was on a slider that is gone
+    await expect(page.locator('.cover')).toHaveCount(0);
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await expect(button(page, '3D')).toHaveAttribute('aria-pressed', 'true');
+    await button(page, 'Launch').click();
+    await expect(now(page)).toHaveText(/^That is why/, { timeout: 30_000 });
+    await page.waitForTimeout(500);
+    await expect(notice(page)).toHaveCount(0);
+  });
+
+  test('a key keeps the learner in space, even in the middle of the flight', async ({ page }) => {
+    test.slow();
+    await aimed(page, 700);
+    await expect.poll(() => flights(page), { timeout: 45_000 }).toBe(1);
+    await expect(page.locator('.lab[data-flying]')).toHaveCount(0);
+    await expect(notice(page)).toHaveCount(0);
+    const scene = page.locator('.scene canvas:visible');
+    const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
+    const after = await picture();
+    await button(page, '3D').click();
+    expect(await difference(page, after, await picture())).toBe(0); // the camera was back where it had set off
+    await page.waitForTimeout(3000);
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    expect(await flights(page)).toBe(1);
+  });
+
+  test('the button flies there, and pressed again on the way it is there at once', async ({ page }) => {
+    test.slow();
+    await aimed(page);
+    const down = page.getByRole('link', { name: 'From the ground' });
+    await down.click({ timeout: 30_000 });
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 30_000 });
+    expect(await flights(page)).toBe(1);
+    await page.goBack();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    const titles = await down.evaluate(async (link: HTMLElement) => {
+      const last = () => [...document.querySelectorAll('.title')].at(-1)?.textContent;
+      link.click();
+      await new Promise((then) => setTimeout(then, 300));
+      const onTheWay = last();
+      link.click();
+      return [onTheWay, last()];
+    });
+    expect(titles).toEqual(['Now the magnet is Earth', 'The same light, from the ground']);
+    expect(await flights(page)).toBe(2);
+    await expect(page.locator('.cover')).toHaveCount(0);
+  });
+
+  test('whoever does something while the lights come up stays in space', async ({ page }) => {
+    await aimed(page);
+    await expect(page.getByRole('link', { name: 'From the ground' })).toBeVisible({ timeout: 30_000 });
+    await button(page, 'From the side').click();
+    await expect(now(page)).toHaveText(/^That is why/, { timeout: 30_000 });
+    await page.waitForTimeout(500);
+    await expect(notice(page)).toHaveCount(0);
+  });
 });
 
 test.describe('the two parts', () => {
