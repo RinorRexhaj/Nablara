@@ -40,10 +40,10 @@ on the source mesh.
 | World scale of named parts | 1 ± 0.0001 | Final GLB | `SCALE` | Tested |
 | Signed volume | Above 0 | Final GLB | `WINDING` | Tested |
 | Triangles, primitives, materials, bytes | The manifest's budget | Final GLB | `TRIS`, `PRIMS`, `MATERIALS`, `BYTES` | Tested |
-| Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Not exercised: the sample has no textures |
-| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure |
+| Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Passes on the trees and the valley |
+| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure, the trees and the valley |
 | Shader node allowlist | No other node types | Blender | None yet | Proposed |
-| Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine |
+| Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine, also for the trees and the valley |
 
 How the gate did on assets that were broken on purpose:
 

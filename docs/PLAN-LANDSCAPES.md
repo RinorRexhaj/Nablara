@@ -1,6 +1,7 @@
 # Plan: landscapes and the second round of notes
 
-**Status: proposed on 2026-12-26. Nothing here is built.** It answers the owner's seven notes of that day. They follow the order
+**Status: steps 1 and 2 are built, and the rest is proposed (2026-12-26).** The coaster's valley is a pilot: the owner looks at it
+before any other lab gets the new land. The plan answers the owner's seven notes of that day. They follow the order
 of the labs' cards, so they are about labs 1, 3, 4, 5, 8, 9 and 10. Lab 2, the compass, got no note.
 
 Numbers are marked **measured**, **sourced** or **proposed**. Sizes: **S** is a change inside one scene. **M** is a new scene or
@@ -52,15 +53,33 @@ computer. Triangles and draw calls are the most in any view.
   were filtered too finely. Now a simple round shape throws the shadow.
 - **Not tested:** a real Chromebook, a phone, and land that repeats without a seam, which the car and the plane need.
 
-**One rule changes.** [ASSETS.md](ASSETS.md) says "flat material factors, no textures". Leaves and land need pictures. They would
-come from our own scripts and never from photos. When this is built, the change gets a row in [DECISIONS.md](DECISIONS.md).
+**One rule has changed.** [ASSETS.md](ASSETS.md) said "flat material factors, no textures". Leaves and land need pictures. They
+come from our own scripts and never from photos.
+
+### What the pilot costs
+
+The valley in the lab has more trees than the test, bushes, and a way around the ride. The old park is still in the lab, for when the
+files don't load, so both were **measured** in the same way: on the built page, on the same computer, on 2026-12-26.
+
+| | Old park | The valley | Limit |
+| --- | --- | --- | --- |
+| Download of the page | 350 KB | 486 KB | 600 KB |
+| Trees and bushes | 91 | 1,343 | |
+| Triangles, with shadows, at most | 90,864 | 93,920 | 100,000 |
+| Draw calls, at most | 47 | 55 | 80 |
+| Memory for pictures and the shadow | 17 MB | 22 MB | 32 MB |
+| A frame on the graphics chip, 1440 × 900 at 1.5 | 3.9 to 5.0 ms | 4.4 to 5.3 ms | 16.7 ms |
+| A frame without any graphics chip, 1280 × 720 | 26 ms | 44 ms | |
+
+The download, the triangles and the memory of the old park are from the test above. **What got worse:** without a graphics chip the
+lab falls from about 38 to about 22 frames a second. A real Chromebook and a phone are still not tested.
 
 ## Note by note
 
 ### 1. Northern lights
 
-**Inputs that wait (M, every lab).** Today the run starts again at every notch, so one drag launches the particle many times.
-75 of the 176 sliders in labs 2 to 55 do that (counted), and so does lab 1.
+**Inputs that wait (M, every lab). Built.** Before, the run started again at every notch, so one drag launched the particle many times.
+75 of the 176 sliders in labs 2 to 55 did that (counted), and so did lab 1.
 
 - When you change such a value, the scene goes to its start and shows the new value: the arrow turns, the track grows. It stands
   still there, and **runs 0.3 s after your last change** (proposed), or as soon as you let go.
@@ -97,8 +116,8 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 
 ### 4. Wind turbine
 
-- **The lamp (S).** The spikes are a drawn star with 16 rays. They go. Instead there is an even glow, brightest at the glass and the
-  same in every direction, and light that falls on the coils and the table. Only this lab uses that star.
+- **The lamp (S). Built.** The spikes were a drawn star with 16 rays. Instead there is an even glow, brightest at the glass and
+  the same in every direction.
 - **Wind (M).** Today 260 straight white lines all move alike.
   - Long, soft ribbons that swing a little, spread out in front of the blades and turn slowly behind them.
   - **Gusts that count:** the solver lets the wind rise and fall around the value you set, so the blades and the power follow. With
@@ -108,6 +127,7 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
     ([Nature Communications, 2014](https://www.nature.com/articles/ncomms5216); known from its summary, the paper still has to be
     read). These are only drawn, and the page says so. Two
     sentences there now say "evenly" and "without any whirls", and they change.
+- **The land around it (M).** From Blender too, as the owner asked: the piece of land that the turbine stands on.
 
 ### 5. Plane in a storm
 
@@ -125,12 +145,14 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 - **Trees and mountains (M).** The 230 pines cost 36,570 of the scene's 74,218 triangles. A few good pines from Blender near the rink,
   and pictures of them behind, cost far less and look better. Snowy mountains and a frozen lake come from the same script as the coaster's
   valley.
-- **A mask (S).** A smooth show mask in the colour of the costume, fixed to the head. The figure itself stays as it is.
+- **A mask (S). Built.** A winter mask in the colour of the costume, with goggles, fixed to the head. A smooth show mask was tried
+  too and looked eerie. The figure itself stays as it is.
 
 ### 9. Roller coaster
 
-- **The valley from the test (M).** Worn hills, a lake, woods, and sharp grass near the ride. The park itself stays flat, so no hill
-  reaches the track at any height. It is nearly done as a test, so it is the best pilot.
+- **The valley from the test (M). Built.** Worn hills, a lake, woods, and sharp grass near the ride. The park itself stays flat, so
+  no hill reaches the track at any height. A test keeps every tree away from it. From the side, which is a flat view, the hills are
+  drawn lower, or they would tower over the ride.
 
 ### 10. Free kick
 
@@ -142,13 +164,14 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
   does the keeper's row in [DECISIONS.md](DECISIONS.md).
 - **A better net (M).** Today it is a flat grid of white lines. The new one hangs from the frame, sags a little, and swings when the ball
   hits it. Code draws it, because the ball changes its shape.
+- **Trees and hills behind the stadium (M).** From Blender too, as the owner asked.
 
 ## Order
 
-1. **Quick ones:** inputs that wait, the lamp, and the skater's mask.
-2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land.
+1. **Quick ones:** inputs that wait, the lamp, and the skater's mask. *Built.*
+2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land. *Built.*
 3. **The same land elsewhere:** skater, then car with robot and holding, then plane with standing arrows.
-4. **Free kick and wind:** dummies, net, gusts.
+4. **Free kick and wind:** dummies, net, gusts, and new land for both.
 5. **Northern lights up close.** The largest piece, with new physics to source and test.
 
 The page limit of 600 KB holds for all of them (estimated: at most about 530 KB, for the car). Every step ends with all tests, new

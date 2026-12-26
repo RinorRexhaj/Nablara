@@ -1,0 +1,38 @@
+{
+  "oak_stem": {
+    "tris": 48,
+    "degenerateFaces": 0
+  },
+  "oak_leaves": {
+    "tris": 168,
+    "degenerateFaces": 0
+  },
+  "ash_stem": {
+    "tris": 48,
+    "degenerateFaces": 0
+  },
+  "ash_leaves": {
+    "tris": 140,
+    "degenerateFaces": 0
+  },
+  "small_stem": {
+    "tris": 36,
+    "degenerateFaces": 0
+  },
+  "small_leaves": {
+    "tris": 48,
+    "degenerateFaces": 0
+  },
+  "wood_1": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "wood_2": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "wood_3": {
+    "tris": 4,
+    "degenerateFaces": 0
+  }
+}

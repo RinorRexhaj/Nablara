@@ -78,6 +78,25 @@ part its name, role, pivot, joint and collision shape.
 - **Rebuild it** with the command at the top of
   [`build_figure.py`](../assets/figure/build_figure.py), then run `optimize.mjs` and the gate from `reference-kit/`.
 
+## Trees and land
+
+[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day. The roller coaster's valley is the
+first one. All numbers are **measured**.
+
+- **Trees:** 500 triangles and 86 KB for all kinds together. Two have leaves on cards, for close by. A smaller one is for the first
+  hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree is 1 m tall, and the page
+  makes it as tall as it needs. All lands share this file.
+- **Land:** 7,832 triangles and 73 KB. The script raises hills, lets rain wear them down, digs a lake, and decides where every tree
+  stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
+  places come in a small file beside the land.
+- **A new land** is one entry in `LANDS` in [`build_land.py`](../assets/land/build_land.py), one in
+  [`land/index.ts`](../packages/scene/src/land/index.ts), and a manifest. `flat` keeps the ground level where the lab stands.
+- **Traps:** a picture of 800 m of land is blurred close by, so code draws grass on it there. Shadows of single leaves cost a lot and
+  flicker, so a round crown that nobody sees throws the shadow. Without colours on their points the leaves lose their depth, so the
+  manifest lists what each part must carry.
+- **Rebuild them** with the command at the top of each script, then run `optimize.mjs` and the gate from `reference-kit/`. The same
+  script gives the same file, byte for byte.
+
 ## Export checklist
 
 - [ ] Start from `read_factory_settings(use_empty=True)`; never open an existing `.blend`. If a free mesh is the start, take
@@ -152,7 +171,8 @@ Stay on `EXT_meshopt_compression`; the newer KHR version was still a release can
 
 ## Materials and textures
 
-- **Default:** flat material factors, no textures.
+- **Default:** flat material factors, no textures. **Trees and land are the exception**: leaves and ground need a picture. Our own
+  scripts render or paint it. Never use a photo.
 - **Travels to glTF:** base colour, metallic, roughness, normal, emission and alpha on the Principled BSDF. Clearcoat,
   transmission and sheen travel as extensions.
 - **Doesn't travel:** noise, Voronoi, colour ramps, mix-shader trees, geometry-dependent nodes. Bake them or drop them.

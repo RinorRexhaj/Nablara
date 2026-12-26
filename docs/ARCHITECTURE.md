@@ -2,8 +2,8 @@
 
 How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
 labs, [lab 1](../labs/charged-particle/), [54 more labs](../labs/collection/), the packages they use, and the asset tools in
-[`reference-kit/`](../reference-kit/). Labs load one model so far, the figure of a
-person. Loading apparatus with moving parts, embedding and hosting are still designs.
+[`reference-kit/`](../reference-kit/). Labs load two kinds of models so far: the figure of
+a person, and land with its trees. Loading apparatus with moving parts, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
 **proposed** target until it is tested on a real Chromebook. The full investigation, with sources and test details, is in
@@ -78,12 +78,12 @@ layout changes.
 ```
 apps/web              The website and its browser tests: opening page, page of labs, two pages per lab
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
-packages/scene        three.js: the stage, views, paths, arrows and their names, and the figure of a person. No React
+packages/scene        three.js: the stage, views, paths, arrows and their names, the figure of a person, land. No React
 packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
 packages/lab          What all labs after the first share: their model, their page and the kit that scenes are made with
 labs/charged-particle Lab 1, and the opening page's Earth
 labs/collection       All other labs, one folder each: words, rules and two scenes. Their solvers live in packages/sim
-assets/<part>         Blender script, manifest, source report and GLB of one model. So far only the figure of a person
+assets/<part>         Blender script, manifest, source report and GLB of one model: the figure of a person, trees, land
 tools/                Checks on our own source. Later also the asset optimiser, gate and contact sheets
 docs/                 Product and engineering docs
 reference-kit/        Asset tools and part loader, outside the workspace. Retire it once they have moved
@@ -220,11 +220,15 @@ its first moment until then, so the arrival is no part of the run.
 
 ## Loading models
 
-**The figure of a person** is the only model that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
+**The figure of a person** is one of the two models that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
 fetches it once for all scenes, gives every person their own clothes, and turns the joints. A lab asks for it together with its
 scene, as `freekick`, `skater` and `motor` do in their `index.ts`. If the file doesn't come, or has lost its
 clothes, the people are drawn from tubes as before, and the lab runs on. Every person is one draw call, and one more for their
 shadow.
+
+**Land with its trees** is the other. [`land/index.ts`](../packages/scene/src/land/index.ts) fetches a land, the trees and their
+places together, and `coaster` asks for them in its `index.ts`. If one of the three doesn't come, code draws a simpler park. Things
+that stand on the land ask it for its `height`. In a flat view the scene calls `lie`, or the hills would tower over everything.
 
 **Apparatus with moving parts** is still a design. `mountApparatus` ([reference-kit](../reference-kit/mountApparatus.ts)) loads a GLB and checks it against its manifest
 again at runtime, so a stale file fails loudly. Part names are meant to be a union type generated from the manifest, so
@@ -337,15 +341,15 @@ table.
 
 | | Most | Middle |
 | --- | --- | --- |
-| Download, everything (Brotli) | 398 KB | 291 KB |
+| Download, everything (Brotli) | 486 KB | 291 KB |
 | Draw calls | 73 | 11 |
-| Triangles | about 93,000 | about 6,800 |
+| Triangles | about 94,000 | about 6,800 |
 | Physics per frame, mean, at the most expensive of six settings | 1.2 ms | under 0.1 ms |
 
 Scenes by day use one shadow map of 1024 px on every device, which is more than the budget allows a low Chromebook. What that
 costs there isn't known: it goes on the list for S2. Six labs are by day. They draw 56,000 to
-93,000 triangles, shadows included, in 26 to 73 draw calls. `freekick` has the most triangles of all scenes, a third of them
-in the shadows, so a scene by day with more than seven people needs a lighter figure or fewer shadows. Its work per frame is
+94,000 triangles, shadows included, in 26 to 73 draw calls. In `freekick` a third of its 93,000 triangles are in the
+shadows, so a scene by day with more than seven people needs a lighter figure or fewer shadows. Its work per frame is
 0.6 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.9 ms and 6.3 ms. On integrated Intel graphics,
 at 1440 × 900 and pixel ratio 1.5, it kept 60 frames a second (**measured** 2026-12-26).
 

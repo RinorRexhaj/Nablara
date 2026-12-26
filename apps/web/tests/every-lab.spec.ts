@@ -152,7 +152,36 @@ test('the people in freekick come from their model, and without it they are draw
   }
 });
 
+test('the valley of the coaster comes from its files, and if one is lost or damaged a simpler park is drawn', async ({
+  page,
+  errors,
+}) => {
+  const arrived: string[] = [];
+  page.on('response', (response) => {
+    const name = /\/(valley|trees)-[^/]*\.(glb|json)$/.exec(response.url());
+    if (name && response.ok()) arrived.push(`${name[1]}.${name[2]}`);
+  });
+  await page.addInitScript(countDrawing);
+  const valley = await open(page);
+  expect(arrived.sort()).toEqual(['trees.glb', 'valley.glb', 'valley.json']);
+  await page.route(/\/valley-.*\.json$/, (route) => route.fulfill({ json: { trees: [] } }));
+  const park = await open(page);
+  expect(park.calls).toBeGreaterThan(20);
+  expect(park.calls).toBeLessThan(valley.calls); // it has fewer kinds of trees
+  await page.route(/\/trees-.*\.glb$/, (route) => route.abort());
+  expect((await open(page)).calls).toBe(park.calls);
+  expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]);
+
+  async function open(page: Page) {
+    await page.goto('/labs/coaster/real-world/');
+    await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+    await button(page, 'Step').click();
+    return drawn(page);
+  }
+});
+
 test('a new run waits while a slider is dragged or a key is held, and begins when it settles', async ({ page }) => {
+  await page.clock.install({ time: 0 });
   await page.goto('/labs/orbit/');
   await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
   const slider = page.getByRole('slider', { name: 'Speed' });
@@ -160,14 +189,14 @@ test('a new run waits while a slider is dragged or a key is held, and begins whe
   const start = await height.innerText();
   await button(page, 'Play').click();
   await expect(height).not.toHaveText(start);
+  // From here on, time passes only when the test says so. A busy computer would be too slow for this.
+  await page.clock.pauseAt(120_000);
   /** Every height that the lab showed while the value kept changing. */
   const whileItChanges = async (change: (i: number) => Promise<void>) => {
-    await change(0);
-    await expect(height).toHaveText(start);
     const shown = new Set<string>();
-    for (let i = 1; i < 12; i++) {
+    for (let i = 0; i < 6; i++) {
       await change(i);
-      await page.waitForTimeout(120);
+      await page.clock.runFor(200);
       shown.add(await height.innerText());
     }
     return [...shown];
@@ -175,14 +204,17 @@ test('a new run waits while a slider is dragged or a key is held, and begins whe
 
   const box = await slider.boundingBox();
   if (!box) throw new Error('The slider is not there');
-  const at = (i: number) => [box.x + box.width * (0.3 + 0.03 * i), box.y + box.height / 2] as const;
+  // Slower and slower, so that the ball falls. At the speed for a round orbit its height would stay the same.
+  const at = (i: number) => [box.x + box.width * (0.45 - 0.05 * i), box.y + box.height / 2] as const;
   await page.mouse.move(...at(0));
   await page.mouse.down();
   expect(await whileItChanges((i) => page.mouse.move(...at(i + 1))), 'while it is dragged').toEqual([start]);
   await page.mouse.up();
+  await page.clock.runFor(150); // less than it waits by itself
   await expect(height).not.toHaveText(start);
 
   await slider.focus();
   expect(await whileItChanges(() => page.keyboard.press('ArrowLeft')), 'while a key is held').toEqual([start]);
-  await expect(height).not.toHaveText(start); // nobody let go of anything: it has settled
+  await page.clock.runFor(400); // nobody let go of anything: it has settled
+  await expect(height).not.toHaveText(start);
 });

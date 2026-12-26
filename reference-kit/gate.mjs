@@ -60,6 +60,8 @@ for (const part of m.parts) {
   if (part.role === 'bone') need(root.listSkins().some(s => s.listJoints().includes(n)), 'BONE', `${part.node} moves nothing`);
   if (part.parent) need(n.getParentNode()?.getName() === part.parent, 'PARENT', `${part.node} not under ${part.parent}`);
   need(n.getWorldScale().every(s => Math.abs(s - 1) < 1e-4), 'SCALE', `${part.node} scale ${n.getWorldScale().map(s => +s.toFixed(4))}`);
+  for (const name of part.attributes ?? []) for (const p of meshOf(n)?.getMesh().listPrimitives() ?? [null])
+    need(p?.getAttribute(name), 'ATTRIBUTE', `${part.node} lost ${name}`);
   const g = meshOf(n); if (g && part.closed !== false) need(signedVolume(g) > 0, 'WINDING', `${part.node} is inside-out`);
 }
 // Source report from Blender: glTF splits vertices at hard edges, so topology is only checkable there.
@@ -67,6 +69,7 @@ if (sourcePath) { const src = Object.entries(JSON.parse(fs.readFileSync(sourcePa
   for (const [name, r] of src) if (m.parts.find(p => p.node === name)?.closed !== false)
     need(!r.nonManifoldEdges && !r.inconsistentWinding && !r.degenerateFaces, 'TOPOLOGY',
       `${name}: ${r.nonManifoldEdges} open/non-manifold, ${r.inconsistentWinding} flipped, ${r.degenerateFaces} degenerate`);
+    else need(!r.degenerateFaces, 'TOPOLOGY', `${name}: ${r.degenerateFaces} degenerate`);
   for (const [name, r] of src) need(!r.pointsWithoutJoint, 'JOINTS', `${name}: ${r.pointsWithoutJoint} points follow no joint`);
   const want = src.reduce((s, [, r]) => s + r.tris, 0);
   need(Math.abs(tris - want) <= want * 0.02, 'FIDELITY', `${tris} tris shipped, ${want} in the evaluated source`); }

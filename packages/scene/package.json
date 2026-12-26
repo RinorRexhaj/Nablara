@@ -8,6 +8,7 @@
     "./earth/map": "./src/earth/map.ts",
     "./earth/land-below": "./src/earth/land-below.ts",
     "./figure": "./src/figure/index.ts",
+    "./land": "./src/land/index.ts",
     "./pieces": "./src/pieces/index.ts"
   },
   "scripts": {

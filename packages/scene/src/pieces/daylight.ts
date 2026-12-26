@@ -45,9 +45,11 @@ export function sky(low: Color, high: Color, radius = 70): Mesh {
   );
   dome.renderOrder = -10;
   dome.frustumCulled = false;
-  // A flat view looks straight ahead everywhere, so it would see the colour of the horizon only. There the sky is pressed flat.
+  // A flat view looks straight ahead everywhere, so it would see the colour of the horizon only. There the sky is pressed flat,
+  // but never so far that the view sees over its top.
   dome.onBeforeRender = (_, __, camera) => {
-    dome.matrixWorld.makeScale(1, (camera as OrthographicCamera).isOrthographicCamera ? 0.12 : 1, 1);
+    const { isOrthographicCamera: flat, top, position } = camera as OrthographicCamera;
+    dome.matrixWorld.makeScale(1, flat ? Math.max(0.12, (1.1 * (position.y + top)) / radius) : 1, 1);
   };
   return dome;
 }

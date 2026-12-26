@@ -218,6 +218,12 @@ export default lab({
       'In a round loop that only just works, people feel six times their weight at the bottom, however big the loop is.',
     ],
     picture: { seconds: 10.1, set: { drop: 1, height: 40 }, frame: [0.15, -0.05, 0.85] },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, valley] = await Promise.all([
+        import('./world.ts'),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('valley')),
+      ]);
+      return { default: world(valley) };
+    },
   }),
 });

@@ -46,6 +46,7 @@
           "parent": { "$ref": "#/definitions/nodeName" },
           "pivot": { "$ref": "#/definitions/vec3", "description": "World position in metres at rest, glTF axes" },
           "closed": { "type": "boolean", "default": true },
+          "attributes": { "type": "array", "items": { "type": "string" }, "description": "What every point of this part must carry besides its place, such as the shade of its leaves" },
           "joint": {
             "type": "object", "additionalProperties": false, "required": ["type", "axis", "limits", "drivenBy"],
             "properties": {

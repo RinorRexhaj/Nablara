@@ -47,6 +47,8 @@ airliner, a boat, water that is cut open, a scanner, a jet of dots, needles, the
 - **Field lines:** `Contours` follows a flat potential along its lines, for example the one from `wires`.
 - **Something to take by hand:** `kit.handle`. What it changes also needs a slider, with `live: true`.
 - **People:** `loadFigure` from `@nablara/scene/figure`. Load it together with the scene, as `skater` does.
+- **Land from Blender:** `loadLand` and `Land` from `@nablara/scene/land`, as `coaster` does. Keep a simple place by code for when
+  the files don't come.
 
 ## Rules of thumb
 
