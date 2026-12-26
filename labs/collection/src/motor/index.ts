@@ -180,7 +180,8 @@ export default lab({
       },
     ],
     say: (s, p) => {
-      if (s.speed < 0.3) return p.pedal > 0 ? 'Off it goes.' : 'The car stands still. Press the pedal.';
+      if (s.speed < 0.3)
+        return p.pedal > 0 ? 'Off it goes.' : 'The car stands still. Hold it down to drive, or use the pedal.';
       if (p.pedal > 0)
         return s.current < 0.9 * p.pedal * 660
           ? 'So fast, the magnet’s own voltage leaves little of the battery’s. The push gets weaker.'

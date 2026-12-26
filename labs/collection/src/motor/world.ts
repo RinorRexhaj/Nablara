@@ -13,6 +13,8 @@ import { Driver } from './driver.ts';
 import { CLOSE, SLOWER } from './index.ts';
 import { Street } from './street.ts';
 
+/** The whole car has to be in the picture to be pressed, or no place would be left to turn the view. This far from it, it is. */
+const WHOLE = 3.6;
 const DOTS = 26;
 const CABLE = new Color('#3f4a53');
 /** The cables: from the battery along the floor to the box with the electronics, and down to the motor. */
@@ -74,6 +76,14 @@ export const world =
     const push = kit.arrow('push', 0.09);
     let [flow, last] = [0, 0];
     const at = new Vector3();
+    // The car is its own pedal: pressed it goes, pulled half a metre forward it gives all it has, and pulled back it brakes.
+    kit.hold({
+      shapes: [body, wheels],
+      when: () => kit.view !== CLOSE && at.set(0, 0.78, 0).distanceTo(kit.camera.position) > WHOLE,
+      line: [1, 0, 0],
+      set: (pulled) => ({ pedal: 0.5 + pulled }),
+      free: { pedal: 0 },
+    });
     return {
       begin() {
         flow = last = 0;

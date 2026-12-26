@@ -59,12 +59,113 @@ test.describe('with the scene standing still', () => {
       expect(before.equals(await scene.screenshot({ style: ONLY_THE_SCENE }))).toBe(false);
     });
 
+  test('holding the car down starts it, even from a pause', async ({ page }) => {
+    await openCar(page);
+    await expect(button(page, 'Play')).toBeVisible();
+    await page.mouse.move(...(await place(page, ON_THE_CAR)));
+    await page.mouse.down();
+    await expect(button(page, 'Pause')).toBeVisible();
+    await expect.poll(() => speed(page)).toBeGreaterThan(3);
+    await page.mouse.up();
+    expect(await settings(page)).toEqual(['0']);
+  });
+
   test('the motor is together at once', async ({ page }) => {
     await page.addInitScript(watch, false);
     await page.goto('/labs/motor/');
     await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
     await button(page, 'Step').click();
     expect(Math.max(...(await seen(page)))).toBe(0);
+  });
+});
+
+const [ON_THE_CAR, ABOVE_THE_CAR] = [[0.5, 0.6] as const, [0.5, 0.12] as const];
+async function openCar(page: Page): Promise<void> {
+  await page.goto('/labs/motor/real-world/');
+  await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+}
+/** A place given as shares of the stage, in pixels of the page. */
+async function place(page: Page, [x, y]: readonly [number, number]): Promise<[number, number]> {
+  const box = await page.locator('.scene canvas').boundingBox();
+  if (!box) throw new Error('No scene');
+  return [box.x + x * box.width, box.y + y * box.height];
+}
+const speed = async (page: Page) =>
+  Number((await page.getByText(/^\d+ km\/h$/).innerText({ timeout: 5000 })).replace(' km/h', ''));
+
+test.describe('the car as its own pedal', () => {
+  test('goes while it is held, more or less as it is pulled, and rolls when it is let go', async ({ page }) => {
+    await openCar(page);
+    const [x, y] = await place(page, ON_THE_CAR);
+    await page.mouse.move(x, y);
+    await expect.poll(() => cursor(page)).toBe('pointer');
+    await page.mouse.down();
+    await expect.poll(() => settings(page)).toEqual(['50']);
+    await expect.poll(() => speed(page)).toBeGreaterThan(5);
+    await page.mouse.move(x + 60, y);
+    await expect.poll(async () => Number((await settings(page))[0])).toBeGreaterThan(60);
+    await page.mouse.move(x + 500, y);
+    await expect.poll(() => settings(page)).toEqual(['100']);
+    await page.mouse.move(x - 200, y);
+    await expect.poll(async () => Number((await settings(page))[0])).toBeLessThan(-10);
+    await page.mouse.up();
+    await expect.poll(() => settings(page)).toEqual(['0']);
+    await expect(button(page, '3D')).toHaveAttribute('aria-pressed', 'true');
+
+    // A press that the browser takes away lets go of it too.
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await expect.poll(() => settings(page)).toEqual(['50']);
+    await page
+      .locator('.scene canvas')
+      .evaluate((canvas) => canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
+    await expect.poll(() => settings(page)).toEqual(['0']);
+    await page.mouse.up();
+  });
+
+  for (const { where, view, zoom, at } of [
+    { where: 'beside it', view: '3D', zoom: 0, at: ABOVE_THE_CAR },
+    { where: 'beside its motor', view: 'The motor', zoom: 0, at: ON_THE_CAR },
+    { where: 'when it fills the picture', view: '3D', zoom: 14, at: ON_THE_CAR },
+  ] as const)
+    test(`leaves the view to a press ${where}`, async ({ page }) => {
+      await openCar(page);
+      await button(page, view).click();
+      await page.mouse.move(...(await place(page, ABOVE_THE_CAR)));
+      for (let i = 0; i < zoom; i++) await page.mouse.wheel(0, -300);
+      const [x, y] = await place(page, at);
+      await page.mouse.move(x, y);
+      await expect.poll(() => cursor(page)).toBe('');
+      await page.mouse.down();
+      await page.mouse.move(x + 90, y, { steps: 4 });
+      expect(await settings(page)).toEqual(['0']);
+      await page.mouse.up();
+      await expect(button(page, view)).toHaveAttribute('aria-pressed', 'false');
+    });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('is let go for a second finger, which zooms', async ({ page }) => {
+      await openCar(page);
+      const [x, y] = await place(page, ON_THE_CAR);
+      const session = await page.context().newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...fingers: number[]) =>
+        session.send('Input.dispatchTouchEvent', { type, touchPoints: fingers.map((x, id) => ({ x, y, id })) });
+      await touch('touchStart', x);
+      await expect.poll(() => settings(page)).toEqual(['50']);
+      await touch('touchStart', x, x + 40);
+      await expect.poll(() => settings(page)).toEqual(['0']);
+      for (let i = 1; i <= 8; i++) await touch('touchMove', x - i * 8, x + 40 + i * 8);
+      await touch('touchEnd');
+      await expect(button(page, '3D')).toHaveAttribute('aria-pressed', 'false');
+      expect(await settings(page)).toEqual(['0']);
+      // So close now that a finger on the car turns the view.
+      await touch('touchStart', x);
+      await touch('touchMove', x + 30);
+      expect(await settings(page)).toEqual(['0']);
+      await touch('touchEnd');
+    });
   });
 });
 

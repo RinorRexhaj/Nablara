@@ -87,6 +87,10 @@
   width: 100%;
   height: 100%;
   touch-action: none;
+  /* A finger that stays on the scene holds something there. It must not select words or open a menu. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   cursor: grab;
 }
 .scene canvas:active {

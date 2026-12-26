@@ -49,7 +49,7 @@ import {
   Vector3,
 } from 'three';
 import type { Role } from './define.ts';
-import { type Handle, Handles } from './handles.ts';
+import { type Handle, Handles, type Hold } from './handles.ts';
 import type { LabModel } from './model.ts';
 import { settle } from './settle.ts';
 
@@ -88,6 +88,8 @@ export class Kit {
   private readonly finishes: MeshStandardMaterial[] = [];
   /** Things that people can take and move. */
   readonly handles: Handle[] = [];
+  /** Things that people can hold down. */
+  readonly holds: Hold[] = [];
 
   constructor(ground: Ground, names: ArrowNames, viewpoint: Viewpoint) {
     this.ground = ground;
@@ -238,6 +240,11 @@ export class Kit {
     };
     this.handles.push(own);
     return own;
+  }
+
+  /** Lets people hold a thing down, as they would a pedal, and pull it to and fro. */
+  hold(hold: Hold): void {
+    this.holds.push(hold);
   }
 
   /** The pale work surface that "The idea" stands on, and its light. */
@@ -416,6 +423,11 @@ export class LabScene<P extends object, S extends object> {
         const next: Record<string, number> = settle(model.part.controls as any, values);
         const now = params as Record<string, number>;
         if (Object.keys(next).some((key) => next[key] !== now[key])) model.change(next as Partial<P>);
+      },
+      this.kit.holds,
+      // Nobody holds a pedal down to see nothing happen.
+      () => {
+        if (model.getStatus().paused) model.playOrPause();
       },
     );
     // Paths are drawn while they are flown. A run that began before this scene did would have half a path.

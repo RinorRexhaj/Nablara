@@ -136,23 +136,27 @@ for (const { name, labs } of CATEGORIES)
   });
 
 // Without its model the lab still runs, so nobody would notice if the file was missing from the site.
-test('the people in freekick come from their model, and without it they are drawn simply', async ({ page, errors }) => {
-  await page.addInitScript(countDrawing);
-  const { triangles: full } = await open(page);
-  expect(full).toBeGreaterThan(7 * 2 * 4000); // seven people, and their shadows
-  await page.route(/\/figure-.*\.glb$/, (route) => route.abort());
-  const { triangles: simple } = await open(page);
-  expect(simple).toBeGreaterThan(5000);
-  expect(simple).toBeLessThan(full - 7 * 2000);
-  expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]); // the browser itself reports the lost file
+for (const { who, id, file, count, least } of [
+  { who: 'the people', id: 'freekick', file: 'figure', count: 7, least: 4000 },
+  { who: 'the robot', id: 'motor', file: 'robot', count: 1, least: 3000 },
+] as const)
+  test(`${who} in ${id} come from a model, and without it the lab still runs`, async ({ page, errors }) => {
+    await page.addInitScript(countDrawing);
+    const { triangles: full } = await open(page);
+    expect(full).toBeGreaterThan(count * 2 * least); // with their shadows
+    await page.route(new RegExp(`/${file}-.*\\.glb$`), (route) => route.abort());
+    const { triangles: simple } = await open(page);
+    expect(simple).toBeGreaterThan(5000);
+    expect(simple).toBeLessThan(full - count * least);
+    expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]); // the browser itself reports the lost file
 
-  async function open(page: Page) {
-    await page.goto('/labs/freekick/real-world/');
-    await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
-    await button(page, 'Step').click();
-    return drawn(page);
-  }
-});
+    async function open(page: Page) {
+      await page.goto(`/labs/${id}/real-world/`);
+      await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+      await button(page, 'Step').click();
+      return drawn(page);
+    }
+  });
 
 // The lab, and its files from Blender: the land and the trees.
 for (const [id, land, trees] of [
