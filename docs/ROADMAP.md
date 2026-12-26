@@ -53,7 +53,7 @@ for them, so no learner and no Chromebook has tried any of them yet.
 | Gravity slingshot | 3D | Orbit solver, very large distances, a whole path redrawn while the learner drags |
 | Electric field and Gaussian surface | 3D | Field sampling in workers, instancing, flux check |
 
-Each lab ships with its real-world part; the examples are in [PRODUCT.md](PRODUCT.md#first-five-labs).
+Each lab ships with its real-world part; the examples are in [PRODUCT.md](PRODUCT.md#the-first-five).
 
 None of the 55 labs uses Rapier. In `billiards` the rubbing on the cloth is the law that is taught, so it has its own solver.
 The Rapier adapter, loading it only when needed and the collider contract wait for the first lab that stacks things. All
