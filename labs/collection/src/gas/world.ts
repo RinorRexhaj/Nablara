@@ -78,7 +78,7 @@ const world: SceneMaker<GasParams, GasState> = (kit) => {
   const [hot, cool] = [plate(), plate()];
   hot.position.x = -HALF_GAP - 0.08;
   cool.position.x = HALF_GAP + 0.08;
-  const balls = new Balls(600, kit.color('soft'), 12);
+  const balls = new Balls(600, kit.color('soft'), 10);
   gap.add(hot, cool, balls);
   const place = [FLASK_AT + 0.57, FLOOR + 1.2, 0.18] as const;
   const near = GAP_AT - HALF_GAP - 0.14;

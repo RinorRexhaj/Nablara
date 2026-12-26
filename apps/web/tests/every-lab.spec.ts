@@ -33,6 +33,51 @@ const overlaps = (page: Page) =>
     return problems;
   });
 
+/** Counts what the graphics chip is asked to draw, one entry for each frame. */
+function countDrawing(): void {
+  const frames: { calls: number; triangles: number }[] = [];
+  Object.assign(window, { frames });
+  const gl = WebGL2RenderingContext.prototype;
+  const { clear, drawArrays, drawElements, drawArraysInstanced, drawElementsInstanced } = gl;
+  const add = (mode: number, points: number, times = 1) => {
+    const frame = frames.at(-1);
+    if (!frame) return;
+    frame.calls++;
+    if (mode === gl.TRIANGLES) frame.triangles += (points / 3) * times;
+    else if (mode === gl.TRIANGLE_STRIP || mode === gl.TRIANGLE_FAN) frame.triangles += (points - 2) * times;
+  };
+  gl.clear = function (...a) {
+    frames.push({ calls: 0, triangles: 0 });
+    clear.apply(this, a);
+  };
+  gl.drawArrays = function (...a) {
+    add(a[0], a[2]);
+    drawArrays.apply(this, a);
+  };
+  gl.drawElements = function (...a) {
+    add(a[0], a[1]);
+    drawElements.apply(this, a);
+  };
+  gl.drawArraysInstanced = function (...a) {
+    add(a[0], a[2], a[3]);
+    drawArraysInstanced.apply(this, a);
+  };
+  gl.drawElementsInstanced = function (...a) {
+    add(a[0], a[1], a[4]);
+    drawElementsInstanced.apply(this, a);
+  };
+}
+/** The budget for a small Chromebook, in docs/ARCHITECTURE.md. */
+const BUDGET = { calls: 80, triangles: 100_000 };
+const drawn = (page: Page) =>
+  page.evaluate(() => {
+    const { frames } = window as unknown as { frames: { calls: number; triangles: number }[] };
+    return {
+      calls: Math.max(...frames.map(({ calls }) => calls)),
+      triangles: Math.max(...frames.map(({ triangles }) => triangles)),
+    };
+  });
+
 async function check(page: Page, title: string) {
   await expect(page.locator('.title')).toHaveText(title);
   await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
@@ -41,6 +86,10 @@ async function check(page: Page, title: string) {
   // A picture of one colour is a few kilobytes at this size. Even the emptiest scene has far more to it.
   const picture = await page.locator('.scene canvas').screenshot({ style: ONLY_THE_SCENE });
   expect(picture.length, `${title}: the scene is empty`).toBeGreaterThan(5000);
+  const { calls, triangles } = await drawn(page);
+  expect(calls, `${title}: draw calls`).toBeGreaterThan(0);
+  expect(calls, `${title}: draw calls`).toBeLessThanOrEqual(BUDGET.calls);
+  expect(triangles, `${title}: triangles`).toBeLessThanOrEqual(BUDGET.triangles);
   for (const [width, height] of [
     [1280, 720],
     [640, 400],
@@ -70,6 +119,7 @@ for (const { name, labs } of CATEGORIES)
     for (const { id, question, idea, world } of labs)
       test(`${id}: ${question}`, async ({ page }) => {
         test.slow(); // both parts, at three sizes each
+        await page.addInitScript(countDrawing);
         await page.goto(`/labs/${id}/`);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(question);
         await check(page, idea.title);
