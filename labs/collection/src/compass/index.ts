@@ -140,7 +140,7 @@ export default lab({
       '= *twist* = *m* · *B* · sin(*angle*)',
       'Twice as far from the magnet, its field is eight times weaker.',
     ],
-    picture: { seconds: 6, set: { away: 0.2, turn: 60 * DEGREE } },
+    picture: { seconds: 6, set: { away: 0.2, turn: 60 * DEGREE }, frame: [0.14, 0.02, 0.72] },
     scene: () => import('./idea.ts'),
   }),
   world: part<PlaceParams, NeedleState>({
@@ -208,7 +208,11 @@ export default lab({
         : 'The needle points north, and up into the sky.';
     },
     readouts: [
-      { label: 'It tips', value: (s) => `${Math.abs(degrees(s.wanted))}° ${s.wanted >= 0 ? 'down' : 'up'}` },
+      {
+        label: 'It tips',
+        // The same tip whether the needle points north or south.
+        value: (s) => `${Math.abs(degrees(Math.asin(Math.sin(s.wanted))))}° ${s.wanted >= 0 ? 'down' : 'up'}`,
+      },
       { label: 'Field', value: tesla },
     ],
     formula: {
