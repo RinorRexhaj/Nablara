@@ -44,10 +44,10 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 
 | Element | Rule | How to check it |
 | --- | --- | --- |
-| Camera | Two or three named presets: "3D", and one or two flat views that show the idea best. Orbit has no roll and a clamped pitch. Dragging an object never orbits | The core task can be finished without orbiting |
+| Camera | Two or three named presets: "3D", and one or two flat views that show the idea best. Orbit has no roll and a clamped pitch. Dragging an object never orbits. Where a thing is so large that the camera could get inside it, the view limits how close one can zoom | The core task can be finished without orbiting |
 | Projection | Set by the preset: "3D" has perspective, and the flat views are orthographic and to scale. Turning a flat view by hand goes back to 3D | In orthographic presets, on-screen lengths match state within 1 px |
 | Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
-| Direct manipulation | A thing that can be taken moves along a line, on a plane or on a ball, and changes one or two settings that also have a slider. The pointer becomes a hand over it. Where the way isn't obvious, a line shows it while the thing is held | No drag moves an object along the view direction. The slider follows, keeps its steps, and stops where it ends |
+| Direct manipulation | A thing that can be taken moves along a line, on a plane or on a ball, and changes one or two settings that also have a slider. The pointer becomes a hand over it. Where the way isn't obvious, a line shows it while the thing is held. A thing can also be its own pedal: it acts while it is held, and stops when it is let go. If it fills the picture, a press on it turns the view | No drag moves an object along the view direction. The slider follows, keeps its steps, and stops where it ends |
 | Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
 | Readouts in the scene | At most three, at the top right, for what the learner tries to reach. One small chart at the bottom right, for something that has to be seen over time | Legible at the default preset on an 11.6-inch screen. They cover neither the key nor each other |
 | Arrows in the scene | Named in plain words, beside a small arrow drawn like the one it names. The names never turn with the arrows: they stand above the turn, clear of the arrows where there is room, and move only as the turn itself moves along. Length is in proportion to the value. If the values differ too much for that, the length grows more slowly and the lab says so | Over one turn the names stay in place, or only glide along |
@@ -108,8 +108,8 @@ This is part of done, not a later pass.
 - **By day, things keep the colours that people know**: grass, shirts, a sky. No shirt has the colour of an arrow or a path,
   and nobody wears the colours of a real club on purpose. What is far away is paler.
 - **People are clean, softly lit figures with real shapes, not photos.** They are always dressed, and drawn from one model
-  ([ASSETS.md](ASSETS.md#the-figure)). `freekick`, `skater` and `motor` have them. All other labs still have the plain person made
-  of tubes, or none.
+  ([ASSETS.md](ASSETS.md#the-figure)). `freekick` and `skater` have them, and a robot drives the car in `motor`. All other labs still have the plain
+  person made of tubes, or none.
 
 ## Layout and states
 

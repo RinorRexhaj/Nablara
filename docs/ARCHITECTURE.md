@@ -3,7 +3,7 @@
 How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
 labs, [lab 1](../labs/charged-particle/), [54 more labs](../labs/collection/), the packages they use, and the asset tools in
 [`reference-kit/`](../reference-kit/). Labs load two kinds of models so far: the figure of
-a person, and land with its trees. Loading apparatus with moving parts, embedding and hosting are still designs.
+a person or a robot, and land with its trees. Loading apparatus with moving parts, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
 **proposed** target until it is tested on a real Chromebook. The full investigation, with sources and test details, is in
@@ -78,12 +78,12 @@ layout changes.
 ```
 apps/web              The website and its browser tests: opening page, page of labs, two pages per lab
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
-packages/scene        three.js: the stage, views, paths, arrows and their names, the figure of a person, land. No React
+packages/scene        three.js: the stage, views, paths, arrows and their names, the figures of a person and a robot, land. No React
 packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
 packages/lab          What all labs after the first share: their model, their page and the kit that scenes are made with
 labs/charged-particle Lab 1, and the opening page's Earth
 labs/collection       All other labs, one folder each: words, rules and two scenes. Their solvers live in packages/sim
-assets/<part>         Blender script, manifest, source report and GLB of one model: the figure of a person, trees, land
+assets/<part>         Blender script, manifest, source report and GLB of one model: a person, a robot, trees, land
 tools/                Checks on our own source. Later also the asset optimiser, gate and contact sheets
 docs/                 Product and engineering docs
 reference-kit/        Asset tools and part loader, outside the workspace. Retire it once they have moved
@@ -215,15 +215,24 @@ settings go the same way as those of a slider: they are kept to its steps and it
 ([`settle.ts`](../packages/lab/src/settle.ts)), logged by the runner and replayed. So a drag can't reach anything that the
 keyboard can't, and the view still never steps the solver.
 
+**A thing can also be held down like a pedal**, with `kit.hold`. The scene names the shapes that can be pressed, when they can, the line to pull
+them along, and the settings while they are held and after. Only the car in `motor` uses it so far. Five things to know:
+
+- The press is tested against the real shapes, so there is room beside them to turn the view.
+- The pull is measured on the screen, along the line as it looks there. Where the line points at the viewer, the pull counts for nothing.
+- It is let go when the pointer goes up, and also when the browser takes the pointer away.
+- A second finger lets go of it too. Then both fingers go to the camera, so people can still zoom with two fingers.
+- In a paused scene, the press starts it.
+
 `arrival` in a part's `index.ts` lets its settings run from other ones to the start when the page opens. The runner stands at
 its first moment until then, so the arrival is no part of the run.
 
 ## Loading models
 
-**The figure of a person** is one of the two models that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
+**The figure of a person** is one of the two kinds of models that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
 fetches it once for all scenes, gives every person their own clothes, and turns the joints. A lab asks for it together with its
-scene, as `freekick`, `skater` and `motor` do in their `index.ts`. If the file doesn't come, or has lost its
-clothes, the people are drawn from tubes as before, and the lab runs on. Every person is one draw call, and one more for their
+scene, as `freekick` and `skater` do in their `index.ts`. `motor` asks for the robot, which has the same joints. If the file doesn't
+come, or has lost its clothes, the people are drawn from tubes as before, the car has no driver, and the lab runs on. Every person is one draw call, and one more for their
 shadow.
 
 **Land with its trees** is the other. [`land/index.ts`](../packages/scene/src/land/index.ts) fetches a land, the trees and their

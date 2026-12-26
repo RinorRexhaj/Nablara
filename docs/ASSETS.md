@@ -78,6 +78,19 @@ part its name, role, pivot, joint and collision shape.
 - **Rebuild it** with the command at the top of
   [`build_figure.py`](../assets/figure/build_figure.py), then run `optimize.mjs` and the gate from `reference-kit/`.
 
+## The robot
+
+`robot.glb` in the same folder drives the car in `motor`: pale shells, dark round joints, and a dark pane where a face would be. It is
+3,562 triangles in one mesh, and 37 KB (**measured**). The person has 4,786 and 47.5 KB.
+
+- **It is our own design.** [`build_robot.py`](../assets/figure/build_robot.py) makes all of it, from no other file. Rebuild it as you
+  would the figure.
+- **It has the figure's joints.** The script reads their places from `figure.manifest.json`, so both take the same poses, and
+  `loadFigure('robot')` works like `loadFigure()`. Each part moves with a single joint.
+- **Its hands hold a rod 32 mm thick** that lies across the palm. The pose in
+  [`driver.ts`](../labs/collection/src/motor/driver.ts) puts the rim of the wheel there. Move the wheel, and the arms need new turns.
+- **No yellow, orange or blue on it**, although test dummies often have them. In this lab they mean energy, push and field.
+
 ## Trees and land
 
 [`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free

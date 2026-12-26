@@ -1,7 +1,7 @@
 # Plan: landscapes and the second round of notes
 
-**Status: steps 1 and 2 are built, and the rest is proposed (2026-12-26).** The coaster's valley is a pilot: the owner looks at it
-before any other lab gets the new land. The plan answers the owner's seven notes of that day. They follow the order
+**Status: steps 1 to 3 are built, and so is the car in step 4. The rest is proposed (2026-12-26).** The coaster's valley was the pilot:
+the owner looked at it before any other lab got the new land. The plan answers the owner's seven notes of that day. They follow the order
 of the labs' cards, so they are about labs 1, 3, 4, 5, 8, 9 and 10. Lab 2, the compass, got no note.
 
 Numbers are marked **measured**, **sourced** or **proposed**. Sizes: **S** is a change inside one scene. **M** is a new scene or
@@ -89,8 +89,8 @@ which shows more than any of the views that a lab opens with. Zoomed out as far 
 | | Skater | Car | Plane | Wind turbine | Free kick | Limit |
 | --- | --- | --- | --- | --- | --- | --- |
 | Its land | `alps` | `country` | `highland` | `farmland` | the coaster's `valley` | |
-| Download of the page | 367 → 555 KB | 377 → 553 KB | 340 → 533 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
-| Triangles, with shadows, at most | 54,950 | 90,446 | 101,678 → 94,370 | 70,830 | 92,210 → 98,372 | 100,000 |
+| Download of the page | 367 → 555 KB | 377 → 545 KB | 340 → 533 KB | 304 → 507 KB | 385 → 555 KB | 600 KB |
+| Triangles, with shadows, at most | 54,950 | 90,446 → 86,072 | 101,678 → 94,370 | 70,830 | 92,210 → 98,372 | 100,000 |
 | Draw calls in its views, at most | 38 | 60 | 31 | 32 | 42 | 80 |
 | Memory for pictures and the shadow | 22 MB | 13 MB | 15 MB | 17 MB | 12 MB | 32 MB |
 | A frame on the graphics chip, 1440 × 900 at 1.5 | 1.8 → 2.6 ms | 2.8 → 2.8 ms | 2.4 → 2.5 ms | 1.9 → 2.3 ms | 2.2 → 2.5 ms | 16.7 ms |
@@ -142,14 +142,18 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 
 ### 3. Electric car
 
-- **Hold the car to drive (M).** Press the car and it speeds up for as long as you hold it. Pull it forward for more, back to brake.
-  Let go, and the pedal comes up, so the car rolls. The slider does the same from the keyboard.
-- **The catch:** the car fills the picture, and dragging it turns the view today. Then you turn the view beside the car.
+- **Hold the car to drive (M). Built.** Press the car and it speeds up for as long as you hold it. Pull it forward for more, back to
+  brake. Let go, and the pedal comes up, so the car rolls. The slider does the same from the keyboard.
+- **The catch:** the car fills much of the picture, and dragging it used to turn the view. Now you turn the view beside the car. In the
+  motor view, and zoomed in so far that no room is left beside the car, a drag on it still turns the view. Two fingers always zoom.
 - **The country instead of the street (M). Built.** No houses. A road between fields, with hills and a lake behind. The road's edge repeats
   by code. The hills need the seamless land.
-- **A camera that stays outside (S).** Turned and zoomed in, the camera can end up inside the car's body. So the nearest zoom gets a limit.
-- **A robot driver (M).** A test dummy of our own design, with round joints and no face, made by script. It keeps the joints of
-  today's driver, so the foot still works the pedal. About 2,500 triangles instead of 4,786 (proposed).
+- **A camera that stays outside (S). Built.** Turned and zoomed in, the camera could end up inside the car's body. Now the nearest zoom has
+  a limit. In the motor view, seats and driver are put away, and so are the body and the wheel on the side that you look from. So you can
+  walk round the motor and see its gears.
+- **A robot driver (M). Built.** A test dummy of our own design, with round joints and no face, made by script. It has the joints of the
+  driver before it, so the foot still works the pedal, and its fingers close around the wheel. 3,562 triangles instead of 4,786, and
+  37 KB instead of 47 (**measured**). We had hoped for 2,500: a quarter of them went into the hands.
 
 ### 4. Wind turbine
 
@@ -220,7 +224,7 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 1. **Quick ones:** inputs that wait, the lamp, and the skater's mask. *Built.*
 2. **Pilot: the coaster's valley**, with the shared trees. You look at it before any other lab gets the new land. *Built.*
 3. **The same land elsewhere:** skater, car, plane, wind turbine and free kick. *Built.*
-4. **What moves in them:** the car's robot and holding the car, the plane's standing arrows, then dummies and net for the free kick, and
+4. **What moves in them:** the car's robot and holding the car (*built*), the plane's standing arrows, then dummies and net for the free kick, and
    gusts for the turbine.
 5. **Northern lights up close.** The largest piece, with new physics to source and test.
 

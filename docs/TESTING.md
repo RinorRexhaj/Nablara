@@ -41,7 +41,7 @@ on the source mesh.
 | Signed volume | Above 0 | Final GLB | `WINDING` | Tested |
 | Triangles, primitives, materials, bytes | The manifest's budget | Final GLB | `TRIS`, `PRIMS`, `MATERIALS`, `BYTES` | Tested |
 | Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Passes on the trees and the land |
-| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure, the trees and the land |
+| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure, the robot, the trees and the land |
 | Shader node allowlist | No other node types | Blender | None yet | Proposed |
 | Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine, also for the trees and the land |
 
@@ -91,6 +91,8 @@ Three rules keep these honest:
 [`labs/collection/test`](../labs/collection/test/) plays each part of each lab in the catalogue. A new lab is tested as soon
 as it is in the list.
 
+- No view opens closer to its middle, or further from it, than one can zoom there. Otherwise the scene jumps when it is first turned.
+  The electric car's limit lies outside its body.
 - Any settings give sound numbers and words without "NaN" or half a count.
 - Going back to a moment gives the same future, bit for bit.
 - The start alone reaches no goal in 12 seconds. Each goal can be reached the way the lab says, within 40.
@@ -165,7 +167,8 @@ These run on the built site. Any console error also fails a test.
   the chart, the views and the note about time don't cover each other.
 - The first slider follows the keyboard, and "Reset values" puts it back.
 - No console error, and no problem that axe can find.
-- The people in `freekick` come from their model, and when its file is lost the lab runs with simple ones.
+- The people in `freekick` come from their model, and when its file is lost the lab runs with simple ones. So does the robot in
+  `motor`, and without its file nobody sits at the wheel.
 - The six lands come from their files, and when one is lost or damaged a simpler place is drawn.
 - In `plane` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the same limits.
   It used to end behind the viewer. From the side, that half of the land is not there. The other five were looked at by hand
@@ -176,6 +179,9 @@ These run on the built site. Any console error also fails a test.
 - The magnet beside the compass, its north end, the compass above Earth, a magnet of the motor and the charged ball can be
   taken. The pointer shows a hand, only the right sliders follow, and the scene doesn't turn. A press beside them turns the
   scene and changes no slider.
+- The electric car goes while it is held down, more or less as it is pulled, and rolls when it is let go or the browser takes the pointer
+  away. A press beside it, on its motor close by, or on a car that fills the picture turns the view and leaves the pedal alone. A second
+  finger lets go of the car, and the two then zoom. With the scene paused, holding the car starts it.
 - The pieces of the motor come together once and stay together. A key ends that at once, and with motion off it doesn't play.
 
 Not part of the checks, because it takes minutes: on 2026-12-26 a script used every slider at both ends, every choice, every
