@@ -38,6 +38,13 @@ test('the faster the electrons, the lower the light, and the names stand in the 
   }
 });
 
+test('no name points at red light that nobody can see', () => {
+  const shows = ALL.map(({ heights }) => heights.redShows);
+  assert.ok(shows[NOTCHES.indexOf(13)], 'it is there on arrival');
+  assert.equal(shows.lastIndexOf(true) + 1, shows.indexOf(false), 'once gone, it stays gone');
+  for (const [i, model] of ALL.entries()) if (model.getStatus().kind === 'purple') assert.equal(shows[i], false);
+});
+
 test('praise stays while the sky does, and the words then say what there is to see', () => {
   const model = new GroundModel();
   assert.equal(describe(model), 'Most of this light is green. It comes from oxygen, about 110 km up.');

@@ -159,7 +159,7 @@ red" and "Make the lower edge purple".
 - **The waving isn't wind.** The gas stays where it is. The place where the electrons come down moves, so other gas lights up
   ([Scientific American, summary](https://www.osti.gov/biblio/6485913)). It looks like a flag in the wind, so this is worth a sentence in the lab. The waves are
   drawn, like the folds and rays today, and the lab says so. Real folds move at up to 5 km/s
-  ([Nowada and others](https://arxiv.org/abs/2205.00244)). The two waves in the lab go at 1.6 and 3.4 km/s (proposed).
+  ([Nowada and others](https://arxiv.org/abs/2205.00244)). The two waves in the lab go at 3.2 and 5 km/s (proposed). At half of that they hardly seemed to move.
 - **It needs a small solver of its own. Built** ([PHYSICS.md](PHYSICS.md#the-northern-lights)): air that gets thinner with height, electrons that lose energy at each hit, and atoms that
   shine after a while unless something bumps them first. Two of these have exact answers to test against. It gives the colours for each height to
   both new views.

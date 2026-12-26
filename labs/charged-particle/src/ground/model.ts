@@ -40,6 +40,9 @@ const GOALS: readonly Goal<GroundStatus>[] = [
   },
 ];
 
+/** Light in one kilometre that is hardly seen any more, in the units of the physics. Looked up in the picture. */
+const FAINT = 3e-4;
+
 /** Where the light is, in km above the ground. */
 export interface Heights {
   /** The lowest light one can see. */
@@ -47,6 +50,8 @@ export interface Heights {
   /** Where each colour is brightest. */
   green: number;
   red: number;
+  /** Whether there is enough red to see. Faster electrons leave less and less of it. */
+  redShows: boolean;
 }
 
 /** Reads from the physics what stands out, and how high it is. */
@@ -60,7 +65,7 @@ export function lookAt({ nitrogen, green, red }: Glow): Heights & { kind: Kind }
   let kind: Kind = 'green';
   if (all(red) > all(green)) kind = 'red';
   else if (NITROGEN * atEdge(nitrogen) > atEdge(green)) kind = 'purple';
-  return { kind, edge: FLOOR + low, green: most(green), red: most(red) };
+  return { kind, edge: FLOOR + low, green: most(green), red: most(red), redShows: Math.max(...red) > FAINT };
 }
 
 /**

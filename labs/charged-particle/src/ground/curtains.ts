@@ -62,11 +62,12 @@ const SECOND: Way = [
   [-600, 250],
   [-700, 0],
 ];
-/** The haze around both. */
+/** The haze around both. It turns away to the right where it fades: seen along its line it would end with an edge. */
 const SOFT: Way = [
-  [1150, 1250],
-  [700, 860],
-  [420, 600],
+  [1050, 380],
+  [900, 560],
+  [680, 650],
+  [430, 580],
   [200, 455],
   [0, 415],
   [-150, 370],
@@ -100,6 +101,8 @@ interface Sheet {
   /** How far the wide wave swings it, and the small one. 1 is as in the first curtain. */
   wide: number;
   small: number;
+  /** Over how many km it fades out at both ends. */
+  fade: number;
   /** How far to one side each layer is, km, and how bright. */
   layers: readonly (readonly [number, number])[];
 }
@@ -162,15 +165,16 @@ export class Curtains extends Group {
       seed: 1,
       wide: 1,
       small: 0.6,
+      fade: 120,
       layers: [
         [-5, 0.8],
         [0, 1.6],
         [5, 0.8],
       ],
     };
-    const second: Sheet = { way: SECOND, columns: 320, seed: 7, wide: 0.8, small: 0.5, layers: [[0, 0.32]] };
-    const soft: Sheet = { way: SOFT, columns: 120, seed: 3, wide: 0, small: 0, layers: [[0, 3]] };
-    const circle: Sheet = { way: CIRCLE, columns: 180, seed: 0, wide: 0, small: 0, layers: [[0, 1]] };
+    const second: Sheet = { way: SECOND, columns: 320, seed: 7, wide: 0.8, small: 0.5, fade: 120, layers: [[0, 0.32]] };
+    const soft: Sheet = { way: SOFT, columns: 120, seed: 3, wide: 0, small: 0, fade: 600, layers: [[0, 3]] };
+    const circle: Sheet = { way: CIRCLE, columns: 180, seed: 0, wide: 0, small: 0, fade: 0, layers: [[0, 1]] };
     this.add(
       this.hang('haze', soft),
       this.hang('curtain', second),
@@ -266,7 +270,7 @@ function add(color: Color, other: Color, times: number): void {
 }
 
 /** Everything the shader needs to know about each column of a sheet. `bright` is for each slice of the horizon. */
-function columnsOf({ way, columns, seed, wide, small }: Sheet, bright?: readonly number[]) {
+function columnsOf({ way, columns, seed, wide, small, fade }: Sheet, bright?: readonly number[]) {
   const fine = Array.from({ length: 2001 }, (_, i) => through(way, i / 2000));
   const long = [0];
   for (const [i, [x, z]] of fine.entries()) {
@@ -288,7 +292,7 @@ function columnsOf({ way, columns, seed, wide, small }: Sheet, bright?: readonly
     const off = wide * 30 * (uneven(s / 120, seed + 42) - 0.5);
     const [x, z] = [a[0] + (b[0] - a[0]) * part - uz * off, a[1] + (b[1] - a[1]) * part + ux * off];
     const [strong, little] = [0.35 + 1.1 * uneven(s / 130, seed + 40), 0.3 + uneven(s / 45, seed + 41)];
-    const ends = smooth(Math.min(1, s / 120)) * smooth(Math.min(1, (all - s) / 120));
+    const ends = fade ? smooth(Math.min(1, s / fade)) * smooth(Math.min(1, (all - s) / fade)) : 1;
     const broad = uneven(s / 38, seed + 50);
     for (const y of [0, 1]) {
       parts.position?.push(x, y, z);

@@ -251,7 +251,7 @@ export function skyLightMaterial({ kind, colors, heights, chance, ahead, right }
       varying float km, along, strong, rise, face, high;
       varying vec2 look;
       // How fast the wide wave and the small one go along the curtain, km/s, and how long they are, km for one radian.
-      const vec2 SPEED = vec2(1.6, 3.4), LONG = vec2(27.0, 5.3);
+      const vec2 SPEED = vec2(3.2, 5.0), LONG = vec2(27.0, 5.3);
       void main() {
         vec2 turn = (wave.x - SPEED * time) / LONG;
         vec2 across = swing.xy * sin(turn), beside = swing.zw * sin(2.0 * turn + vec2(0.8, 0.0));
@@ -302,8 +302,8 @@ export function skyLightMaterial({ kind, colors, heights, chance, ahead, right }
         #endif
         #ifdef CURTAIN
           float height = km - look.y;
-          float ray = 0.3 * texture2D(chance, vec2((along - 2.6 * time) / 1740.0, 0.5)).r
-            + 0.7 * texture2D(chance, vec2((along - 1.2 * time) / 6650.0, 0.5)).r;
+          float ray = 0.3 * texture2D(chance, vec2((along - 4.0 * time) / 1740.0, 0.5)).r
+            + 0.7 * texture2D(chance, vec2((along - 1.9 * time) / 6650.0, 0.5)).r;
           ray = mix(ray, 0.55, 0.75 * smoothstep(1.8, 5.0, path)); // where one looks along it, its rays run together
           color = lightAt(height, 0.25);
           float most = max(color.r, max(color.g, color.b));

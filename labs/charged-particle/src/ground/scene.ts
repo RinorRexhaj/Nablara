@@ -89,11 +89,11 @@ export class GroundScene {
   private readonly follow = (): void => {
     const { model, curtains, names } = this;
     const { paused, kind } = model.getStatus();
-    const { edge, green, red } = model.heights;
+    const { edge, green, red, redShows } = model.heights;
     curtains.shine(model.glow);
     this.lake.light = curtains.tint;
     const up = (km: number) => `${Math.round(km / 5) * 5} km up`;
-    names.set('red', `Oxygen, ${up(red)}`, kind === 'purple' ? null : curtains.toward(RED_AT, red));
+    names.set('red', `Oxygen, ${up(red)}`, redShows ? curtains.toward(RED_AT, red) : null);
     names.set('green', `Oxygen, ${up(green)}`, curtains.toward(GREEN_AT, green));
     names.set('purple', `Nitrogen, ${up(edge)}`, kind === 'purple' ? curtains.toward(PURPLE_AT, edge) : null);
     this.stage.playing = !paused;

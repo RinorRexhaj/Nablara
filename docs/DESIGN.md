@@ -85,7 +85,8 @@ This is part of done, not a later pass.
 - **Real light has its real colour**, and so do a few things that people know by theirs, such as blood. The colour of a
   wavelength comes from [`colour.ts`](../packages/sim/src/colour.ts).
 - **Green is light, or by day grass and trees.** Light comes from the sky or from a lamp that is green. Green is never a
-  button, a tick or an arrow. In lab 1, every light seen from space marks one computed landing.
+  button, a tick or an arrow. In lab 1, every light marks one computed landing. From the ground
+  it is the learner's own, so nobody gets down there before a particle has landed.
 - **By day, paths and arrows have the bench's colours with a white edge**, so that they stand out from grass, sky and people
   alike. The words over the scene stand on pale plates.
 - **The light has the shape of the real aurora:** folded curtains along the magnet's lines, sharp and green at the lower
