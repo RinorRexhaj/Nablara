@@ -2,6 +2,7 @@ import type { Lab } from '@nablara/lab/define';
 import balloon from './balloon/index.ts';
 import battery from './battery/index.ts';
 import billiards from './billiards/index.ts';
+import blackhole from './blackhole/index.ts';
 import bluesky from './bluesky/index.ts';
 import boom from './boom/index.ts';
 import cat from './cat/index.ts';
@@ -12,10 +13,12 @@ import doubleslit from './doubleslit/index.ts';
 import drone from './drone/index.ts';
 import eclipse from './eclipse/index.ts';
 import engine from './engine/index.ts';
+import exoplanet from './exoplanet/index.ts';
 import fibre from './fibre/index.ts';
 import fireworks from './fireworks/index.ts';
 import freekick from './freekick/index.ts';
 import fridge from './fridge/index.ts';
+import galaxies from './galaxies/index.ts';
 import gas from './gas/index.ts';
 import generator from './generator/index.ts';
 import glasses from './glasses/index.ts';
@@ -36,7 +39,9 @@ import seasons from './seasons/index.ts';
 import ship from './ship/index.ts';
 import siren from './siren/index.ts';
 import skater from './skater/index.ts';
+import slingshot from './slingshot/index.ts';
 import snowflake from './snowflake/index.ts';
+import threebody from './threebody/index.ts';
 import tides from './tides/index.ts';
 import wifi from './wifi/index.ts';
 import wineglass from './wineglass/index.ts';
@@ -60,5 +65,8 @@ export const CATEGORIES: readonly Category[] = [
   { name: 'Waves and signals', labs: [siren, boom, wineglass, microwave, wifi, gps] },
   { name: 'Heat and engines', labs: [gas, fridge, engine] },
   { name: 'Atoms and chemistry', labs: [orbital, reactor, diamond, snowflake, battery, fireworks] },
-  { name: 'Space', labs: [orbit, seasons, phases, eclipse, tides] },
+  {
+    name: 'Space',
+    labs: [orbit, seasons, phases, eclipse, tides, slingshot, threebody, exoplanet, blackhole, galaxies],
+  },
 ];

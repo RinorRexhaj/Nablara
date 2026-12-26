@@ -1,6 +1,13 @@
 export { Arrow } from './arrow.ts';
 export { ArrowNames, type Turning } from './labels.ts';
-export { airMaterial, type CurtainSize, curtainMaterial, type Fade } from './materials.ts';
+export {
+  airMaterial,
+  type CurtainSize,
+  curtainMaterial,
+  type Fade,
+  type HoleTable,
+  holeMaterial,
+} from './materials.ts';
 export { DropLine, disposeOf, lineHeads, segments, signs, token } from './parts.ts';
 export { Ribbon } from './ribbon.ts';
 export { NoWebGL, Stage } from './stage.ts';

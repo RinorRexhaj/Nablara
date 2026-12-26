@@ -3,6 +3,7 @@ import {
   BackSide,
   type Color,
   CustomBlending,
+  type DataTexture,
   DoubleSide,
   OneFactor,
   OneMinusSrcColorFactor,
@@ -200,6 +201,103 @@ export function airMaterial(color: Color, sun: Vector3): ShaderMaterial {
         float rim = pow(clamp(-facing.z * 2.6, 0.0, 1.0), 2.4);
         float lit = 0.12 + 0.88 * smoothstep(-0.35, 0.8, dot(normalize(outward), sun));
         gl_FragColor = vec4(color, rim * lit);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** What `table` in `holeMaterial` holds: how light near a black hole is bent. The physics gives these numbers. */
+export interface HoleTable {
+  /** Light that aims closer than this falls in, in radii of the hole. */
+  critical: number;
+  /** The part of the columns that is for light which falls in, and how dense they are near the critical one. */
+  inner: number;
+  narrow: number;
+  /** How far beside the middle the columns reach, and how far around the hole the rows do. */
+  wide: number;
+  around: number;
+}
+
+/**
+ * A black hole and the thin disc of glowing gas around it, as seen from far away. Use it on a flat square that faces the
+ * viewer, with `position.xy` in radii of the hole. For each spot it looks up where the light came from: up to three times the
+ * light has crossed the disc on its way. `axis` and `knot` are given as the viewer sees them: right, up and toward the viewer.
+ */
+export function holeMaterial(
+  table: DataTexture,
+  sizes: HoleTable,
+  colors: readonly [Color, Color, Color],
+): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      table: { value: table },
+      size: { value: new Vector2(table.image.width, table.image.height) },
+      critical: { value: sizes.critical },
+      inner: { value: sizes.inner },
+      narrow: { value: sizes.narrow },
+      wide: { value: sizes.wide },
+      around: { value: sizes.around },
+      axis: { value: new Vector3(0, 1, 0) },
+      knot: { value: new Vector3(4, 0, 0) },
+      bright: { value: 1 },
+      dim: { value: colors[0] },
+      warm: { value: colors[1] },
+      hot: { value: colors[2] },
+    },
+    vertexShader: `
+      varying vec2 place;
+      void main() {
+        place = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D table;
+      uniform vec2 size;
+      uniform vec3 axis, knot, dim, warm, hot;
+      uniform float critical, inner, narrow, wide, around, bright;
+      varying vec2 place;
+      const float HALF_TURN = 3.14159265;
+      // 1/r where light that arrives here has gone this far around the hole, and how fast it changes.
+      vec2 look(float beside, float angle) {
+        float column = beside < critical
+          ? inner * (1.0 - log(1.0 + (critical - beside) / narrow) / log(1.0 + critical / narrow))
+          : inner + (1.0 - inner) * log(1.0 + (beside - critical) / narrow) / log(1.0 + (wide - critical) / narrow);
+        return texture2D(table, (vec2(column, angle / around) * (size - 1.0) + 0.5) / size).rg;
+      }
+      // How much of its energy the light keeps. Gas circles the hole down to three radii, and then falls in.
+      float kept(float r, float spin, float outward) {
+        float lapse = 1.0 - 1.0 / r;
+        if (r >= 3.0) return sqrt(1.0 - 1.5 / r) / (1.0 - sqrt(0.5 / (r * r * r)) * spin);
+        float inward = sqrt(max(0.0, 8.0 / 9.0 - lapse * (1.0 + 3.0 / (r * r))));
+        return 1.0 / ((sqrt(8.0 / 9.0) + outward * inward) / lapse - sqrt(3.0) / (r * r) * spin);
+      }
+      void main() {
+        float beside = max(length(place), 0.0001);
+        if (beside >= wide) discard;
+        vec2 way = place / beside;
+        float spin = axis.x * place.y - axis.y * place.x;
+        float angle = atan(-axis.z, dot(axis.xy, way));
+        if (angle < 0.0) angle += HALF_TURN;
+        float light = 0.0;
+        for (int n = 0; n < 3; n++) {
+          vec2 found = look(beside, angle);
+          if (found.x > 1.0 / wide && found.x < 0.995) {
+            float r = 1.0 / found.x;
+            vec3 off = vec3(way * sin(angle), cos(angle)) * r - knot;
+            float gas = (1.0 - smoothstep(0.7, 1.0, r / wide)) / (r * r * r) * (1.0 + 9.0 * exp(-2.2 * dot(off, off)));
+            float energy = kept(r, spin, beside * found.y);
+            light += gas * energy * energy * energy;
+          }
+          angle += HALF_TURN;
+        }
+        float shine = 1.0 - exp(-1.5 * light / bright);
+        vec3 color = shine < 0.5 ? mix(vec3(0.0), dim, shine * 2.0) : mix(dim, warm, shine * 2.0 - 1.0);
+        color = mix(color, hot, smoothstep(0.75, 1.0, shine));
+        // Nothing shines through the hole itself. Farther out, the stars do.
+        float solid = max(shine, 1.0 - smoothstep(critical * 0.98, critical * 1.02, beside));
+        gl_FragColor = vec4(color / max(solid, 0.001), solid);
         #include <colorspace_fragment>
       }`,
   });

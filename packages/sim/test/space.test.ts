@@ -98,7 +98,7 @@ test('the triangle turns at the exact speed', () => {
 
 test('Jacobi’s number of an asteroid stays the same, and the groups last only below the limit', () => {
   const solver = new three.TrojanSolver();
-  solver.reset({ heavy: 1 }, 3);
+  solver.reset({ heavy: 1, still: 0 }, 3);
   const before = [40, 60, 100, 200].map((i) => solver.jacobi(i));
   for (let i = 0; i < 2400; i++) solver.step();
   for (const [n, i] of [40, 60, 100, 200].entries()) near(solver.jacobi(i), before[n] ?? 0, 2e-5, `asteroid ${i}`);

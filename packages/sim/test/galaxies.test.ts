@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import * as sky from '../src/solvers/galaxies.ts';
+
+const near = (got: number, want: number, share: number, what: string) =>
+  assert.ok(Math.abs(got - want) <= Math.abs(want) * share, `${what}: ${got} instead of ${want}`);
+const still = {
+  way: [500, 0, 0],
+  going: [0, 0, 0],
+  axes: [
+    [0, 0, 1],
+    [0, 0, 1],
+  ],
+  brakes: false,
+} as const;
+const point = (mass: number): sky.Galaxy => ({ middle: mass, core: 0, halo: 0, wide: 0, disc: 10 });
+const dice = { next: () => 0.5, normal: () => 0 } as never;
+
+test('without halos, two galaxies go around each other as two points do', () => {
+  const all = 2e11;
+  const r = 60;
+  const speed = Math.sqrt((sky.G * all) / r);
+  const m: sky.Meeting = { ...still, first: point(1e11), second: point(1e11), way: [r, 0, 0], going: [0, speed, 0] };
+  const s = sky.meet(m, dice);
+  const round = (2 * Math.PI * r) / speed;
+  for (let i = 0; i < 2000; i++) sky.moveOn(m, s, round / 2000);
+  near((s.cores[6] ?? 0) - (s.cores[0] ?? 0), r, 1e-4, 'back after one round');
+  assert.ok(Math.abs((s.cores[7] ?? 0) - (s.cores[1] ?? 0)) < 0.05, 'back after one round');
+});
+
+test('two galaxies pass at exactly the chosen distance, and keep their energy', () => {
+  for (const spin of [1, -1]) {
+    const solver = new sky.PassingSolver();
+    solver.reset({ near: 20, mass: 0.6, spin }, 2);
+    // They come with no speed to spare, so the sum of both energies is zero.
+    const scale = (sky.G * 1e11 * 6e10) / 20;
+    for (let i = 0; i < 700; i++) solver.step();
+    assert.ok(Math.abs(solver.invariants().energy ?? 1) < 1e-6 * scale, 'energy');
+    near(solver.read({} as sky.Pair).near, 20, 1e-3, 'closest');
+  }
+});
+
+test('a galaxy pulls arms of stars out of a disc that turns with the pass, and hardly any if it turns against it', () => {
+  const pulled = (spin: number) => {
+    const solver = new sky.PassingSolver();
+    solver.reset({ near: 18, mass: 1, spin }, 3);
+    for (let i = 0; i < 500; i++) solver.step();
+    return solver.read({} as sky.Pair).pulled;
+  };
+  const [along, against] = [pulled(1), pulled(-1)];
+  assert.ok(along > 0.1 && against < 0.03, `${along} and ${against}`);
+});
+
+test('stars circle our galaxy at the measured speed, and stay on their circles', () => {
+  // About 230 km/s at the Sun's place.
+  near(sky.circling(sky.OURS, 8.2) / sky.KM_S, 230, 0.03, 'speed at the Sun');
+  const m: sky.Meeting = { ...still, first: sky.OURS, second: { ...point(0), core: 1 } };
+  const s = sky.meet(m, dice);
+  const off = () => Math.hypot(...[0, 1, 2].map((k) => (s.stars[k] ?? 0) - (s.cores[k] ?? 0)));
+  const r = off();
+  for (let i = 0; i < 1000; i++) sky.moveOn(m, s, 0.004);
+  near(off(), r, 0.01, 'radius after four billion years');
+});
+
+test('our galaxy and Andromeda merge in about the time that astronomers found', () => {
+  const solver = new sky.NeighboursSolver();
+  const run = (side: number, until: number) => {
+    solver.reset({ side }, 1);
+    let first = 0;
+    for (let i = 0; i < until / 0.004; i++) {
+      solver.step();
+      const s = solver.read({} as sky.Pair);
+      if (!first && s.apart > s.near * 1.001) first = s.time;
+      if (sky.NeighboursSolver.merged(s)) return { first, merged: s.time };
+    }
+    return { first, merged: 0 };
+  };
+  // With 17 km/s sideways, a study from 2012 found the first pass after 3.9 and one galaxy after 5.9 billion years.
+  const slow = run(17, 7);
+  near(slow.first, 3.9, 0.08, 'first pass');
+  assert.ok(slow.merged > 3.9 && slow.merged < 6.5, `merged after ${slow.merged}`);
+  // With 100 km/s, they stay apart for ten.
+  assert.equal(run(100, 10).merged, 0);
+});

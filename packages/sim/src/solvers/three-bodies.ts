@@ -218,6 +218,8 @@ export const ROUND = 11.862;
 export type TrojanParams = {
   /** Mass of Jupiter, as a multiple of the real one. */
   heavy: number;
+  /** Who watches: 0 someone who turns along with Jupiter, 1 someone who stands still. It only changes the picture. */
+  still: number;
 };
 export type TrojanState = {
   /** Rounds of Jupiter. */

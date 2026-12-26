@@ -3,6 +3,7 @@ import { StateSolver } from '../state.ts';
 /** Jupiter: its pull (gravity times mass, m³/s²), its radius, and its mean speed around the Sun, m/s. */
 export const JUPITER = { gm: 1.26686534e17, radius: 7.1492e7, speed: 13_060, far: 7.7834e11 };
 export const SUN_GM = 1.32712440018e20;
+const YEAR = 3.15576e7;
 
 /** Half of the bend, for a pass with this speed far away and this closest distance. Exact. */
 export const bend = (speed: number, closest: number): number =>
@@ -35,6 +36,8 @@ function fall(at: number[], going: number[], dt: number, gm: number): void {
 /** How fast the probe comes, as seen from the Sun and while it is still far away, m/s. */
 export const COMES = 10_000;
 const START = 34 * JUPITER.radius;
+/** Speed of the probe at the start as seen from the planet, m/s. */
+export const seenFrom = (planet: number): number => Math.sqrt(COMES ** 2 + planet ** 2 + (2 * JUPITER.gm) / START);
 
 type Three = [number, number, number];
 const cross = (a: Three, b: Three): Three => [
@@ -182,6 +185,8 @@ export function wayAround(at: Three, going: Three): Way {
 export const THEN = { far: 5.4 * 1.495979e11, speed: 12_560 };
 /** How the probe came, as seen from the Sun: outward, and the way Jupiter goes, m/s. */
 export const CAME: Three = [12_800, 7600, 0];
+/** The close-up of the pass begins and ends this far from Jupiter, m. */
+export const AROUND = 20 * JUPITER.radius;
 
 export type PolesParams = {
   /** How far north of Jupiter it aims, m. */
@@ -202,7 +207,16 @@ export type PolesState = {
   lean: number;
   sun: number;
   stretch: number;
+  /** Then it flies around the Sun: years since it left Jupiter, and where it is and how fast, seen from the Sun, m and m/s. */
+  years: number;
+  place: number[];
+  speed: number[];
+  /** 1 once it has fallen into the Sun. */
+  burnt: number;
 };
+/** Once Jupiter is far behind, each step is this part of a year. */
+const YEARS = 1 / 40;
+const SUN_RADIUS = 6.957e8;
 
 /** A probe that comes from Earth passes Jupiter, and leaves on a new way around the Sun. */
 export class PolesSolver extends StateSolver<PolesParams, PolesState> {
@@ -211,20 +225,45 @@ export class PolesSolver extends StateSolver<PolesParams, PolesState> {
     const free: Three = [CAME[0], CAME[1] - THEN.speed, 0];
     const v = size(free);
     // `ahead` is a step at right angles to its way, in the plane of the planets.
-    const { at, going } = arrive(free, [(-free[1] / v) * ahead, (free[0] / v) * ahead, north], START);
+    const { at, going } = arrive(free, [(-free[1] / v) * ahead, (free[0] / v) * ahead, north], AROUND);
     const { lean, near, stretch } = PolesSolver.way(at, going);
-    return { time: 0, at, going, near: START, hit: 0, past: 0, lean, sun: near, stretch };
+    const [x, y, z] = leave(at, going);
+    return {
+      time: 0,
+      at,
+      going,
+      near: AROUND,
+      hit: 0,
+      past: 0,
+      lean,
+      sun: near,
+      stretch,
+      years: 0,
+      place: [THEN.far, 0, 0],
+      speed: [x, y + THEN.speed, z],
+      burnt: 0,
+    };
   }
   step(): void {
     const { s, dt } = this;
-    if (s.hit) return;
+    if (s.hit || s.burnt) return;
+    if (s.past) {
+      s.years += YEARS;
+      s.time += YEARS * YEAR;
+      // Close to the Sun it is so fast that it would fly through it within one step.
+      for (let i = 0; i < 10 && !s.burnt; i++) {
+        fall(s.place, s.speed, (YEARS * YEAR) / 10, SUN_GM);
+        if (s.sun < SUN_RADIUS && dot(s.place as Three, s.speed as Three) > 0 && s.years > 0.5) s.burnt = 1;
+      }
+      return;
+    }
     s.time += dt;
     fall(s.at, s.going, dt, JUPITER.gm);
     const r = Math.hypot(...s.at);
     s.near = Math.min(s.near, r);
     if (r < JUPITER.radius) s.hit = 1;
     const out = s.at.reduce((sum, v, i) => sum + v * (s.going[i] ?? 0), 0) > 0;
-    if (r > START && out) s.past = 1;
+    if (r > AROUND && out) s.past = 1;
   }
   /** The new way around the Sun. It is settled from the start: only a push of an engine could change it. */
   static way(at: readonly number[], going: readonly number[]): Way {
