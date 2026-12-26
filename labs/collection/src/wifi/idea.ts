@@ -65,6 +65,26 @@ const idea: SceneMaker<AntennaParams, AntennaState> = (kit) => {
   );
   const line = kit.moving(40, 'shade');
   const [up, down] = [kit.color('field'), kit.color('minus')];
+  // Of each spot of the picture: the way to it from the antenna, and the wave there in two parts, a quarter apart in time.
+  const spots = COLUMNS * ROWS;
+  const list = () => new Float64Array(spots);
+  const [toX, toY, early, late, solid] = [list(), list(), list(), list(), list()];
+  for (let j = 0, at = 0; j < ROWS; j++)
+    for (let i = 0; i < COLUMNS; i++, at++) {
+      const [across, along] = [i / (COLUMNS - 1) - 0.5, j / (ROWS - 1) - 0.5];
+      const [x, y] = [MIDDLE + across * WIDE - X, along * HIGH];
+      const r = Math.hypot(x, y);
+      const turn = (2 * Math.PI * r) / WAVE;
+      const strong = Math.min(1, 0.95 / Math.max(0.25, r));
+      toX[at] = x / Math.max(r, 1e-6);
+      toY[at] = y / Math.max(r, 1e-6);
+      early[at] = Math.cos(turn) * strong;
+      late[at] = Math.sin(turn) * strong;
+      solid[at] = r < 0.16 ? 0 : Math.min(1, (0.5 - Math.abs(across)) * 9, (0.5 - Math.abs(along)) * 9);
+    }
+  // How much of the wave goes that way: the sine of the angle between it and the antenna.
+  const share = list();
+  let leaning = Number.NaN;
   return {
     draw(s, p) {
       antenna.rotation.z = -p.lean;
@@ -75,20 +95,16 @@ const idea: SceneMaker<AntennaParams, AntennaState> = (kit) => {
         if (b < p.away / UNIT - 0.12) line.line(X + a, 0, 0.02, X + b, 0, 0.02);
       }
       line.show();
-      const [sin, cos] = [Math.sin(p.lean), Math.cos(p.lean)];
-      const k = (2 * Math.PI) / WAVE;
+      if (p.lean !== leaning) {
+        const [sin, cos] = [Math.sin(p.lean), Math.cos(p.lean)];
+        for (let at = 0; at < spots; at++) share[at] = Math.abs((toX[at] as number) * cos - (toY[at] as number) * sin);
+        leaning = p.lean;
+      }
+      const [now, quarter] = [Math.cos(s.phase), Math.sin(s.phase)];
       sheet.show((i, j) => {
-        const [x, y] = [MIDDLE + (i / (COLUMNS - 1) - 0.5) * WIDE - X, (j / (ROWS - 1) - 0.5) * HIGH];
-        const r = Math.hypot(x, y);
-        // The sine of the angle between this direction and the antenna.
-        const side = Math.abs(x * cos - y * sin) / Math.max(r, 1e-6);
-        const wave = Math.cos(k * r - s.phase * 1.0) * side * Math.min(1, 0.95 / Math.max(0.25, r));
-        const edge = Math.min(
-          1,
-          (0.5 - Math.abs(i / (COLUMNS - 1) - 0.5)) * 9,
-          (0.5 - Math.abs(j / (ROWS - 1) - 0.5)) * 9,
-        );
-        return [wave > 0 ? up : down, Math.min(0.9, Math.abs(wave) ** 0.8) * edge * (r < 0.16 ? 0 : 1)];
+        const at = j * COLUMNS + i;
+        const wave = ((early[at] as number) * now + (late[at] as number) * quarter) * (share[at] as number);
+        return [wave > 0 ? up : down, Math.min(0.9, Math.abs(wave) ** 0.8) * (solid[at] as number)];
       });
     },
   };

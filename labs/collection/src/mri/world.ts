@@ -36,25 +36,42 @@ const world: SceneMaker<HeadParams, HeadState> = (kit) => {
   kit.label('Echoes', [ECHO, -0.3 - SMALL / 2 - 0.12, 0]);
   const grey = kit.range(new Color('#05080b'), new Color('#ffffff'), 200);
   const [empty, newest] = [new Color('#10161d'), kit.color('push')];
+  // How bright a spot looks, from nothing to the brightest tissue.
+  const TONES = 2048;
+  const tones = Array.from({ length: TONES + 1 }, (_, i) => grey((i / TONES) ** 0.85));
   let shown = '';
+  let drawn = 0;
   return {
     draw(s, p) {
       const line = Math.floor(s.line);
-      const now = `${line} ${p.pause} ${p.wait} ${s.time < 0.2}`;
-      if (now === shown) return;
-      shown = now;
+      const now = `${p.pause} ${p.wait} ${s.time < 0.2}`;
+      if (now === shown && line === drawn) return;
       // Scanners set the brightness by the brightest tissue.
       const most = Math.max(...TISSUES.map(({ name }) => brightness(name, p.pause, p.wait)));
+      const { real, imaginary, echo } = s;
+      // Every line changes the whole picture.
       picture.show((i, j) => {
         const k = j * SIDE + i;
-        return [grey((Math.hypot(s.real[k] ?? 0, s.imaginary[k] ?? 0) / most) ** 0.85), 1];
+        const a = real[k] as number;
+        const b = imaginary[k] as number;
+        const tone = Math.round((Math.sqrt(a * a + b * b) / most) * TONES);
+        return [tones[Math.min(tone, TONES)] as Color, 1];
       });
       const last = lineAt(line - 1) + SIDE / 2;
-      echoes.show((i, j) => {
-        const loud = s.echo[j * SIDE + i] ?? 0;
+      const loudness = (i: number, j: number): readonly [Color, number] => {
+        const loud = echo[j * SIDE + i] ?? 0;
         if (line && line < p.lines && j === last) return [newest, 1];
         return loud > 0 ? [grey(Math.log10(1 + loud / most) / 3.4), 1] : [empty, 1];
-      });
+      };
+      // An echo is one row: the new ones, and the one that was the newest before.
+      if (now === shown && line > drawn)
+        for (let n = Math.max(0, drawn - 1); n < line; n++) {
+          const row = (lineAt(n) + SIDE / 2) % SIDE;
+          echoes.show(loudness, row, row + 1);
+        }
+      else echoes.show(loudness);
+      shown = now;
+      drawn = line;
     },
   };
 };

@@ -43,16 +43,28 @@ function blendGrids(from: Float64Array, to: Float64Array, share: number, out: Fl
   for (let i = 0; i < to.length; i++) out[i] = between(from[i] as number, to[i] as number, share);
 }
 
-/** All numbers in a row. Each list is written after its length. */
-function flatten(state: Numbers, into: number[]): void {
+/** How many numbers a state takes in a row. */
+function sizeOf(state: Numbers): number {
+  let size = 0;
   for (const key in state) {
     const value = state[key] as number | List;
-    if (typeof value === 'number') into.push(value);
+    size += typeof value === 'number' ? 1 : 1 + value.length;
+  }
+  return size;
+}
+/** Writes all numbers in a row, from `start` on. Each list is written after its length. Returns where the row ends. */
+function flatten(state: Numbers, into: Float64Array, start: number): number {
+  let at = start;
+  for (const key in state) {
+    const value = state[key] as number | List;
+    if (typeof value === 'number') into[at++] = value;
     else {
-      into.push(value.length);
-      for (let i = 0; i < value.length; i++) into.push(value[i] as number);
+      into[at++] = value.length;
+      into.set(value, at);
+      at += value.length;
     }
   }
+  return at;
 }
 function unflatten(state: Numbers, from: Float64Array, start: number): number {
   let at = start;
@@ -106,10 +118,11 @@ export abstract class StateSolver<P extends object, S extends object> implements
   }
 
   snapshot(): Uint8Array {
-    const numbers: number[] = [this.dice.state];
-    flatten(this.p as Numbers, numbers);
-    flatten(this.s as Numbers, numbers);
-    return new Uint8Array(new Float64Array(numbers).buffer);
+    const [p, s] = [this.p as Numbers, this.s as Numbers];
+    const numbers = new Float64Array(1 + sizeOf(p) + sizeOf(s));
+    numbers[0] = this.dice.state;
+    flatten(s, numbers, flatten(p, numbers, 1));
+    return new Uint8Array(numbers.buffer);
   }
 
   restore(snapshot: Uint8Array): void {

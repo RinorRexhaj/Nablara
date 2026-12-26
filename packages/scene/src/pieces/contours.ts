@@ -44,15 +44,14 @@ export class Contours {
     for (let j = 0; j + 1 < high; j++)
       for (let i = 0; i + 1 < wide; i++) {
         const at = j * wide + i;
-        const [a, b, c, d] = [values[at], values[at + 1], values[at + wide + 1], values[at + wide]] as number[] as [
-          number,
-          number,
-          number,
-          number,
-        ];
-        const [x, y, u, v] = [this.x(i), this.y(j), this.x(i + 1), this.y(j + 1)];
-        corner(step, piece, x, y, a, u, y, b, u, v, c);
-        corner(step, piece, x, y, a, u, v, c, x, v, d);
+        const a = values[at] as number;
+        const c = values[at + wide + 1] as number;
+        const x = this.x(i);
+        const y = this.y(j);
+        const u = this.x(i + 1);
+        const v = this.y(j + 1);
+        corner(step, piece, x, y, a, u, y, values[at + 1] as number, u, v, c);
+        corner(step, piece, x, y, a, u, v, c, x, v, values[at + wide] as number);
       }
   }
 }
@@ -76,23 +75,40 @@ function corner(
   const last = Math.floor(Math.max(a, b, c) / step - 0.5);
   for (let k = first; k <= last; k++) {
     const level = (k + 0.5) * step;
-    const [overA, overB, overC] = [a > level, b > level, c > level];
+    const overA = a > level;
+    const overB = b > level;
+    const overC = c > level;
     if (overA === overB && overB === overC) continue;
     // One corner lies alone on its side of the line, so the line crosses the two sides that meet there.
-    let [x, y, value, over] = [cx, cy, c, overC];
-    let [nextX, nextY, next, afterX, afterY, after] = [ax, ay, a, bx, by, b];
-    if (overB === overC) {
-      [x, y, value, over] = [ax, ay, a, overA];
-      [nextX, nextY, next, afterX, afterY, after] = [bx, by, b, cx, cy, c];
-    } else if (overA === overC) {
-      [x, y, value, over] = [bx, by, b, overB];
-      [nextX, nextY, next, afterX, afterY, after] = [cx, cy, c, ax, ay, a];
-    }
-    const [one, two] = [(level - value) / (next - value), (level - value) / (after - value)];
-    const [oneX, oneY] = [x + (nextX - x) * one, y + (nextY - y) * one];
-    const [twoX, twoY] = [x + (afterX - x) * two, y + (afterY - y) * two];
-    // The higher side has to be on the left.
-    if (over) piece(oneX, oneY, twoX, twoY, k);
-    else piece(twoX, twoY, oneX, oneY, k);
+    if (overB === overC) cross(level, k, piece, overA, ax, ay, a, bx, by, b, cx, cy, c);
+    else if (overA === overC) cross(level, k, piece, overB, bx, by, b, cx, cy, c, ax, ay, a);
+    else cross(level, k, piece, overC, cx, cy, c, ax, ay, a, bx, by, b);
   }
+}
+
+/** One piece of a line: across the two sides that meet in the corner `x, y`. `over` says whether that corner is the higher side. */
+function cross(
+  level: number,
+  line: number,
+  piece: Piece,
+  over: boolean,
+  x: number,
+  y: number,
+  value: number,
+  nextX: number,
+  nextY: number,
+  next: number,
+  afterX: number,
+  afterY: number,
+  after: number,
+): void {
+  const one = (level - value) / (next - value);
+  const two = (level - value) / (after - value);
+  const oneX = x + (nextX - x) * one;
+  const oneY = y + (nextY - y) * one;
+  const twoX = x + (afterX - x) * two;
+  const twoY = y + (afterY - y) * two;
+  // The higher side has to be on the left.
+  if (over) piece(oneX, oneY, twoX, twoY, line);
+  else piece(twoX, twoY, oneX, oneY, line);
 }

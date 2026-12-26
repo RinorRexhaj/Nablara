@@ -14,18 +14,23 @@ const DRY = 1e-3;
 const small = (a: number, b: number): number =>
   a * b <= 0 ? 0 : Math.sign(a) * Math.min(2 * Math.abs(a), 2 * Math.abs(b), Math.abs(a + b) / 2);
 
-/** Room to work in, for one length of channel. `h`, `level` and `u` hold two values for each cell: at its left and right edge. */
+/**
+ * Room to work in, for one length of channel. `h`, `level` and `u` hold two values for each cell: at its left and right edge.
+ * `v` holds how fast the water runs in each cell.
+ */
 class Room {
   readonly n: number;
   readonly h: Float64Array;
   readonly level: Float64Array;
   readonly u: Float64Array;
+  readonly v: Float64Array;
   readonly water: Float64Array;
   readonly flow: Float64Array;
   constructor(n: number) {
     this.n = n;
     const list = () => new Float64Array(2 * n);
     [this.h, this.level, this.u, this.water, this.flow] = [list(), list(), list(), list(), list()];
+    this.v = new Float64Array(n);
   }
 }
 
@@ -33,6 +38,8 @@ class Room {
  * Changes of water and flow, from what passes between neighbours: the equations of shallow water with a sea floor of any
  * shape. Water at rest stays at rest, none gets lost, and beaches can fall dry (method of Audusse and others, 2004).
  * At both ends, waves run out of the picture. `from` is 0 or `n`: where in the room the results go.
+ *
+ * After a delay, many steps run in one frame. So this loop makes no lists on its way, which slows some browsers down.
  */
 function changes(
   water: Float64Array,
@@ -42,18 +49,25 @@ function changes(
   room: Room,
   from: number,
 ): void {
-  const { n, h, level, u } = room;
-  const speed = (i: number) => ((water[i] as number) > DRY ? (flow[i] as number) / (water[i] as number) : 0);
+  const { n, h, level, u, v: speed } = room;
   for (let i = 0; i < n; i++) {
-    const [here, bed, v] = [water[i] as number, floor[i] as number, speed(i)];
-    const [left, right] = [Math.max(0, i - 1), Math.min(n - 1, i + 1)];
-    const [before, after] = [water[left] as number, water[right] as number];
+    const here = water[i] as number;
+    speed[i] = here > DRY ? (flow[i] as number) / here : 0;
+  }
+  for (let i = 0; i < n; i++) {
+    const here = water[i] as number;
+    const bed = floor[i] as number;
+    const v = speed[i] as number;
+    const left = i > 0 ? i - 1 : 0;
+    const right = i + 1 < n ? i + 1 : n - 1;
+    const before = water[left] as number;
+    const after = water[right] as number;
     // Close to the beach, each cell is flat.
     const smooth = here > 0.5 && before > 0.5 && after > 0.5;
     const top = here + bed;
     const dh = smooth ? small(here - before, after - here) / 2 : 0;
     const dl = smooth ? small(top - before - (floor[left] as number), after + (floor[right] as number) - top) / 2 : 0;
-    const du = smooth ? small(v - speed(left), speed(right) - v) / 2 : 0;
+    const du = smooth ? small(v - (speed[left] as number), (speed[right] as number) - v) / 2 : 0;
     const k = 2 * i;
     h[k] = here - dh;
     h[k + 1] = here + dh;
@@ -68,18 +82,27 @@ function changes(
   for (let i = -1; i < n; i++) {
     const a = i < 0 ? 0 : 2 * i + 1;
     const b = i + 1 < n ? 2 * i + 2 : 2 * n - 1;
-    const [ah, bh, al, bl] = [h[a] as number, h[b] as number, level[a] as number, level[b] as number];
-    const [au, bu] = [u[a] as number, u[b] as number];
+    const ah = h[a] as number;
+    const bh = h[b] as number;
+    const al = level[a] as number;
+    const bl = level[b] as number;
+    const au = u[a] as number;
+    const bu = u[b] as number;
     const top = Math.max(al - ah, bl - bh);
-    const [ha, hb] = [Math.max(0, al - top), Math.max(0, bl - top)];
-    const [ca, cb] = [Math.sqrt(G * ha), Math.sqrt(G * hb)];
-    const [slowest, fastest] = [Math.min(au - ca, bu - cb, 0), Math.max(au + ca, bu + cb, 0)];
+    const ha = Math.max(0, al - top);
+    const hb = Math.max(0, bl - top);
+    const ca = Math.sqrt(G * ha);
+    const cb = Math.sqrt(G * hb);
+    const slowest = Math.min(au - ca, bu - cb, 0);
+    const fastest = Math.max(au + ca, bu + cb, 0);
     const width = fastest - slowest;
     let mass = 0;
     let push = 0;
     if (width > 1e-9) {
-      const [qa, qb] = [ha * au, hb * bu];
-      const [pa, pb] = [qa * au + (G * ha * ha) / 2, qb * bu + (G * hb * hb) / 2];
+      const qa = ha * au;
+      const qb = hb * bu;
+      const pa = qa * au + (G * ha * ha) / 2;
+      const pb = qb * bu + (G * hb * hb) / 2;
       mass = (fastest * qa - slowest * qb + slowest * fastest * (hb - ha)) / width;
       push = (fastest * pa - slowest * pb + slowest * fastest * (qb - qa)) / width;
     }

@@ -378,12 +378,25 @@ through all 55 labs, both parts, one after the other for 16 minutes. Each scene 
 
 - **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17).
 - **The slowest 1% is a rough number here:** each spell had about 150 frames, so it is the two slowest of them.
-- **What takes long:** in `mri` part 2, single frames took 117 ms. Each new line of the scan paints 32,768 points again, one
-  by one. In `tsunami` and `wifi`, both part 1, they took about 40 ms, and in `motor` part 1 the slowest 1% came at 12 frames a second.
-  Why isn't proven yet. Twelve light scenes reached 16 to 23 ms too, so the browser's own waiting may be counted in.
+- **What took long:** in `mri` part 2, single frames took 117 ms. In `tsunami` and `wifi`, both part 1, they took about 40 ms,
+  and in `motor` part 1 the slowest 1% came at 12 frames a second. All four have been changed since; see below. Twelve light scenes
+  reached 16 to 23 ms too, so the browser's own waiting may be counted in.
 - **Eight scenes gave no numbers.** `bluesky` 2, `glasses` 1 and 2, `phases` 1, `rainbow` 1 and `wifi` 2 stand still until
   something is changed, and the test waited for movement. `orbit` 1 and `ship` 1 had already come to their end. In `cat` 2,
   `freekick` 1 and `mri` 2, turning wasn't measured. The test is repaired, but the iPhone hasn't run these again.
+
+**Why four scenes stuttered, and what changed.** Our own work in the slowest 1% of the frames, on finished builds with the
+processor of a Windows laptop slowed 6 times (**measured** 2026-12-26; not yet measured on the iPhone):
+
+| Scene | Cause | Now | Before → now |
+| --- | --- | --- | --- |
+| `mri` 2 | Each new line painted all echoes again, and each point took a slow colour conversion | Only new rows are painted, and colours come from a table with the same bytes | 47 → 18 ms |
+| `motor` 1 | While the magnets slide, their field was worked out anew for each frame | A magnet's field is worked out once and moves along with it | 38 → 11 ms |
+| `wifi` 1 | Every point of the wave was worked out from nothing in each frame | What stays the same is worked out once | 24 → 8 ms |
+| `tsunami` 1 | After any delay, up to 24 steps run in one frame to catch up | Each step costs a third, with the same numbers to the last bit | 9 → 7 ms |
+
+A small delay grows when the frame after it has to catch up. So a step that is cheap enough at 60 frames a second can still be too
+dear. The time step didn't change.
 
 A good iPhone is not a low Chromebook, and neither is a slowed processor: the graphics chip there is weaker. That test is still to come (S2).
 

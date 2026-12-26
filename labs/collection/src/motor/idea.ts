@@ -1,7 +1,7 @@
 import type { Kit, SceneMaker } from '@nablara/lab/kit';
 import { COPPER, Contours, limb, type Point } from '@nablara/scene/pieces';
 import { COIL, type LoopParams, type LoopState } from '@nablara/sim/magnets';
-import { magnetWires, potential } from '@nablara/sim/wires';
+import { potential } from '@nablara/sim/wires';
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { painted, pipe, plate } from '../shared/shapes.ts';
 import { COIL_SHOWN } from './index.ts';
+import { SlidingMagnets } from './magnets.ts';
 
 /** Half the width of the coil, and half its length. The axle lies along z, and the field between the magnets along x. */
 const W = 0.72;
@@ -48,30 +49,6 @@ const slice = (n: number, thinner = 0): [number, number][] => {
 };
 /** The same slice, turned round, is the magnet on the left. */
 const round = (points: readonly (readonly [number, number])[]) => points.map(([x, y]): [number, number] => [-x, -y]);
-
-/** The potential of both magnets, for a field of 1 tesla in the middle when they are together. */
-function magnetsAt(apart: number, grid: Contours): Float64Array {
-  // The lines bend sharply at the surface. A little thinner than it looks, the magnet hides that.
-  const right = slice(24, 0.06);
-  const at = (away: number) =>
-    [right, round(right)].flatMap((part, i) =>
-      magnetWires(
-        part.map(([x, y]) => [x + (i ? -away : away), y]),
-        1,
-      ),
-    );
-  const middle = potential(at(0), 0, 1e-3, SOFT) / 1e-3;
-  const wires = at(apart * AWAY.magnets);
-  const { wide, high } = grid;
-  const all = new Float64Array(wide * high);
-  // The picture is the same to the left and to the right.
-  for (let j = 0; j < high; j++)
-    for (let i = 0; i <= wide / 2; i++) {
-      const value = potential(wires, grid.x(i), grid.y(j), SOFT) / middle;
-      all[j * wide + i] = all[(j + 1) * wide - 1 - i] = value;
-    }
-  return all;
-}
 
 const idea: SceneMaker<LoopParams, LoopState> = (kit) => {
   kit.light([-2, 4, 3]);
@@ -110,6 +87,8 @@ const idea: SceneMaker<LoopParams, LoopState> = (kit) => {
   const grid = new Contours(-SIDE, SIDE, FLOOR, HIGHEST, 0.05);
   const lines = kit.strokes(9000, 'field', 1.6);
   const heads = kit.strokes(400, 'field', 1.8);
+  // The lines bend sharply at the surface. A little thinner than it looks, the magnet hides that.
+  const sliding = new SlidingMagnets(slice(24, 0.06), grid, AWAY.magnets, SOFT);
   let magnetic: Float64Array = new Float64Array();
   let drawnApart = -1;
   const pushes = [kit.arrow('push', 0.1), kit.arrow('push', 0.1)];
@@ -152,7 +131,7 @@ const idea: SceneMaker<LoopParams, LoopState> = (kit) => {
       whole.visible = !split.visible;
 
       // The field of the magnets, and of the two long sides of the coil.
-      if (apart !== drawnApart) magnetic = magnetsAt(apart, grid);
+      if (apart !== drawnApart) magnetic = sliding.at(apart * AWAY.magnets);
       drawnApart = apart;
       const [sin, cos] = [Math.sin(s.angle), Math.cos(s.angle)];
       const amps = (COIL_SHOWN * COIL.wires * s.current) / UNIT;

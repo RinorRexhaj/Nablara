@@ -1,7 +1,7 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  type Color,
+  Color,
   DataTexture,
   DoubleSide,
   DynamicDrawUsage,
@@ -88,6 +88,41 @@ export class HeightField extends Mesh<BufferGeometry, MeshLambertMaterial> {
   }
 }
 
+/** Splits the linear light from 0 to 1 into this many parts. In each, at most a few bytes begin. */
+const PARTS = 4096;
+let limits: Float64Array | undefined;
+let first: Uint8Array | undefined;
+/**
+ * The byte of a picture for each amount of light: the same one that three.js gives, but found in a table, because its own
+ * way takes a power for every spot. `limits[b]` is the least light that gives at least the byte `b`.
+ */
+function prepareBytes(): { limits: Float64Array; first: Uint8Array } {
+  if (limits && first) return { limits, first };
+  const color = new Color();
+  const out = { r: 0, g: 0, b: 0 };
+  const byte = (light: number): number => {
+    color.setRGB(light, 0, 0).getRGB(out as Color, SRGBColorSpace);
+    return Math.floor(out.r * 255);
+  };
+  limits = new Float64Array(257).fill(Number.POSITIVE_INFINITY);
+  limits[0] = 0;
+  for (let b = 1; b < 256; b++) {
+    let [below, above] = [limits[b - 1] as number, 1.001];
+    for (let n = 0; n < 60; n++) {
+      const middle = (below + above) / 2;
+      if (byte(middle) >= b) above = middle;
+      else below = middle;
+    }
+    limits[b] = above;
+  }
+  first = new Uint8Array(PARTS + 1);
+  for (let k = 0, b = 0; k <= PARTS; k++) {
+    while ((limits[b + 1] as number) <= k / PARTS) b++;
+    first[k] = b;
+  }
+  return { limits, first };
+}
+
 /** A flat picture made of numbers, such as how hot each spot is. Row 0 is at the bottom. */
 export class Sheet extends Mesh<PlaneGeometry, MeshBasicMaterial> {
   readonly across: number;
@@ -110,18 +145,25 @@ export class Sheet extends Mesh<PlaneGeometry, MeshBasicMaterial> {
     this.picture = picture;
   }
 
-  /** `paint` gives the colour of each spot, and how solid it is from 0 to 1. */
-  show(paint: (i: number, j: number) => readonly [Color, number]): void {
-    const color = { r: 0, g: 0, b: 0 };
-    for (let j = 0; j < this.high; j++)
-      for (let i = 0; i < this.across; i++) {
-        const [from, opacity] = paint(i, j);
-        from.getRGB(color as Color, SRGBColorSpace);
-        const k = (j * this.across + i) * 4;
-        this.data[k] = color.r * 255;
-        this.data[k + 1] = color.g * 255;
-        this.data[k + 2] = color.b * 255;
-        this.data[k + 3] = opacity * 255;
+  /** `paint` gives the colour of each spot, and how solid it is from 0 to 1. `from` and `to` limit it to some rows. */
+  show(paint: (i: number, j: number) => readonly [Color, number], from = 0, to = this.high): void {
+    const { data, across } = this;
+    const { limits, first } = prepareBytes();
+    const byte = (light: number): number => {
+      if (light >= 1) return 255;
+      if (!(light > 0)) return 0;
+      let b = first[Math.floor(light * PARTS)] as number;
+      while (light >= (limits[b + 1] as number)) b++;
+      return b;
+    };
+    for (let j = from, k = from * across * 4; j < to; j++)
+      for (let i = 0; i < across; i++, k += 4) {
+        const spot = paint(i, j);
+        const color = spot[0];
+        data[k] = byte(color.r);
+        data[k + 1] = byte(color.g);
+        data[k + 2] = byte(color.b);
+        data[k + 3] = spot[1] * 255;
       }
     this.picture.needsUpdate = true;
   }

@@ -202,7 +202,8 @@ export function addLine(
   const [columnR, columnI] = [new Float64Array(SIDE), new Float64Array(SIDE)];
   for (let y = 0; y < SIDE; y++) {
     const turn = (row * y) % SIDE;
-    const [c, s] = [COS[turn] as number, -(SIN[turn] as number)];
+    const c = COS[turn] as number;
+    const s = -(SIN[turn] as number);
     for (let x = 0; x < SIDE; x++) {
       const value = truth[y * SIDE + x] as number;
       columnR[x] = (columnR[x] as number) + value * c;
@@ -216,9 +217,12 @@ export function addLine(
     let [a, b] = [dice ? grain * dice.normal() : 0, dice ? grain * dice.normal() : 0];
     for (let x = 0; x < SIDE; x++) {
       const turn = (k * x) % SIDE;
-      const [c, s] = [COS[turn] as number, SIN[turn] as number];
-      a += (columnR[x] as number) * c + (columnI[x] as number) * s;
-      b += (columnI[x] as number) * c - (columnR[x] as number) * s;
+      const c = COS[turn] as number;
+      const s = SIN[turn] as number;
+      const inR = columnR[x] as number;
+      const inI = columnI[x] as number;
+      a += inR * c + inI * s;
+      b += inI * c - inR * s;
     }
     heardR[k] = a;
     heardI[k] = b;
@@ -229,19 +233,24 @@ export function addLine(
     let [a, b] = [0, 0];
     for (let k = 0; k < SIDE; k++) {
       const turn = (k * x) % SIDE;
-      const [c, s] = [COS[turn] as number, SIN[turn] as number];
-      a += (heardR[k] as number) * c - (heardI[k] as number) * s;
-      b += (heardI[k] as number) * c + (heardR[k] as number) * s;
+      const c = COS[turn] as number;
+      const s = SIN[turn] as number;
+      const inR = heardR[k] as number;
+      const inI = heardI[k] as number;
+      a += inR * c - inI * s;
+      b += inI * c + inR * s;
     }
     columnR[x] = a / (SIDE * SIDE);
     columnI[x] = b / (SIDE * SIDE);
   }
   for (let y = 0; y < SIDE; y++) {
     const turn = (row * y) % SIDE;
-    const [c, s] = [COS[turn] as number, SIN[turn] as number];
+    const c = COS[turn] as number;
+    const s = SIN[turn] as number;
     for (let x = 0; x < SIDE; x++) {
       const at = y * SIDE + x;
-      const [a, b] = [columnR[x] as number, columnI[x] as number];
+      const a = columnR[x] as number;
+      const b = columnI[x] as number;
       real[at] = (real[at] as number) + a * c - b * s;
       imaginary[at] = (imaginary[at] as number) + b * c + a * s;
     }
