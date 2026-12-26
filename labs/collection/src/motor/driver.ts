@@ -3,49 +3,41 @@ import { BoxGeometry, Color, Group, Mesh, MeshLambertMaterial, TorusGeometry } f
 
 const colors = (all: Record<string, string>) =>
   Object.fromEntries(Object.entries(all).map(([piece, hex]) => [piece, new Color(hex)])) as unknown as Clothes;
-const CLOTHES = colors({
-  skin: '#b57f58',
-  hair: '#2a2019',
-  shirt: '#c7a24f',
-  arms: '#c7a24f',
-  shorts: '#3c4854',
-  knees: '#3c4854',
-  socks: '#3c4854',
-  shoes: '#ece9e2',
-  trim: '#f1e6c8',
-});
+/** A pale shell, and dark joints. Yellow, orange and blue already have a meaning here. */
+const [SHELL, HANDS, DARK] = ['#e9ece9', '#d3d9d9', '#39434b'];
+export const ROBOT = colors({ skin: SHELL, hands: HANDS, shorts: DARK, trim: DARK, shoes: DARK, hair: '#161d23' });
 /** Sitting, with both hands on the wheel. */
 const SITTING: Pose = {
   hips: [-0.32, 0, 0],
   spine: [0.06, 0, 0],
   chest: [0.1, 0, 0],
   head: [0.18, 0, 0],
-  // Worked out from where the wheel is, so that the palms lie on its rim.
-  upper_arm_l: [-0.51, -0.52, -0.16],
-  upper_arm_r: [-0.51, 0.52, 0.16],
-  forearm_l: [-1.05, -0.1, 0],
-  forearm_r: [-1.05, 0.1, 0],
-  hand_l: [-0.2, 0, -0.22],
-  hand_r: [-0.2, 0, 0.22],
+  // Worked out from where the wheel is, so that the hands close around its rim.
+  upper_arm_l: [-0.66, -0.3, -0.03],
+  upper_arm_r: [-0.66, 0.3, 0.03],
+  forearm_l: [-0.96, -0.25, -0.41],
+  forearm_r: [-0.96, 0.25, 0.41],
+  hand_l: [0.76, 0.58, -0.06],
+  hand_r: [0.76, -0.58, 0.06],
   thigh_l: [-1.5, 0, 0.1],
   shin_l: [1, 0, 0],
   foot_l: [0.42, 0, 0],
   thigh_r: [-1.5, 0, -0.03],
   shin_r: [0.8, 0, 0],
 };
-/** Where the hips are, and the side that the driver sits on, m. */
+/** Where the hips are, and the side that the robot sits on, m. */
 const SEAT = [-0.1, 0.62, -0.37] as const;
 /** The right foot turns this far down as the pedal goes to the floor, from here on. */
 const [REST, PRESS] = [0.28, 0.4];
 
-/** Someone at the wheel whose right foot does what the pedal does. */
+/** A robot at the wheel, whose right foot does what the pedal does. */
 export class Driver extends Group {
   private readonly figure: Figure | null;
   private readonly pedal: Mesh;
 
   constructor(model: FigureModel | null) {
     super();
-    this.figure = model?.make(CLOTHES).pose(SITTING) ?? null;
+    this.figure = model?.make(ROBOT, 60).pose(SITTING) ?? null;
     if (this.figure) {
       this.figure.position.set(SEAT[0], SEAT[1] - 1, SEAT[2]);
       this.figure.rotation.y = Math.PI / 2;

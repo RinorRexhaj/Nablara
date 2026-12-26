@@ -9,6 +9,7 @@ import {
   type Material,
   type Matrix4,
   MeshLambertMaterial,
+  MeshPhongMaterial,
   type Object3D,
   Quaternion,
   type SkinnedMesh,
@@ -19,8 +20,11 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
-/** Made in Blender: assets/figure/build_figure.py. */
-const FILE = new URL('../../../../assets/figure/figure.glb', import.meta.url).href;
+/** Made in Blender: build_figure.py and build_robot.py in assets/figure. Both have the same joints. */
+const FILES = {
+  person: new URL('../../../../assets/figure/figure.glb', import.meta.url).href,
+  robot: new URL('../../../../assets/figure/robot.glb', import.meta.url).href,
+};
 
 /** What a figure is made of, in the order that the file counts in. */
 const PIECES = ['skin', 'hair', 'shirt', 'shorts', 'socks', 'shoes', 'hands', 'arms', 'eyes', 'trim', 'knees'] as const;
@@ -53,17 +57,20 @@ export class FigureModel {
   constructor(root: Object3D) {
     this.root = root;
   }
-  make(clothes: Clothes): Figure {
-    return new Figure(clone(this.root), clothes);
+  /** With `shine`, 0 to 100 or so, the sun glints on it. Skin and cloth have none. */
+  make(clothes: Clothes, shine = 0): Figure {
+    return new Figure(clone(this.root), clothes, shine);
   }
 }
 
-let loading: Promise<FigureModel | null> | null = null;
-/** Loads the figure once. Without it a scene can still run, so a failed download is no error: then there is no model. */
-export function loadFigure(): Promise<FigureModel | null> {
-  loading ??= new GLTFLoader()
+const loads = new Map<string, Promise<FigureModel | null>>();
+/** Loads a figure once. Without it a scene can still run, so a failed download is no error: then there is no model. */
+export function loadFigure(name: keyof typeof FILES = 'person'): Promise<FigureModel | null> {
+  const known = loads.get(name);
+  if (known) return known;
+  const loading = new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(FILE)
+    .loadAsync(FILES[name])
     .then(({ scene }) => {
       // Without it nobody would know what is cloth and what is skin.
       scene.traverse((part) => {
@@ -74,9 +81,10 @@ export function loadFigure(): Promise<FigureModel | null> {
     })
     .catch((error) => {
       console.warn('The figure did not load, so people are drawn simply.', error);
-      loading = null;
+      loads.delete(name);
       return null;
     });
+  loads.set(name, loading);
   return loading;
 }
 
@@ -93,10 +101,10 @@ const turned = new Quaternion();
 
 /** A person 1.8 m tall, in metres, standing on y = 0. */
 export class Figure extends Group {
-  readonly skin: SkinnedMesh<BufferGeometry, MeshLambertMaterial>;
+  readonly skin: SkinnedMesh<BufferGeometry, MeshLambertMaterial | MeshPhongMaterial>;
   private readonly joints = new Map<string, Turn>();
 
-  constructor(root: Object3D, clothes: Clothes) {
+  constructor(root: Object3D, clothes: Clothes, shine = 0) {
     super();
     this.add(root);
     root.updateMatrixWorld(true);
@@ -112,7 +120,9 @@ export class Figure extends Group {
     if (!skin) throw new Error('The figure has no body');
     (skin.material as Material).dispose();
     const map = paint(clothes);
-    const material = new MeshLambertMaterial({ map });
+    const material = shine
+      ? new MeshPhongMaterial({ map, shininess: shine, specular: 0x55595c })
+      : new MeshLambertMaterial({ map });
     material.addEventListener('dispose', () => map.dispose());
     this.skin = Object.assign(skin, { material }) as Figure['skin'];
     // Its box is that of the rest pose, and a diver leaves it.
