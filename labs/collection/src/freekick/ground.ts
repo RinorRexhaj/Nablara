@@ -7,6 +7,7 @@ import {
   type Color,
   DoubleSide,
   Float32BufferAttribute,
+  Group,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
@@ -60,8 +61,8 @@ class Flat {
   }
 }
 
-/** The mown pitch with its lines, the boards, the stand and the trees. All in metres, with the ball's place in the middle. */
-export function ground(): Mesh[] {
+/** The mown pitch with its lines. All in metres, with the ball's place in the middle. */
+export function lawn(): Mesh {
   const flat = new Flat();
   const [side, far] = [34, goal - 105];
   // Mown in bands, first one way and then the other, so every second one looks darker.
@@ -110,7 +111,11 @@ export function ground(): Mesh[] {
   arc(goal - 11, 9.15, -0.925, 0.925, 28);
   arc(goal - 11, 0.06, 0, 2 * Math.PI, 10);
 
-  // Boards without words on them, and the steps of the stand.
+  return flat.mesh();
+}
+
+/** The boards behind the goal, without words on them, and the stand with its people. */
+export function stand(): Group {
   const boards: BufferGeometry[] = [];
   const colored = (shape: BufferGeometry, color: Color) => {
     const count = shape.getAttribute('position').count;
@@ -148,7 +153,7 @@ export function ground(): Mesh[] {
   for (const shape of boards) shape.dispose();
   built.receiveShadow = built.castShadow = true;
 
-  return [flat.mesh(), built, crowd(start, deep, rows, wideStand)];
+  return new Group().add(built, crowd(start, deep, rows, wideStand));
 }
 
 /** Rows of people, painted once and shown again and again, each row from another place in the painting. */
@@ -192,7 +197,6 @@ function crowd(start: number, deep: number, rows: number, wide: number): Mesh {
   map.wrapS = RepeatWrapping;
   map.anisotropy = 4;
   const [at, uv]: [number[], number[]] = [[], []];
-  const high = 1.15;
   for (let i = 0; i < rows; i++) {
     const x = start + (i + 0.45) * deep;
     const y = AROUND.high + i * deep * AROUND.climb;
@@ -201,8 +205,8 @@ function crowd(start: number, deep: number, rows: number, wide: number): Mesh {
     const corners = [
       [x, y, -wide / 2, from, 0],
       [x, y, wide / 2, from + length, 0],
-      [x + 0.15, y + high, wide / 2, from + length, 1],
-      [x + 0.15, y + high, -wide / 2, from, 1],
+      [x + 0.15, y + AROUND.sits, wide / 2, from + length, 1],
+      [x + 0.15, y + AROUND.sits, -wide / 2, from, 1],
     ] as const;
     for (const k of [0, 1, 2, 0, 2, 3]) {
       const [a, b, c, u, v] = corners[k] as (typeof corners)[number];

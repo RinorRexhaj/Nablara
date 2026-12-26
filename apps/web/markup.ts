@@ -108,13 +108,13 @@ function labs(all: readonly Subject[]): string {
 }
 
 /** The pictures show both parts: the drawing on the left, the real place on the right. Those far down load when they are needed. */
-function card({ id, name, question, idea, andThen }: Card): string {
+function card({ id, name, question, idea, andThen, day }: Card): string {
   const load = id === CHARGED_PARTICLE.id ? '' : ' loading="lazy"';
   const picture = (part: string, ground: string) =>
     `<div data-ground="${ground}"><img src="/src/stills/${id}-${part}.jpg" alt=""${load} /></div>`;
   return `
         <li class="card" id="${id}">
-          <div class="pair" aria-hidden="true">${picture('idea', 'bench')}${picture('world', 'world')}</div>
+          <div class="pair" aria-hidden="true">${picture('idea', 'bench')}${picture('world', day ? 'day' : 'world')}</div>
           <div class="about">
             <p class="lab-name">${name}</p>
             <h3><a href="${addressOf(id)}">${question}</a></h3>

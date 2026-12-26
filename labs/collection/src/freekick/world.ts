@@ -1,9 +1,10 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { FigureModel } from '@nablara/scene/figure';
-import { BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
+import { AROUND, BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
 import { Group, Quaternion, Vector3 } from 'three';
 import { football } from './football.ts';
-import { frame, ground, wood } from './ground.ts';
+import { frame, lawn, stand, wood } from './ground.ts';
+import { PITCH } from './index.ts';
 import { Net } from './net.ts';
 import { Players } from './players.ts';
 
@@ -23,7 +24,8 @@ export const world =
     pitch.position.x = START;
     const net = new Net();
     const people = new Players(kit, model);
-    pitch.add(...ground(), frame(), net, wood(), people);
+    const behind = stand();
+    pitch.add(lawn(), behind, frame(), net, wood(), people);
 
     const ball = football(kit, RADIUS);
     ball.castShadow = true;
@@ -68,6 +70,8 @@ export const world =
         }
         const [a = 0, , c = 0] = s.side;
         push.set(bx, by, bz, a, 0, c, s.touched ? 0 : 0.22, RADIUS);
+        // Turned round by hand, the camera would end up among the people there.
+        behind.visible = kit.camera.position.x < START + (PITCH.goal + AROUND.boards) / UNIT;
         net.push(s.at, BALL.radius, s.inside > 0.5);
         people.show(s, p, time, goal);
       },

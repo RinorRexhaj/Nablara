@@ -74,8 +74,8 @@ export interface Pitch {
 export const GOAL = { width: 7.32, height: 2.44, depth: 2, post: 0.06 };
 /** A player from the front: half as wide as the shoulders, and as tall, m. The wall jumps this high. */
 export const PLAYER = { half: 0.27, thick: 0.12, height: 1.8, jump: 0.2 };
-/** Behind the goal: the boards with advertising, and the stand, which starts at the boards' top and climbs, m. */
-export const AROUND = { boards: 7, high: 0.9, stand: 9, climb: 0.5, end: 24 };
+/** Behind the goal: the boards with advertising, and the stand, which starts at the boards' top and climbs, m. Its people sit `sits` high. */
+export const AROUND = { boards: 7, high: 0.9, stand: 9, climb: 0.5, end: 24, sits: 1.15 };
 
 /**
  * How football grass treats a ball. It gives back this share of the speed that the ball comes down with. Dropped from 2 m, the
@@ -358,8 +358,8 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
       s.going[0] = -GIVES.boards * (s.going[0] as number);
       s.touched ||= 6;
     }
-    const seats = AROUND.high + (x - stand) * AROUND.climb;
-    if ((x > stand && x < goal + AROUND.end && y < seats) || x > goal + AROUND.end + 12) {
+    const heads = AROUND.high + (x - stand) * AROUND.climb + AROUND.sits;
+    if ((x > stand && x < goal + AROUND.end && y < heads) || x > goal + AROUND.end + 12) {
       s.touched ||= 6;
       s.lies = 1;
     }
