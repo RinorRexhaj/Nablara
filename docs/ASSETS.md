@@ -68,7 +68,8 @@ part its name, role, pivot, joint and collision shape.
   [human base meshes](https://www.blender.org/download/demo-files/), version 1.4.1, which are free for any use (CC0). The manifest
   has the address and the checksum of the file. The file itself is not in the repository.
 - **What the script does:** it cuts shirt, shorts, socks and hair out of that body, smooths them and moves them outward, makes
-  the shoes, takes away the skin underneath, and adds the joints. Nobody is ever shown undressed.
+  the shoes, takes away the skin underneath, and adds the joints. Nobody is ever shown undressed. Hands, arms
+  and knees are pieces of their own, so gloves, long sleeves and long trousers are only a matter of colour.
 - **How it gets its colours:** each point's texture coordinate says which piece it belongs to and how much sky it sees. The code
   makes a tiny picture of 16 × 8 pixels for each person. So everyone can be dressed differently and still be one draw call.
 - **Traps:** optimisers throw away texture coordinates that no material uses, and then everyone is the colour of skin.

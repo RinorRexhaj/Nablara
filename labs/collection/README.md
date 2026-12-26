@@ -9,7 +9,7 @@ from [`packages/lab`](../../packages/lab), so a lab is only its physics, its wor
 | `packages/sim/test/<id>.test.ts` | A check against an exact answer, and what has to stay the same |
 | `labs/collection/src/<id>/index.ts` | Everything that is said and everything that can be changed, for both parts. No three.js |
 | `labs/collection/src/<id>/idea.ts` | The scene of "The idea", on the pale bench |
-| `labs/collection/src/<id>/world.ts` | The scene of "In the real world", in the dark |
+| `labs/collection/src/<id>/world.ts` | The scene of "In the real world", in the dark, or by day with `day: true` |
 | `labs/collection/src/catalogue.ts` | The list. The site makes the lab's pages, card and menu entry from it |
 
 ## The parts of a part
@@ -25,9 +25,11 @@ from [`packages/lab`](../../packages/lab), so a lab is only its physics, its wor
 - **`goals`** have to be reached by doing something. `by` is one way to get there, and a test follows it.
 - **`say`** may change only when something changes in kind, because screen readers read it out each time.
 
+- **`arrival`** lets the settings run once from other ones to the start when the page opens.
 - **`picture`** is the moment that the card shows: some seconds after a start with these settings. `frame` picks the square of
   it that goes on the card: how far right and down its middle is, and its size, all as shares of the picture's height. Look at
   it with `#picture` at the end of the lab's address.
+- **`timeLabel`** can be a function of the state and the view, for a part with two kinds of time.
 
 Scenes and readouts get a state that lies between two steps. Round what is a whole number before you show it.
 
@@ -37,6 +39,14 @@ Scenes and readouts get a state that lies between two steps. Round what is a who
 for a shape that changes all the time, such as a bent wheel or a filling balloon. Balls, dots, lines, pictures and people are in
 [`@nablara/scene/pieces`](../../packages/scene/src/pieces). What only a few labs share is in [`src/shared`](src/shared): an
 airliner, a boat, water that is cut open, a scanner, a jet of dots, needles, the Moon's face and more.
+
+- **A place by day:** `kit.daylight()` gives sky, sun and shadow. The pieces have ground with hills, ridges, clouds, trees and
+  houses.
+- **Many things in few draw calls:** `painted` joins shapes of different colours into one. `Arrows` draws all arrows at once.
+  Repeat scenery with an `InstancedMesh`.
+- **Field lines:** `Contours` follows a flat potential along its lines, for example the one from `wires`.
+- **Something to take by hand:** `kit.handle`. What it changes also needs a slider, with `live: true`.
+- **People:** `loadFigure` from `@nablara/scene/figure`. Load it together with the scene, as `skater` does.
 
 ## Rules of thumb
 

@@ -1,7 +1,8 @@
 # Plan: improving labs 2 to 10
 
-**Status: approved on 2026-12-26, with the download of the figure.** Step 1 and step 2, the pilot, are built. Now the owner
-looks at the pilot, and nothing after it is started before that.
+**Status: built on 2026-12-26, all five steps.** The owner approved the plan with the download of the figure, looked at the
+pilot, and asked for interesting backgrounds in the other labs too, without more people or details. What each lab looked like
+before stands under "Now". What came out differently is [at the end](#what-came-out-differently).
 
 This answers the owner's notes of 2026-12-26 on the first ten labs. There was no note on lab 1, so it stays as it is.
 
@@ -237,6 +238,16 @@ Without it I would shape a simpler figure by script. It would be better than tod
 
 Every step ends with all tests, new pictures for the cards, and a check of size and speed. It all stays on `feat/next-labs`
 until you say otherwise.
+
+## What came out differently
+
+- **Car (3):** drawn by code instead of a Blender model. So its pieces can glow, turn and be put away, and the page loads no
+  extra file.
+- **Plane (5):** the calm field has depth, and only the stroke stays in one slice, as the plan allowed. The field is worked out
+  once from the charges on the skin, not on a grid.
+- **Skater (8):** the rink lies in the open among snowy hills, so that it has a landscape.
+- **Coaster (9):** the train is drawn by code too. Its riders are still the simple figures.
+- **Free kick (10):** see the pilot's rows in [DECISIONS.md](DECISIONS.md).
 
 ## Sources
 

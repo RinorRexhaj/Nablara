@@ -166,6 +166,13 @@ These run on the built site. Any console error also fails a test.
 - No console error, and no problem that axe can find.
 - The people in `freekick` come from their model, and when its file is lost the lab runs with simple ones.
 
+**Taking things by hand** ([taking-hold.spec.ts](../apps/web/tests/taking-hold.spec.ts)):
+
+- The magnet beside the compass, its north end, the compass above Earth, a magnet of the motor and the charged ball can be
+  taken. The pointer shows a hand, only the right sliders follow, and the scene doesn't turn. A press beside them turns the
+  scene and changes no slider.
+- The pieces of the motor come together once and stay together. A key ends that at once, and with motion off it doesn't play.
+
 Not part of the checks, because it takes minutes: on 2026-12-26 a script used every slider at both ends, every choice, every
 button and both views of all 108 parts while they ran, 1,548 presses in all. No error came up and no scene went blank
 (**measured**). Do that again after a change to the shared scene pieces.

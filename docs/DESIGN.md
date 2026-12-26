@@ -20,7 +20,9 @@ The opening page, the page of labs and both parts of [lab 1](../labs/charged-par
 - **One calculation, shown two ways.** "The idea" is always a drawing on a pale workbench. "In the real world" is always
   the real place, such as the night sky in lab 1. Cards and the opening page repeat that pair.
 - **A real place can be by night or by day.** Night is dark, with pale lines. Day has a sky, the sun, shadows and grass
-  (`day: true` in a lab's `index.ts`). `freekick` is the first by day, as a pilot: the owner looks at it before others follow.
+  (`day: true` in a lab's `index.ts`). By day are `freekick`, `generator`, `skater`, `coaster`, `motor` and, under a storm, `plane`.
+- **A real place has an interesting background:** a landscape, a street or a park that belongs to the example. It needs no
+  crowd and no small details. It is paler and quieter than what the lab is about, and never hides it.
 - **The interface is black, white and grey.** If something is coloured, it is physics.
 - **One dark interface.** There is no light theme at launch.
 - **Headings use Barlow**, served from our own files.
@@ -45,7 +47,7 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 | Camera | Two or three named presets: "3D", and one or two flat views that show the idea best. Orbit has no roll and a clamped pitch. Dragging an object never orbits | The core task can be finished without orbiting |
 | Projection | Set by the preset: "3D" has perspective, and the flat views are orthographic and to scale. Turning a flat view by hand goes back to 3D | In orthographic presets, on-screen lengths match state within 1 px |
 | Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
-| Direct manipulation | Every handle has 1 or 2 degrees of freedom and shows its axis or plane while dragged | No drag moves an object along the view direction |
+| Direct manipulation | A thing that can be taken moves along a line, on a plane or on a ball, and changes one or two settings that also have a slider. The pointer becomes a hand over it. Where the way isn't obvious, a line shows it while the thing is held | No drag moves an object along the view direction. The slider follows, keeps its steps, and stops where it ends |
 | Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
 | Readouts in the scene | At most three, at the top right, for what the learner tries to reach. One small chart at the bottom right, for something that has to be seen over time | Legible at the default preset on an 11.6-inch screen. They cover neither the key nor each other |
 | Arrows in the scene | Named in plain words, beside a small arrow drawn like the one it names. The names never turn with the arrows: they stand above the turn, clear of the arrows where there is room, and move only as the turn itself moves along. Length is in proportion to the value. If the values differ too much for that, the length grows more slowly and the lab says so | Over one turn the names stay in place, or only glide along |
@@ -90,6 +92,8 @@ This is part of done, not a later pass.
   edge, with rays that fade to red. The folds and rays are drawn, not computed, and the page says so.
 - **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
 - **Magnitude** is carried by lightness and length.
+- **A field may move.** Needles swing into place as real ones do, and lines bend while something turns, because the solver works
+  that out. Marks that run along a line only show its direction, and the lab says that nothing flows there.
 - **Line density never carries magnitude alone.** Flat slices of a 3D field get the spacing wrong, so learners would read
   a false strength.
 - Every field view must still read in greyscale and with common colour-vision differences.
@@ -104,7 +108,8 @@ This is part of done, not a later pass.
 - **By day, things keep the colours that people know**: grass, shirts, a sky. No shirt has the colour of an arrow or a path,
   and nobody wears the colours of a real club on purpose. What is far away is paler.
 - **People are clean, softly lit figures with real shapes, not photos.** They are always dressed, and drawn from one model
-  ([ASSETS.md](ASSETS.md#the-figure)). The labs from before the pilot still have the plain person made of tubes.
+  ([ASSETS.md](ASSETS.md#the-figure)). `freekick`, `skater` and `motor` have them. All other labs still have the plain person made
+  of tubes, or none.
 
 ## Layout and states
 
@@ -149,6 +154,9 @@ This is part of done, not a later pass.
   cards is a working default.
 - **Opening a lab:** the words and a still picture show at once, then the running lab takes their place without anything
   moving. For people who turn motion off it opens paused. Only a lab embedded in another site waits for a press.
+- **A part may arrive:** its settings run once from other ones to the start, in at most three seconds, while time stands still.
+  Any key or press ends that at once, and with motion off it doesn't happen. So far only the motor does it, to show its pieces.
+- **A view may have its own time**, as the close view of the car's motor has. The note about time then changes with the view.
 - **Loading:** procedural geometry first, authored apparatus when it arrives.
 - **Errors:** WebGL unavailable, WebGL context lost, and asset failed to load each need a plain message that says what the
   learner can do next.

@@ -47,6 +47,10 @@ out. The checks are in [`packages/sim/test`](../packages/sim/test/), and each te
 | --- | --- | --- |
 | `gyro`, `cat`, `spin` | The whole spin is kept by the way the step is written | Exact turning speeds; a straight body can't turn over |
 | `ball-flight` | Drag, a push to the side from the spin, and one rule for each thing the ball can touch | The parabola and the exact circle; e² of the height after a bounce; 3/5 of the speed once a sliding ball rolls |
+| `magnets` | A needle swings on its pin, and 178 more on the table each do the same. Motor, car and generator turn on the same kind of sum | How often a needle swings; a single compass, bit for bit; the speed at which a motor's own voltage balances the battery |
+| `wires` | Closed sums for long wires with a current, and for magnets as the currents round their rim | Ampère's law; the exact field in and around a round magnet |
+| `loop` | It slides along a closed track whose height, bends and leaning curves come from the settings. Brakes and a chain take over behind the loop | 2.5 times the radius to get round; the push at the bottom; what the chain puts in is what the brakes take out |
+| `lightning`, `skin` | Electrons run until nothing pushes them; a stroke grows on a grid from square to square; the charge on each piece of a plane's skin | The field of a metal ball in an even field: three times as strong at its top, none inside, a dipole outside |
 | `gas` | Every molecule flies and collides | The gas law and Maxwell's curve |
 | `artery`, `inner-ear` | Rings of liquid that drag on each other, stepped so that any step length is stable | Hagen and Poiseuille; the exact answer for a sudden turn |
 | `orbit` | Leapfrog | Kepler, and the ellipse of the exact answer |

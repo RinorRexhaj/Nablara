@@ -207,11 +207,22 @@ rendering smooth but can add a frame of input delay and makes seeking asynchrono
 `@react-three/rapier` is not used. It ties physics to React's frame loop, can't run field, optics or wave solvers, and
 version 2.2 pins an older, non-deterministic Rapier build.
 
+## Taking things by hand
+
+A scene names what can be taken with `kit.handle`: where the thing is, how far around it a press counts, the line, plane or ball
+that it moves on, and which settings belong to a place. [`handles.ts`](../packages/lab/src/handles.ts) does the rest. The
+settings go the same way as those of a slider: they are kept to its steps and its ends
+([`settle.ts`](../packages/lab/src/settle.ts)), logged by the runner and replayed. So a drag can't reach anything that the
+keyboard can't, and the view still never steps the solver.
+
+`arrival` in a part's `index.ts` lets its settings run from other ones to the start when the page opens. The runner stands at
+its first moment until then, so the arrival is no part of the run.
+
 ## Loading models
 
 **The figure of a person** is the only model that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
 fetches it once for all scenes, gives every person their own clothes, and turns the joints. A lab asks for it together with its
-scene, as in [`freekick/index.ts`](../labs/collection/src/freekick/index.ts). If the file doesn't come, or has lost its
+scene, as `freekick`, `skater` and `motor` do in their `index.ts`. If the file doesn't come, or has lost its
 clothes, the people are drawn from tubes as before, and the lab runs on. Every person is one draw call, and one more for their
 shadow.
 
