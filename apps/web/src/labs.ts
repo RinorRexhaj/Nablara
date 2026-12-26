@@ -8,6 +8,8 @@ export interface Card {
   idea: string;
   /** What they do with it in part 2. */
   andThen: string;
+  /** Part 2 is by day. */
+  day?: boolean | undefined;
 }
 /** Part 2 of a lab has a page of its own, under the lab's. */
 export const REAL_WORLD = 'real-world/';

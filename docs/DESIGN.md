@@ -19,6 +19,8 @@ The opening page, the page of labs and both parts of [lab 1](../labs/charged-par
 
 - **One calculation, shown two ways.** "The idea" is always a drawing on a pale workbench. "In the real world" is always
   the real place, such as the night sky in lab 1. Cards and the opening page repeat that pair.
+- **A real place can be by night or by day.** Night is dark, with pale lines. Day has a sky, the sun, shadows and grass
+  (`day: true` in a lab's `index.ts`). `freekick` is the first by day, as a pilot: the owner looks at it before others follow.
 - **The interface is black, white and grey.** If something is coloured, it is physics.
 - **One dark interface.** There is no light theme at launch.
 - **Headings use Barlow**, served from our own files.
@@ -80,8 +82,10 @@ This is part of done, not a later pass.
   apart. Nothing in that lab has a charge.
 - **Real light has its real colour**, and so do a few things that people know by theirs, such as blood. The colour of a
   wavelength comes from [`colour.ts`](../packages/sim/src/colour.ts).
-- **Green is only light**, from the sky or from a lamp that is green. It is never a button, a tick or land. In lab 1, every
-  light marks one computed landing.
+- **Green is light, or by day grass and trees.** Light comes from the sky or from a lamp that is green. Green is never a
+  button, a tick or an arrow. In lab 1, every light marks one computed landing.
+- **By day, paths and arrows have the bench's colours with a white edge**, so that they stand out from grass, sky and people
+  alike. The words over the scene stand on pale plates.
 - **The light has the shape of the real aurora:** folded curtains along the magnet's lines, sharp and green at the lower
   edge, with rays that fade to red. The folds and rays are drawn, not computed, and the page says so.
 - **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
@@ -97,6 +101,10 @@ This is part of done, not a later pass.
   where people have to tell them apart or know the thing by its shine.
 - One shared library of 8 to 12 materials across all labs, so they look like one product.
 - Apparatus stays quiet and neutral. The physics gets the colour.
+- **By day, things keep the colours that people know**: grass, shirts, a sky. No shirt has the colour of an arrow or a path,
+  and nobody wears the colours of a real club on purpose. What is far away is paler.
+- **People are clean, softly lit figures with real shapes, not photos.** They are always dressed, and drawn from one model
+  ([ASSETS.md](ASSETS.md#the-figure)). The labs from before the pilot still have the plain person made of tubes.
 
 ## Layout and states
 

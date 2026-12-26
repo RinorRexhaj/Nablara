@@ -48,7 +48,13 @@ export function LabPage({ lab, scenes, pages, allLabs }: LabPageProps) {
 
   return (
     <div className="lab">
-      <Parts here={part} pages={pages} done={{ idea: idea.finished, world: world.finished }} onOpen={open} />
+      <Parts
+        here={part}
+        day={lab.world.day}
+        pages={pages}
+        done={{ idea: idea.finished, world: world.finished }}
+        onOpen={open}
+      />
       {part === 'idea' ? (
         <Part
           key="idea"
@@ -64,7 +70,7 @@ export function LabPage({ lab, scenes, pages, allLabs }: LabPageProps) {
           key="world"
           model={world}
           scene={scenes.world}
-          ground="world"
+          ground={lab.world.day ? 'day' : 'world'}
           question={lab.question}
           focus={focus}
           next={world.finished ? { label: 'See all labs', url: allLabs } : null}

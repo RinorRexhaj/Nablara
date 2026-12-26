@@ -9,6 +9,8 @@ export interface View {
   from: Triple;
   /** Half the width and height that must fit on screen, in scene units. */
   fit: [halfWidth: number, halfHeight: number];
+  /** What this view looks at, if not the middle of the scene. Turned by hand, the scene then turns about it. */
+  at?: Triple;
   /** Moves the picture this far to the left, in scene units, to leave room for something on the right. */
   aside?: number;
   /** Flat views have no perspective, so lengths on screen are true. Use them to measure and compare. */
@@ -43,6 +45,7 @@ export class Viewpoint {
   private readonly deep = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.05, 100);
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0.05, 100);
   private readonly orbit: OrbitControls;
+  private readonly middle: Triple;
   private readonly changed: () => void;
   private aspect = 1;
   private height = 1;
@@ -57,6 +60,7 @@ export class Viewpoint {
     this.views = views;
     this.changed = changed;
     this.orbit = new OrbitControls(this.deep, canvas);
+    this.middle = middle;
     this.orbit.target.set(...middle);
     this.orbit.enablePan = false;
     this.orbit.minPolarAngle = 0.15;
@@ -79,6 +83,7 @@ export class Viewpoint {
     const [halfWidth, halfHeight] = view.fit;
     const half = Math.max(halfHeight, halfWidth / this.aspect);
     this.pixelsPerUnit = this.height / 2 / half;
+    this.orbit.target.set(...(view.at ?? this.middle));
     this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, view);
   }
 

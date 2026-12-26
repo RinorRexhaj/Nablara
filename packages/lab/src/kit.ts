@@ -1,5 +1,16 @@
 import type { ViewAxes } from '@nablara/controls/directions';
-import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, segments, type Turning, token, Viewpoint } from '@nablara/scene';
+import {
+  Arrow,
+  ArrowNames,
+  disposeOf,
+  type Ground,
+  Ribbon,
+  Stage,
+  segments,
+  type Turning,
+  token,
+  Viewpoint,
+} from '@nablara/scene';
 import {
   between,
   Curve,
@@ -13,6 +24,7 @@ import {
   type Point,
   Rod,
   shine,
+  sky,
   solid,
   stars,
   surroundings,
@@ -21,6 +33,7 @@ import {
   type BufferGeometry,
   Color,
   DirectionalLight,
+  Fog,
   HemisphereLight,
   type LineSegments,
   Mesh,
@@ -56,10 +69,13 @@ export interface SceneEvents {
 }
 
 const UP = new Vector3(0, 1, 0);
+const WHITE = new Color(0xffffff);
 
-/** What scenes are made with. It knows whether they stand on the pale bench or in the real, dark world. */
+/** What scenes are made with. It knows whether they stand on the pale bench, or in the real world by night or by day. */
 export class Kit {
-  readonly ground: 'bench' | 'world';
+  readonly ground: Ground;
+  /** Whether things stand in each other's light. */
+  shadows = false;
   readonly scene = new Scene();
   readonly names: ArrowNames;
   /** Where the names of the arrows stand: above this turn. */
@@ -68,7 +84,7 @@ export class Kit {
   private around: Texture | null = null;
   private readonly finishes: MeshStandardMaterial[] = [];
 
-  constructor(ground: 'bench' | 'world', names: ArrowNames, viewpoint: Viewpoint) {
+  constructor(ground: Ground, names: ArrowNames, viewpoint: Viewpoint) {
     this.ground = ground;
     this.names = names;
     this.viewpoint = viewpoint;
@@ -86,15 +102,16 @@ export class Kit {
     return this.viewpoint.chosen;
   }
 
-  /** The colour with this job on this ground. */
+  /** The colour with this job on this ground. By day, arrows and paths have the colours of the pale bench. */
   color(role: Role | 'ground'): Color {
     if (role === 'ground') return token(`--${this.ground}`);
+    const ground = this.ground === 'day' ? 'bench' : this.ground;
     if (role === 'glow') return token('--phys-glow');
-    if (/^(field|going|push|plus|minus|hot)$/.test(role)) return token(`--phys-${role}-${this.ground}`);
+    if (/^(field|going|push|plus|minus|hot)$/.test(role)) return token(`--phys-${role}-${ground}`);
     if (this.ground === 'world' && role === 'shade') return between(token('--world'), token('--world-body'), 0.55);
     if (this.ground === 'world' && role === 'line') return between(token('--world'), token('--world-lit'), 0.45);
-    if (this.ground === 'bench' && role === 'lit') return token('--bench-land');
-    return token(`--${this.ground}-${role}`);
+    if (ground === 'bench' && role === 'lit') return token('--bench-land');
+    return token(`--${ground}-${role}`);
   }
 
   /** Colours from one to another, for a value from 0 to 1. */
@@ -122,7 +139,7 @@ export class Kit {
   solid(
     shapes: Partial<Record<Role, readonly BufferGeometry[]>>,
     {
-      edge = this.ground === 'bench' ? 'shade' : 'line',
+      edge = this.ground === 'world' ? 'line' : 'shade',
       edgeOpacity = 1,
     }: { edge?: Role | null; edgeOpacity?: number } = {},
   ): Mesh<BufferGeometry, MeshLambertMaterial> {
@@ -172,12 +189,14 @@ export class Kit {
   path(role: Role | Color, { width = 3, most = 4000, spacing = 0.02 } = {}): Path {
     const path = new Path(most, typeof role === 'string' ? this.color(role) : role.clone(), width, spacing);
     this.add(path);
+    if (this.ground === 'day') this.add(path.outline(WHITE, width + 2.5));
     return path;
   }
 
   /** An arrow whose length means something. With a `name`, the name stands above the turn that the arrow is on. */
   arrow(role: 'going' | 'push' | 'field', head: number, name?: string): Force {
     const force = new Force(this.color(role), head);
+    if (this.ground === 'day') force.outline(WHITE, head);
     if (name) this.names.add(name, role, force);
     this.add(force);
     return force;
@@ -202,6 +221,42 @@ export class Kit {
     const lamp = new DirectionalLight(0xffffff, (bench ? 1.6 : 2.6) * strength);
     lamp.position.set(...from);
     this.add(lamp, new HemisphereLight(0xffffff, bench ? 0xaab4b8 : 0x3a4a5c, (bench ? 2.4 : 0.9) * strength));
+    return lamp;
+  }
+
+  /**
+   * A real place by day: the sky, the sun and what it lights up from the ground. Shadows fall within `reach` of `middle`. Things
+   * far away fade into the haze between `clear` and `gone`.
+   */
+  daylight({
+    sun = [-3, 5, 4] as Point,
+    middle = [0, 0, 0] as Point,
+    reach = 3,
+    clear = 14,
+    gone = 60,
+    map = 1024,
+  } = {}): DirectionalLight {
+    const haze = this.color('ground');
+    this.add(sky(haze, token('--day-high')));
+    this.scene.fog = new Fog(haze, clear, gone);
+    const lamp = new DirectionalLight(0xfff0d8, 2.7);
+    const from = new Vector3(...sun).normalize().multiplyScalar(reach * 3);
+    lamp.position.set(...middle).add(from);
+    lamp.target.position.set(...middle);
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(map, map);
+    lamp.shadow.radius = 2;
+    lamp.shadow.normalBias = reach / 300;
+    Object.assign(lamp.shadow.camera, {
+      left: -reach,
+      right: reach,
+      top: reach,
+      bottom: -reach,
+      near: reach,
+      far: reach * 5,
+    });
+    this.shadows = true;
+    this.add(lamp, lamp.target, new HemisphereLight(0xdcebff, 0x8a9a70, 1.45));
     return lamp;
   }
 
@@ -286,13 +341,7 @@ export class LabScene<P extends object, S extends object> {
   private readonly unsubscribe: () => void;
   private launches = -1;
 
-  constructor(
-    host: HTMLElement,
-    model: LabModel<P, S>,
-    ground: 'bench' | 'world',
-    make: SceneMaker<P, S>,
-    events: SceneEvents,
-  ) {
+  constructor(host: HTMLElement, model: LabModel<P, S>, ground: Ground, make: SceneMaker<P, S>, events: SceneEvents) {
     this.model = model;
     this.events = events;
     this.ground = token(`--${ground}`);
@@ -314,6 +363,7 @@ export class LabScene<P extends object, S extends object> {
     );
     this.kit = new Kit(ground, new ArrowNames(host), this.viewpoint);
     this.drawing = make(this.kit);
+    if (this.kit.shadows) this.stage.allowShadows();
     // Paths are drawn while they are flown. A run that began before this scene did would have half a path.
     if (model.runner.tick > 0) model.startOver();
     model.runner.onStep = (state) => this.drawing.step?.(state, model.getStatus().params, model.time);

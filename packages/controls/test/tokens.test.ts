@@ -36,10 +36,15 @@ test('text has at least 4.5 to 1 contrast, and outlines and marks in the scene 3
   ];
   for (const ground of ['--ui-room', '--ui-panel', '--ui-raised'])
     for (const text of ['--ui-text', '--ui-soft']) pairs.push([text, ground, 4.5]);
-  for (const ground of ['bench', 'world']) {
-    for (const text of ['ink', 'soft']) pairs.push([`--${ground}-${text}`, `--${ground}`, 4.5]);
-    for (const name of ['going', 'push']) pairs.push([`--phys-${name}-${ground}`, `--${ground}`, 4.5]); // also arrow names
-    for (const mark of ['field', 'plus', 'minus', 'hot']) pairs.push([`--phys-${mark}-${ground}`, `--${ground}`, 3]);
+  // By day the words are on plates, in the colours of the bench.
+  for (const [colours, ground] of [
+    ['bench', '--bench'],
+    ['world', '--world'],
+    ['bench', '--day-plate'],
+  ] as const) {
+    for (const text of ['ink', 'soft']) pairs.push([`--${colours}-${text}`, ground, 4.5]);
+    for (const name of ['going', 'push']) pairs.push([`--phys-${name}-${colours}`, ground, 4.5]); // also arrow names
+    for (const mark of ['field', 'plus', 'minus', 'hot']) pairs.push([`--phys-${mark}-${colours}`, ground, 3]);
   }
   const low = pairs.filter(([a, b, least]) => contrast(a, b) < least);
   assert.deepEqual(low, []);

@@ -68,6 +68,10 @@
   background: var(--ground);
   color: var(--on-ground);
 }
+/* By day the scene is the sky and the ground, so the words on it need plates: see the key. */
+.stage[data-ground="day"] {
+  background: var(--day);
+}
 [data-sign="1"] {
   --sign: var(--plus);
 }
@@ -342,6 +346,10 @@
   margin-bottom: var(--s-3);
   padding: var(--s-2) var(--s-3);
   background: var(--ground);
+}
+.stage[data-ground="day"] .key {
+  padding: 2px var(--s-2);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
 }
 .key-fold .key li {
   margin: 0;

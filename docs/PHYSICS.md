@@ -46,6 +46,7 @@ out. The checks are in [`packages/sim/test`](../packages/sim/test/), and each te
 | Solver | How | Checked against |
 | --- | --- | --- |
 | `gyro`, `cat`, `spin` | The whole spin is kept by the way the step is written | Exact turning speeds; a straight body can't turn over |
+| `ball-flight` | Drag, a push to the side from the spin, and one rule for each thing the ball can touch | The parabola and the exact circle; e² of the height after a bounce; 3/5 of the speed once a sliding ball rolls |
 | `gas` | Every molecule flies and collides | The gas law and Maxwell's curve |
 | `artery`, `inner-ear` | Rings of liquid that drag on each other, stepped so that any step length is stable | Hagen and Poiseuille; the exact answer for a sudden turn |
 | `orbit` | Leapfrog | Kepler, and the ellipse of the exact answer |

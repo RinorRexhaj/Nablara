@@ -28,6 +28,8 @@ export interface Part<P extends object, S extends object> {
   intro: string;
   /** The name of the real place or thing, as a page title. Only for part 2. */
   place?: string;
+  /** By day, a real place has a sky, the sun and shadows. Without this it is night. */
+  day?: boolean;
   solver: () => Solver<P, S>;
   /** The settings at the start. A choice is a number too, and a button counts its presses. */
   start: NoInfer<P>;

@@ -2,7 +2,8 @@
 
 How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
 labs, [lab 1](../labs/charged-particle/), [54 more labs](../labs/collection/), the packages they use, and the asset tools in
-[`reference-kit/`](../reference-kit/). Loading apparatus into a lab, embedding and hosting are still designs.
+[`reference-kit/`](../reference-kit/). Labs load one model so far, the figure of a
+person. Loading apparatus with moving parts, embedding and hosting are still designs.
 
 **Where the numbers come from.** Measured values were taken on one fast Windows laptop in December 2026. Every budget is a
 **proposed** target until it is tested on a real Chromebook. The full investigation, with sources and test details, is in
@@ -64,8 +65,8 @@ It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompi
 To keep a later move to WebGPU small:
 
 - Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about six.
-  There are four so far: the ribbon that draws a path, the light in the sky, the thin air round Earth, and the bent light
-  round a black hole.
+  There are five so far: the ribbon that draws a path, the light in the sky, the thin air round Earth, Earth close up under
+  the space station, and the bent light round a black hole.
 - `onBeforeCompile` is not used anywhere.
 - Solvers stay on the CPU until a lab proves it needs compute.
 
@@ -77,12 +78,12 @@ layout changes.
 ```
 apps/web              The website and its browser tests: opening page, page of labs, two pages per lab
 packages/sim          Solver contract, fixed-step runner, every solver and its tests. No three.js, React or DOM
-packages/scene        three.js: the stage, views, paths, arrows and their names. Later the part loader. No React
+packages/scene        three.js: the stage, views, paths, arrows and their names, and the figure of a person. No React
 packages/controls     The lab frame, sliders and buttons (React), directions in words, colours and the heading font
 packages/lab          What all labs after the first share: their model, their page and the kit that scenes are made with
 labs/charged-particle Lab 1, and the opening page's Earth
 labs/collection       All other labs, one folder each: words, rules and two scenes. Their solvers live in packages/sim
-assets/<part>         planned. Blender script and manifest for one piece of apparatus
+assets/<part>         Blender script, manifest, source report and GLB of one model. So far only the figure of a person
 tools/                Checks on our own source. Later also the asset optimiser, gate and contact sheets
 docs/                 Product and engineering docs
 reference-kit/        Asset tools and part loader, outside the workspace. Retire it once they have moved
@@ -206,9 +207,15 @@ rendering smooth but can add a frame of input delay and makes seeking asynchrono
 `@react-three/rapier` is not used. It ties physics to React's frame loop, can't run field, optics or wave solvers, and
 version 2.2 pins an older, non-deterministic Rapier build.
 
-## Loading apparatus
+## Loading models
 
-`mountApparatus` ([reference-kit](../reference-kit/mountApparatus.ts)) loads a GLB and checks it against its manifest
+**The figure of a person** is the only model that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)
+fetches it once for all scenes, gives every person their own clothes, and turns the joints. A lab asks for it together with its
+scene, as in [`freekick/index.ts`](../labs/collection/src/freekick/index.ts). If the file doesn't come, or has lost its
+clothes, the people are drawn from tubes as before, and the lab runs on. Every person is one draw call, and one more for their
+shadow.
+
+**Apparatus with moving parts** is still a design. `mountApparatus` ([reference-kit](../reference-kit/mountApparatus.ts)) loads a GLB and checks it against its manifest
 again at runtime, so a stale file fails loudly. Part names are meant to be a union type generated from the manifest, so
 renaming a part in Blender breaks the build and not the lab. The generator doesn't exist yet.
 
@@ -319,13 +326,17 @@ table.
 
 | | Most | Middle |
 | --- | --- | --- |
-| Download, everything (Brotli) | 321 KB | 274 KB |
-| Draw calls | 56 | 10 |
-| Triangles | about 77,500 | about 6,200 |
+| Download, everything (Brotli) | 393 KB | 284 KB |
+| Draw calls | 61 | 11 |
+| Triangles | about 93,000 | about 6,400 |
 | Physics per frame, mean, at the most expensive of six settings | 1.1 ms | under 0.1 ms |
 
+Scenes by day use one shadow map of 1024 px on every device, which is more than the budget allows a low Chromebook. What that
+costs there isn't known: it goes on the list for S2. `freekick` has the most triangles of all scenes, a third of them
+in the shadows.
+
 The most expensive physics is that of `mri`. It took 30 ms before large lists were copied in one go. A browser test checks
-draw calls and triangles against the budget for a low Chromebook.
+draw calls and triangles against the budget for a low Chromebook, with the shadows counted in.
 
 The page of labs runs no 3D. All pictures on its cards are 1.6 MB together, and a browser fetches most of them only when they
 come near. The opening page fetches lab 1's picture on the way there. That movement takes 1.4 s. In a browser that has been open for a moment, its longest frame took 12 to

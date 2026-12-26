@@ -10,20 +10,22 @@ const PARTS = [
 
 export interface PartsProps {
   here: PartName;
+  /** The real world is seen by day. */
+  day?: boolean | undefined;
   pages: Record<PartName, { url: string }>;
   done: Record<PartName, boolean>;
   onOpen: (part: PartName) => void;
 }
 
 /** The two tabs above every lab. They are links, so each part can be opened in a new tab, shared and gone back to. */
-export function Parts({ here, pages, done, onOpen }: PartsProps) {
+export function Parts({ here, day, pages, done, onOpen }: PartsProps) {
   return (
     <nav className="parts" aria-label="Parts of this lab">
       {PARTS.map(({ part, ground, name }, i) => (
         <a
           key={part}
           href={pages[part].url}
-          data-ground={ground}
+          data-ground={day && part === 'world' ? 'day' : ground}
           aria-current={part === here ? 'page' : undefined}
           onClick={(event) => followHere(event, () => onOpen(part))}
         >

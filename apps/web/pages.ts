@@ -23,7 +23,14 @@ export async function subjects(server?: ViteDevServer): Promise<readonly Subject
     name,
     cards: [
       ...(i === 0 ? [CHARGED_PARTICLE] : []),
-      ...labs.map(({ id, name, question, card: [idea, andThen] }) => ({ id, name, question, idea, andThen })),
+      ...labs.map(({ id, name, question, card: [idea, andThen], world }) => ({
+        id,
+        name,
+        question,
+        idea,
+        andThen,
+        day: world.day,
+      })),
     ],
   }));
 }
@@ -86,7 +93,7 @@ function page(lab: Lab, part: 'idea' | 'world'): string {
     <main id="main" tabindex="-1">
       <div class="lab loading">
         <!-- parts -->
-        <div class="stage" data-ground="${part === 'idea' ? 'bench' : 'world'}" style="--fit: ${(halfWidth / halfHeight).toFixed(4)}">
+        <div class="stage" data-ground="${part === 'idea' ? 'bench' : lab.world.day ? 'day' : 'world'}" style="--fit: ${(halfWidth / halfHeight).toFixed(4)}">
           ${existsSync(path.join(ROOT, still)) ? `<img class="still" src="${still}" alt="" fetchpriority="low" />` : ''}
         </div>
         <section class="panel" aria-label="About this lab">

@@ -1,4 +1,14 @@
-import { type Color, ConeGeometry, CylinderGeometry, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import {
+  BackSide,
+  type Color,
+  ConeGeometry,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Vector3,
+} from 'three';
 
 const UP = new Vector3(0, 1, 0);
 
@@ -25,6 +35,20 @@ export class Arrow extends Group {
     this.shaft = new Mesh(new CylinderGeometry(headRadius * 0.36, headRadius * 0.36, 1, 12), material);
     this.head = new Mesh(new ConeGeometry(headRadius, this.headLength, 24), material);
     this.add(this.shaft, this.head);
+  }
+
+  /** A thin edge of another colour, so that the arrow stands out from whatever is behind it. */
+  outline(color: Color, headRadius: number): void {
+    const material = new MeshBasicMaterial({ color, side: BackSide, depthWrite: false });
+    const edge = headRadius * 0.22;
+    const shaft = new Mesh(new CylinderGeometry(headRadius * 0.36 + edge, headRadius * 0.36 + edge, 1, 12), material);
+    const long = this.headLength + 4 * edge;
+    const head = new Mesh(new ConeGeometry(headRadius + 1.6 * edge, long, 24).translate(0, edge * 0.9, 0), material);
+    // After everything else that is solid, and then the arrow itself on top.
+    shaft.renderOrder = head.renderOrder = 3;
+    this.shaft.renderOrder = this.head.renderOrder = 4;
+    this.shaft.add(shaft);
+    this.head.add(head);
   }
 
   /** Starts at the surface of a ball, so all of its length can be seen. `direction` is a unit vector. A length of 0 hides it. */

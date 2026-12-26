@@ -1,5 +1,5 @@
 import { orbitMaterial, token } from '@nablara/scene';
-import { landBelow } from '@nablara/scene/earth/map';
+import { landBelow } from '@nablara/scene/earth/land-below';
 import {
   AdditiveBlending,
   BufferGeometry,

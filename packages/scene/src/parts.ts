@@ -4,6 +4,7 @@ import {
   CircleGeometry,
   Color,
   ConeGeometry,
+  DirectionalLight,
   Group,
   InstancedMesh,
   Line,
@@ -15,6 +16,7 @@ import {
   MeshBasicMaterial,
   type Object3D,
   Quaternion,
+  SkinnedMesh,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -106,12 +108,14 @@ export class DropLine extends Group {
   }
 }
 
-/** Frees every geometry and material under an object. Whoever built the scene calls this. */
+/** Frees every geometry, material, shadow and set of joints under an object. Whoever built the scene calls this. */
 export function disposeOf(root: Object3D): void {
   root.traverse((object) => {
     const { geometry, material } = object as { geometry?: BufferGeometry; material?: Material | Material[] };
     geometry?.dispose();
     for (const each of [material ?? []].flat()) each.dispose();
     if (object instanceof InstancedMesh) object.dispose();
+    if (object instanceof SkinnedMesh) object.skeleton.dispose();
+    if (object instanceof DirectionalLight) object.dispose();
   });
 }

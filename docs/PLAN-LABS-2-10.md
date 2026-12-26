@@ -1,8 +1,9 @@
 # Plan: improving labs 2 to 10
 
-**Status: approved on 2026-12-26, with the download of the figure.** Step 1 is built. Step 2, the pilot, is next, and then the
-owner looks at it. It answers the owner's notes of 2026-12-26 on the first ten labs. There was no note on lab 1, so it stays
-as it is.
+**Status: approved on 2026-12-26, with the download of the figure.** Step 1 and step 2, the pilot, are built. Now the owner
+looks at the pilot, and nothing after it is started before that.
+
+This answers the owner's notes of 2026-12-26 on the first ten labs. There was no note on lab 1, so it stays as it is.
 
 Sizes: **S** is a change inside one scene. **M** is a new scene or a change to one solver. **L** is new models, or something
 many labs share.

@@ -16,6 +16,10 @@ whole page. Before the first public release, somebody should open each one.
 | `plane` | Between cloud and ground lie 10 to 100 million volts. The lab takes 60 | [Vaisala](https://docs.vaisala.com/r/M211786EN-B/en-US/GUID-C18A8373-9837-4CEE-8C51-4585F2B6A964/GUID-0429C01C-B526-41E2-92BD-AC3DDC641407) |
 | | Planes made of plastic have metal in their skin | [Smithsonian](https://www.smithsonianmag.com/air-space-magazine/how-things-work-lightning-protection-161993347/) |
 | `gyroscope` | The space station turned 180 degrees without fuel on 3 March 2007 | [NASA](https://ntrs.nasa.gov/citations/20080012664) |
+| `freekick` | On good grass a ball that falls 2 m bounces 0.6 to 1 m high, and one that rolls down a ramp goes 4 to 10 m | [FIFA](https://digitalhub.fifa.com/m/58aa765dd3e85f26/original/FIFA-natural-pitch-rating-system_EN.pdf) |
+| | How fast the ball leaves the grass: 56 to 76% of the speed before | [University of Tennessee](https://trace.tennessee.edu/utk_gradthes/11814) |
+| | A keeper's dive takes about a second from the first move to the ball | [Ibrahim 2019](https://www.frontiersin.org/articles/10.3389/fspor.2019.00015/full) |
+| | A wall hides the ball for about 0.2 s, and the keeper starts 70 to 90 ms later | [Valkanidis 2020](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0243287) |
 | `pendulum` | A wire of 67 metres in Paris, 1851 | [APS News](https://aps.org/apsnews/2007/02/foucault-earth-rotates) |
 | `wing` | A wing of 525 m², four engines, up to 397 tonnes | [Boeing](https://www.boeing.com/content/dam/boeing/boeingdotcom/commercial/airports/acaps/747-400_Rev_F.pdf) |
 | `ship` | The largest ships measure 400 by 61 metres | [Port of Hamburg](https://www.hafen-hamburg.de/en/all-vessels/ship-specials/ever-alot/) |

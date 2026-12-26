@@ -137,6 +137,7 @@ export default lab({
     title: 'Over the wall, or round it',
     intro: 'You are 24 metres from the goal. Five players block every straight way into it.',
     place: 'A free kick',
+    day: true,
     solver: () => new BallFlightSolver(PITCH),
     start: { speed: 90 * KMH, spin: 0, up: 13 * DEGREE, aside: -5 * DEGREE, air: 1 },
     controls: [
@@ -222,20 +223,22 @@ export default lab({
     },
     key: [
       { mark: 'path', color: 'plus', text: 'Path of the ball' },
-      { mark: 'line', color: 'line', text: 'Under it on the ground' },
+      { mark: 'line', color: 'ink', text: 'Under it on the grass' },
       { mark: 'push', color: 'push', text: 'Push of the air to the side' },
     ],
     views: [
-      { name: '3D', from: [-2.2, 0.8, 0.55], fit: [1.45, 0.95] },
+      { name: '3D', from: [-2.43, 0.33, 0.42], fit: [1.13, 0.755] },
+      { name: 'At the goal', at: [1.8, 0.14, 0], from: [-1, 0.32, -0.75], fit: [0.72, 0.44] },
       { name: 'From above', from: [0.001, 1, 0], fit: [3, 1.7], flat: true },
     ],
-    middle: [0.25, 0.08, 0],
+    middle: [0.25, 0.06, 0],
     unseen:
       'A ball lies 24 metres from a goal, with a wall of five players and a keeper in the way. With enough spin it curves round the wall and into the goal.',
     simplified: [
       'The keeper starts late, because the wall hides the ball, and reckons with a straight flight. Real ones read a bend a little.',
       'The ball bounces and rolls as on good grass. How much people, posts and boards give back is an estimate.',
       'There is no wind, and the players keep out of the ball’s way after the first touch.',
+      'The ball is drawn half as big again as it is, and turns four times slower in the air, so that you can follow it.',
     ],
     rule: [
       'The spin gives the air’s push its direction, and the push stays at a right angle to the flight. So the path is part of a circle.',
@@ -243,6 +246,12 @@ export default lab({
       'The speed is not in it: at any speed, the same share of spin gives the same curve. But a slow ball has more time to fall.',
     ],
     picture: { seconds: 1.9, set: { aside: -15 * DEGREE, spin: -9, up: 14 * DEGREE, speed: 100 * KMH } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, model] = await Promise.all([
+        import('./world.ts'),
+        import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
+      ]);
+      return { default: world(model) };
+    },
   }),
 });

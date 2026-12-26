@@ -48,7 +48,11 @@
   --world-ink: #f3f4f2;
   --world-soft: #b9bfc4;
 
-  /* physics, one value per ground */
+  --day: #c3dbea; /* In the real world by day: the sky at the horizon */
+  --day-high: #5f9fd3; /* and straight up */
+  --day-plate: #eef2f4; /* under words in the scene */
+
+  /* physics, one value per ground. By day they are those of the bench, with a white edge in the scene */
   --phys-field-bench: #587692;
   --phys-field-world: #7d9cc2;
   --phys-going-bench: #15171a;
@@ -90,7 +94,8 @@
   --tap-small: 36px; /* everything else. Its touch area still reaches 44 px */
 }
 
-[data-ground="bench"] {
+[data-ground="bench"],
+[data-ground="day"] {
   --ground: var(--bench);
   --on-ground: var(--bench-ink);
   --on-ground-soft: var(--bench-soft);
@@ -110,6 +115,9 @@
   --ink: var(--bench-ink);
   --ui-focus: #15171a;
   --ui-focus-gap: #ffffff;
+}
+[data-ground="day"] {
+  --ground: var(--day-plate);
 }
 
 [data-ground="world"] {

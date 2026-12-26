@@ -50,6 +50,16 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     return twin;
   }
 
+  /** A wider line under this one, so that it stands out from grass, sky and everything else. */
+  outline(color: Color, width: number): Mesh<InstancedBufferGeometry, ShaderMaterial> {
+    const under = this.twin(color, width);
+    // Both come after everything else that is solid, and the edge comes first, so it never covers the path itself.
+    under.material.depthWrite = false;
+    under.renderOrder = 1;
+    this.renderOrder = 2;
+    return under;
+  }
+
   /** `birth` only matters to a path that fades: when this piece was added, on the clock that `now` is set to. */
   addPiece(from: Vector3, to: Vector3, birth = 0): void {
     this.write(1 + (this.pieces % this.capacity), from, to, birth);

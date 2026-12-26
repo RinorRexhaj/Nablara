@@ -1,5 +1,5 @@
 import { Choice, Goals, type NextStep, RunBar, Slider, StageMessage, type ViewAxes } from '@nablara/controls';
-import { NoWebGL } from '@nablara/scene';
+import { type Ground, NoWebGL } from '@nablara/scene';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import type { Control } from './define.ts';
@@ -17,7 +17,7 @@ export type AnyScene = SceneMaker<any, any>;
 export interface PartProps {
   model: AnyModel;
   scene: AnyScene;
-  ground: 'bench' | 'world';
+  ground: Ground;
   question: string;
   /** What comes after this part, once the learner has got that far. */
   next: NextStep | null;

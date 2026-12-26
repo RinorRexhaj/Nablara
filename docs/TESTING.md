@@ -41,6 +41,7 @@ on the source mesh.
 | Signed volume | Above 0 | Final GLB | `WINDING` | Tested |
 | Triangles, primitives, materials, bytes | The manifest's budget | Final GLB | `TRIS`, `PRIMS`, `MATERIALS`, `BYTES` | Tested |
 | Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Not exercised: the sample has no textures |
+| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure |
 | Shader node allowlist | No other node types | Blender | None yet | Proposed |
 | Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine |
 
@@ -158,11 +159,12 @@ These run on the built site. Any console error also fails a test.
 
 **Every other lab** ([every-lab.spec.ts](../apps/web/tests/every-lab.spec.ts)), both parts, opened paused:
 
-- It draws something, with at most 80 draw calls and 100,000 triangles.
+- It draws something, with at most 80 draw calls and 100,000 triangles, shadows included.
 - At 1280 × 720, 640 × 400 and 375 × 812 the words under the scene are in view, nothing is cut off, and the key, the numbers,
   the chart, the views and the note about time don't cover each other.
 - The first slider follows the keyboard, and "Reset values" puts it back.
 - No console error, and no problem that axe can find.
+- The people in `freekick` come from their model, and when its file is lost the lab runs with simple ones.
 
 Not part of the checks, because it takes minutes: on 2026-12-26 a script used every slider at both ends, every choice, every
 button and both views of all 108 parts while they ran, 1,548 presses in all. No error came up and no scene went blank

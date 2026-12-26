@@ -1,4 +1,4 @@
-import { type Camera, type Color, type Scene, WebGLRenderer } from 'three';
+import { type Camera, type Color, PCFShadowMap, type Scene, WebGLRenderer } from 'three';
 
 /** This browser can't draw 3D at all. */
 export class NoWebGL extends Error {}
@@ -10,6 +10,9 @@ export interface StageEvents {
   /** The browser took the graphics memory away. Dispose of the stage and make a new one to start again. */
   lost(): void;
 }
+
+/** What a scene is drawn on: the pale bench, the real world at night, or by day. Every colour has a value for each. */
+export type Ground = 'bench' | 'world' | 'day';
 
 /** Above this the picture gets slower, not visibly sharper. */
 const MAX_PIXEL_RATIO = 1.5;
@@ -55,6 +58,12 @@ export class Stage {
     });
     this.sight.observe(host);
     document.addEventListener('visibilitychange', this.invalidate);
+  }
+
+  /** Things may stand in each other's light. It costs a second drawing of everything that does. */
+  allowShadows(): void {
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = PCFShadowMap;
   }
 
   set playing(playing: boolean) {

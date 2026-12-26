@@ -1,116 +1,75 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { limb, type Point, person } from '@nablara/scene/pieces';
-import { type FlightParams, type FlightState, GOAL } from '@nablara/sim/ball-flight';
+import type { FigureModel } from '@nablara/scene/figure';
+import { BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
+import { Group, Quaternion, Vector3 } from 'three';
 import { football } from './football.ts';
-import { PITCH } from './index.ts';
+import { frame, ground, wood } from './ground.ts';
+import { Net } from './net.ts';
+import { Players } from './players.ts';
 
-/** One scene unit is 8 m. Ball and players are drawn a little too big. */
+/** One scene unit is 8 m, and the ball lies at START. */
 const UNIT = 8;
 const START = -1.2;
-const RADIUS = 0.034;
+/** Drawn larger than it is, or it would be a dot by the time it reaches the goal. */
+const RADIUS = (1.5 * BALL.radius) / UNIT;
 
-const world: SceneMaker<FlightParams, FlightState> = (kit) => {
-  kit.outdoors(0, 4.6, { share: 0.42, light: [-3, 5, 3] });
-  const flat = (x: number, z: number): Point => [START + x / UNIT, 0.004, z / UNIT];
-  const { goal } = PITCH;
-  const marks: Point[] = [];
-  const line = (...points: [number, number][]) => {
-    for (let i = 1; i < points.length; i++)
-      marks.push(flat(...(points[i - 1] as [number, number])), flat(...(points[i] as [number, number])));
+export const world =
+  (model: FigureModel | null): SceneMaker<FlightParams, FlightState> =>
+  (kit) => {
+    kit.daylight({ sun: [-4, 5, 5], middle: [START + 1.6, 0, 0], reach: 2.3, clear: 10, gone: 55 });
+    // Everything that is measured in metres.
+    const pitch = kit.add(new Group());
+    pitch.scale.setScalar(1 / UNIT);
+    pitch.position.x = START;
+    const net = new Net();
+    const people = new Players(kit, model);
+    pitch.add(...ground(), frame(), net, wood(), people);
+
+    const ball = football(kit, RADIUS);
+    ball.castShadow = true;
+    const path = kit.path('plus', { spacing: 0.02 });
+    const below = kit.path('ink', { width: 2, spacing: 0.02 });
+    const push = kit.arrow('push', 0.02);
+    const at = (s: FlightState) =>
+      [START + (s.at[0] ?? 0) / UNIT, (s.at[1] ?? 0) / UNIT, (s.at[2] ?? 0) / UNIT] as const;
+
+    const facing = new Quaternion();
+    const turn = new Quaternion();
+    const axle = new Vector3();
+    let goal = -1;
+    return {
+      begin() {
+        path.restart();
+        below.restart();
+        facing.identity();
+        goal = -1;
+      },
+      step(s) {
+        const [bx, by, bz] = at(s);
+        // The paths end where the ball first touches something. What comes after that has nothing to do with the air.
+        if (!s.touched) {
+          path.grow(bx, by, bz);
+          below.grow(bx, 0.004, bz);
+        }
+        // It turns in the air four times slower than it does, or it would only flicker. On the grass it rolls.
+        const [rx = 0, rz = 0] = s.roll;
+        axle.set(rz / BALL.radius, (s.spin * 2 * Math.PI) / 4, -rx / BALL.radius);
+        const fast = axle.length();
+        if (fast) facing.premultiply(turn.setFromAxisAngle(axle.divideScalar(fast), fast / 500));
+        if (s.end === 2) goal = goal < 0 ? 0 : goal + 1 / 500;
+      },
+      draw(s, p, time) {
+        const [bx, by, bz] = at(s);
+        ball.position.set(bx, Math.max(by, RADIUS), bz); // larger than it is, it would sink into the grass
+        ball.quaternion.copy(facing);
+        if (!s.touched) {
+          path.reach(bx, by, bz);
+          below.reach(bx, 0.004, bz);
+        }
+        const [a = 0, , c = 0] = s.side;
+        push.set(bx, by, bz, a, 0, c, s.touched ? 0 : 0.22, RADIUS);
+        net.push(s.at, BALL.radius, s.inside > 0.5);
+        people.show(s, p, time, goal);
+      },
+    };
   };
-  line([goal, -26], [goal, 26]);
-  line([goal, -20.16], [goal - 16.5, -20.16], [goal - 16.5, 20.16], [goal, 20.16]);
-  line([goal, -9.16], [goal - 5.5, -9.16], [goal - 5.5, 9.16], [goal, 9.16]);
-  line(
-    ...Array.from({ length: 25 }, (_, i): [number, number] => {
-      const angle = -0.925 + (1.85 * i) / 24;
-      return [goal - 11 - 9.15 * Math.cos(angle), 9.15 * Math.sin(angle)];
-    }),
-  );
-  line([goal - 11.12, 0], [goal - 10.88, 0]);
-  kit.lines(marks, 'soft', 0.55);
-
-  // The goal, with its net.
-  const [half, high] = [GOAL.width / 2 / UNIT, GOAL.height / UNIT];
-  const back = 0.2;
-  const x = START + goal / UNIT;
-  kit.solid(
-    {
-      lit: [
-        limb([x, 0, -half], [x, high, -half], 0.009),
-        limb([x, 0, half], [x, high, half], 0.009),
-        limb([x, high, -half], [x, high, half], 0.009),
-      ],
-    },
-    { edge: null },
-  );
-  const net: Point[] = [];
-  for (let i = 0; i <= 20; i++) {
-    const z = -half + (2 * half * i) / 20;
-    net.push([x, high, z], [x + back * 0.5, high, z], [x + back * 0.5, high, z], [x + back, 0, z]);
-  }
-  for (let i = 0; i <= 6; i++) {
-    const y = (high * i) / 6;
-    const deep = x + back - (back * 0.5 * i) / 6;
-    net.push([deep, y, -half], [deep, y, half], [x, y, -half], [deep, y, -half], [x, y, half], [deep, y, half]);
-  }
-  kit.lines(net, 'soft', 0.4);
-
-  const wall = PITCH.wall.map(([px, pz], i) => {
-    const figure = kit.solid({ body: person({ left: [0.2, 0.92, -0.05], right: [0.2, 0.92, 0.05] }) }, { edge: null });
-    figure.material.color.setScalar(2.1);
-    figure.scale.setScalar(1.08 / UNIT);
-    figure.position.set(...flat(px, pz));
-    figure.rotation.y = Math.PI;
-    return { figure, late: i * 0.012 };
-  });
-  const keeper = kit.solid(
-    {
-      land: person({
-        left: [0.2, 1.25, -0.62],
-        right: [0.2, 1.25, 0.62],
-        hips: 0.86,
-        leftFoot: [0, 0.05, -0.24],
-        rightFoot: [0, 0.05, 0.24],
-      }),
-    },
-    { edge: null },
-  );
-  keeper.material.color.setScalar(1.7);
-  keeper.scale.setScalar(1.08 / UNIT);
-  keeper.position.set(...flat(...PITCH.keeper));
-  keeper.rotation.y = Math.PI;
-
-  const ball = football(kit, RADIUS);
-  const path = kit.path('plus', { spacing: 0.025 });
-  const below = kit.path('line', { width: 2, spacing: 0.025 });
-  const push = kit.arrow('push', 0.05);
-  const at = (s: FlightState) =>
-    [START + (s.at[0] ?? 0) / UNIT, (s.at[1] ?? 0) / UNIT + RADIUS * 0.6, (s.at[2] ?? 0) / UNIT] as const;
-  return {
-    begin() {
-      path.restart();
-      below.restart();
-    },
-    step(s) {
-      const [bx, by, bz] = at(s);
-      path.grow(bx, by, bz);
-      below.grow(bx, 0.006, bz);
-    },
-    draw(s, _, time) {
-      const [bx, by, bz] = at(s);
-      ball.position.set(bx, by, bz);
-      ball.rotation.y = s.turned * 0.25;
-      path.reach(bx, by, bz);
-      below.reach(bx, 0.006, bz);
-      const [a = 0, , c = 0] = s.side;
-      push.set(bx, by, bz, a, 0, c, s.end ? 0 : 0.4, RADIUS);
-      // The wall jumps when the ball comes.
-      for (const { figure, late } of wall) {
-        const since = time - 0.16 - late;
-        figure.position.y = Math.max(0, 2.1 * since - 4.9 * since * since) / UNIT;
-      }
-    },
-  };
-};
-export default world;

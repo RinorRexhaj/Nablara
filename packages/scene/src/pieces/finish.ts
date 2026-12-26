@@ -9,6 +9,7 @@ import {
   RGBAFormat,
   type Texture,
 } from 'three';
+import type { Ground } from '../stage.ts';
 
 /** Matte plastic: a dull yellow that no arrow and no charge uses. So nobody takes it for metal, or for a force. */
 export const PLASTIC = new Color('#e3cf8f');
@@ -18,10 +19,14 @@ export const COPPER = new Color('#c77b4a');
 export type Finish = 'metal' | 'plastic' | 'glass';
 
 /** What shiny things reflect: a bright sky or ceiling, a few lamps or windows, a horizon and a floor. Made by code. */
-export function surroundings(place: 'bench' | 'world'): Texture {
+export function surroundings(place: Ground): Texture {
   const [wide, high] = [128, 64];
   const data = new Uint16Array(wide * high * 4);
-  const [top, edge, floor, lamp] = place === 'bench' ? [0.42, 0.95, 0.1, 5] : [0.1, 0.55, 0.05, 3.4];
+  const [top, edge, floor, lamp] = {
+    bench: [0.42, 0.95, 0.1, 5],
+    world: [0.1, 0.55, 0.05, 3.4],
+    day: [0.45, 0.95, 0.12, 4],
+  }[place] as [number, number, number, number];
   for (let j = 0; j < high; j++)
     for (let i = 0; i < wide; i++) {
       // Row 0 looks straight down.

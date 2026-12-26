@@ -18,10 +18,11 @@ export function markup(): Plugin {
         const here = path.replace(/index\.html$/, '');
         const lab = here.replace(REAL_WORLD, '');
         const all = await subjects(server);
-        const question = all.flatMap(({ cards }) => cards).find(({ id }) => addressOf(id) === lab)?.question;
+        const card = all.flatMap(({ cards }) => cards).find(({ id }) => addressOf(id) === lab);
+        const question = card?.question;
         return html
           .replace('<!-- sidebar -->', () => sidebar(all, lab, question, /<body[^>]*side-open/.test(html)))
-          .replace('<!-- parts -->', () => parts(lab, here))
+          .replace('<!-- parts -->', () => parts(lab, here, card?.day))
           .replace('<!-- labs -->', () => labs(all))
           .replace('<!-- arrive -->', arrival)
           .replace('<!-- question -->', () => `<h1>${question}</h1>`);
@@ -81,11 +82,11 @@ function words(name: string, about?: string): string {
 }
 
 /** The two tabs of a lab, the same as the running lab draws them. */
-function parts(lab: string, here: string): string {
+function parts(lab: string, here: string, day = false): string {
   const tab = (url: string, ground: string, step: number, name: string) =>
     `<a href="${url}" data-ground="${ground}"${url === here ? ' aria-current="page"' : ''}><span class="step">${step}</span><span>${name}</span></a>`;
   return `<nav class="parts" aria-label="Parts of this lab">
-    ${tab(lab, 'bench', 1, 'The idea')}${tab(lab + REAL_WORLD, 'world', 2, 'In the real world')}
+    ${tab(lab, 'bench', 1, 'The idea')}${tab(lab + REAL_WORLD, day ? 'day' : 'world', 2, 'In the real world')}
   </nav>`;
 }
 

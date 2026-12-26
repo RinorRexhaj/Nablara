@@ -237,6 +237,7 @@ test.describe('the two parts', () => {
 
   test('Back from inside a part puts the keyboard on the first control of the other', async ({ page }) => {
     await page.goto(LAB);
+    await expect(button(page, 'Pause')).toBeVisible(); // before the lab runs, the tabs are ordinary links to another page
     await tab(page, 'In the real world').click();
     await slider(page, 'Aim').focus();
     await page.goBack();

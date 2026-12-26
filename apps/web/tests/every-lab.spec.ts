@@ -46,8 +46,11 @@ function countDrawing(): void {
     if (mode === gl.TRIANGLES) frame.triangles += (points / 3) * times;
     else if (mode === gl.TRIANGLE_STRIP || mode === gl.TRIANGLE_FAN) frame.triangles += (points - 2) * times;
   };
+  // Shadows are drawn first, into a picture of their own. They belong to the same frame as what is drawn on the screen after.
+  let onScreen = true;
   gl.clear = function (...a) {
-    frames.push({ calls: 0, triangles: 0 });
+    if (onScreen) frames.push({ calls: 0, triangles: 0 });
+    onScreen = this.getParameter(gl.FRAMEBUFFER_BINDING) === null;
     clear.apply(this, a);
   };
   gl.drawArrays = function (...a) {
@@ -129,3 +132,22 @@ for (const { name, labs } of CATEGORIES)
         await check(page, world.title);
       });
   });
+
+// Without its model the lab still runs, so nobody would notice if the file was missing from the site.
+test('the people in freekick come from their model, and without it they are drawn simply', async ({ page, errors }) => {
+  await page.addInitScript(countDrawing);
+  const { triangles: full } = await open(page);
+  expect(full).toBeGreaterThan(7 * 2 * 4000); // seven people, and their shadows
+  await page.route(/\/figure-.*\.glb$/, (route) => route.abort());
+  const { triangles: simple } = await open(page);
+  expect(simple).toBeGreaterThan(5000);
+  expect(simple).toBeLessThan(full - 7 * 2000);
+  expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]); // the browser itself reports the lost file
+
+  async function open(page: Page) {
+    await page.goto('/labs/freekick/real-world/');
+    await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+    await button(page, 'Step').click();
+    return drawn(page);
+  }
+});
