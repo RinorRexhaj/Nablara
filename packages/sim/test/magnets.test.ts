@@ -19,6 +19,7 @@ import {
   type TurbineState,
   tableField,
 } from '../src/solvers/magnets.ts';
+import { magnetWires, potential } from '../src/solvers/wires.ts';
 
 const wait = (solver: { step(): void; dt: number }, seconds: number) => {
   for (let i = 0; i < seconds / solver.dt; i++) solver.step();
@@ -72,7 +73,7 @@ test('a bar magnet is twice as strong off its end as off its side', () => {
 
 test('a motor without rubbing or load runs up to the speed whose own voltage balances the battery', () => {
   const solver = new LoopSolver();
-  const settings = { volts: 6, field: 0.4, swap: 1 };
+  const settings = { volts: 6, field: 0.4, swap: 1, apart: 0 };
   solver.reset(settings, 1);
   wait(solver, 6);
   const { turning } = solver.read({} as LoopState);
@@ -84,10 +85,65 @@ test('a motor without rubbing or load runs up to the speed whose own voltage bal
 
 test('without swapping the current, the coil only lines up with the magnets', () => {
   const solver = new LoopSolver();
-  solver.reset({ volts: 6, field: 0.4, swap: 0 }, 1);
+  solver.reset({ volts: 6, field: 0.4, swap: 0, apart: 0 }, 1);
   wait(solver, 16);
   const { angle, turning } = solver.read({} as LoopState);
   assert.ok(Math.abs(angle) < 0.05 && Math.abs(turning) < 0.05, `${angle} ${turning}`);
+});
+
+test('taken apart, the motor has no current and only runs out', () => {
+  const solver = new LoopSolver();
+  solver.reset({ volts: 6, field: 0.4, swap: 1, apart: 0 }, 1);
+  wait(solver, 3);
+  const { turning } = solver.read({} as LoopState);
+  solver.setParams({ apart: 0.05 });
+  wait(solver, 1);
+  const after = solver.read({} as LoopState);
+  assert.ok(after.current === 0);
+  assert.ok(Math.abs(after.turning / (turning * Math.exp(-COIL.rub / COIL.heavy)) - 1) < 1e-3);
+});
+
+test('a round magnet has the exact field: the same everywhere inside, and that of a line of dipoles outside', () => {
+  const [radius, strength] = [0.02, 1e6];
+  const round = Array.from({ length: 720 }, (_, i): [number, number] => {
+    const turn = (i * 2 * Math.PI) / 720;
+    return [radius * Math.cos(turn), radius * Math.sin(turn)];
+  });
+  const wires = magnetWires(round, strength);
+  const field = (x: number, y: number) => {
+    const d = 1e-5;
+    return [
+      (potential(wires, x, y + d) - potential(wires, x, y - d)) / (2 * d),
+      -(potential(wires, x + d, y) - potential(wires, x - d, y)) / (2 * d),
+    ] as [number, number];
+  };
+  const mu = 4e-7 * Math.PI;
+  for (const [x, y] of [
+    [0, 0],
+    [0.01, 0.004],
+    [-0.003, -0.012],
+  ] as const) {
+    const [along, across] = field(x, y);
+    assert.ok(Math.abs(along / ((mu * strength) / 2) - 1) < 1e-3 && Math.abs(across) < 1e-3, `${along} ${across}`);
+  }
+  for (const [x, y] of [
+    [0.05, 0],
+    [0, 0.04],
+    [0.03, -0.03],
+  ] as const) {
+    const r = Math.hypot(x, y);
+    const size = ((mu * strength) / 2) * (radius / r) ** 2;
+    const wanted = [(size * (x * x - y * y)) / r ** 2, (size * 2 * x * y) / r ** 2];
+    const found = field(x, y);
+    for (const i of [0, 1]) assert.ok(Math.abs((found[i] as number) - (wanted[i] as number)) < 2e-3 * size);
+  }
+});
+
+test('a wire has the field of Ampère’s law outside, and one that grows evenly from its middle inside', () => {
+  const wires = [{ x: 0, y: 0, amps: 50 }];
+  const across = (x: number) => -(potential(wires, x + 1e-6, 0, 0.004) - potential(wires, x - 1e-6, 0, 0.004)) / 2e-6;
+  assert.ok(Math.abs(across(0.01) / ((2e-7 * 50) / 0.01) - 1) < 1e-4);
+  assert.ok(Math.abs(across(0.002) / ((2e-7 * 50 * 0.002) / 0.004 ** 2) - 1) < 1e-4);
 });
 
 test('an electric car wastes and wins back energy, and none gets lost on the way', () => {

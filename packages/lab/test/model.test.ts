@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { StateSolver } from '@nablara/sim';
 import { part } from '../src/define.ts';
-import { settle } from '../src/handles.ts';
 import { LabModel } from '../src/model.ts';
+import { settle } from '../src/settle.ts';
 
 type Params = { speed: number; kicks: number };
 type State = { x: number };
@@ -130,4 +130,28 @@ test('a thing that is dragged gives only values that its slider has too', () => 
   assert.ok(Math.abs((at(-4).speed ?? 0) - 0.18) < 1e-12 && Math.abs((at(9).speed ?? 0) - 0.36) < 1e-12);
   // Anything that is no slider, and anything that is no number, is left alone.
   assert.deepEqual(settle(controls, { speed: Number.NaN, kicks: 3, other: 1 }), {});
+});
+
+test('an arrival moves a setting to where it starts, once, and anything that the learner does ends it', () => {
+  const part = { ...walk(), arrival: { from: { speed: 5 }, seconds: 2 } };
+  const model = new LabModel(part, { arrive: true });
+  assert.equal(model.getStatus().params.speed, 5);
+  run(model, 1);
+  const half = model.getStatus().params.speed;
+  assert.ok(half > 1 && half < 5 && Number.isInteger(half), `${half}`);
+  assert.equal(model.time, 0, 'the physics waits');
+  assert.ok(model.atStart);
+  run(model, 1.5);
+  assert.equal(model.getStatus().params.speed, 1);
+  assert.ok(model.time > 0 && model.now.x > 0);
+
+  const early = new LabModel(part, { arrive: true });
+  run(early, 0.5);
+  early.change({ speed: 3 });
+  assert.equal(early.getStatus().params.speed, 3);
+  run(early, 0.5);
+  assert.equal(early.getStatus().params.speed, 3);
+
+  for (const options of [{}, { arrive: true, paused: true }])
+    assert.equal(new LabModel(part, options).getStatus().params.speed, 1);
 });

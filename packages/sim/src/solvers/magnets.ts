@@ -102,6 +102,8 @@ export type LoopParams = {
   field: number;
   /** 1 when the current changes its way in the coil at every half turn. */
   swap: number;
+  /** How far the parts are taken apart, from 0 to 1. Then the brushes don't touch the ring, and no current flows. */
+  apart: number;
 };
 export type LoopState = {
   /** From where the coil would come to rest, in radians. */
@@ -110,6 +112,7 @@ export type LoopState = {
   /** In the coil, A: + one way round, − the other. */
   current: number;
   twist: number;
+  apart: number;
 };
 
 /** The simplest electric motor: a coil with a current, between two magnets. */
@@ -117,7 +120,10 @@ export class LoopSolver extends StateSolver<LoopParams, LoopState> {
   readonly dt = 1 / 4000;
 
   protected begin(): LoopState {
-    return { angle: -2.2, turning: 0, current: 0, twist: 0 };
+    return { angle: -2.2, turning: 0, current: 0, twist: 0, apart: this.p.apart };
+  }
+  protected override changed(): void {
+    this.s.apart = this.p.apart;
   }
 
   step(): void {
@@ -126,7 +132,7 @@ export class LoopSolver extends StateSolver<LoopParams, LoopState> {
     // How much the field turns the coil for each ampere. The same number is the voltage that turning makes.
     const swap = p.swap && sine > 0 ? -1 : 1;
     const grip = -COIL.wires * COIL.area * p.field * sine * swap;
-    const amps = (p.volts - grip * s.turning) / COIL.ohms;
+    const amps = p.apart > 0 ? 0 : (p.volts - grip * s.turning) / COIL.ohms;
     s.current = amps * swap;
     s.twist = grip * amps;
     s.turning = (s.turning + (s.twist / COIL.heavy) * dt) / (1 + (COIL.rub / COIL.heavy) * dt);

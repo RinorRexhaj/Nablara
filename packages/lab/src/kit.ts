@@ -49,8 +49,9 @@ import {
   Vector3,
 } from 'three';
 import type { Role } from './define.ts';
-import { type Handle, Handles, settle } from './handles.ts';
+import { type Handle, Handles } from './handles.ts';
 import type { LabModel } from './model.ts';
+import { settle } from './settle.ts';
 
 /** What a scene does with the physics. It only ever reads. */
 export interface Drawing<P, S> {

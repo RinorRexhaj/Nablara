@@ -1,8 +1,6 @@
 import type { Point } from '@nablara/scene/pieces';
 import { type Camera, Plane, Raycaster, Vector2, Vector3 } from 'three';
-import type { Control } from './define.ts';
-
-type Values = Record<string, number>;
+import type { Values } from './settle.ts';
 
 /** A thing in the scene that can be taken by hand. It never does more than the sliders do. */
 export interface Handle {
@@ -15,19 +13,6 @@ export interface Handle {
   set(at: Vector3): Values;
   /** Shows the way that the thing can go. Runs when it is taken, and when it is let go. */
   taken?(held: boolean): void;
-}
-
-/** A value that the slider could have given too: between its ends, and on one of its steps. */
-export function settle(controls: readonly Control<Values>[], values: Values): Values {
-  const all: Values = {};
-  for (const [key, value] of Object.entries(values)) {
-    const control = controls.find((one) => one.key === key);
-    if (control?.kind !== 'slider' || !Number.isFinite(value)) continue;
-    const { min, max, step, size = 1, zero = 0 } = control;
-    const steps = Math.round(((value - zero) / size - min) / step);
-    all[key] = Math.min(max, Math.max(min, min + steps * step)) * size + zero;
-  }
-  return all;
 }
 
 /** How near the pointer must come to a small thing, in CSS pixels. A finger needs this much. */

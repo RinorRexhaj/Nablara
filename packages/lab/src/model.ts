@@ -1,6 +1,7 @@
 import type { ViewAxes } from '@nablara/controls/directions';
 import { blendStates, FixedStepRunner } from '@nablara/sim';
 import type { Part } from './define.ts';
+import { settle } from './settle.ts';
 
 /** What the page shows. It changes when something changes in kind, never once per frame. */
 export interface Status<P> {
@@ -37,21 +38,25 @@ export class LabModel<P extends object, S extends object> {
   /** The settings that count presses, as they are before the first press. Every start begins with these. */
   private readonly unpressed: Partial<P>;
   private readonly listeners = new Set<() => void>();
+  /** Real seconds since the page opened, while its first settings still move to where they start. */
+  private arriving: number | null = null;
 
-  /** Start paused for people who turn motion off. */
-  constructor(part: Part<P, S>, { paused = false } = {}) {
+  /** Start paused for people who turn motion off. With `arrive`, the part begins with its arrival, if it has one. */
+  constructor(part: Part<P, S>, { paused = false, arrive = false } = {}) {
     this.part = part;
     this.moves = part.pace > 0;
     this.live = new Set(part.controls.flatMap(({ kind, key, live }) => (kind === 'button' || live ? [key] : [])));
     this.unpressed = Object.fromEntries(
       part.controls.flatMap(({ kind, key }) => (kind === 'button' ? [[key, part.start[key]]] : [])),
     ) as Partial<P>;
+    if (arrive && !paused && part.arrival) this.arriving = 0;
+    const params = { ...part.start, ...(this.arriving === 0 && part.arrival?.from) };
     const solver = part.solver();
     this.dt = solver.dt;
-    this.runner = new FixedStepRunner(solver, { ...part.start }, SEED, () => ({}) as S);
+    this.runner = new FixedStepRunner(solver, { ...params }, SEED, () => ({}) as S);
     this.runner.timeScale = part.pace;
     this.status = {
-      params: part.start,
+      params,
       paused: paused && this.moves,
       ended: false,
       launches: 1,
@@ -86,6 +91,7 @@ export class LabModel<P extends object, S extends object> {
 
   /** Every setting is as it was at the start. Buttons don't count. */
   get atStart(): boolean {
+    if (this.arriving !== null) return true;
     const { params } = this.status;
     return this.part.controls.every((control) => {
       const [now, start] = [Number(params[control.key]), Number(this.part.start[control.key])];
@@ -101,12 +107,14 @@ export class LabModel<P extends object, S extends object> {
 
   /** Starts again with the current settings, and plays. */
   launch(): void {
+    this.arrive();
     this.steered = true;
     this.restart({ ...this.status, paused: false });
   }
 
   /** Changes settings. Some take effect while it runs, and the others start it again. If it is paused, it stays paused. */
   change(params: Partial<P>): void {
+    this.arrive();
     this.steered = true;
     const status = { ...this.status, params: { ...this.status.params, ...params } };
     if (this.moves && Object.keys(params).every((key) => this.live.has(key))) {
@@ -130,6 +138,7 @@ export class LabModel<P extends object, S extends object> {
   }
 
   playOrPause(): void {
+    this.arrive();
     if (this.status.ended) this.launch();
     else {
       if (this.status.paused) this.startByHand();
@@ -139,6 +148,7 @@ export class LabModel<P extends object, S extends object> {
 
   /** Pauses, then moves on by a visible amount. */
   stepForward(): void {
+    this.arrive();
     if (this.status.ended) this.restart({ ...this.status, paused: true });
     this.startByHand();
     const steps = Math.max(1, Math.round((this.part.stepTime ?? this.part.pace * 0.1) / this.dt));
@@ -150,6 +160,7 @@ export class LabModel<P extends object, S extends object> {
 
   /** Goes to the moment that the part picked for its picture, and waits there. */
   pose(): void {
+    this.arrive();
     const { picture, pace } = this.part;
     this.restart({ ...this.status, params: { ...this.status.params, ...picture?.set }, paused: true });
     // A start forgets how often buttons were pressed, so they are pressed after it.
@@ -161,11 +172,44 @@ export class LabModel<P extends object, S extends object> {
     this.check();
   }
 
+  /** Ends the arrival at once: everything is where it starts. Afterwards this does nothing. */
+  arrive(): void {
+    if (this.arriving === null) return;
+    this.arriving = null;
+    this.restart({ ...this.status, params: this.part.start });
+  }
+  /** One frame of the arrival. The physics waits meanwhile. */
+  private comeCloser(frameSeconds: number): void {
+    const { arrival, start, controls } = this.part;
+    this.arriving = (this.arriving ?? 0) + frameSeconds;
+    const share = this.arriving / (arrival?.seconds ?? 0);
+    if (!(share < 1)) {
+      this.arrive();
+      return;
+    }
+    const [from, to] = [arrival?.from, start] as [Record<string, number>, Record<string, number>];
+    const eased = share * share * (3 - 2 * share);
+    const now = Object.fromEntries(
+      Object.entries(from).map(([key, value]) => [key, value + ((to[key] ?? 0) - value) * eased]),
+    );
+    this.runner.reset({ ...start, ...now });
+    this.look();
+    // The sliders follow in steps of their own.
+    // biome-ignore lint/suspicious/noExplicitAny: which settings a part has is known only to the part itself
+    const steps = settle(controls as any, now) as Partial<P>;
+    const { params } = this.status;
+    if (Object.entries(steps).some(([key, value]) => params[key as keyof P] !== value))
+      this.update({ ...this.status, params: { ...params, ...steps } });
+  }
+
   /** Moves on by one frame. */
   advance(frameSeconds: number): void {
     if (!this.running) return;
-    this.look(this.runner.advance(frameSeconds));
-    this.check();
+    if (this.arriving !== null) this.comeCloser(frameSeconds);
+    else {
+      this.look(this.runner.advance(frameSeconds));
+      this.check();
+    }
   }
 
   /** A run that waits at its start, as every first one does for people who turn motion off, is theirs once they start it. */

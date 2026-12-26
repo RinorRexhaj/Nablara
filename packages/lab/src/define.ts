@@ -34,6 +34,11 @@ export interface Part<P extends object, S extends object> {
   /** The settings at the start. A choice is a number too, and a button counts its presses. */
   start: NoInfer<P>;
   controls: readonly Control<NoInfer<P>>[];
+  /**
+   * What the page opens with. Within so many real seconds these settings move to where they start, once. Any key or touch ends
+   * it, and people who turn motion off never see it.
+   */
+  arrival?: { from: Partial<NoInfer<P>>; seconds: number };
   /** Simulated seconds in one real second. 0 when nothing moves by itself: then a change shows its result at once. */
   pace: number;
   /** How time runs, where "Slowed 30 times" says too little. It may depend on the state and on the view that was chosen last. */

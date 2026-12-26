@@ -17,8 +17,8 @@ export interface LabPageProps {
 /** Both parts of a lab in one frame. Moving between them changes the scene and the words, and nothing else moves. */
 export function LabPage({ lab, scenes, pages, allLabs }: LabPageProps) {
   const [{ part, focus }, setOpen] = useState(() => ({ part: partHere(pages), focus: false }));
-  const [idea] = useState(() => new LabModel(lab.idea, { paused: motionIsOff() }));
-  const [world] = useState(() => new LabModel(lab.world, { paused: motionIsOff() }));
+  const [idea] = useState(() => new LabModel(lab.idea, { paused: motionIsOff(), arrive: true }));
+  const [world] = useState(() => new LabModel(lab.world, { paused: motionIsOff(), arrive: true }));
   useSyncExternalStore(idea.subscribe, idea.getStatus);
   useSyncExternalStore(world.subscribe, world.getStatus);
 
@@ -35,6 +35,17 @@ export function LabPage({ lab, scenes, pages, allLabs }: LabPageProps) {
   useEffect(() => {
     document.title = pages[part].title;
   }, [pages, part]);
+  useEffect(() => {
+    // Whoever wants to begin doesn't have to wait for the arrival.
+    const begin = () => {
+      idea.arrive();
+      world.arrive();
+    };
+    for (const kind of ['pointerdown', 'keydown'] as const) addEventListener(kind, begin, { capture: true });
+    return () => {
+      for (const kind of ['pointerdown', 'keydown'] as const) removeEventListener(kind, begin, { capture: true });
+    };
+  }, [idea, world]);
   useEffect(() => {
     // The pictures on the page of labs are taken here: see apps/web/stills.ts.
     if (location.hash === '#picture') (location.pathname.startsWith(pages.world.url) ? world : idea).pose();

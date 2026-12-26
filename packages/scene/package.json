@@ -11,7 +11,7 @@
     "./pieces": "./src/pieces/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc -p . && tsc -p tools"
+    "typecheck": "tsc -p . && tsc -p tools && tsc -p test"
   },
   "dependencies": {
     "three": "catalog:"

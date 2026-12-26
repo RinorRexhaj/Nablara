@@ -5,6 +5,8 @@ const TURN = 2 * Math.PI;
 /** From close by, everything is drawn this many times slower than it is. That is the second of the views. */
 export const SLOWER = 60;
 export const CLOSE = 1;
+/** The coil of the small motor has a weak field, which is drawn this many times too strong. */
+export const COIL_SHOWN = 100;
 
 /** What the wheels push the road back with, N. */
 const push = (s: DriveState) => (CAR.grip * s.current * CAR.gear) / CAR.wheel;
@@ -18,7 +20,8 @@ export default lab({
     title: 'A coil that never comes to rest',
     intro: 'A coil hangs between two magnets. A current makes it a magnet too, so the other two turn it.',
     solver: () => new LoopSolver(),
-    start: { volts: 3, field: 0.3, swap: 0 },
+    start: { volts: 3, field: 0.3, swap: 0, apart: 0 },
+    arrival: { from: { apart: 1 }, seconds: 3 },
     controls: [
       {
         kind: 'choice',
@@ -36,7 +39,7 @@ export default lab({
         label: 'Battery',
         min: -9,
         max: 9,
-        step: 1,
+        step: 1.5,
         ends: ['Backward', 'Forward'],
         unit: 'volts',
         live: true,
@@ -50,6 +53,18 @@ export default lab({
         step: 0.1,
         ends: ['Weak', 'Strong'],
         unit: 'tesla',
+        live: true,
+      },
+      {
+        kind: 'slider',
+        key: 'apart',
+        label: 'Take apart',
+        min: 0,
+        max: 100,
+        step: 5,
+        ends: ['Together', 'Apart'],
+        unit: '%',
+        size: 0.01,
         live: true,
       },
     ],
@@ -71,6 +86,8 @@ export default lab({
       },
     ],
     say: (s, p) => {
+      if (p.apart > 0)
+        return 'The parts are apart. No brush touches the ring, so no current flows, and nothing turns the coil.';
       if (p.volts === 0) return 'Without a current, the magnets don’t pull on the coil at all.';
       if (!p.swap)
         return Math.abs(s.turning) < 2
@@ -99,19 +116,20 @@ export default lab({
       },
     },
     key: [
-      { mark: 'line', color: 'field', text: 'Field of the magnets' },
+      { mark: 'line', color: 'field', text: 'Magnetic field' },
       { mark: 'push', color: 'push', text: 'Push on the wires' },
       { mark: 'dot', color: 'minus', text: 'Current' },
     ],
     views: [
-      { name: '3D', from: [0.5, 0.95, 1.35], fit: [2.75, 1.75] },
-      { name: 'From the front', from: [0, 0, 1], fit: [2.75, 1.6], flat: true },
+      { name: '3D', from: [0.6, 0.62, 1.35], fit: [2.95, 2.2], at: [0, -0.3, 0.45] },
+      { name: 'From the front', from: [0, 0, 1], fit: [2.75, 1.7], flat: true },
     ],
     fromBelow: true,
     unseen:
-      'A coil between two magnets. With a steady current it only turns until it faces the magnets. When the current swaps at every half turn, the coil goes round and round.',
+      'A small motor: a copper coil between two curved magnets, a ring with two brushes, and a battery. With a steady current the coil only turns until it faces the magnets. When the current swaps at every half turn, it goes round and round.',
     simplified: [
-      'The coil is one loop here, but it counts as 60 windings.',
+      'The coil has 60 windings, and you see seven of them.',
+      'The field of the coil is drawn 100 times too strong. Really, it hardly bends the field of the magnets.',
       'A single coil has two places where nothing pushes it, and only its swing carries it on. Real motors have many coils.',
     ],
     rule: [
@@ -119,7 +137,7 @@ export default lab({
       '= *F* = *I* · *L* · *B*',
       'When the coil turns, it makes a voltage of its own against the battery. That is why it doesn’t get faster and faster.',
     ],
-    picture: { seconds: 5, set: { swap: 1, volts: 5 } },
+    picture: { seconds: 5, set: { swap: 1, volts: 6 } },
     scene: () => import('./idea.ts'),
   }),
   world: part({
