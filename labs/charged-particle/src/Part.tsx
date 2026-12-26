@@ -167,7 +167,8 @@ export function Part<S extends Status, M extends PartModel<S>>({
                   key={`${key} ${resets}`}
                   {...slider}
                   value={params[key] / size}
-                  onChange={(value) => model.change({ [key]: value * size })}
+                  onChange={(value, sliding) => model.change({ [key]: value * size }, sliding)}
+                  onLetGo={() => model.letGo()}
                 />
               ))}
               {words.charge && (

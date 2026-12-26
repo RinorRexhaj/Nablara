@@ -112,8 +112,11 @@ export class LabModel<P extends object, S extends object> {
     this.restart({ ...this.status, paused: false });
   }
 
-  /** Changes settings. Some take effect while it runs, and the others start it again. If it is paused, it stays paused. */
-  change(params: Partial<P>): void {
+  /**
+   * Changes settings. Some take effect while it runs, and the others start it again. If it is paused, it stays paused.
+   * While someone is `sliding` through values, a new run waits at its start until they settle on one.
+   */
+  change(params: Partial<P>, sliding = false): void {
     this.arrive();
     this.steered = true;
     const status = { ...this.status, params: { ...this.status.params, ...params } };
@@ -122,7 +125,15 @@ export class LabModel<P extends object, S extends object> {
       this.look();
       this.update({ ...status, praise: null, ended: this.hasEnded(status.params) });
       this.check();
-    } else this.restart(status);
+    } else {
+      this.restart(status);
+      if (sliding) this.runner.waitUntilSettled();
+    }
+  }
+
+  /** The slider was let go, so a run that waits can set off. */
+  letGo(): void {
+    this.runner.settled();
   }
 
   /** Presses a button of the part. */
@@ -139,6 +150,7 @@ export class LabModel<P extends object, S extends object> {
 
   playOrPause(): void {
     this.arrive();
+    this.letGo();
     if (this.status.ended) this.launch();
     else {
       if (this.status.paused) this.startByHand();

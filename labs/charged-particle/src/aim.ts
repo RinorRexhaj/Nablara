@@ -2,7 +2,7 @@ import type { SliderProps } from '@nablara/controls';
 import type { ParticleParams } from '@nablara/sim/charged-particle';
 import { aimWords } from './idea/model.ts';
 
-export type SliderCopy = Omit<SliderProps, 'value' | 'onChange'> & {
+export type SliderCopy = Omit<SliderProps, 'value' | 'onChange' | 'onLetGo'> & {
   key: Exclude<keyof ParticleParams, 'sign'>;
   /** One of the learner's units, in the solver's. */
   size: number;

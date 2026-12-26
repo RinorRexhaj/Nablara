@@ -152,7 +152,8 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
                   key={`${control.key} ${resets}`}
                   control={control}
                   value={Number(values[control.key])}
-                  onChange={(value) => model.change({ [control.key]: value })}
+                  onChange={(value, sliding) => model.change({ [control.key]: value }, sliding)}
+                  onLetGo={() => model.letGo()}
                   onPress={() => model.press(control.key)}
                 />
               ))}
@@ -210,10 +211,11 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
 interface ControlProps {
   control: Control<Values>;
   value: number;
-  onChange: (value: number) => void;
+  onChange: (value: number, sliding?: boolean) => void;
+  onLetGo: () => void;
   onPress: () => void;
 }
-function ControlOf({ control, value, onChange, onPress }: ControlProps) {
+function ControlOf({ control, value, onChange, onLetGo, onPress }: ControlProps) {
   if (control.kind === 'button')
     return (
       <button type="button" className="btn act" onClick={onPress}>
@@ -221,9 +223,18 @@ function ControlOf({ control, value, onChange, onPress }: ControlProps) {
       </button>
     );
   if (control.kind === 'choice')
-    return <Choice label={control.label} options={control.options} value={value} onChange={onChange} />;
+    return (
+      <Choice label={control.label} options={control.options} value={value} onChange={(chosen) => onChange(chosen)} />
+    );
   const { kind: _, key: __, live: ___, size = 1, zero = 0, ...slider } = control;
-  return <Slider {...slider} value={(value - zero) / size} onChange={(shown) => onChange(shown * size + zero)} />;
+  return (
+    <Slider
+      {...slider}
+      value={(value - zero) / size}
+      onChange={(shown, sliding) => onChange(shown * size + zero, sliding)}
+      onLetGo={onLetGo}
+    />
+  );
 }
 
 /** How far time is from real time. */

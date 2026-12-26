@@ -70,6 +70,44 @@ test('a slider starts it again, and a button acts at once and is unpressed at th
   assert.equal(model.atStart, false);
 });
 
+test('while a slider moves, the new run waits at its start, and sets off once the value settles', () => {
+  const model = new LabModel(walk());
+  run(model, 1);
+  for (const speed of [2, 3, 4]) {
+    model.change({ speed }, true);
+    run(model, 0.2);
+    assert.equal(model.now.x, 0, 'every new value makes it wait again');
+    assert.equal(model.getStatus().params.speed, speed, 'and shows at once');
+  }
+  run(model, 0.3);
+  assert.ok(model.now.x > 0, 'it sets off by itself');
+
+  model.change({ speed: 5 }, true);
+  model.letGo();
+  run(model, 0.2);
+  assert.ok(model.now.x > 0, 'or as soon as the slider is let go');
+});
+
+test('a button or a step ends the wait, and a pause outlasts it', () => {
+  const model = new LabModel(walk());
+  model.change({ speed: 2 }, true);
+  model.launch();
+  run(model, 0.2);
+  assert.ok(model.now.x > 0, 'Start again');
+
+  model.change({ speed: 3 }, true);
+  model.playOrPause();
+  run(model, 1);
+  assert.equal(model.now.x, 0, 'Pause');
+  model.playOrPause();
+  run(model, 0.2);
+  assert.ok(model.now.x > 0, 'Play');
+
+  model.change({ speed: 4 }, true);
+  model.stepForward();
+  assert.ok(model.now.x > 0, 'Step');
+});
+
 test('it stops at the end, says so, and starts again when told to play', () => {
   const model = new LabModel(walk());
   model.change({ speed: 5 });

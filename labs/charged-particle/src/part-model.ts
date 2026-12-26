@@ -105,10 +105,19 @@ export abstract class PartModel<S extends Status = Status> {
     this.restart({ ...this.status, paused: false });
   }
 
-  /** Starts again with a new setting. If the part is paused, it stays paused. */
-  change(params: Partial<ParticleParams>): void {
+  /**
+   * Starts again with a new setting. If the part is paused, it stays paused. While someone is `sliding` through values, the
+   * particle waits at its start until they settle on one.
+   */
+  change(params: Partial<ParticleParams>, sliding = false): void {
     this.steered = true;
     this.startOver(params);
+    if (sliding) this.runner.waitUntilSettled();
+  }
+
+  /** The slider was let go, so a particle that waits can set off. */
+  letGo(): void {
+    this.runner.settled();
   }
 
   /** Sends the particle back to the start without the learner having done anything. */
@@ -117,6 +126,7 @@ export abstract class PartModel<S extends Status = Status> {
   }
 
   playOrPause(): void {
+    this.letGo();
     if (this.status.ended) this.launch();
     else {
       if (this.status.paused) this.startByHand();

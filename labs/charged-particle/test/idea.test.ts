@@ -24,6 +24,23 @@ test('every goal can be reached with the controls on the page', () => {
   assert.match(model.getStatus().praise ?? '', /a tight spiral\. Now try a magnet the size of Earth\.$/);
 });
 
+test('while the aim is being changed, the particle waits at its start', () => {
+  const model = new IdeaModel();
+  play(model, 0.5);
+  for (const aim of [30, 40, 50]) {
+    model.change({ aim }, true);
+    play(model, 0.2);
+    assert.equal(model.runner.tick, 0);
+    assert.equal(model.getStatus().params.aim, aim);
+  }
+  play(model, 0.3);
+  assert.ok(model.runner.tick > 0, 'it flies once the aim has settled');
+  model.change({ aim: 60 }, true);
+  model.letGo();
+  play(model, 0.1);
+  assert.ok(model.runner.tick > 0, 'or as soon as the slider is let go');
+});
+
 test('a spiral is tight when its turns are both small and close together, however the learner gets there', () => {
   const tryIt = (aim: number, magnet: number, speed: number, seconds = 5) => {
     const model = new IdeaModel();
