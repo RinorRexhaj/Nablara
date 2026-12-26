@@ -76,9 +76,11 @@ export class FixedStepRunner<P extends object, S> {
 
   /** Takes the whole steps that fit in this frame. Returns the blend factor between `prev` and `curr`, in [0, 1). */
   advance(frameSeconds: number): number {
-    if (this.playing && this.waiting > 0) this.waiting -= frameSeconds;
+    // After a stall nobody knows yet whether the value has settled, or how far things should have moved.
+    const passed = Math.min(frameSeconds, LONGEST_FRAME_SECONDS);
+    if (this.playing && this.waiting > 0) this.waiting -= passed;
     else if (this.playing) {
-      this.accumulated += Math.min(frameSeconds, LONGEST_FRAME_SECONDS) * this.timeScale;
+      this.accumulated += passed * this.timeScale;
       while (this.accumulated >= this.solver.dt) {
         this.stepOnce();
         this.accumulated -= this.solver.dt;

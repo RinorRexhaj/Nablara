@@ -154,6 +154,9 @@ test('time stands still until a value settles, and then goes on as if nothing ha
     runner.waitUntilSettled(); // someone still drags
     runner.advance(0.1);
   }
+  runner.waitUntilSettled();
+  runner.advance(2); // the page got stuck, which says nothing about the value
+  runner.advance(1 / 60);
   assert.equal(runner.tick, 0);
   while (!runner.tick) runner.advance(1 / 60);
   runTo(runner, 500, () => 1 / 60);
