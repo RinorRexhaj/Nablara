@@ -9,6 +9,9 @@ const { trees } = JSON.parse(readFileSync(new URL('../../../assets/land/valley.j
   trees: number[];
 };
 
+/** What is lower is drawn as a bush, m. The widest crowns reach out by 0.77 of the height, and the widest bushes by 1.16. */
+const BUSH = 4.5;
+
 test('no tree or bush of the valley comes near the track, however high the hill is', () => {
   const slider = coaster.world.controls.find(({ key }) => key === 'height');
   assert.ok(slider?.kind === 'slider');
@@ -20,7 +23,7 @@ test('no tree or bush of the valley comes near the track, however high the hill 
         const [x = 0, , z = 0] = onTrack(track, along).at;
         for (let i = 0; i < trees.length; i += 3) {
           const [a = 0, b = 0, tall = 0] = trees.slice(i, i + 3).map((v) => v / 10);
-          nearest = Math.min(nearest, Math.hypot(a - x, b - z) - tall / 2); // no crown is wider than its tree is high
+          nearest = Math.min(nearest, Math.hypot(a - x, b - z) - tall * (tall < BUSH ? 1.2 : 0.8));
         }
       }
     }

@@ -341,14 +341,14 @@ table.
 
 | | Most | Middle |
 | --- | --- | --- |
-| Download, everything (Brotli) | 486 KB | 291 KB |
+| Download, everything (Brotli) | 512 KB | 291 KB |
 | Draw calls | 73 | 11 |
-| Triangles | about 94,000 | about 6,800 |
+| Triangles | about 96,000 | about 6,800 |
 | Physics per frame, mean, at the most expensive of six settings | 1.2 ms | under 0.1 ms |
 
 Scenes by day use one shadow map of 1024 px on every device, which is more than the budget allows a low Chromebook. What that
 costs there isn't known: it goes on the list for S2. Six labs are by day. They draw 56,000 to
-94,000 triangles, shadows included, in 26 to 73 draw calls. In `freekick` a third of its 93,000 triangles are in the
+96,000 triangles, shadows included, in 26 to 73 draw calls. In `freekick` a third of its 93,000 triangles are in the
 shadows, so a scene by day with more than seven people needs a lighter figure or fewer shadows. Its work per frame is
 0.6 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.9 ms and 6.3 ms. On integrated Intel graphics,
 at 1440 × 900 and pixel ratio 1.5, it kept 60 frames a second (**measured** 2026-12-26).

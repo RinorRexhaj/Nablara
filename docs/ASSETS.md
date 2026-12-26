@@ -176,12 +176,13 @@ Stay on `EXT_meshopt_compression`; the newer KHR version was still a release can
 - **Travels to glTF:** base colour, metallic, roughness, normal, emission and alpha on the Principled BSDF. Clearcoat,
   transmission and sheen travel as extensions.
 - **Doesn't travel:** noise, Voronoi, colour ramps, mix-shader trees, geometry-dependent nodes. Bake them or drop them.
-- **Bake only:** printed labels, wood grain, and ambient occlusion on housings. One 1024 px atlas per lab.
+- **Bake only:** printed labels, wood grain, and ambient occlusion on housings. One 1024 px atlas per lab. For places by day also
+  leaves, whole trees and the ground: 768 px for a land, and 768 × 256 and 256 × 256 px for all trees.
 - **Drawn at runtime:** glass, fields, waves, highlights and section-cut caps.
 - **KTX2:** turn it on when a lab's decoded textures pass 16 MB (proposed). It is the only option here that cuts GPU
   memory. Not tested yet (U5).
 
 ## Delivery
 
-One GLB per lab. Add levels of detail only if a lab shows more than 300,000 triangles or zooms across more than a 20× range
+One GLB for each thing that labs share, such as the figure or the trees, and one for what only that lab shows. Add levels of detail only if a lab shows more than 300,000 triangles or zooms across more than a 20× range
 (both proposed triggers).

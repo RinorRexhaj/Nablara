@@ -288,7 +288,7 @@ export class Land extends Group {
         leaves[kind],
         leafy(new MeshLambertMaterial({ vertexColors: true }), leaves[kind], [1.7, 1.75, 1.25]),
       );
-      this.row(list, stems[kind], new MeshLambertMaterial({ vertexColors: true }));
+      this.row(list, stems[kind], new MeshLambertMaterial({ vertexColors: true })).castShadow = kind !== 'small';
     }
     for (const [i, picture] of woods.entries())
       this.row(
@@ -311,7 +311,7 @@ export class Land extends Group {
     this.add(crowns);
   }
 
-  private row(list: readonly Tree[], source: Shape, material: Material): void {
+  private row(list: readonly Tree[], source: Shape, material: Material): InstancedMesh {
     const row = new InstancedMesh(source.geometry, material, list.length);
     const [at, turn, up, color] = [new Matrix4(), new Quaternion(), new Vector3(0, 1, 0), new Color()];
     const picture = material instanceof MeshBasicMaterial;
@@ -329,6 +329,7 @@ export class Land extends Group {
       row.setColorAt(k, color.setScalar(0.85 + 0.3 * scatter(n, 7)));
     }
     this.add(row);
+    return row;
   }
 }
 

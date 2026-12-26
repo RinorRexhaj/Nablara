@@ -63,15 +63,16 @@ files don't load, so both were **measured** in the same way: on the built page, 
 
 | | Old park | The valley | Limit |
 | --- | --- | --- | --- |
-| Download of the page | 350 KB | 486 KB | 600 KB |
+| Download of the page | 350 KB | 512 KB | 600 KB |
 | Trees and bushes | 91 | 1,343 | |
-| Triangles, with shadows, at most | 90,864 | 93,920 | 100,000 |
-| Draw calls, at most | 47 | 55 | 80 |
+| Triangles, with shadows, at most | 90,864 | 95,888 | 100,000 |
+| Draw calls, at most | 47 | 57 | 80 |
 | Memory for pictures and the shadow | 17 MB | 22 MB | 32 MB |
 | A frame on the graphics chip, 1440 × 900 at 1.5 | 3.9 to 5.0 ms | 4.4 to 5.3 ms | 16.7 ms |
 | A frame without any graphics chip, 1280 × 720 | 26 ms | 44 ms | |
 
-The download, the triangles and the memory of the old park are from the test above. **What got worse:** without a graphics chip the
+The download, the triangles and the memory of the old park are from the test above. The picture that stands in for the scene while it
+loads has grown too, by 26 KB, because it shows more leaves. **What got worse:** without a graphics chip the
 lab falls from about 38 to about 22 frames a second. A real Chromebook and a phone are still not tested.
 
 ## Note by note
@@ -117,7 +118,7 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 ### 4. Wind turbine
 
 - **The lamp (S). Built.** The spikes were a drawn star with 16 rays. Instead there is an even glow, brightest at the glass and
-  the same in every direction.
+  the same in every direction. The lamp already lit the coils and the magnet, and still does.
 - **Wind (M).** Today 260 straight white lines all move alike.
   - Long, soft ribbons that swing a little, spread out in front of the blades and turn slowly behind them.
   - **Gusts that count:** the solver lets the wind rise and fall around the value you set, so the blades and the power follow. With
@@ -174,5 +175,5 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 4. **Free kick and wind:** dummies, net, gusts, and new land for both.
 5. **Northern lights up close.** The largest piece, with new physics to source and test.
 
-The page limit of 600 KB holds for all of them (estimated: at most about 530 KB, for the car). Every step ends with all tests, new
+The page limit of 600 KB holds for all of them (estimated: at most about 550 KB, for the car). Every step ends with all tests, new
 pictures for the cards, and a check of size and speed. It all stays on `feat/next-labs` until the owner says otherwise.
