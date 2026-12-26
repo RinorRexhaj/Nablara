@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" aria-hidden="true" fill="none" stroke="var(--on-ground)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="192" cy="142" r="98" fill="var(--bench-body)" fill-opacity=".75"/>
-  <path d="M-60 83.2L113.6 83.2L285.9 114L158.7 234.2L-192.5 464.5" stroke-width="1.5" stroke="var(--on-ground-soft)"/>
-  <path d="M-60 46.9L168.2 46.9L285.5 112.6L226.9 233.6L-117.6 473.9" stroke-width="1.5" stroke="var(--on-ground-soft)"/>
-  <path d="M-60 57.6L142.2 57.6L283.5 106.8L211.6 238L-100.2 519.5" stroke-width="4"/>
-  <path d="M52 57.6L35 66.1L35 49.1z" fill="var(--on-ground)" stroke="none"/>
-  <path d="M133.6 308.4L140.5 290.7L151.9 303.3z" fill="var(--on-ground)" stroke="none"/>
-</svg>

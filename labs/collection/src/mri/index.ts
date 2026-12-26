@@ -226,7 +226,7 @@ export default lab({
       'The picture is put together from its echoes with a Fourier transform. MRI works without X-rays.',
       '**Magnets pull on iron. That is why nobody may bring metal into the room.**',
     ],
-    picture: { seconds: 14, set: { pause: 3, wait: 0.1, lines: 128 } },
+    picture: { seconds: 14, set: { pause: 3, wait: 0.1, lines: 128 }, frame: [0.25, 0, 0.8] },
     scene: () => import('./world.ts'),
   }),
 });

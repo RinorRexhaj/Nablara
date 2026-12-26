@@ -106,7 +106,7 @@ export default lab({
       '= *push* = ½ ρ *A* *C* *v*²',
       'ρ is how dense the air is and *A* how big the ball looks from the front. *C* grows with the spin, but less and less.',
     ],
-    picture: { seconds: 2, set: { spin: 9 } },
+    picture: { seconds: 2, set: { spin: 9 }, frame: [-0.1, -0.05, 0.7] },
     scene: () => import('./idea.ts'),
   }),
   world: part({

@@ -120,7 +120,7 @@ export default lab({
       '= cos(*half of the day*) = −tan(*place*) · tan(*sun*)',
       'Here *place* is how far north you are, and *sun* how far north the Sun stands overhead.',
     ],
-    picture: { seconds: 14 },
+    picture: { seconds: 14, frame: [-0.3, 0, 0.8] },
     scene: () => import('./idea.ts'),
   }),
   world: part({

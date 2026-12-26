@@ -3,15 +3,30 @@ import path from 'node:path';
 import type { Lab } from '@nablara/lab/define';
 import { CATEGORIES, type Category } from '@nablara/labs/catalogue';
 import type { Plugin, ViteDevServer } from 'vite';
-import { REAL_WORLD } from './src/labs.ts';
+import { addressOf, type Card, CHARGED_PARTICLE, REAL_WORLD } from './src/labs.ts';
 
 const ROOT = import.meta.dirname;
 
 /** The labs as they are now. While you work on them, the next visit to a page shows every change, without a restart. */
-export async function catalogue(server?: ViteDevServer): Promise<readonly Category[]> {
+async function catalogue(server?: ViteDevServer): Promise<readonly Category[]> {
   return server ? (await server.ssrLoadModule('@nablara/labs/catalogue')).CATEGORIES : CATEGORIES;
 }
-export const addressOf = (lab: Lab): string => `/labs/${lab.id}/`;
+
+/** The labs of one subject, as the page of labs and the sidebar show them. */
+export interface Subject {
+  name: string;
+  cards: readonly Card[];
+}
+/** Every lab by subject. Lab 1 has a package of its own, and stands first. */
+export async function subjects(server?: ViteDevServer): Promise<readonly Subject[]> {
+  return (await catalogue(server)).map(({ name, labs }, i) => ({
+    name,
+    cards: [
+      ...(i === 0 ? [CHARGED_PARTICLE] : []),
+      ...labs.map(({ id, name, question, card: [idea, andThen] }) => ({ id, name, question, idea, andThen })),
+    ],
+  }));
+}
 
 /** Every page has its words and a picture before any script loads, so it is an HTML file of its own. These are written here. */
 const pagesOf = (categories: readonly Category[]) =>
@@ -19,8 +34,8 @@ const pagesOf = (categories: readonly Category[]) =>
     categories
       .flatMap(({ labs }) => labs)
       .flatMap((lab) => [
-        [addressOf(lab), () => page(lab, 'idea')],
-        [addressOf(lab) + REAL_WORLD, () => page(lab, 'world')],
+        [addressOf(lab.id), () => page(lab, 'idea')],
+        [addressOf(lab.id) + REAL_WORLD, () => page(lab, 'world')],
       ]),
   );
 const PAGES = pagesOf(CATEGORIES);

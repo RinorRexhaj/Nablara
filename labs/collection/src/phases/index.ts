@@ -210,7 +210,7 @@ export default lab({
       'The Moon falls behind the Sun by about 12 degrees a day. So it rises some 50 minutes later each day.',
       '= *Moon rises* = *sunrise* + *days since new moon* · 49 min',
     ],
-    picture: { seconds: 9, set: { age: 5 } },
+    picture: { seconds: 9, set: { age: 5 }, frame: [0.35, 0, 0.9] },
     scene: () => import('./world.ts'),
   }),
 });

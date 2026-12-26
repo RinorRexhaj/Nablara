@@ -171,7 +171,7 @@ export default lab({
       '= *push* = *m g* + *m v*² / *r*',
       'In a round loop that only just works, people feel six times their weight at the bottom, however big the loop is.',
     ],
-    picture: { seconds: 5.7, set: { drop: 1, height: 40 } },
+    picture: { seconds: 10.1, set: { drop: 1, height: 40 }, frame: [0.15, -0.05, 0.85] },
     scene: () => import('./world.ts'),
   }),
 });

@@ -97,7 +97,7 @@ export default lab({
       '= *height* ∝ 1 / *depth*^¼^',
       'The second rule holds until the wave gets so steep that it breaks.',
     ],
-    picture: { seconds: 8.2, set: { deep: 5000, shelf: 100 } },
+    picture: { seconds: 8.2, set: { deep: 5000, shelf: 100 }, frame: [0.3, 0, 0.8] },
     scene: () => import('./idea.ts'),
   }),
   world: part({
@@ -187,7 +187,7 @@ export default lab({
       '= *speed* = √(*g* · *depth*)',
       '**In real life:** after a strong quake at the coast, leave the ship and run to high ground. Going out to sea only helps ships that reach water about 180 m deep in time.',
     ],
-    picture: { seconds: 9.5, set: { leave: 1, speed: 35 * KMH } },
+    picture: { seconds: 9.5, set: { leave: 1, speed: 35 * KMH }, frame: [0.3, 0, 0.8] },
     scene: () => import('./world.ts'),
   }),
 });

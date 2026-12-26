@@ -102,7 +102,7 @@ export default lab({
       '= *lift* = ½ ρ *v*² *A* *C*',
       'Twice the speed gives four times the lift. For small angles, *C* grows evenly with the angle.',
     ],
-    picture: { seconds: 2, set: { angle: 9 * DEGREE } },
+    picture: { seconds: 2, set: { angle: 9 * DEGREE }, frame: [0, 0, 0.7] },
     scene: () => import('./idea.ts'),
   }),
   world: part({

@@ -97,8 +97,9 @@ export function layTrack({ height, drop, loop }: LoopParams): Track {
     x[i] = (x[i - 1] as number) + Math.cos(middle) * gap;
     y[i] = (y[i - 1] as number) + Math.sin(middle) * gap;
   }
-  // The bottom of the loop is at height 0, and in the middle of the picture.
-  const [left, bottom] = [x[from] as number, y[from] as number];
+  // The bottom of the loop is at height 0, and the loop stands in the middle of the picture.
+  const loopX = x.subarray(from, to);
+  const [left, bottom] = [(Math.min(...loopX) + Math.max(...loopX)) / 2, y[from] as number];
   for (let i = 0; i < n; i++) {
     x[i] = (x[i] as number) - left;
     y[i] = (y[i] as number) - bottom;

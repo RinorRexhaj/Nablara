@@ -9,7 +9,7 @@ const FOUR_HOURS = 14_400;
 
 const idea: SceneMaker<PassParams, PassState> = (kit) => {
   kit.bench(-0.08, 3.2, 2.4, 0.4);
-  const planet = kit.ball(JUPITER.radius / U, 'body');
+  const planet = kit.ball(JUPITER.radius / U, 'shade');
   const probe = kit.ball(0.045, 'ink', { detail: 20 });
   const path = kit.curve(640, 'plus', 3);
   const track = kit.moving(1, 'shade');

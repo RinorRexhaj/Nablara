@@ -119,7 +119,7 @@ export default lab({
       'The time from dip to dip is the planet’s year. From it follows how far it is from its star: the farther, the slower.',
       '= *year*^2^ = 4π^2^ · *distance*^3^ / (*GM* of the star)',
     ],
-    picture: { seconds: 1.62, set: { size: 14 * EARTH_RADIUS } },
+    picture: { seconds: 1.62, set: { size: 14 * EARTH_RADIUS }, frame: [0.2, 0, 1] },
     scene: () => import('./idea.ts'),
   }),
   world: part({

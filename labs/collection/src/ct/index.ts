@@ -191,7 +191,7 @@ export default lab({
       'X-rays come in single grains. Four times as many of them make a picture that is half as grainy.',
       'A usual scan of the chest gives about 6 mSv, a low-dose one 1.5, and a plain X-ray 0.1. Nature gives us about 3 a year.',
     ],
-    picture: { seconds: 5.2, set: { directions: 360, dose: 6 } },
+    picture: { seconds: 5.2, set: { directions: 360, dose: 6 }, frame: [0.3, 0, 0.85] },
     scene: () => import('./world.ts'),
   }),
 });

@@ -140,7 +140,7 @@ export default lab({
       '= *v* = ω *r*',
       'From spin alone, a ball gets two sevenths of the speed that would fit to the spin.',
     ],
-    picture: { seconds: 2.6, set: { tip: -0.5 } },
+    picture: { seconds: 2.6, set: { tip: -0.5 }, frame: [-0.1, 0.05, 0.45] },
     scene: () => import('./idea.ts'),
   }),
   world: part<BilliardParams, BilliardState>({

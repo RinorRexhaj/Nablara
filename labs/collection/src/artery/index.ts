@@ -80,7 +80,7 @@ export default lab({
       '= *flow* ∝ *width*^4^ · *pressure* / *length*',
       'The full law: *flow* = π *r*^4^ Δ*p* / (8 *η* *L*). *η* says how sticky the liquid is.',
     ],
-    picture: { seconds: 10, set: { wide: 0.75 } },
+    picture: { seconds: 10, set: { wide: 0.75 }, frame: [0.3, 0, 0.95] },
     scene: () => import('./idea.ts'),
   }),
   world: part({

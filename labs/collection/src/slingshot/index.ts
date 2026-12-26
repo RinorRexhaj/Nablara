@@ -116,7 +116,7 @@ export default lab({
       '= *speed seen from the Sun* = *speed seen from the planet* + *speed of the planet*',
       'The planet loses exactly the energy that the probe gains. It is so heavy that nobody could ever measure it.',
     ],
-    picture: { seconds: 9, set: { aim: 9 * R } },
+    picture: { seconds: 9, set: { aim: 9 * R }, frame: [0, 0, 0.85] },
     scene: () => import('./idea.ts'),
   }),
   world: part({

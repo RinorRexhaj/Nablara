@@ -216,7 +216,7 @@ export default lab({
       'Glasses don’t make the eye better. They bend the light just enough beforehand, so the eye’s own bending ends in the right place.',
       '= sin *a* = *n* · sin *b*',
     ],
-    picture: { seconds: 0 },
+    picture: { seconds: 0, frame: [0.1, 0, 0.9] },
     scene: () => import('./world.ts'),
   }),
 });

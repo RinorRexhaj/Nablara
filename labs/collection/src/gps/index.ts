@@ -182,7 +182,7 @@ export default lab({
       '= *measured* = *distance* + *speed of light* · *clock is ahead by*',
       'The satellites only send. They don’t know your phone, and it doesn’t tell them where you are.',
     ],
-    picture: { seconds: 2, set: { use: 6 } },
+    picture: { seconds: 2, set: { use: 6 }, frame: [0, 0, 0.8] },
     scene: () => import('./world.ts'),
   }),
 });

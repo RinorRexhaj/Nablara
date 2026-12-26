@@ -93,7 +93,7 @@ export default lab({
       '= *heard* = *sent* / (1 − *speed* / *speed of sound*)',
       'The speed counts as minus when the car moves away.',
     ],
-    picture: { seconds: 3, set: { speed: 0.5 * SOUND } },
+    picture: { seconds: 3, set: { speed: 0.5 * SOUND }, frame: [-0.2, 0, 0.75] },
     scene: () => import('./idea.ts'),
   }),
   world: part({
@@ -173,7 +173,7 @@ export default lab({
       '= *heard* = *sent* / (1 − *v* / *c*)',
       'The same happens with light. Stars that move away look a little redder, and radar measures how fast cars go.',
     ],
-    picture: { seconds: 5.5 },
+    picture: { seconds: 5.5, frame: [0, 0, 0.7] },
     scene: () => import('./world.ts'),
   }),
 });

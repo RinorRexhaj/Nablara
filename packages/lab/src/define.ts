@@ -67,8 +67,15 @@ export interface Part<P extends object, S extends object> {
   simplified: readonly string[];
   /** The rule behind it. `*x*` is slanted like a letter in a formula, `**x**` bold, and a line that starts with `=` a formula. */
   rule: readonly string[];
-  /** The moment for the picture on the lab's card. */
-  picture?: { seconds: number; set?: Partial<NoInfer<P>> };
+  /**
+   * The moment for the picture on the lab's card. The picture is a square from the middle of the scene. `frame` moves it: how
+   * far to the right and down, in shares of half the scene, and how large it is compared with the scene's height.
+   */
+  picture?: {
+    seconds: number;
+    set?: Partial<NoInfer<P>>;
+    frame?: readonly [right: number, down: number, size: number];
+  };
   scene: () => Promise<{ default: SceneMaker<NoInfer<P>, NoInfer<S>> }>;
 }
 

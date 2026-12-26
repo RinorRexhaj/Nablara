@@ -1,9 +1,10 @@
-import { ALL_LABS, CHARGED_PARTICLE, REAL_WORLD } from './labs.ts';
+import { ALL_LABS, addressOf, CHARGED_PARTICLE, REAL_WORLD } from './labs.ts';
 import { whileLoading } from './loading.ts';
 
 void whileLoading(async (main) => {
   const lab = await import('@nablara/lab-charged-particle');
-  const { question, page, name, world } = CHARGED_PARTICLE;
+  const { id, question, name, world } = CHARGED_PARTICLE;
+  const page = addressOf(id);
   lab.start(main, {
     question,
     pages: {

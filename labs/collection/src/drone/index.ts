@@ -195,7 +195,7 @@ export default lab({
       '= tan(*lean*) = *drag* / *weight*',
       'The push then has to be stronger than the weight. So in the wind the battery runs down faster, even when the drone stands still.',
     ],
-    picture: { seconds: 2.5, set: { lean: 14 * DEGREE, power: 1.03 } },
+    picture: { seconds: 2.5, set: { lean: 14 * DEGREE, power: 1.03 }, frame: [-0.05, -0.05, 0.6] },
     scene: () => import('./world.ts'),
   }),
 });
