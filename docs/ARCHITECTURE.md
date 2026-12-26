@@ -355,7 +355,8 @@ shadows, so a scene by day with more than seven people needs a lighter figure or
 0.6 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.9 ms and 6.3 ms. On integrated Intel graphics,
 at 1440 × 900 and pixel ratio 1.5, it kept 60 frames a second (**measured** 2026-12-26).
 
-The most expensive physics is that of `mri`. It took 30 ms before large lists were copied in one go. A browser test checks
+The most expensive physics was that of `mri`. It took 30 ms before large lists were copied in one go, and since 2026-12-26 each
+of its steps costs about 3.5 times less (**measured** in Node). A browser test checks
 draw calls and triangles against the budget for a low Chromebook, with the shadows counted in.
 
 The page of labs runs no 3D. All pictures on its cards are 1.7 MB together, and a browser fetches most of them only when they
@@ -367,35 +368,34 @@ Going from one part of lab 1 to the other needs no download. After 120 switches 
 20, 6.9 MB, with one graphics context (**measured**).
 
 **On a real iPhone** (**measured** 2026-12-26; screen 428 × 926, iOS 26.6 and Chrome, as its browser reports them). It went
-through all 55 labs, both parts, one after the other for 16 minutes. Each scene ran for 2.5 s, and was turned for 2.5 s.
+through all 55 labs, both parts, one after the other for 16 minutes. Each scene ran for 2.5 s, and was turned for 2.5 s. Later the
+same day it ran the scenes that the first run had missed.
 
 | | Result |
 | --- | --- |
-| Median frame rate | about 60 in all 102 scenes that gave numbers, and as high at the end as at the start |
+| Median frame rate | about 60 in all 110 scenes, and as high at the end as at the start |
 | Slowest 1% of the frames | 43.5 frames a second in the middle scene; below our 24 at least once in 18 scenes |
 | From opening to running, on Wi-Fi | 0.2 s in the middle scene, 2.6 s at most (`exoplanet`) |
 | Errors, lost graphics, pages wider than the screen | none |
 
 - **The six labs with land from Blender** kept about 60. Their slowest 1% stayed above 45, except once in `plane` (17).
 - **The slowest 1% is a rough number here:** each spell had about 150 frames, so it is the two slowest of them.
-- **What took long:** in `mri` part 2, single frames took 117 ms. In `tsunami` and `wifi`, both part 1, they took about 40 ms,
-  and in `motor` part 1 the slowest 1% came at 12 frames a second. All four have been changed since; see below. Twelve light scenes
-  reached 16 to 23 ms too, so the browser's own waiting may be counted in.
-- **Eight scenes gave no numbers.** `bluesky` 2, `glasses` 1 and 2, `phases` 1, `rainbow` 1 and `wifi` 2 stand still until
-  something is changed, and the test waited for movement. `orbit` 1 and `ship` 1 had already come to their end. In `cat` 2,
-  `freekick` 1 and `mri` 2, turning wasn't measured. The test is repaired, but the iPhone hasn't run these again.
+- **Four scenes stuttered in that run:** in `mri` part 2, single frames took 117 ms. In `tsunami` and `wifi`, both part 1, they took
+  about 40 ms, and in `motor` part 1 the slowest 1% came at 12 frames a second. The other 14 that fell below 24 once had at most
+  10 ms of our own work in those frames.
+- **Eight scenes stand still or had ended**, so only turning them was measured: `bluesky` 2, `glasses` 1 and 2, `phases` 1, `rainbow` 1,
+  `wifi` 2, `orbit` 1 and `ship` 1.
 
-**Why four scenes stuttered, and what changed.** Our own work in the slowest 1% of the frames, on finished builds with the
-processor of a Windows laptop slowed 6 times (**measured** 2026-12-26; not yet measured on the iPhone):
+**Those stutters didn't come back.** We made the four scenes cheaper, and the iPhone then ran the old and the new version in turns.
+Both kept about 60, and the old one didn't stutter either. So what made it stutter the first time isn't known, and nobody can say
+that the change cured it. Our own work did fall. In the slowest 1% of the frames, in milliseconds (**measured** 2026-12-26):
 
-| Scene | Cause | Now | Before → now |
-| --- | --- | --- | --- |
-| `mri` 2 | Each new line painted all echoes again, and each point took a slow colour conversion | Only new rows are painted, and colours come from a table with the same bytes | 47 → 18 ms |
-| `motor` 1 | While the magnets slide, their field was worked out anew for each frame | A magnet's field is worked out once and moves along with it | 38 → 11 ms |
-| `wifi` 1 | Every point of the wave was worked out from nothing in each frame | What stays the same is worked out once | 24 → 8 ms |
-| `tsunami` 1 | Likely: after any delay, up to 24 steps run in one frame to catch up. The iPhone's 40 ms never showed up here | Each step costs a third, with the same numbers to the last bit | 9 → 7 ms |
-
-The other 14 scenes that fell below 24 once had at most 10 ms of our own work in those frames, and weren't changed.
+| Scene | What cost so much | What changed | iPhone | Laptop slowed 6 times |
+| --- | --- | --- | --- | --- |
+| `mri` 2 | Each new line painted all echoes again, with a slow colour conversion for each point | Only new rows are painted, and colours come from a table with the same bytes | 13 → 7 | 47 → 18 |
+| `motor` 1 | While the magnets slide, their field was worked out anew for each frame | A magnet's field is worked out once and moves along with it | 9 → 4 | 38 → 11 |
+| `wifi` 1 | Every point of the wave was worked out from nothing in each frame | What stays the same is worked out once | 8 → 9 (middle: 5 → 3) | 24 → 8 |
+| `tsunami` 1 | After a delay, up to 24 steps run in one frame to catch up | Each step costs a third, with the same numbers to the last bit | 12 → 4 | 9 → 7 |
 
 A small delay grows when the frame after it has to catch up. So a step that is cheap enough at 60 frames a second can still be too
 dear. The time step didn't change.
