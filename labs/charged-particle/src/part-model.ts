@@ -88,6 +88,11 @@ export abstract class PartModel<S extends Status = Status> {
     return this.runner.tick * this.dt;
   }
 
+  /** How many times slower than in nature things move on the page right now. */
+  get slowdown(): number {
+    return this.rules.slowdown;
+  }
+
   /** The magnet's push on the particle divided by its mass, m/s². */
   get push(): Vec3 {
     const { position, velocity } = this.state;

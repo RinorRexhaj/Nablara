@@ -185,7 +185,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await press('End', 'Tab', 'Tab');
   await expect(slider(page, 'Speed')).toBeFocused();
   await press('Home');
-  await expect(now(page)).toHaveText(/^Strong magnet, slow particle: a tight spiral\. Now try a magnet/, {
+  await expect(now(page)).toHaveText(/^Small turns, close together: a tight spiral\. Now try a magnet/, {
     timeout: 15_000,
   });
 
@@ -197,7 +197,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await expect(page).toHaveURL(WORLD);
   await expect(page).toHaveTitle('The northern lights | Nablara');
   await expect(slider(page, 'Aim')).toBeFocused();
-  await press('ArrowRight');
+  await press('PageDown'); // from straight across the lines, where it only circles, to a little less
   await expect(now(page)).toHaveText(/^Trapped\./, { timeout: 20_000 });
   await press('Home');
   await expect(now(page)).toHaveText(/^You made the northern lights\./, { timeout: 15_000 });
@@ -254,7 +254,7 @@ test.describe('the two parts', () => {
   test('the second part can be opened by its own address', async ({ page }) => {
     await page.goto(WORLD);
     await expect(button(page, 'Pause')).toBeVisible();
-    await expect(now(page)).toHaveText('It spirals along one of Earth’s lines, heading north.');
+    await expect(now(page)).toContainText('It circles high above the equator');
     await tab(page, 'The idea').click();
     await expect(page).toHaveURL(LAB);
     await expect(now(page)).toContainText('It spirals.');
@@ -341,6 +341,32 @@ test('around Earth, pause and step say how high it is and where the arrows point
   await expect(now(page)).not.toHaveText(from3D ?? '');
 });
 
+test('the names of the arrows stand still while the arrows turn', async ({ page }) => {
+  const names = () => page.locator('.names .arrows').boundingBox();
+  /** The names after each of several presses of Step, as far as they move in all: across and down, px. */
+  const moves = async (presses: number) => {
+    const places: Awaited<ReturnType<typeof names>>[] = [];
+    for (let i = 0; i < presses; i++) {
+      await step(page, 1);
+      await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+      places.push(await names());
+    }
+    const spread = (side: 'x' | 'y') => {
+      const all = places.map((place) => place?.[side] ?? Number.NaN);
+      return Math.max(...all) - Math.min(...all);
+    };
+    return { across: spread('x'), down: spread('y') };
+  };
+  await openPaused(page);
+  await button(page, 'Along the lines').click();
+  await expect(page.locator('.names .going')).toHaveText('Going');
+  const seenAlong = await moves(13); // one turn of the spiral
+  expect(Math.max(seenAlong.across, seenAlong.down)).toBeLessThan(1);
+  await openWorldPaused(page, 90);
+  const aroundEarth = await moves(7);
+  expect(Math.max(aroundEarth.across, aroundEarth.down)).toBeLessThan(3);
+});
+
 test('after changing the charge, the key shows the old path in the old colour', async ({ page }) => {
   await openPaused(page);
   await step(page, 20);
@@ -382,9 +408,11 @@ test('once the last light is up, nothing is drawn any more, and it can be launch
   await page.waitForTimeout(500);
   expect(await framesAsked()).toBe(before);
   await expect(page.locator('.stage').getByText('Where particles hit the air')).toBeVisible();
+  await expect(page.locator('.slow')).toHaveText('Slowed 2 times'); // the others come in faster
   await button(page, 'Play').click();
   await expect(page.locator('.stage').getByText('Where particles hit the air')).toBeHidden();
   await expect(now(page)).toHaveText('It flies along one of Earth’s lines, heading north.');
+  await expect(page.locator('.slow')).toHaveText('Slowed 8 times');
 });
 
 test.describe('the picture', () => {

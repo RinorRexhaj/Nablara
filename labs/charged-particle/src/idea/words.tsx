@@ -31,7 +31,8 @@ function Rule() {
 export const IDEA: PartWords<IdeaModel> = {
   ground: 'bench',
   title: 'Magnets push sideways',
-  intro: 'Change one thing and see where it goes.',
+  intro:
+    'This is a tiny charged particle, like those from space. The two rings show where the magnet is. Change one thing and see where it goes.',
   sliders: [
     AIM,
     {

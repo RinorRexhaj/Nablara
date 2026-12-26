@@ -20,16 +20,20 @@ export interface WorldStatus extends Status {
 export const FULL_PUSH =
   CHARGE_TO_MASS * EARTH_SPEED * Math.hypot(...fieldAt('earth', 0, START_RADIUS * EARTH_RADIUS, 0, 0, [0, 0, 0]));
 const BARELY = FULL_PUSH / 50;
-const START: ParticleParams = { field: 0, speed: EARTH_SPEED, aim: 50, sign: 1 };
+const START: ParticleParams = { field: 0, speed: EARTH_SPEED, aim: 90, sign: 1 };
 /** Aimed wider than this, it stays so close to the equator that nobody could see it swing north and south. */
 const CIRCLES_ABOVE = 86;
 /** After a landing, this many more particles come from every side. */
 const OTHERS = 56;
 const SEED = 9;
+/** They come in this many times faster than the learner's own particle, which has to be slow enough to follow. */
+const OTHERS_FASTER = 4;
+/** The first of them set off this many seconds after the landing, and the last this many. */
+const [FIRST_AFTER, LAST_AFTER] = [0.2, 2.8];
 /** Seconds after the last landing until the picture stands still. By then the light is up and the paths are gone. */
 const REST = 1.5;
-/** States of the others in one press of Step: as much time as the learner's own particle gets. */
-const OTHERS_STEP = 5;
+/** States of the others in one press of Step: as long to watch as one press is for the learner's own particle. */
+const OTHERS_STEP = 5 * OTHERS_FASTER;
 
 const GOALS: readonly Goal<WorldStatus>[] = [
   {
@@ -62,7 +66,11 @@ export class WorldModel extends PartModel<WorldStatus> {
 
   /** Seconds watched since the launch, up to the latest state. */
   get watched(): number {
-    return this.time * EARTH_SLOWDOWN + (this.others?.time ?? 0);
+    return this.time * EARTH_SLOWDOWN + (this.others?.time ?? 0) / OTHERS_FASTER;
+  }
+
+  override get slowdown(): number {
+    return this.others ? EARTH_SLOWDOWN / OTHERS_FASTER : EARTH_SLOWDOWN;
   }
 
   /** Metres above the ground. */
@@ -94,7 +102,8 @@ export class WorldModel extends PartModel<WorldStatus> {
 
   protected notice(): Partial<WorldStatus> | null {
     const { params, turns, landed } = this.status;
-    if (landed) return this.others && this.others.quietFor > REST ? { ended: true, praise: null } : null;
+    if (landed)
+      return this.others && this.others.quietFor > REST * OTHERS_FASTER ? { ended: true, praise: null } : null;
     if (this.state.status === 'air') {
       this.others = moreLikeIt(params.aim);
       return { landed: true, praise: null };
@@ -116,23 +125,34 @@ export class WorldModel extends PartModel<WorldStatus> {
 /** One flight each, evenly spread around Earth. Half of them go south. */
 function moreLikeIt(aim: number): Swarm {
   const sent = new Set<number>();
-  return new Swarm(OTHERS, SEED, (index, random) => {
-    const wait = sent.has(index) ? Number.POSITIVE_INFINITY : 0.4 + 1.2 * random();
+  const swarm = new Swarm(OTHERS, SEED, (index, random) => {
+    const wait = FIRST_AFTER + (LAST_AFTER - FIRST_AFTER) * random();
+    const again = sent.has(index);
     sent.add(index);
     const off = aim * random();
-    return { aim: index % 2 ? 180 - off : off, turn: ((index + 0.5) / OTHERS) * 2 * Math.PI, wait, life: 12 };
+    return {
+      aim: index % 2 ? 180 - off : off,
+      turn: ((index + 0.5) / OTHERS) * 2 * Math.PI,
+      wait: again ? Number.POSITIVE_INFINITY : wait * OTHERS_FASTER,
+      life: 12,
+    };
   });
+  swarm.rate = OTHERS_FASTER;
+  return swarm;
 }
 
 /** What is going on, in everyday words. */
-export function describe({ params: { aim }, turns, landed, ended }: WorldStatus): string {
+export function describe({ params: { aim }, turns, landed, ended, done }: WorldStatus): string {
   if (ended) return 'That is why the northern lights appear near the poles, and almost nowhere else.';
   if (landed)
     return 'It hit the air, and the air glows. More follow, and the lines bring them all down near the poles.';
   if (aim > CIRCLES_ABOVE)
     return 'It circles high above the equator and slowly drifts around Earth. It never gets near a pole.';
-  if (turns > 0)
-    return 'It turned back. The lines crowd together near the poles and push it away. Aim more along the lines.';
+  if (turns > 0) {
+    const why = 'It turned back. The lines crowd together near the poles and push it away.';
+    if (!done.has('trap')) return `${why} Watch where it goes next.`;
+    return done.has('glow') ? why : `${why} Aim more along the lines.`;
+  }
   return aim === 0
     ? 'It flies along one of Earth’s lines, heading north.'
     : 'It spirals along one of Earth’s lines, heading north.';

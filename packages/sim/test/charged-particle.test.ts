@@ -7,6 +7,7 @@ import {
   fieldAt,
   magneticAcceleration,
   makeParticleState,
+  middleOfTurn,
   orbitRadius,
   type ParticleParams,
   START_RADIUS,
@@ -39,6 +40,35 @@ function fly(aim: number, seconds: number, speed = EARTH_SPEED) {
   }
   return { solver, state, north, south };
 }
+
+test('the middle of the turn moves straight along the lines, however the particle turns round it', () => {
+  const params = chamber({ aim: 65 });
+  const solver = launch(params);
+  const state = makeParticleState();
+  let last = Number.NEGATIVE_INFINITY;
+  for (let i = 0; i < 600; i++) {
+    solver.step();
+    const { position, velocity } = solver.read(state);
+    const [x, y, z] = middleOfTurn('chamber', params, position, velocity);
+    assert.ok(Math.hypot(y, z) < 1e-3 * orbitRadius(params, params.field), 'it stays on the axis');
+    assert.ok(x > last);
+    last = x;
+  }
+  const still = middleOfTurn('chamber', chamber({ aim: 0 }), [0.2, 0, 0], [1e4, 0, 0]);
+  assert.deepEqual(still, [0.2, 0, 0], 'without a turn it is the particle itself');
+
+  // Around Earth: one turn takes about 57 ms here, and in it the middle hardly moves although the particle goes right round.
+  const around = new ChargedParticleSolver('earth');
+  around.reset({ field: 0, speed: EARTH_SPEED, aim: 90, sign: 1 });
+  let farthest = 0;
+  for (let i = 0; i * around.dt < 0.057; i++) {
+    around.step();
+    const { position, velocity } = around.read(state);
+    const middle = middleOfTurn('earth', { field: 0, sign: 1 }, position, velocity);
+    farthest = Math.max(farthest, Math.abs(Math.hypot(...middle) / EARTH_RADIUS - (START_RADIUS - 0.08)));
+  }
+  assert.ok(farthest < 0.02, `${farthest} Earth radii`);
+});
 
 test('chamber: the orbit radius is within 0.1% of the exact answer at the slider corners', () => {
   const state = makeParticleState();
