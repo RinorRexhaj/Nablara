@@ -116,7 +116,7 @@ the Sun's rays that do it but particles, mostly electrons. Waves in Earth's magn
 - **Hold the car to drive (M).** Press the car and it speeds up for as long as you hold it. Pull it forward for more, back to brake.
   Let go, and the pedal comes up, so the car rolls. The slider does the same from the keyboard.
 - **The catch:** the car fills the picture, and dragging it turns the view today. Then you turn the view beside the car.
-- **The country instead of the street (M).** No houses. A road between fields, with hills and a lake behind. The road's edge repeats
+- **The country instead of the street (M). Built.** No houses. A road between fields, with hills and a lake behind. The road's edge repeats
   by code. The hills need the seamless land.
 - **A robot driver (M).** A test dummy of our own design, with round joints and no face, made by script. It keeps the joints of
   today's driver, so the foot still works the pedal. About 2,500 triangles instead of 4,786 (proposed).

@@ -1,11 +1,13 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { FigureModel } from '@nablara/scene/figure';
-import { clouds, type Point, ridges } from '@nablara/scene/pieces';
+import type { LandModel } from '@nablara/scene/land';
+import type { Point } from '@nablara/scene/pieces';
 import { CAR, type DriveParams, type DriveState } from '@nablara/sim/magnets';
 import { CatmullRomCurve3, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { painted, pipe } from '../shared/shapes.ts';
 import { AXLE, Body, seats, Wheels } from './car.ts';
+import { Country } from './country.ts';
 import { MOTOR, Motor } from './drive.ts';
 import { Driver } from './driver.ts';
 import { CLOSE, SLOWER } from './index.ts';
@@ -27,26 +29,16 @@ const LEADS = [-0.06, 0, 0.06].map((z): Point[] => [
 
 /** One scene unit is one metre. */
 export const world =
-  (model: FigureModel | null): SceneMaker<DriveParams, DriveState> =>
+  (model: FigureModel | null, land: LandModel | null): SceneMaker<DriveParams, DriveState> =>
   (kit) => {
-    kit.daylight({ sun: [-2.2, 4, 3], middle: [0, 0.6, 0], reach: 3.2, clear: 45, gone: 230 });
-    kit.add(
-      ridges(
-        [
-          { out: 66, high: 12, color: new Color('#a4bfcb') },
-          { out: 60, high: 8, color: new Color('#86a68c') },
-        ],
-        -1,
-      ),
-      clouds([
-        [-34, 19, -50, 26],
-        [8, 24, -56, 30],
-        [44, 17, -40, 22],
-        [-60, 20, 4, 26],
-        [58, 22, 10, 26],
-      ]),
-    );
-    const street = kit.add(new Street());
+    kit.daylight({
+      sun: [-2.2, 4, 3],
+      middle: [0, 0.6, 0],
+      reach: 3.2,
+      ...(land ? { clear: 28, gone: 98 } : { clear: 45, gone: 230 }),
+    });
+    // Without the files from Blender it is a simple street.
+    const road = kit.add(land ? new Country(land) : new Street());
     const body = kit.add(new Body());
     const { cabin, bench } = seats();
     const driver = new Driver(model);
@@ -89,7 +81,7 @@ export const world =
       draw(s, p, time) {
         const close = kit.view === CLOSE;
         const slower = close ? SLOWER : 1;
-        street.pass(s.along / slower);
+        road.pass(s.along / slower);
         // What stands between the motor and the viewer is put away.
         body.open(close);
         bench.visible = !close;

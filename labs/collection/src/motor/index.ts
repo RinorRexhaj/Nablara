@@ -215,10 +215,11 @@ export default lab({
     middle: [0, 0.78, 0],
     nearest: 0.5,
     unseen:
-      'A see-through electric car on a street, with a driver whose foot follows the pedal. Cables lead from the battery in the floor to a motor at the back axle. In the motor the field of the still coils runs round, and a magnet in the middle follows it.',
+      'A see-through electric car on a road between fields, with hills and a lake behind and a driver whose foot follows the pedal. Cables lead from the battery in the floor to a motor at the back axle. In the motor the field of the still coils runs round, and a magnet in the middle follows it.',
     simplified: [
       'The yellow dots only show which way the energy goes: to the motor, or back into the battery.',
       'The car has 1,800 kg and a motor of 330 newton metres. Its electronics and battery lose nothing here, only the wires get warm.',
+      'The land behind the walls is drawn six times smaller, nearer and slower than it is. So it passes as it would far away.',
       'Real motors have more magnets and many more coils. Then the field needs fewer turns for one turn of the wheel.',
     ],
     rule: [
@@ -228,11 +229,12 @@ export default lab({
     ],
     picture: { seconds: 3.2, set: { pedal: 0.8 } },
     scene: async () => {
-      const [{ world }, model] = await Promise.all([
+      const [{ world }, model, land] = await Promise.all([
         import('./world.ts'),
         import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('country')),
       ]);
-      return { default: world(model) };
+      return { default: world(model, land) };
     },
   }),
 });

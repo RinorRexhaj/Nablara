@@ -1,4 +1,15 @@
-import { bumps, GRASS, GRASS_DARK, GroundMesh, Houses, PAINT, scatter, trees } from '@nablara/scene/pieces';
+import {
+  bumps,
+  clouds,
+  GRASS,
+  GRASS_DARK,
+  GroundMesh,
+  Houses,
+  PAINT,
+  ridges,
+  scatter,
+  trees,
+} from '@nablara/scene/pieces';
 import {
   BoxGeometry,
   Color,
@@ -14,28 +25,46 @@ import { painted } from '../shared/shapes.ts';
 
 /** The street repeats after this many metres. */
 const ROUND = 72;
-/** Across the street, m: the car drives on the near lane, and houses stand on the far side. */
-const [NEAR, MIDDLE, FAR] = [1.95, -1.65, -5.25];
+/** Across the road, m: the car drives on the near lane. */
+export const [NEAR, MIDDLE, FAR] = [1.95, -1.65, -5.25];
+/** Clouds on all sides. */
+export const SKY = [
+  [-34, 19, -50, 26],
+  [8, 24, -56, 30],
+  [44, 17, -40, 22],
+  [-60, 20, 4, 26],
+  [58, 22, 10, 26],
+] as const;
 const ROAD = new Color('#7b8084');
 const KERB = new Color('#c9c8c2');
 const WALK = new Color('#b9b5aa');
 
-/** A street with two lanes, kerbs, trees and houses. All of it passes by while the car drives. */
+/** A simple street by code alone: two lanes, kerbs, trees and houses. All of it passes by while the car drives. */
 export class Street extends Group {
+  private readonly near = new Group();
+
   constructor() {
     super();
     for (const part of [ground(), things(), ...green().flatMap((some) => some.children), ...homes().children])
-      this.add(thrice(part as Mesh));
+      this.near.add(thrice(part as Mesh, ROUND));
+    const hills = ridges(
+      [
+        { out: 66, high: 12, color: new Color('#a4bfcb') },
+        { out: 60, high: 8, color: new Color('#86a68c') },
+      ],
+      -1,
+    );
+    this.add(this.near, hills, clouds(SKY));
   }
 
-  /** Moves it all back by so many metres. */
+  /** Moves the street back by so many metres. */
   pass(metres: number): void {
-    this.position.x = -((((metres + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
+    this.near.position.x = -((((metres + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
   }
 }
 
-/** The same thing three times along the street, in one draw. */
-function thrice(one: Mesh | InstancedMesh): InstancedMesh {
+/** The same thing three times along the road, each time a round farther, in one draw. */
+export function thrice(one: Mesh | InstancedMesh, far: number): InstancedMesh {
   const many = (one as InstancedMesh).isInstancedMesh ? (one as InstancedMesh) : null;
   const each = many?.count ?? 1;
   const all = new InstancedMesh(one.geometry, one.material, each * 3);
@@ -44,7 +73,7 @@ function thrice(one: Mesh | InstancedMesh): InstancedMesh {
     for (let i = 0; i < each; i++) {
       if (many) many.getMatrixAt(i, at);
       else at.identity();
-      all.setMatrixAt(k * each + i, at.premultiply(new Matrix4().makeTranslation(round * ROUND, 0, 0)));
+      all.setMatrixAt(k * each + i, at.premultiply(new Matrix4().makeTranslation(round * far, 0, 0)));
       if (!many?.instanceColor) continue;
       many.getColorAt(i, color);
       all.setColorAt(k * each + i, color);

@@ -1,0 +1,222 @@
+import { Land, type LandModel, lawn, plants } from '@nablara/scene/land';
+import { bumps, clouds, GRASS, GRASS_DARK, GroundMesh, PAINT, scatter } from '@nablara/scene/pieces';
+import {
+  BoxGeometry,
+  CanvasTexture,
+  Color,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  PlaneGeometry,
+  RepeatWrapping,
+  SRGBColorSpace,
+} from 'three';
+import { painted } from '../shared/shapes.ts';
+import { FAR, MIDDLE, NEAR, SKY, thrice } from './street.ts';
+
+/** What stands beside the road comes again after this many metres. */
+const ROUND = 96;
+/**
+ * The land behind the walls is drawn this many times smaller and nearer than it is, and passes as many times slower. From the
+ * car's height that looks the same, and it needs far less land.
+ */
+const SMALLER = 6;
+/** How far from the edge of the road the wall is, and where the land from Blender begins, m. */
+const [WALL, LAND] = [9.5, 9.75];
+
+const ASPHALT = new Color('#74787b');
+const GRAVEL = new Color('#a09a8c');
+const DRY = new Color('#a9a75c');
+/** A place `out` metres beside the road. The driver's lane is on side 1. */
+const beside = (side: number, out: number) => (side > 0 ? NEAR + out : FAR - out);
+const outOf = (z: number) => Math.max(z - NEAR, FAR - z);
+/** A shallow ditch, and a meadow that rises a little toward the wall. */
+const level = (z: number) => {
+  const out = outOf(z);
+  if (out < 0.5) return 0;
+  if (out < 2.6) return -0.16 * Math.sin((Math.PI * (out - 0.5)) / 2.1);
+  return 0.05 * (out - 2.6);
+};
+const height = (_: number, z: number) => level(z);
+
+/** A road between low walls, with fields, a lake, woods and hills behind them. All of it passes by while the car drives. */
+export class Country extends Group {
+  private readonly near = new Group();
+  private readonly land: Land;
+  private readonly behind: Group;
+
+  constructor(model: LandModel) {
+    super();
+    const trees = [1, -1].flatMap((side) =>
+      Array.from({ length: 7 }, (_, i) => {
+        const n = i + (side > 0 ? 20 : 0);
+        const x = ((i + 0.7 * scatter(n, 51)) / 7 - 0.5) * ROUND;
+        return [x, beside(side, 5.6 + 3 * scatter(n, 52)), 5 + 3.5 * scatter(n, 53)] as const;
+      }),
+    );
+    const bushes = [1, -1].flatMap((side) =>
+      Array.from({ length: 16 }, (_, i) => {
+        const n = i + (side > 0 ? 100 : 0);
+        const x = ((i + 0.9 * scatter(n, 54)) / 16 - 0.5) * ROUND;
+        return [x, beside(side, WALL - 0.5 - 0.8 * scatter(n, 55)), 0.8 + 0.8 * scatter(n, 56)] as const;
+      }),
+    );
+    const parts = [
+      road(),
+      field(),
+      posts(),
+      walls(),
+      shade(trees),
+      ...plants(model, [...trees, ...bushes], height, 3).children,
+    ];
+    for (const part of parts) this.near.add(thrice(part as Mesh, ROUND));
+    this.land = new Land(model, { unit: SMALLER });
+    // The same land lies on the other side of the road, turned round.
+    this.behind = new Group().add(...this.land.children.map((round) => round.clone()));
+    this.behind.rotation.y = Math.PI;
+    this.behind.position.z = 2 * MIDDLE;
+    this.add(this.near, this.land, this.behind, clouds(SKY));
+  }
+
+  /** Moves it all back by so many metres. */
+  pass(metres: number): void {
+    this.near.position.x = -((((metres + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
+    this.land.pass(metres / SMALLER);
+    this.behind.position.x = this.land.position.x;
+  }
+}
+
+function road(): Mesh {
+  const ground = new GroundMesh();
+  const half = ROUND / 2;
+  const across = 49;
+  const [from, to] = [FAR - 0.55, NEAR + 0.55];
+  const rows = [from, FAR - 0.02, FAR, MIDDLE, NEAR, NEAR + 0.02, to];
+  ground.sheet(
+    across,
+    rows.length,
+    (i, j) => [(i / (across - 1) - 0.5) * ROUND, 0, rows[j] as number],
+    (i, j) =>
+      (j < 2 || j > 4 ? GRAVEL : ASPHALT).clone().multiplyScalar(0.95 + 0.1 * bumps((i % (across - 1)) * 1.7, j, 3)),
+  );
+  // Dashes in the middle, and one line along each edge.
+  for (let x = -half; x < half; x += 6) ground.box(x + 1.5, MIDDLE - 0.06, x + 4.5, MIDDLE + 0.06, PAINT, 0.006);
+  for (const z of [NEAR - 0.25, FAR + 0.25]) ground.box(-half, z - 0.05, half, z + 0.05, PAINT, 0.006);
+  return ground.mesh();
+}
+
+function field(): Mesh {
+  const ground = new GroundMesh();
+  const across = 65;
+  const outs = [0.45, 0.9, 1.5, 2.1, 2.7, 4, 5.5, 7, 8.6, LAND + 0.4];
+  for (const side of [1, -1]) {
+    const rows = side > 0 ? outs : [...outs].reverse();
+    ground.sheet(
+      across,
+      rows.length,
+      (i, j) => {
+        const z = beside(side, rows[j] as number);
+        return [(i / (across - 1) - 0.5) * ROUND, level(z), z];
+      },
+      (i, j) => {
+        const [x, out] = [(i % (across - 1)) * 1.5, rows[j] as number];
+        const color = GRASS_DARK.clone().lerp(GRASS, 1.3 * bumps(x / 2.6, out / 2.1 + 9 * side, 8));
+        // The edge is mown and dusty, and taller dry grass stands by the ditch.
+        return color.lerp(DRY, out < 0.6 ? 0.6 : 0.5 * bumps(x / 1.9, out / 1.4 + 9 * side, 12));
+      },
+    );
+  }
+  const mesh = lawn(ground.mesh(), 26 / ROUND);
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** White posts with a black band by the road. */
+function posts(): Mesh {
+  const [white, black] = [[], []] as [BoxGeometry[], BoxGeometry[]];
+  for (const side of [1, -1])
+    for (let x = -ROUND / 2 + 12; x < ROUND / 2; x += 24) {
+      const z = beside(side, 0.75);
+      white.push(new BoxGeometry(0.07, 0.9, 0.11).translate(x, 0.42, z));
+      black.push(new BoxGeometry(0.074, 0.16, 0.114).translate(x, 0.7, z));
+    }
+  return new Mesh(
+    painted([
+      ['#f3f3ee', white],
+      ['#2b2f33', black],
+    ]),
+    new MeshLambertMaterial({ vertexColors: true }),
+  );
+}
+
+/** Low walls of loose stones. They also hide where the land behind begins, which passes more slowly. */
+function walls(): Mesh {
+  const [wide, high] = [1024, 128];
+  const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+  const pen = canvas.getContext('2d');
+  if (pen) {
+    pen.fillStyle = '#4b4a43';
+    pen.fillRect(0, 0, wide, high);
+    const rows = 6;
+    for (let j = 0; j < rows; j++)
+      for (let [i, x] = [0, 0]; x < wide; i++) {
+        const n = i + j * 90;
+        const long = Math.min(wide - x, 24 + 40 * scatter(n, 61));
+        const tall = high / rows;
+        const light = 0.8 + 0.35 * scatter(n, 62);
+        const warm = 10 * scatter(n, 63);
+        pen.fillStyle = `rgb(${(146 + warm) * light},${142 * light},${(128 - warm) * light})`;
+        pen.beginPath();
+        pen.roundRect(x + 1.5, j * tall + 1.5 + 2 * scatter(n, 64), long - 3, tall - 3, 7);
+        pen.fill();
+        // Light from above on each stone, and moss on some.
+        pen.fillStyle = scatter(n, 65) > 0.8 ? 'rgba(112,134,64,.45)' : 'rgba(255,255,245,.16)';
+        pen.fillRect(x + 5, j * tall + 4, long - 10, tall * 0.3);
+        x += long;
+      }
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = RepeatWrapping;
+  map.anisotropy = 4;
+  const wall = new BoxGeometry(ROUND, 1, 0.42).toNonIndexed();
+  // One picture is 8 m long. The top shows only its upper row of stones.
+  const [at, up, uv] = [wall.getAttribute('position'), wall.getAttribute('normal'), wall.getAttribute('uv')];
+  for (let k = 0; k < at.count; k++)
+    uv.setXY(k, at.getX(k) / 8, up.getY(k) > 0.5 ? 0.86 + 0.3 * at.getZ(k) : 0.5 + at.getY(k));
+  const material = new MeshLambertMaterial({ map });
+  material.addEventListener('dispose', () => map.dispose());
+  const both = new InstancedMesh(wall, material, 2);
+  for (const [k, side] of [1, -1].entries())
+    both.setMatrixAt(k, new Matrix4().makeTranslation(3 * k, level(beside(side, WALL)) + 0.36, beside(side, WALL)));
+  return both;
+}
+
+/** Soft shade under each tree. The sun of the lab throws shadows only near the car. */
+function shade(trees: readonly (readonly [x: number, z: number, tall: number])[]): InstancedMesh {
+  const size = 64;
+  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  const pen = canvas.getContext('2d');
+  if (pen) {
+    const soft = pen.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    for (const [at, dark] of [
+      [0, 0.5],
+      [0.55, 0.34],
+      [1, 0],
+    ] as const)
+      soft.addColorStop(at, `rgba(18,32,14,${dark})`);
+    pen.fillStyle = soft;
+    pen.fillRect(0, 0, size, size);
+  }
+  const map = new CanvasTexture(canvas);
+  const material = new MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  material.addEventListener('dispose', () => map.dispose());
+  const discs = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material, trees.length);
+  const at = new Matrix4();
+  for (const [k, [x, z, tall]] of trees.entries())
+    discs.setMatrixAt(k, at.makeScale(tall * 1.2, 1, tall * 1.2).setPosition(x + 0.1 * tall, level(z) + 0.05, z));
+  return discs;
+}

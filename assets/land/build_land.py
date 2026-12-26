@@ -19,7 +19,7 @@ WHICH, OUT = sys.argv[sys.argv.index("--") + 1 :][:2]
 OUT = os.path.abspath(OUT)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
-# The land is a disc of `radius`.
+# The land is a disc of `radius`, or a strip that starts again after `round`, so that a lab can move it past forever.
 LANDS = {
     # The roller coaster's park. `flat` is the level ground on which it stands: x and z, from and to.
     "valley": {
@@ -52,12 +52,36 @@ LANDS = {
         "ice": True,  # the lab draws it
         "sky": 5,
     },
+    # What the electric car drives past: fields, a lake, woods and hills. Its lab draws the first 15 units itself.
+    "country": {
+        "unit": 6.0,
+        "round": 120.0,
+        "from": -15.0,
+        "to": -65.0,
+        "strip": (100, 26, 1.25),  # points along it, rows, and how much closer the rows are in front
+        "floor": 0.0,
+        "lake": (14.0, -35.5, 16.0, 7.0),
+        "deep": 0.5,
+        "water": -0.75,
+        "level": [],
+        "sky": 4,
+    },
 }
 PLACE = LANDS[WHICH]
-UNIT, RADIUS, FLOOR = PLACE["unit"], PLACE["radius"], PLACE["floor"]
-EDGE = RADIUS + PLACE["margin"]  # the square that everything is worked out on reaches a little farther
-GRID, PICTURE, SHIPPED = 257, 1024, 768
-AROUND, RINGS, CLOSER, INNER = PLACE["rings"]
+UNIT, FLOOR, ROUND = PLACE["unit"], PLACE["floor"], PLACE.get("round")
+if ROUND:
+    # Everything on a strip is worked out for one round. The column after the last one is the first one again.
+    FRONT, BACK = PLACE["from"], PLACE["to"]
+    COLUMNS, PICTURE = 384, (1024, 512)
+    CELL = ROUND / COLUMNS
+    LINES = round((FRONT - BACK) / CELL) + 1
+    LEFT, TOP = -ROUND / 2, BACK
+else:
+    RADIUS = PLACE["radius"]
+    EDGE = RADIUS + PLACE["margin"]  # the square that everything is worked out on reaches a little farther
+    GRID, PICTURE, SHIPPED = 257, (1024, 1024), 768
+    CELL, COLUMNS, LINES, LEFT, TOP = 2 * EDGE / (GRID - 1), GRID, GRID, -EDGE, -EDGE
+    AROUND, RINGS, CLOSER, INNER = PLACE["rings"]
 
 
 def smooth(t):
@@ -85,56 +109,84 @@ def waves(x, z, salt, sizes=5):
     return total / sum(0.5**k for k in range(sizes))
 
 
-line = np.linspace(-EDGE, EDGE, GRID)
-X, Z = np.meshgrid(line, line)
-CELL = 2 * EDGE / (GRID - 1)
+def noise(x, z, size, salt, sizes=5):
+    """Waves whose largest bumps are `size` wide. On a strip they start again after each round."""
+    if not ROUND:
+        return waves(x / size, z / size, salt, sizes)
+    first, total = max(1, round(ROUND / size)), 0
+    for k in range(sizes):
+        many = first * 2**k
+        u, v = np.asarray(x) / ROUND * many, np.asarray(z) / ROUND * many
+        i, j = np.floor(u), np.floor(v)
+        a, b = smooth(u - i), smooth(v - j)
+        at = lambda p, q: scatter((p % many) * 57 + q * 131, salt + k)
+        near = at(i, j) * (1 - a) + at(i + 1, j) * a
+        total = total + (near * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b) * 0.5**k
+    return total / sum(0.5**k for k in range(sizes))
+
+
+if ROUND:
+    X, Z = np.meshgrid(LEFT + CELL * np.arange(COLUMNS), np.linspace(BACK, FRONT, LINES))
+else:
+    X, Z = np.meshgrid(np.linspace(-EDGE, EDGE, GRID), np.linspace(-EDGE, EDGE, GRID))
 
 
 def read(field, x, z):
     """A value between the points of the grid."""
-    u = np.clip((np.asarray(x) + EDGE) / CELL, 0, GRID - 1.001)
-    v = np.clip((np.asarray(z) + EDGE) / CELL, 0, GRID - 1.001)
-    i, j = u.astype(int), v.astype(int)
-    a, b = u - i, v - j
-    near = field[j, i] * (1 - a) + field[j, i + 1] * a
-    return near * (1 - b) + (field[j + 1, i] * (1 - a) + field[j + 1, i + 1] * a) * b
+    u, v = (np.asarray(x) - LEFT) / CELL, np.clip((np.asarray(z) - TOP) / CELL, 0, LINES - 1.001)
+    u = u % COLUMNS if ROUND else np.clip(u, 0, COLUMNS - 1.001)
+    i, j = u.astype(int) % COLUMNS, v.astype(int)
+    a, b, next_ = u - np.floor(u), v - j, (i + 1) % COLUMNS
+    near = field[j, i] * (1 - a) + field[j, next_] * a
+    return near * (1 - b) + (field[j + 1, i] * (1 - a) + field[j + 1, next_] * a) * b
+
+
+def beside(field, dy, dx, beyond):
+    """For each place the value of its neighbour, and `beyond` where the land ends."""
+    moved = np.roll(field, (-dy, -dx), (0, 1))
+    if dy:
+        moved[-1 if dy > 0 else 0] = beyond
+    if dx and not ROUND:
+        moved[:, -1 if dx > 0 else 0] = beyond
+    return moved
 
 
 def rain(height, where, turns=28):
     """Water runs to the lowest place nearby. Where much of it meets a steep slope, it digs."""
-    cells = np.arange(GRID * GRID).reshape(GRID, GRID)
+    cells = np.arange(LINES * COLUMNS).reshape(LINES, COLUMNS)
     for _ in range(turns):
         steep, to = np.zeros_like(height), cells.copy()
         for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
-            other, index = np.full_like(height, np.inf), np.zeros_like(cells)
-            here = lambda d: slice(max(0, -d), GRID + min(0, -d))
-            there = lambda d: slice(max(0, d), GRID + min(0, d))
-            other[here(dy), here(dx)] = height[there(dy), there(dx)]
-            index[here(dy), here(dx)] = cells[there(dy), there(dx)]
-            slope = (height - other) / (CELL * math.hypot(dx, dy))
+            index = beside(cells, dy, dx, 0)
+            slope = (height - beside(height, dy, dx, np.inf)) / (CELL * math.hypot(dx, dy))
             better = slope > steep
             steep[better], to[better] = slope[better], index[better]
-        water, down = [1.0] * (GRID * GRID), to.ravel().tolist()
+        water, down = [1.0] * cells.size, to.ravel().tolist()
         for k in np.argsort(-height.ravel(), kind="stable").tolist():
             if down[k] != k:
                 water[down[k]] += water[k]
-        water = np.array(water).reshape(GRID, GRID) * CELL * CELL
+        water = np.array(water).reshape(cells.shape) * CELL * CELL
         height = height - np.minimum(0.0275 * water**0.45 * steep, steep * CELL * 0.225) * where
-        round_ = np.zeros_like(height)
-        round_[1:-1, 1:-1] = (
-            height[2:, 1:-1] + height[:-2, 1:-1] + height[1:-1, 2:] + height[1:-1, :-2] - 4 * height[1:-1, 1:-1]
-        )
-        height = height + 0.06 * round_
+        sides = [beside(height, dy, dx, 0) for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        calmer = sides[0] + sides[1] + sides[2] + sides[3] - 4 * height
+        calmer[[0, -1]] = 0
+        if not ROUND:
+            calmer[:, [0, -1]] = 0
+        height = height + 0.06 * calmer
     return height, steep, np.log1p(water) / np.log1p(water).max()
 
 
 mx, mz, long, wide = PLACE["lake"]
 DEEP, WATER = PLACE["deep"], PLACE["water"]
+SAND = WATER - 0.1 if ROUND else 0.06  # how far under the floor the beach is
 
 
 def off_lake(x, z):
     """0 in the middle of the lake. Its shore is near 1."""
-    return np.hypot((x - mx) / long, (z - mz) / wide)
+    along = x - mx
+    if ROUND:
+        along = (along + ROUND / 2) % ROUND - ROUND / 2
+    return np.hypot(along / long, (z - mz) / wide)
 
 
 def outside(x, z):
@@ -170,14 +222,27 @@ def raise_alps():
     return rain(raw, smooth(away / 10), 18)
 
 
-land, steep, wet = {"valley": raise_valley, "alps": raise_alps}[WHICH]()
+def raise_country():
+    """Fields that begin level by the road, and hills behind them that get higher with the distance."""
+    away = FRONT - Z
+    crest = 1 - np.abs(2 * noise(X, Z, 30, 205, 4) - 1)
+    raw = 0.3 + 2.6 * smooth(away / 16) * noise(X, Z, 17, 215, 3)
+    raw += smooth((away - 9) / 32) * (1.5 + 11 * crest**1.8 * noise(X, Z, 40, 225, 3))
+    # They fall away again at the back, so that nobody sees where the land ends.
+    raw *= smooth((FRONT - BACK - away) / 7)
+    # The land in front of the lake is low, or nobody on the road would see the water.
+    raw = 0.85 + (raw - 0.85) * smooth((off_lake(X, Z) - 1.1) / 1.9) if WATER else raw
+    return rain(raw, smooth((away - 6) / 14), 22)
+
+
+land, steep, wet = {"valley": raise_valley, "alps": raise_alps, "country": raise_country}[WHICH]()
 for x, z, around in PLACE["level"]:
     share = smooth((around * 1.8 - np.hypot(X - x, Z - z)) / (around * 0.8))
     land = land + (float(read(land, x, z)) - land) * share
-lake = np.clip(1.25 - off_lake(X, Z) + 0.35 * (waves(X / 3, Z / 3, 25, 3) - 0.5), 0, 1)
+lake = np.clip(1.25 - off_lake(X, Z) + 0.35 * (noise(X, Z, 3, 25, 3) - 0.5), 0, 1)
 if PLACE.get("ice"):
     lake = np.clip(lake * 7, 0, 1)  # deep right behind the shore, so that nothing shows through the ice
-land = FLOOR + land * (1 - lake) - DEEP * lake
+land = FLOOR + land * (1 - lake) - (WATER + DEEP if ROUND else DEEP) * lake
 
 trees = []  # x, z and how tall
 
@@ -226,7 +291,36 @@ def plant_alps():
     return grove
 
 
-GROVE = {"valley": plant_valley, "alps": plant_alps}[WHICH]()
+def plots(x, z, wide=10.0, deep=6.0):
+    """Which field a place is in, as a number from 0 to 1, and how far it is to the next one."""
+    u = (np.asarray(x) + 5 * noise(x, z, 15, 301, 2)) / ROUND * round(ROUND / wide) + 0.37 * np.floor(z / deep)
+    v = (np.asarray(z) + 3 * noise(x, z, 12, 305, 2)) / deep
+    i, j = np.floor(u), np.floor(v)
+    border = np.minimum(np.minimum(u - i, 1 - u + i) * wide, np.minimum(v - j, 1 - v + j) * deep)
+    return scatter((i % round(ROUND / wide)) * 7 + j * 131, 4), border
+
+
+def plant_country():
+    """Hedges between the fields, woods on the hills, and a few trees alone."""
+    x = ROUND * (scatter(np.arange(9000), 401) - 0.5)
+    z = BACK + (FRONT - 0.6 - BACK) * scatter(np.arange(9000), 402)
+    away, wood = FRONT - z, noise(x, z, 11, 411, 3)
+    _, border = plots(x, z)
+    before = (off_lake(x, z) < 2.4) & (z > mz)  # here they would hide the lake
+    free = (read(lake, x, z) < 0.02) & (read(steep, x, z) < 1.2) & (FRONT - BACK - away > 5) & ~before
+    woods = free & (away > 9) & (wood > 0.6 - 0.05 * smooth((away - 9) / 30))
+    hedges = free & ~woods & (away > 4) & (away < 34) & (border < 0.3) & (scatter(np.arange(9000), 405) > 0.6)
+    alone = free & ~woods & ~hedges & (away > 6) & (scatter(np.arange(9000), 404) > 0.99)
+    for i in np.flatnonzero(woods | hedges | alone).tolist():
+        share = float(scatter(i, 403))
+        # Two crowns in one place cost twice and look like one.
+        if any(abs(a - x[i]) + abs(b - z[i]) < (1.25 if woods[i] else 0.8) for a, b, _ in trees):
+            continue
+        trees.append((float(x[i]), float(z[i]), (1.5 + share if woods[i] else 0.5 + 0.7 * share if hedges[i] else 1.7 + share)))
+    return 0
+
+
+GROVE = {"valley": plant_valley, "alps": plant_alps, "country": plant_country}[WHICH]()
 
 
 def add(name, points, faces, uvs):
@@ -245,21 +339,35 @@ def add(name, points, faces, uvs):
 
 def shade():
     """How much sky each place sees, with the woods standing on the land."""
-    points = [(float(X[j, i]), float(-Z[j, i]), float(land[j, i])) for j in range(GRID) for i in range(GRID)]
-    faces = [
-        (j * GRID + i, (j + 1) * GRID + i, (j + 1) * GRID + i + 1, j * GRID + i + 1)
-        for j in range(GRID - 1)
-        for i in range(GRID - 1)
+    # A strip has its first column again at the end, and a copy of itself on each side that throws shade on it.
+    many = COLUMNS + 1 if ROUND else COLUMNS
+    points = [
+        (float(LEFT + CELL * i if ROUND else X[j, i]), float(-Z[j, i % COLUMNS]), float(land[j, i % COLUMNS]))
+        for j in range(LINES)
+        for i in range(many)
     ]
-    uvs = [(i / (GRID - 1), 1 - j / (GRID - 1)) for j in range(GRID) for i in range(GRID)]
+    faces = [
+        (j * many + i, (j + 1) * many + i, (j + 1) * many + i + 1, j * many + i + 1)
+        for j in range(LINES - 1)
+        for i in range(many - 1)
+    ]
+    uvs = [(i / (many - 1), 1 - j / (LINES - 1)) for j in range(LINES) for i in range(many)]
     fine = add("fine", points, faces, uvs)
+    copies = (0, -ROUND, ROUND) if ROUND else (0,)
+    for off in copies[1:]:
+        side = bpy.data.objects.new(f"fine_{off}", fine.data)
+        side.location.x = off
+        bpy.context.scene.collection.objects.link(side)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.4)
     crown = bpy.context.object.data
     for i, (x, z, tall) in enumerate(trees):
-        made = bpy.data.objects.new(f"crown_{i}", crown)
-        made.location, made.scale = (x, -z, float(read(land, x, z)) + 0.6 * tall), (tall, tall, tall)
-        bpy.context.scene.collection.objects.link(made)
-    image = bpy.data.images.new("shade", PICTURE, PICTURE, float_buffer=True)
+        for off in copies:
+            if abs(x + off) > ROUND / 2 + 8 if ROUND else False:
+                continue
+            made = bpy.data.objects.new(f"crown_{i}", crown)
+            made.location, made.scale = (x + off, -z, float(read(land, x, z)) + 0.6 * tall), (tall, tall, tall)
+            bpy.context.scene.collection.objects.link(made)
+    image = bpy.data.images.new("shade", *PICTURE, float_buffer=True)
     look = bpy.data.materials.new("shade")
     look.use_nodes = True
     node = look.node_tree.nodes.new("ShaderNodeTexImage")
@@ -267,16 +375,16 @@ def shade():
     look.node_tree.nodes.active = node
     fine.data.materials.append(look)
     scene = bpy.context.scene
-    scene.render.engine, scene.cycles.samples, scene.cycles.seed = "CYCLES", 48, 1
+    scene.render.engine, scene.cycles.samples, scene.cycles.seed = "CYCLES", 96 if ROUND else 48, 1
     scene.world = bpy.data.worlds.new("sky")
     scene.world.light_settings.distance = PLACE["sky"]
     bpy.ops.object.select_all(action="DESELECT")
     fine.select_set(True)
     bpy.context.view_layer.objects.active = fine
     bpy.ops.object.bake(type="AO", margin=2)
-    pixels = np.empty(PICTURE * PICTURE * 4, np.float32)
+    pixels = np.empty(PICTURE[0] * PICTURE[1] * 4, np.float32)
     image.pixels.foreach_get(pixels)
-    return pixels.reshape(PICTURE, PICTURE, 4)[::-1, :, 0]
+    return pixels.reshape(PICTURE[1], PICTURE[0], 4)[::-1, :, 0]
 
 
 def color(code):
@@ -290,12 +398,12 @@ def mix(a, b, share):
 def green(x, z, high, slope, wetness, shore, broad, rough, fine):
     """Meadows, dry grass high up, rock where it is steep, lush green where water runs, and sand by the lake."""
     out = mix(color("#7ba04a"), color("#4a7834"), broad * 2.2 - 0.6)
-    out = mix(out, color("#a9a75c"), (waves(x / 3.4, z / 3.4, 71, 4) - 0.56) * 5 * (0.5 + 0.5 * rough))
+    out = mix(out, color("#a9a75c"), (noise(x, z, 3.4, 71, 4) - 0.56) * 5 * (0.5 + 0.5 * rough))
     out = mix(out, color("#a3a05a"), (high / 6 + rough * 0.5 - 0.8) * 1.1)
     out = mix(out, color("#42702f"), (wetness - 0.45) * 1.6)
     out = mix(out, color("#9a917c"), (slope + (rough + fine) * 0.55 - 1.85) * 9)
-    out = mix(out, color("#cdbf95"), np.where(shore > 0, 1.6 - np.abs(high + 0.06 + 0.12 * rough) * 14, 0))
-    return mix(out, color("#5f6d58"), np.where(high < -WATER, 1, 0))
+    out = mix(out, color("#cdbf95"), np.where(shore > 0, 1.6 - np.abs(high + SAND + 0.12 * rough) * 14, 0))
+    return mix(out, color("#5f6d58"), np.where((high < -WATER) & (shore > 0 if ROUND else True), 1, 0))
 
 
 def white(x, z, high, slope, wetness, shore, broad, rough, fine):
@@ -307,29 +415,65 @@ def white(x, z, high, slope, wetness, shore, broad, rough, fine):
     return mix(out, color("#9fbacb"), np.where(high < -0.05, 1, 0))
 
 
+CROPS = ["#83a850", "#6f9a44", "#96b05a", "#c9b765", "#7ba04a", "#b5ae5e", "#5f8d3f", "#8f7f58"]
+
+
+def farmed(x, z, high, slope, wetness, shore, broad, rough, fine):
+    """Green country with fields where it isn't too steep, in rows, and a dark line of bushes between them."""
+    out = green(x, z, high, slope, wetness, shore, broad, rough, fine)
+    crop, border = plots(x, z)
+    crops = np.array([color(code) for code in CROPS])[np.minimum((crop * len(CROPS)).astype(int), len(CROPS) - 1)]
+    rows = 0.95 + 0.1 * (np.sin(2 * np.pi * np.where(crop * 57 % 1 > 0.5, x + 0.2 * z, z) / 0.6) > 0)
+    level = np.clip((0.42 - slope) * 6, 0, 1) * np.clip((34 - (FRONT - z)) / 5, 0, 1) * (shore <= 0)
+    out = mix(out, crops * rows[..., None] * (0.92 + 0.16 * rough)[..., None], level)
+    return mix(out, color("#46692f"), level * np.clip((0.3 - border) * 8, 0, 1))
+
+
 def paint(sky, path):
-    fine = np.linspace(-EDGE, EDGE, PICTURE)
-    x, z = np.meshgrid(fine, fine)
-    high = read(land, x, z) - FLOOR
-    down, right = np.gradient(high, 2 * EDGE / PICTURE)
+    if ROUND:
+        # Twice as fine as it ships. The middle of each dot is a place, so the last column goes on into the first.
+        many, lines = 2 * PICTURE[0], 2 * PICTURE[1]
+        x, z = np.meshgrid(
+            LEFT + (np.arange(many) + 0.5) * ROUND / many, BACK + (np.arange(lines) + 0.5) * (FRONT - BACK) / lines
+        )
+        high = read(land, x, z) - FLOOR
+        down = np.gradient(high, (FRONT - BACK) / lines, axis=0)
+        right = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / (2 * ROUND / many)
+        sky = sky.repeat(2, 0).repeat(2, 1)
+    else:
+        fine = np.linspace(-EDGE, EDGE, PICTURE[0])
+        x, z = np.meshgrid(fine, fine)
+        high = read(land, x, z) - FLOOR
+        down, right = np.gradient(high, 2 * EDGE / PICTURE[0])
     slope, wetness, shore = np.hypot(down, right), read(wet, x, z), read(lake, x, z)
-    broad, rough, fine_ = waves(x / 5, z / 5, 41), waves(x / 0.8, z / 0.8, 47, 3), waves(x / 0.25, z / 0.25, 53, 2)
-    out = {"valley": green, "alps": white}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
+    broad, rough, fine_ = noise(x, z, 5, 41), noise(x, z, 0.8, 47, 3), noise(x, z, 0.25, 53, 2)
+    out = {"valley": green, "alps": white, "country": farmed}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
     light = np.clip(1 - (right * 0.22 - down * 0.12), 0.7, 1.25)
     sky = np.clip(sky, 0, 1)[..., None]
     if WHICH == "alps":  # snow is smooth, and its shade is blue
         out = out * (0.96 + 0.08 * fine_)[..., None] * (np.array([0.42, 0.54, 0.70]) * (1 - sky) + sky) * light[..., None]
     else:
         out = out * (0.86 + 0.28 * fine_)[..., None] * (0.42 + 0.58 * sky) * light[..., None]
-    pixels = np.ones((PICTURE, PICTURE, 4), np.float32)
+    if ROUND:
+        out = (out[::2, ::2] + out[1::2, ::2] + out[::2, 1::2] + out[1::2, 1::2]) / 4
+        report["seamInPicture"] = seam(out.mean(2))
+    pixels = np.ones((PICTURE[1], PICTURE[0], 4), np.float32)
     pixels[..., :3] = np.clip(out, 0, 1)[::-1]
-    image = bpy.data.images.new("land", PICTURE, PICTURE)
+    image = bpy.data.images.new("land", *PICTURE)
     image.pixels.foreach_set(pixels.ravel())
-    image.scale(SHIPPED, SHIPPED)
+    if not ROUND:
+        image.scale(SHIPPED, SHIPPED)
     image.filepath_raw, image.file_format = path, "PNG"
     image.save()
 
 
+def seam(field):
+    """How much more a field changes from its last column to its first than between any other two. 1 is the same."""
+    steps = np.abs(np.roll(field, -1, 1) - field).mean(0)
+    return round(float(steps[-1] / np.median(steps)), 2)
+
+
+report = {}
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.unit_settings.system, bpy.context.scene.unit_settings.scale_length = "METRIC", 1
 picture = os.path.join(tempfile.mkdtemp(prefix="land-"), "land.png")
@@ -337,37 +481,57 @@ paint(shade(), picture)
 for made in list(bpy.context.scene.collection.all_objects):
     bpy.data.objects.remove(made)
 
-# The land as it ships: rings around the middle, close together where people look.
+# The land as it ships. A disc has rings around the middle, and a strip has rows. They are close together where people look.
 points, faces, uvs = [], [], []
-for j in range(RINGS):
-    if INNER:
-        out = 0 if j == 0 else INNER + (RADIUS - INNER) * ((j - 1) / (RINGS - 2)) ** CLOSER
-    else:
-        out = RADIUS * (j / (RINGS - 1)) ** CLOSER
-    for i in range(AROUND + 1):
-        turn = -2 * math.pi * (i % AROUND) / AROUND
-        x, z = out * math.cos(turn), out * math.sin(turn)
-        points.append((x * UNIT, -z * UNIT, float(read(land, x, z)) * UNIT))
-        uvs.append(((x + EDGE) / (2 * EDGE), 1 - (z + EDGE) / (2 * EDGE)))
-for j in range(RINGS - 1):
-    for i in range(AROUND):
-        k = j * (AROUND + 1) + i
-        # In the middle a ring is a single point.
-        faces.append((k + AROUND + 1, k + AROUND + 2, k + 1) if j == 0 else (k, k + AROUND + 1, k + AROUND + 2, k + 1))
+if ROUND:
+    ALONG, ROWS, CLOSER = PLACE["strip"]
+    for j in range(ROWS):
+        z = FRONT + (BACK - FRONT) * (j / (ROWS - 1)) ** CLOSER
+        for i in range(ALONG + 1):
+            x = LEFT + ROUND * i / ALONG
+            points.append((x * UNIT, -z * UNIT, float(read(land, x, z)) * UNIT))
+            uvs.append((i / ALONG, 1 - (z - BACK) / (FRONT - BACK)))
+    for j in range(ROWS - 1):
+        for i in range(ALONG):
+            k = j * (ALONG + 1) + i
+            faces.append((k, k + 1, k + ALONG + 2, k + ALONG + 1))
+else:
+    for j in range(RINGS):
+        if INNER:
+            out = 0 if j == 0 else INNER + (RADIUS - INNER) * ((j - 1) / (RINGS - 2)) ** CLOSER
+        else:
+            out = RADIUS * (j / (RINGS - 1)) ** CLOSER
+        for i in range(AROUND + 1):
+            turn = -2 * math.pi * (i % AROUND) / AROUND
+            x, z = out * math.cos(turn), out * math.sin(turn)
+            points.append((x * UNIT, -z * UNIT, float(read(land, x, z)) * UNIT))
+            uvs.append(((x + EDGE) / (2 * EDGE), 1 - (z + EDGE) / (2 * EDGE)))
+    for j in range(RINGS - 1):
+        for i in range(AROUND):
+            k = j * (AROUND + 1) + i
+            # In the middle a ring is a single point.
+            faces.append((k + AROUND + 1, k + AROUND + 2, k + 1) if j == 0 else (k, k + AROUND + 1, k + AROUND + 2, k + 1))
 made = add("land", points, faces, uvs)
+if ROUND:
+    # Light falls on the last column as on the first, so its corners lean as the whole land does there.
+    at = np.array(points) / UNIT
+    east, south = (read(land, at[:, 0] + a, -at[:, 1] + b) - read(land, at[:, 0] - a, -at[:, 1] - b) for a, b in ((0.6, 0), (0, 0.6)))
+    made.data.normals_split_custom_set_from_vertices([(-e / 1.2, n / 1.2, 1) for e, n in zip(east.tolist(), south.tolist())])
+    report["seamInHeight"] = seam(land)
 look = bpy.data.materials.new("land")
 look.use_nodes = True
 node = look.node_tree.nodes.new("ShaderNodeTexImage")
 node.image = bpy.data.images.load(picture)
 look.node_tree.links.new(node.outputs["Color"], look.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
 made.data.materials.append(look)
-report = {
-    "land": {
-        "tris": sum(len(face.vertices) - 2 for face in made.data.polygons),
-        "degenerateFaces": sum(face.area < 1e-6 for face in made.data.polygons),
-        "facesDown": sum(face.normal.z <= 0 for face in made.data.polygons),
-    }
-}
+report = {"land": {
+    **report,
+    "tris": sum(len(face.vertices) - 2 for face in made.data.polygons),
+    "degenerateFaces": sum(face.area < 1e-6 for face in made.data.polygons),
+    "facesDown": sum(face.normal.z <= 0 for face in made.data.polygons),
+}}
+if max(report["land"].get("seamInPicture", 1), report["land"].get("seamInHeight", 1)) > 2:
+    raise SystemExit(f"The strip shows a seam: {report}")
 if [x.name for x in bpy.data.objects] != ["land"] or report["land"]["degenerateFaces"] or report["land"]["facesDown"]:
     raise SystemExit(f"The land is not right: {report}")
 bpy.ops.export_scene.gltf(
@@ -378,10 +542,16 @@ with open(OUT.replace(".glb", ".source.json"), "w", encoding="utf-8") as file:
     json.dump(report, file, indent=2)
     file.write("\n")
 tenths = lambda *values: [round(value * UNIT * 10) for value in values]
+if ROUND:
+    form = {"strip": [ROWS, ALONG, CLOSER, ROUND * UNIT, FRONT * UNIT, BACK * UNIT]}
+else:
+    form = {
+        "rings": [RINGS, AROUND, CLOSER, RADIUS * UNIT] + ([INNER * UNIT] if INNER else []),
+        # The picture reaches this far to each side, m.
+        "edge": EDGE * UNIT,
+    }
 notes = {
-    "rings": [RINGS, AROUND, CLOSER, RADIUS * UNIT] + ([INNER * UNIT] if INNER else []),
-    # The picture reaches this far to each side, m.
-    "edge": EDGE * UNIT,
+    **form,
     # In tenths of a metre: the middle, the level of the water, and how far it may reach.
     "lakes": [] if PLACE.get("ice") else [tenths(mx, FLOOR - WATER, mz, long * 1.4, wide * 1.5)],
     # This many of the trees stand near the lab. In tenths of a metre: x, z and how tall, one tree after the other.
