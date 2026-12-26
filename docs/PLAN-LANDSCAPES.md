@@ -126,7 +126,8 @@ a gentle stop, and only "In the real world". Look from where the turning ends, t
 - Live settings, like the car's pedal, still react at once. A late pedal feels broken.
 - Play, Step, Reset and leaving the page must not lose a value that is still waiting.
 
-**From space down to the ground (L). Proposed.** The owner's idea: once the particle hits the air, the scene goes down to a northern
+**From space down to the ground (L). The view from the ground is built** (2026-12-26), after the owner agreed to its look. The way down
+and the view up close come next. The owner's idea: once the particle hits the air, the scene goes down to a northern
 landscape, and the lights wave over the horizon. It gives the lab the ending it lacks. Today the lights are only seen from space, and
 the lab says neither which gases glow nor that it starts with the Sun. It joins with the view of the gas that was already in this plan.
 
@@ -136,14 +137,14 @@ What happens, step by step:
    it shows why the lights are near the poles.
 2. **The way down.** The camera moves towards the green light until it fills the picture, in at most 3 seconds, and comes out under it.
    It can't fly all the way, because the map of Earth is only outlines and looks empty from close by.
-3. **"From the ground", a new view.** Night, snow, a frozen lake, stars, and the curtain over the horizon, slowly waving. The snow and
+3. **"From the ground", a new view. Built.** For now a button leads there, once a particle has landed. Night, snow, a frozen lake, stars, and the curtain over the horizon, slowly waving. The snow and
    the ice take on its colour. The lights have their true height here. From space they are drawn about twice as tall.
 4. **"Up close", a new view.** A column of air inside the curtain. Electrons come down along a line of the magnet and bump into gas, and the atom
    they hit lights up for a moment.
 
 **Something to do on the ground.** One slider: how fast the electrons are. Faster ones get deeper into the air, so the lower edge comes down
-and turns purple. Slow ones stop high up, where the glow is red. So the colours come from the physics and not from a painter. A possible goal:
-"Make the lower edge purple".
+and turns purple. Slow ones stop high up, where the glow is red. So the colours come from the physics and not from a painter. **Built**, with two goals: "Turn the sky
+red" and "Make the lower edge purple".
 
 **The physics:**
 
@@ -157,22 +158,24 @@ and turns purple. Slow ones stop high up, where the glow is red. So the colours 
   stops at about 95 km. Each gas gets its own shape too, so colour never stands alone.
 - **The waving isn't wind.** The gas stays where it is. The place where the electrons come down moves, so other gas lights up
   ([Scientific American, summary](https://www.osti.gov/biblio/6485913)). It looks like a flag in the wind, so this is worth a sentence in the lab. The waves are
-  drawn, like the folds and rays today, and the lab says so. How fast they move needs a source first.
-- **It needs a small solver of its own:** air that gets thinner with height, electrons that lose energy at each hit, and atoms that
+  drawn, like the folds and rays today, and the lab says so. Real folds move at up to 5 km/s
+  ([Nowada and others](https://arxiv.org/abs/2205.00244)). The two waves in the lab go at 1.6 and 3.4 km/s (proposed).
+- **It needs a small solver of its own. Built** ([PHYSICS.md](PHYSICS.md#the-northern-lights)): air that gets thinner with height, electrons that lose energy at each hit, and atoms that
   shine after a while unless something bumps them first. Two of these have exact answers to test against. It gives the colours for each height to
   both new views.
 - **A trap:** the lab's proton has about 17 million electronvolts (computed). Particles that make real northern lights have about
   1,000 to 10,000 ([NOAA handbook](https://www.ngdc.noaa.gov/stp/space-weather/online-publications/miscellaneous/afrl_publications/handbook_1985/Chptr12.pdf)).
   So the new views show electrons, and the page says that these are other particles than the one you aim.
-- Sources differ on the heights of the colours. They have to be compared before a number goes into the lab.
+- Sources differ on the heights of the colours, so the lab shows the heights that its own solver finds. They fit the published ones to
+  within 6 km.
 
 **The rules it has to keep:**
 
 - **Every light marks a computed landing.** The curtain over the horizon is the piece that your own particle started. Before a landing the
   sky is dark there.
 - **It can stand over the horizon.** Aurora can be seen from 1,000 km away ([NOAA](https://www.spaceweather.gov/content/tips-viewing-aurora)).
-  From 300 km away it would reach from 17° to 43° above the horizon, from 600 km from 7° to 23° (computed, for lights from 100 to 300 km up). A picture
-  decides which.
+  It hangs 400 km away. Pictures showed why: from 600 km the hills hide the lower edge, and from 300 km the top is out of the picture. From 400 km
+  the lower edge is about 11° above the horizon (computed).
 - **The camera goes down by itself only the first time**, and any key or press ends that. After that it is a button. With motion off the picture
   changes at once, and the lights stand still until Play.
 - **Nobody lands in the south.** The learner's particle gets down with an aim of 0° to 13°, always in the north (measured, every whole
@@ -182,12 +185,12 @@ and turns purple. Slow ones stop high up, where the glow is red. So the colours 
 - **The land has no name.** The ring in the lab passes near Copenhagen, and the real one is farther north, so a real place would be wrong.
 - **You can turn all the way round**, as in every other scene.
 
-**What it costs:** try the skater's mountains and frozen lake by night first. They are finished on every side. With their pines they are
-149 KB, on a page of 284 KB (both measured), plus some code. The limit is 600 KB. They load once the lab is already running, so it opens as fast as today.
-If they look too much like the skater's place, the lights get a land of their own from the same script.
+**What it costs:** it uses the skater's mountains and frozen lake by night. They are finished on every side. All of it is 188 KB, on a page of 298 KB, and
+the limit is 600 KB. It loads only after a particle has landed, so the lab opens as fast as before. A frame has 19 draw calls and 36,000 triangles
+(all **measured**). If it looks too much like the skater's place, the lights get a land of their own from the same script.
 
-**In this order:** one still picture from the ground for the owner to look at, then the solver with its tests, the view from the ground, the way down, and
-last the view up close. After each step there is something to look at.
+**In this order:** one still picture from the ground for the owner to look at, then the solver with its tests, the view from the ground (all built), the
+way down, and last the view up close. After each step there is something to look at.
 
 ### 3. Electric car
 

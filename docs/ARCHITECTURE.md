@@ -65,8 +65,8 @@ It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompi
 To keep a later move to WebGPU small:
 
 - Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about six.
-  There are five so far: the ribbon that draws a path, the light in the sky, the thin air round Earth, Earth close up under
-  the space station, and the bent light round a black hole.
+  There are six, so the cap is reached: the ribbon that draws a path, the light in the sky from space and from the ground, the thin
+  air round Earth, Earth close up under the space station, and the bent light round a black hole.
 - `onBeforeCompile` is not used anywhere.
 - Solvers stay on the CPU until a lab proves it needs compute.
 
@@ -111,6 +111,8 @@ Inside a lab, a part's rules are a plain object with no DOM and no three.js. Bot
 ([`part-model.ts`](../labs/charged-particle/src/part-model.ts)), one for the scene
 ([`flight-scene.ts`](../labs/charged-particle/src/flight-scene.ts)) and one page component
 ([`Part.tsx`](../labs/charged-particle/src/Part.tsx)). What differs is in the folders `idea` and `world`.
+The northern lights from the ground, in the folder `ground`, share only the page component. They have no particle. They are fetched
+once one has landed in part 2. While they are shown, the scene in space stays as it is, hidden from everyone and not drawn.
 React hears from it only when something changes in kind. The scene reads it every frame. The path is recorded at every solver
 step, not at every frame, so it is the same curve on a slow device.
 
@@ -341,7 +343,7 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
 | | Opening page | Lab 1, The idea | Lab 1, In the real world |
 | --- | --- | --- | --- |
-| Download, everything (Brotli) | 161 KB | 290 KB | 284 KB |
+| Download, everything (Brotli) | 161 KB | 303 KB | 298 KB |
 | Draw calls | 30 | 16 | 15 |
 | Triangles | up to about 88,000 | about 7,300 | up to about 32,000 |
 | Texture memory | 25 MB | None | 11 MB |
@@ -351,7 +353,11 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
 The downloads, the triangles, and the work per frame of the opening page and "In the real world" were measured again on
 2026-12-26, with the folded lights and while the other particles come in. How long the graphics chip takes is not in this
-table.
+table. The downloads of lab 1 were measured once more that evening.
+
+**The northern lights from the ground** (**measured** 2026-12-26 on a fast Windows desktop, 1440 × 900 at pixel ratio 1.5) come on top of
+that page, once a particle has landed: 188 KB, 19 draw calls, up to 36,000 triangles and 12 MB of pictures. Our work per frame is 0.3 ms,
+and 0.5 ms in the slowest 1%. With the processor slowed 6 times it is 1.2 ms and 2.6 ms, and one notch of the slider takes 25 ms.
 
 **The other 54 labs** (**measured** 2026-12-26 on a fast Windows desktop; both parts of each, 1440 × 900):
 

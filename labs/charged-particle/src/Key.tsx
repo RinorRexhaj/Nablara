@@ -6,7 +6,7 @@ interface KeyProps {
 }
 
 /** Drawn with the same line styles as the scene. */
-export function Key({ before, light }: KeyProps) {
+export function LineKey({ before, light }: KeyProps) {
   return (
     <ul className="key" aria-label="What the lines and arrows mean">
       <li>
@@ -52,6 +52,27 @@ export function Key({ before, light }: KeyProps) {
           Where particles hit the air
         </li>
       )}
+    </ul>
+  );
+}
+
+/** The gases that glow in the sky. Each has a shape of its own, as in the scene. */
+export function GasKey() {
+  return (
+    <ul className="key" aria-label="What the colours mean">
+      <li>
+        <svg viewBox="0 0 30 12" aria-hidden="true">
+          <circle cx="9" cy="6" r="5" fill="var(--phys-glow-high)" />
+          <circle cx="22" cy="6" r="5" fill="var(--phys-glow)" />
+        </svg>
+        Oxygen: red high up, green lower down
+      </li>
+      <li>
+        <svg viewBox="0 0 30 12" aria-hidden="true">
+          <path d="m22 0 6 6-6 6-6-6z" fill="var(--phys-glow-low)" />
+        </svg>
+        Nitrogen: purple, below the green
+      </li>
     </ul>
   );
 }

@@ -67,6 +67,7 @@
   --phys-hot-world: #ff6257;
   --phys-glow: #5cf09c; /* light from oxygen in the air: real light only, never a button or a tick */
   --phys-glow-high: #ff5566; /* the same gas, higher up */
+  --phys-glow-low: #c050ff; /* light from nitrogen, below the green */
 
   /* type */
   --font-head: Barlow, Bahnschrift, "DIN Alternate", Roboto, system-ui, sans-serif;

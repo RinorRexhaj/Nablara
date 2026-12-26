@@ -1,40 +1,55 @@
 import { Choice, Goals, type NextStep, RunBar, Slider, StageMessage, type ViewAxes } from '@nablara/controls';
 import { NoWebGL, type View } from '@nablara/scene';
-import { type ComponentType, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ComponentType, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import type { SliderCopy } from './aim.ts';
-import type { FlightScene, SceneEvents } from './flight-scene.ts';
-import { Key } from './Key.tsx';
-import type { PartModel, Status } from './part-model.ts';
+import type { SceneEvents } from './flight-scene.ts';
+import type { Playable, Status } from './part-model.ts';
 
-/** Everything that differs between the two parts on the page. */
-export interface PartWords<M> {
+/** What the page needs from a scene. */
+export interface PartScene {
+  show(view: number): void;
+  dispose(): void;
+}
+
+/** Everything that differs between the parts on the page. `P` is what the learner can change, and each value is a number. */
+export interface PartWords<P, M> {
   ground: 'bench' | 'world';
   title: string;
   intro: string;
-  sliders: readonly SliderCopy[];
+  sliders: readonly SliderCopy<P>[];
   /** Whether the learner can choose the charge. */
   charge: boolean;
+  /** What the first button does. Where there is room it says "again" too. */
+  launch: string;
+  /** How far time is from real time. */
+  pace: (model: M) => string;
   /** Says what the scene would show, for a browser that can't draw it. */
   unseen: string;
   simplified: readonly string[];
   Rule: ComponentType;
   views: readonly View[];
-  Scene: new (host: HTMLElement, model: M, events: SceneEvents) => FlightScene;
+  Scene: new (host: HTMLElement, model: M, events: SceneEvents) => PartScene;
   /** What is happening. With a `view`, the part is paused and the words say where the arrows point from there. */
   say: (model: M, view: ViewAxes | null) => string;
-  /** Whether there is light in the sky for the key to explain. */
-  light?: (model: M) => boolean;
+  /** What the lines and colours mean. `before` is the charge of the launch before this one, once there is one to see. */
+  key: (model: M, before: 1 | -1 | null) => ReactNode;
+  /** Its name where it is a fold in the panel. */
+  keyName: string;
 }
 
-export interface PartProps<S extends Status, M extends PartModel<S>> {
+export interface PartProps<P, M> {
   model: M;
-  words: PartWords<M>;
+  words: PartWords<P, M>;
   question: string;
   /** What comes after this part, once the learner has got that far. */
   next: NextStep | null;
   /** The learner came here with a button that is gone now, so the keyboard goes to the first control. */
   focus: boolean;
+  /** A way out of this scene that stands beside its views. */
+  leave?: { name: string; onPress: () => void };
+  /** Something else is shown in its place. It stays as it is and waits. */
+  away?: boolean;
 }
 
 type Trouble = 'no-webgl' | 'lost';
@@ -47,13 +62,15 @@ const CHARGES = [
  * One part of the lab: its scene, the panel beside it and the bar under both. The bar comes last, so the keyboard goes from
  * the controls to the next step.
  */
-export function Part<S extends Status, M extends PartModel<S>>({
+export function Part<P extends object, S extends Status<P>, M extends Playable<P, S>>({
   model,
   words,
   question,
   next,
   focus,
-}: PartProps<S, M>) {
+  leave,
+  away = false,
+}: PartProps<P, M> & { model: Playable<P, S> }) {
   const status = useSyncExternalStore(model.subscribe, model.getStatus);
   const [view, setView] = useState<{ index: number; axes: ViewAxes } | null>(null);
   const [trouble, setTrouble] = useState<Trouble | null>(null);
@@ -62,7 +79,7 @@ export function Part<S extends Status, M extends PartModel<S>>({
   const [resets, setResets] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
-  const scene = useRef<FlightScene>(null);
+  const scene = useRef<PartScene>(null);
 
   useEffect(() => {
     if (trouble || !stage.current) return;
@@ -89,9 +106,15 @@ export function Part<S extends Status, M extends PartModel<S>>({
 
   const { params, paused, ended, praise, done } = status;
   const { start, goals } = model.rules;
+  const numberIn = (from: Readonly<P>, key: string) => (from as Record<string, number>)[key] ?? 0;
+  const sign = numberIn(params, 'sign') as 1 | -1 | 0;
+  const change = (key: string, value: number, sliding?: boolean) =>
+    model.change({ [key]: value } as unknown as Partial<P>, sliding);
   const atStart =
-    params.sign === start.sign &&
-    words.sliders.every(({ key, size, step }) => Math.abs(params[key] - start[key]) < (size * step) / 2);
+    sign === numberIn(start, 'sign') &&
+    words.sliders.every(
+      ({ key, size, step }) => Math.abs(numberIn(params, key) - numberIn(start, key)) < (size * step) / 2,
+    );
   const reset = () => {
     if (atStart) return;
     setResets(resets + 1);
@@ -107,11 +130,22 @@ export function Part<S extends Status, M extends PartModel<S>>({
   };
 
   /** In the scene, or in the panel on screens too small for that. */
-  const key = <Key before={before} light={words.light?.(model) ?? false} />;
+  const key = words.key(model, before);
+  const wayOut = leave && (
+    <button type="button" className={trouble ? 'text-btn' : undefined} onClick={leave.onPress}>
+      {leave.name}
+    </button>
+  );
 
   return (
     <>
-      <section className="stage" data-ground={words.ground} data-sign={params.sign} aria-label="Simulation">
+      <section
+        className="stage"
+        data-ground={words.ground}
+        data-sign={sign || undefined}
+        aria-label="Simulation"
+        hidden={away}
+      >
         {/* The scene adds its own canvas and arrow names here. */}
         <div className="scene" ref={stage} />
         {trouble === 'no-webgl' && (
@@ -121,19 +155,22 @@ export function Part<S extends Status, M extends PartModel<S>>({
               <li>Open this page in an up-to-date Chrome, Edge, Firefox or Safari.</li>
               <li>If it is up to date, turn on “hardware acceleration” in its settings.</li>
             </ol>
+            {wayOut}
           </StageMessage>
         )}
         {trouble === 'lost' && (
           <StageMessage title="The 3D scene stopped" button="Start it again" onPress={again}>
             <p>The browser needed the graphics memory for something else. Your settings are safe.</p>
+            {wayOut}
           </StageMessage>
         )}
         {!trouble && (
           <>
             {key}
-            <p className="slow">Slowed {model.slowdown.toLocaleString('en')} times</p>
+            <p className="slow">{words.pace(model)}</p>
             <fieldset className="views">
               <legend className="sr">Look from</legend>
+              {wayOut}
               {words.views.map(({ name }, index) => (
                 <button
                   key={name}
@@ -150,7 +187,7 @@ export function Part<S extends Status, M extends PartModel<S>>({
       </section>
 
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must be reachable from the keyboard */}
-      <section className="panel" aria-label="Controls and goals" tabIndex={0} ref={panel}>
+      <section className="panel" aria-label="Controls and goals" tabIndex={0} ref={panel} hidden={away}>
         <h1>{question}</h1>
         <h2 className="title">{words.title}</h2>
         <p>{words.intro}</p>
@@ -166,18 +203,13 @@ export function Part<S extends Status, M extends PartModel<S>>({
                 <Slider
                   key={`${key} ${resets}`}
                   {...slider}
-                  value={params[key] / size}
-                  onChange={(value, sliding) => model.change({ [key]: value * size }, sliding)}
+                  value={numberIn(params, key) / size}
+                  onChange={(value, sliding) => change(key, value * size, sliding)}
                   onLetGo={() => model.letGo()}
                 />
               ))}
               {words.charge && (
-                <Choice
-                  label="Charge"
-                  options={CHARGES}
-                  value={params.sign}
-                  onChange={(sign) => model.change({ sign })}
-                />
+                <Choice label="Charge" options={CHARGES} value={sign || 1} onChange={(sign) => change('sign', sign)} />
               )}
               <button
                 type="button"
@@ -191,8 +223,8 @@ export function Part<S extends Status, M extends PartModel<S>>({
             </div>
             <Goals goals={goals} done={done} />
             <details className="key-fold">
-              <summary>What the lines mean</summary>
-              <div data-ground={words.ground} data-sign={params.sign}>
+              <summary>{words.keyName}</summary>
+              <div data-ground={words.ground} data-sign={sign || undefined}>
                 {key}
               </div>
             </details>
@@ -212,9 +244,9 @@ export function Part<S extends Status, M extends PartModel<S>>({
         </details>
       </section>
 
-      {!trouble && (
+      {!trouble && !away && (
         <RunBar
-          launch="Launch"
+          launch={words.launch}
           playing={!paused && !ended}
           onAgain={() => model.launch()}
           onPlayOrPause={() => model.playOrPause()}

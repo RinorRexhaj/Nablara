@@ -9,8 +9,8 @@ import {
 } from '@nablara/sim/charged-particle';
 
 /** What the page shows. It changes when something changes in kind, never once per frame. */
-export interface Status {
-  params: Readonly<ParticleParams>;
+export interface Status<P = ParticleParams> {
+  params: Readonly<P>;
   paused: boolean;
   /** Nothing moves any more, until the next launch. */
   ended: boolean;
@@ -21,12 +21,26 @@ export interface Status {
   done: ReadonlySet<string>;
 }
 
-export interface Goal<S extends Status> {
+export interface Goal<S> {
   id: string;
   text: string;
   praise: string;
   /** `time` is in simulated seconds since the launch. */
   reached(status: S, time: number): boolean;
+}
+
+/** What the page needs from the model of a part, whatever it is about. */
+export interface Playable<P, S extends Status<P> = Status<P>> {
+  readonly rules: { start: P; goals: readonly Goal<S>[] };
+  getStatus(): S;
+  subscribe(listener: () => void): () => void;
+  /** `sliding`: more values may follow at once. */
+  change(params: Partial<P>, sliding?: boolean): void;
+  /** The slider was let go. */
+  letGo(): void;
+  launch(): void;
+  playOrPause(): void;
+  stepForward(): void;
 }
 
 export interface Rules<S extends Status> {

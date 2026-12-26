@@ -11,6 +11,15 @@ whole page. Before the first public release, somebody should open each one.
 
 | Lab | What it uses | Source |
 | --- | --- | --- |
+| lab 1, from the ground | Electrons rain down after Earth's magnet has let go of energy that it stored, and waves in its field speed them up | [NASA](https://science.nasa.gov/sun/auroras/), [US Department of Energy](https://www.energy.gov/science/fes/articles/source-aurora-borealis-electrons-surfing-alfven-waves) |
+|  | Oxygen waits about 0.7 to 0.8 s before it shines green, and about 100 s for red. Nitrogen makes the purple lower edge | [National Park Service](https://www.nps.gov/articles/-articles-aps-v8-i1-c9.htm), [Handbook of Geophysics, 1985](https://www.ngdc.noaa.gov/stp/space-weather/online-publications/miscellaneous/afrl_publications/handbook_1985/Chptr12.pdf) |
+|  | Folds are about 20 km long, and move at up to 5 km/s | [Nowada and others](https://arxiv.org/abs/2205.00244) |
+|  | The waving isn't wind: the place where the electrons come down moves | [Scientific American, summary](https://www.osti.gov/biblio/6485913) |
+|  | The lights can be seen from 1,000 km away | [NOAA](https://www.spaceweather.gov/content/tips-viewing-aurora) |
+| `aurora` (its solver) | The air from 60 to 600 km up: the US Standard Atmosphere of 1976 | [Tables](https://www.pdas.com/bigtables.html), [constants](https://github.com/nollety/ussa1976) |
+|  | How deep electrons get, for the test: Fang and others, 2010 | [doi 10.1029/2010GL045406](https://doi.org/10.1029/2010GL045406), its numbers seen in [pyeppaurora](https://github.com/st-bender/pyeppaurora) |
+|  | How much blue, green and red light a given energy makes: Steele and McEwen, 1990 | [Summary](https://earthref.org/ERR/31865) |
+|  | How fast nitrogen hands its energy to oxygen, and how fast bumps put out the light | [Annales Geophysicae, 1999](https://angeo.copernicus.org/articles/17/913/1999/angeo-17-913-1999.pdf), [table for red](https://academic.oup.com/view-large/395591189), [measured at 115 K](https://arxiv.org/abs/2508.04807), [nitrogen's 2 s](https://srd.nist.gov/jpcrdreprint/1.555546.pdf) |
 | `compass` | Earth's magnet last turned round almost 800,000 years ago | [Brunhes–Matuyama reversal](https://en.wikipedia.org/wiki/Brunhes%E2%80%93Matuyama_reversal) |
 | `generator` | No rotor can take more than 59% of the wind's energy; good ones reach about 45% | [Betz's law](https://en.wikipedia.org/wiki/Betz%27s_law) |
 | | Homes in the EU use about 3,600 kilowatt hours of electricity a year, each on average. So the 100 kilowatts of one lit window are about 240 homes | [ODYSSEE-MURE](https://www.odyssee-mure.eu/publications/efficiency-by-sector/households/electricity-consumption-dwelling.html) |

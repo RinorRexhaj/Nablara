@@ -51,6 +51,7 @@ out. The checks are in [`packages/sim/test`](../packages/sim/test/), and each te
 | `wires` | Closed sums for long wires with a current, and for magnets as the currents round their rim | Ampère's law; the exact field in and around a round magnet |
 | `loop` | It slides along a closed track whose height, bends and leaning curves come from the settings. Brakes and a chain take over behind the loop | 2.5 times the radius to get round; the push at the bottom; what the chain puts in is what the brakes take out |
 | `lightning`, `skin` | Electrons run until nothing pushes them; a stroke grows on a grid from square to square; the charge on each piece of a plane's skin | The field of a metal ball in an even field: three times as strong at its top, none inside, a dipole outside |
+| `aurora` | Electrons lose energy on their way down through the air, and the atoms they leave behind shine unless they are bumped first | The exact depth in air that thins out evenly; published heights; how much light has been measured |
 | `gas` | Every molecule flies and collides | The gas law and Maxwell's curve |
 | `artery`, `inner-ear` | Rings of liquid that drag on each other, stepped so that any step length is stable | Hagen and Poiseuille; the exact answer for a sudden turn |
 | `orbit` | Leapfrog | Kepler, and the ellipse of the exact answer |
@@ -66,6 +67,20 @@ out. The checks are in [`packages/sim/test`](../packages/sim/test/), and each te
 | `wing` | The exact flow round a circle, bent into a wing by Joukowsky's map | 2π sin(angle), for a flat plate |
 
 Where a number was fitted so that the lab matches a measurement, the solver's own notes say so.
+
+#### The northern lights
+
+`aurora` gives a steady glow for one speed of the electrons, so it has no steps and no timestep. It is worked out anew at every
+notch of the slider, in about 3 ms (**measured**). What it gets right and where it is off, all **measured** by its tests or while it was
+built:
+
+- The brightest height is within 6 km of a published formula, for electrons of 0.5 to 30 keV. It is mostly 2 to 5 km too low, because
+  electrons that are knocked aside are left out.
+- Green and blue are set to measured light at 1.8 keV. At 3.1 keV there is too much green: 1.78, where 1.23 ± 0.44 was
+  measured. Its share next to blue should fall by about 40% from 1 to 4 keV, and here it doesn't.
+- Red next to blue is within 35% of the measured ratio from 1 to 4 keV.
+- **Proposed**, without a source: how fast oxygen puts out green light where the air is warm, and how strongly each colour counts
+  in the picture.
 
 ## Integrators
 

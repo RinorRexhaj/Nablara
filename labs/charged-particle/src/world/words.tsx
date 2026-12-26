@@ -1,4 +1,6 @@
+import type { ParticleParams } from '@nablara/sim/charged-particle';
 import { AIM } from '../aim.ts';
+import { LineKey } from '../Key.tsx';
 import type { PartWords } from '../Part.tsx';
 import { describe, describeArrows, type WorldModel } from './model.ts';
 import { VIEWS, WorldScene } from './scene.ts';
@@ -29,12 +31,14 @@ function Rule() {
   );
 }
 
-export const WORLD: PartWords<WorldModel> = {
+export const WORLD: PartWords<ParticleParams, WorldModel> = {
   ground: 'world',
   title: 'Now the magnet is Earth',
   intro: 'The particle starts high above the equator. Aim it so that it reaches the air.',
   sliders: [AIM],
   charge: false,
+  launch: 'Launch',
+  pace: ({ slowdown }) => `Slowed ${slowdown.toLocaleString('en')} times`,
   unseen:
     'Aim across the lines and the particle bounces between north and south. Aim along them and it reaches the air near a pole, and the air glows.',
   simplified: SIMPLIFIED,
@@ -45,5 +49,6 @@ export const WORLD: PartWords<WorldModel> = {
     const status = model.getStatus();
     return view && !status.landed ? describeArrows(model, view) : describe(status);
   },
-  light: (model) => model.getStatus().landed,
+  key: (model, before) => <LineKey before={before} light={model.getStatus().landed} />,
+  keyName: 'What the lines mean',
 };

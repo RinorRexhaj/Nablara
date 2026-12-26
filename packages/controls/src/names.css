@@ -48,3 +48,28 @@
 .names .push::before {
   clip-path: polygon(0 32%, 50% 32%, 50% 0, 100% 50%, 50% 100%, 50% 68%, 0 68%);
 }
+/* What glows in the sky, and how high up it is. Each gas has a shape of its own, so colour alone doesn't say which it is. */
+.names .gas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ground) 78%, transparent);
+  color: var(--on-ground);
+  pointer-events: none;
+}
+.names .gas::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--light);
+}
+.names .oxygen::before {
+  border-radius: 50%;
+}
+.names .nitrogen::before {
+  transform: rotate(45deg) scale(0.9);
+}

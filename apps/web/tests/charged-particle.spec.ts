@@ -53,7 +53,8 @@ async function step(page: Page, times: number) {
 }
 /** What the lines mean is a fold only where the key has no room in the scene. */
 async function openAllFolds(page: Page) {
-  for (const fold of await page.locator('.panel summary').all()) if (await fold.isVisible()) await fold.click();
+  for (const fold of await page.locator('.panel:not([hidden]) summary').all())
+    if (await fold.isVisible()) await fold.click();
 }
 
 test.describe('without JavaScript', () => {
@@ -207,9 +208,161 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await expect(now(page)).toHaveText(/^You made the northern lights\./, { timeout: 15_000 });
   await expect(page.getByText('(done)')).toHaveCount(4); // two goals and both tabs
   for (let i = 0; i < 7; i++) await press('Tab');
+  await expect(page.getByRole('link', { name: 'From the ground' })).toBeFocused();
+  await press('Enter');
+
+  await expect(slider(page, 'Electron speed')).toBeFocused();
+  await expect(now(page)).toHaveText(/^Most of this light is green\./);
+  await press('Home');
+  await expect(now(page)).toHaveText(/^Red\./);
+  await press('End');
+  await expect(now(page)).toHaveText(/^Purple\./);
+  await expect(page.getByText('(done)').filter({ visible: true })).toHaveCount(4); // the two goals here and both tabs
+  for (let i = 0; i < 7; i++) await press('Tab');
   await expect(page.getByRole('link', { name: 'See all labs' })).toBeFocused();
   await press('Enter');
   await expect(page).toHaveTitle('All labs | Nablara');
+});
+
+test.describe('from the ground', () => {
+  // Everything opens paused then, so each picture is of the same moment on any machine.
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  const down = (page: Page) => page.getByRole('link', { name: 'From the ground' });
+  const title = (page: Page) => page.locator('.title:visible');
+  /** Part 2, paused, with a particle that has landed. */
+  async function land(page: Page) {
+    await page.goto(WORLD);
+    await slider(page, 'Aim').fill('0');
+    await step(page, 60);
+    await expect(down(page)).toBeVisible();
+  }
+
+  test('it is a step of its own for Back and Forward, and the keyboard is never lost', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await expect(page).toHaveURL(WORLD);
+    await expect(slider(page, 'Electron speed')).toBeFocused();
+    await expect(slider(page, 'Aim')).toHaveCount(0); // what waits behind it is not there for anyone
+    await slider(page, 'Electron speed').fill('30');
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await expect(down(page)).toBeFocused();
+    await expect(slider(page, 'Aim')).toHaveValue('0');
+    await page.goForward();
+    await expect(slider(page, 'Electron speed')).toHaveValue('30');
+    await page.locator('.parts').getByRole('link', { name: 'In the real world' }).click(); // the tab leads up too
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+  });
+
+  test('without lights there is no way down, and a landing never moves the learner', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await page.goBack();
+    await button(page, 'Launch').click();
+    await expect(down(page)).toBeHidden();
+    await page.goForward();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await expect(down(page)).toBeVisible({ timeout: 15_000 }); // it has landed again
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await down(page).click();
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+  });
+
+  test('loaded anew it starts in space, and Back to space still works after that', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await page.reload();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await slider(page, 'Aim').fill('0');
+    await step(page, 60);
+    await down(page).click();
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+  });
+
+  test('paused, neither the ground nor the space behind it is drawn, and Step moves the folds', async ({ page }) => {
+    const framesAsked = await countFrames(page);
+    await land(page);
+    await down(page).click();
+    await expect(button(page, 'Play')).toBeVisible();
+    const scene = page.locator('.scene canvas:visible');
+    const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
+    await page.waitForLoadState('networkidle'); // the hills
+    await page.waitForTimeout(300);
+    const before = { frames: await framesAsked(), picture: await picture() };
+    await page.waitForTimeout(500);
+    expect(await framesAsked()).toBe(before.frames);
+    expect(await difference(page, before.picture, await picture())).toBe(0);
+    await step(page, 2);
+    expect(await difference(page, before.picture, await picture())).toBeGreaterThan(0.005);
+  });
+
+  test('dragging turns the viewer around, and the view button turns them back', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    const view = button(page, 'From the ground');
+    await expect(view).toHaveAttribute('aria-pressed', 'true');
+    const box = await page.locator('.scene canvas:visible').boundingBox();
+    await page.mouse.move((box?.x ?? 0) + 500, (box?.y ?? 0) + 200);
+    await page.mouse.down();
+    await page.mouse.move((box?.x ?? 0) + 100, (box?.y ?? 0) + 200, { steps: 4 });
+    await page.mouse.up();
+    await expect(view).toHaveAttribute('aria-pressed', 'false');
+    await view.click();
+    await expect(view).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('when its graphics memory is taken, it starts again with the same speed', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await slider(page, 'Electron speed').fill('30');
+    await loseGraphicsMemory(page.locator('.scene canvas:visible'));
+    await expect(page.getByRole('alert')).toContainText('Your settings are safe');
+    await expect(button(page, 'Back to space')).toBeVisible();
+    await button(page, 'Start it again').click();
+    await expect(page.locator('.scene canvas:visible')).toHaveCount(1);
+    await expect(slider(page, 'Electron speed')).toHaveValue('30');
+  });
+
+  test('if it cannot be downloaded, part 2 goes on without it', async ({ page, errors }) => {
+    await page.route(/\/ground-.*\.js$/, (route) => route.abort());
+    await page.goto(WORLD);
+    await slider(page, 'Aim').fill('0');
+    await step(page, 60);
+    await expect(page.getByRole('link', { name: 'See all labs' })).toBeVisible();
+    await expect(down(page)).toHaveCount(0);
+    expect(errors.splice(0).join()).toContain('ERR_FAILED');
+  });
+
+  for (const speed of [4, 13, 30])
+    test(`looks right with electrons at ${speed}% of the speed of light`, async ({ page }) => {
+      await land(page);
+      await down(page).click();
+      await page.waitForLoadState('networkidle'); // the hills
+      await slider(page, 'Electron speed').fill(`${speed}`);
+      await expect(page.locator('.scene canvas:visible')).toHaveScreenshot(`northern-lights-${speed}.png`, {
+        stylePath: 'tests/only-the-scene.css',
+      });
+    });
+
+  for (const viewport of SIZES)
+    test(`it fits: ${viewport.width} × ${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await land(page);
+      await fits(page, ['.go']);
+      await down(page).click();
+      await page.addStyleTag({ content: ':root { --font-body: Verdana, "DejaVu Sans", sans-serif !important }' });
+      for (const speed of ['4', '30']) await slider(page, 'Electron speed').fill(speed);
+      await expect(page.locator('.goals:visible .done')).toHaveCount(2);
+      await fits(page, ['.parts a', '.views:visible button', '.run button', '.now', '.go']);
+      await onlyThePanelScrolls(page);
+      await openAllFolds(page);
+      await fits(page, ['.panel:not([hidden]) details[open] p', '.panel:not([hidden]) details[open] li'], true);
+    });
 });
 
 test.describe('the two parts', () => {

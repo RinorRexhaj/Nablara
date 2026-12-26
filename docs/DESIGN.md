@@ -85,11 +85,12 @@ This is part of done, not a later pass.
 - **Real light has its real colour**, and so do a few things that people know by theirs, such as blood. The colour of a
   wavelength comes from [`colour.ts`](../packages/sim/src/colour.ts).
 - **Green is light, or by day grass and trees.** Light comes from the sky or from a lamp that is green. Green is never a
-  button, a tick or an arrow. In lab 1, every light marks one computed landing.
+  button, a tick or an arrow. In lab 1, every light seen from space marks one computed landing.
 - **By day, paths and arrows have the bench's colours with a white edge**, so that they stand out from grass, sky and people
   alike. The words over the scene stand on pale plates.
 - **The light has the shape of the real aurora:** folded curtains along the magnet's lines, sharp and green at the lower
-  edge, with rays that fade to red. The folds and rays are drawn, not computed, and the page says so.
+  edge, with rays that fade to red. The folds and rays are drawn, not computed, and the page says so. From the ground, the colour at
+  each height is computed. There each gas also has a shape: a dot for oxygen, and a square on its corner for nitrogen.
 - **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
 - **Magnitude** is carried by lightness and length.
 - **A field may move.** Needles swing into place as real ones do, and lines bend while something turns, because the solver works
@@ -116,7 +117,7 @@ This is part of done, not a later pass.
 - Everything works at 640 × 400, the smallest embed.
 - **The scene is the largest thing on the page.** What is happening is said directly under it,
   with room for three lines, so the scene keeps its size when the words change. Where a lab has little width, the words
-  stand above the buttons. The scene also says how much time is slowed down at that moment.
+  stand above the buttons. The scene also says how much time is slowed down at that moment, or that it isn't.
 - **Moving things stay inside the scene.** Where a particle starts near an edge, the scene leaves room there for its arrows.
 - **Left sidebar: where am I?** All labs under their subjects, which fold open. Inside a lab it closes to a strip with the way
   home and to all labs, and the lab's own subject is open. On small screens it is a menu button.

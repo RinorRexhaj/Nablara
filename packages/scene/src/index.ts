@@ -8,6 +8,8 @@ export {
   type HoleTable,
   holeMaterial,
   orbitMaterial,
+  type SkyLight,
+  skyLightMaterial,
 } from './materials.ts';
 export { DropLine, disposeOf, lineHeads, segments, signs, token } from './parts.ts';
 export { Ribbon } from './ribbon.ts';

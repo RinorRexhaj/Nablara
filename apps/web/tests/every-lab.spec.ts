@@ -12,8 +12,8 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 /** What lies over the scene: none of it may cover another part of it, or stick out of the stage. */
 const overlaps = (page: Page) =>
   page.evaluate(() => {
-    const stage = document.querySelector('.stage')?.getBoundingClientRect();
-    const boxes = [...document.querySelectorAll('.stage :is(.key, .readouts, .chart, .slow, .views)')]
+    const stage = document.querySelector('.stage:not([hidden])')?.getBoundingClientRect();
+    const boxes = [...document.querySelectorAll('.stage :is(.key, .readouts, .chart, .slow, .views, .gas)')]
       .filter((element) => element.checkVisibility())
       .map((element) => ({ name: element.className, box: element.getBoundingClientRect() }));
     const problems: string[] = [];
@@ -84,12 +84,12 @@ const drawn = (page: Page) =>
   });
 
 async function check(page: Page, title: string) {
-  await expect(page.locator('.title')).toHaveText(title);
-  await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.title:visible')).toHaveText(title);
+  await expect(page.locator('.scene canvas:visible')).toBeVisible({ timeout: 20_000 });
   const step = button(page, 'Step');
   if (await step.isVisible()) await step.click(); // some labs have no time
   // A picture of one colour is a few kilobytes at this size. Even the emptiest scene has far more to it.
-  const picture = await page.locator('.scene canvas').screenshot({ style: ONLY_THE_SCENE });
+  const picture = await page.locator('.scene canvas:visible').screenshot({ style: ONLY_THE_SCENE });
   expect(picture.length, `${title}: the scene is empty`).toBeGreaterThan(5000);
   const { calls, triangles } = await drawn(page);
   expect(calls, `${title}: draw calls`).toBeGreaterThan(0);
@@ -134,6 +134,28 @@ for (const { name, labs } of CATEGORIES)
         await check(page, world.title);
       });
   });
+
+test('the northern lights from the ground', async ({ page }) => {
+  test.slow();
+  await page.addInitScript(countDrawing);
+  await page.goto('/labs/charged-particle/real-world/');
+  await page.getByRole('slider', { name: 'Aim' }).fill('0');
+  await button(page, 'Play').click();
+  await page.getByRole('link', { name: 'From the ground' }).click({ timeout: 20_000 });
+  await check(page, 'The same light, from the ground');
+  await expect(page.locator('.stage .gas:visible')).not.toHaveCount(0);
+  for (const [width, height] of [
+    [1280, 720],
+    [640, 400],
+    [375, 812],
+    [320, 568],
+  ] as const)
+    for (const speed of ['3', '13', '26', '33']) {
+      await page.setViewportSize({ width, height });
+      await page.getByRole('slider').fill(speed);
+      await expect.poll(() => overlaps(page), `at ${speed}% and ${width} × ${height}`).toEqual([]);
+    }
+});
 
 // Without its model the lab still runs, so nobody would notice if the file was missing from the site.
 for (const { who, id, file, count, least } of [

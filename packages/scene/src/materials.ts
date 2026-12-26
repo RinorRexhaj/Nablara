@@ -183,6 +183,146 @@ export function curtainMaterial(low: Color, high: Color, size: CurtainSize, life
   });
 }
 
+/** What a sheet of northern lights shows, seen from the ground. */
+export type SkyLight =
+  /** The curtain itself, with rays that reach different heights. */
+  | 'curtain'
+  /** Light without rays around it, and the red high up, which comes so long after the hit that it has no shape left. */
+  | 'haze'
+  /** All of it thrown back by rough ice, which draws it out into long streaks. */
+  | 'ice';
+
+export interface SkyLightLooks {
+  kind: SkyLight;
+  /**
+   * The colour of the light at each height, evenly spaced from the first of `heights` to the last, in km. The lower row has the
+   * light that comes at once, and the upper one the light that comes later.
+   */
+  colors: Texture;
+  heights: readonly [number, number];
+  /** One row of random numbers, for the rays. */
+  chance: Texture;
+  /** Where the viewer looks at the start, level, and what is to the right of that. */
+  ahead: Vector3;
+  right: Vector3;
+}
+
+/**
+ * Northern lights in the sky of someone who stands on the ground. All lengths are kilometres, and the viewer is at 0. Each sheet
+ * hangs from a line over the ground, and swings around it in two waves that move along it: a wide one and a small one. The
+ * lights are behind everything else, however far away that is drawn.
+ *
+ * In `position`, x is to the right, z is ahead and y goes from 0 at the lower edge to 1 at the top. `way` is where the line
+ * goes there and how far along it that is. `swing` has how far the two waves swing it across and along, and `wave` where in
+ * the wave it is and how fast that changes. `own` has how bright it is, how uneven the lower edge is, and a fade at both
+ * ends. Each instance is one layer of the sheet: how far to one side, and how bright.
+ */
+export function skyLightMaterial({ kind, colors, heights, chance, ahead, right }: SkyLightLooks): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: kind !== 'ice',
+    side: DoubleSide,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcColorFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: OneFactor,
+    defines: { [kind.toUpperCase()]: '' },
+    uniforms: {
+      colors: { value: colors },
+      heights: { value: new Vector2(...heights) },
+      chance: { value: chance },
+      ahead: { value: ahead },
+      right: { value: right },
+      /** From the lowest light to the highest that can be seen, km. */
+      reach: { value: new Vector2(...heights) },
+      /** Of all the light together. For the ice only. */
+      tint: { value: new Vector3(1, 1, 1) },
+      time: { value: 0 },
+    },
+    vertexShader: `
+      attribute vec3 way, own;
+      attribute vec4 swing;
+      attribute vec2 wave, layer;
+      uniform vec3 ahead, right;
+      uniform vec2 reach;
+      uniform float time;
+      varying float km, along, strong, rise, face, high;
+      varying vec2 look;
+      // How fast the wide wave and the small one go along the curtain, km/s, and how long they are, km for one radian.
+      const vec2 SPEED = vec2(1.6, 3.4), LONG = vec2(27.0, 5.3);
+      void main() {
+        vec2 turn = (wave.x - SPEED * time) / LONG;
+        vec2 across = swing.xy * sin(turn), beside = swing.zw * sin(2.0 * turn + vec2(0.8, 0.0));
+        vec2 slopeAcross = swing.xy * cos(turn) / LONG, slopeBeside = 2.0 * swing.zw * cos(2.0 * turn + vec2(0.8, 0.0)) / LONG;
+        vec2 side = vec2(-way.y, way.x);
+        vec2 goes = way.xy * (1.0 + wave.y * (slopeBeside.x + slopeBeside.y)) + side * wave.y * (slopeAcross.x + slopeAcross.y);
+        goes /= max(length(goes), 0.001);
+        vec2 off = vec2(-goes.y, goes.x);
+        vec2 on = position.xz + way.xy * (beside.x + beside.y) + side * (across.x + across.y) + off * layer.x;
+        high = position.y;
+        km = mix(reach.x, reach.y, high);
+        on.y -= (km - 100.0) * 0.2126; // the magnet's lines lean 12 degrees from upright
+        float drop = dot(on, on) / (2.0 * 6371.0); // Earth is round
+        rise = (km - drop) / length(on);
+        along = way.z;
+        look = own.xy;
+        face = dot(off, normalize(on));
+        strong = layer.y * own.z;
+        float up = km - drop;
+        #ifdef ICE
+          up = -up;
+        #endif
+        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (right * on.x + ahead * on.y + vec3(0.0, up, 0.0)), 1.0);
+        gl_Position.z = gl_Position.w * 0.99999; // behind everything
+      }`,
+    fragmentShader: `
+      uniform sampler2D colors, chance;
+      uniform vec3 tint;
+      uniform vec2 heights;
+      uniform float time;
+      varying float km, along, strong, rise, face, high;
+      varying vec2 look;
+      vec3 lightAt(float height, float row) {
+        return texture2D(colors, vec2((height - heights.x) / (heights.y - heights.x), row)).rgb;
+      }
+      void main() {
+        vec3 color;
+        float share = 0.26 * strong;
+        #ifdef ICE
+          share *= smoothstep(0.03, 0.17, rise) * smoothstep(20.0, 105.0, km) * exp(-max(0.0, km - 105.0) / 80.0);
+          color = tint * look.x * share * 0.52;
+        #else
+          share *= smoothstep(0.02, 0.16, rise); // dimmer through the long way of air at the horizon
+          share *= 1.0 - smoothstep(0.55, 1.0, high); // the sheet ends where hardly any light is left, and not with an edge
+          // How much light lies one behind the other: more where one looks along the curtain, and none past its last fold.
+          float path = abs(face) / (face * face + 0.04);
+          share *= pow(path, 0.75) * (0.85 + 0.3 * sin(along / 55.0 - time * 0.05));
+        #endif
+        #ifdef CURTAIN
+          float height = km - look.y;
+          float ray = 0.3 * texture2D(chance, vec2((along - 2.6 * time) / 1740.0, 0.5)).r
+            + 0.7 * texture2D(chance, vec2((along - 1.2 * time) / 6650.0, 0.5)).r;
+          ray = mix(ray, 0.55, 0.75 * smoothstep(1.8, 5.0, path)); // where one looks along it, its rays run together
+          color = lightAt(height, 0.25);
+          float most = max(color.r, max(color.g, color.b));
+          // The light of a strong ray reaches higher, and that of a weak one stays low.
+          color *= pow(max(most, 0.0001), mix(0.9, -0.45, pow(ray, 1.3))) * (0.3 + 1.25 * ray * ray) * (0.22 + 1.1 * look.x * look.x);
+          most = max(color.r, max(color.g, color.b));
+          color = mix(color, vec3(0.84, 1.0, 0.7) * most, clamp(most * share * 0.5 - 0.1, 0.0, 0.45)) * share;
+        #endif
+        #ifdef HAZE
+          color = (lightAt(km, 0.75) * (0.3 + 0.12 * look.x) + lightAt(km, 0.25) * (0.045 + 0.027 * look.x)) * share * 1.6;
+        #endif
+        color = 1.0 - exp(-color * 1.25);
+        color *= mix(color, vec3(1.0), 0.45); // where it is dim its colour is deeper
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
 /** The thin bright edge of the air around a planet, brighter on the side of the sun. Use it on a ball a little bigger. */
 export function airMaterial(color: Color, sun: Vector3): ShaderMaterial {
   return new ShaderMaterial({

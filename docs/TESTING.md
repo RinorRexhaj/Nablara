@@ -108,7 +108,7 @@ as it is in the list.
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
   rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, one more
-  of the lights in 3D, and one of a flat view turned by hand. The opening page has one, and two of Earth alone, at the end of
+  of the lights in 3D, three of them from the ground, and one of a flat view turned by hand. The opening page has one, and two of Earth alone, at the end of
   the movement on a wide and on a narrow page. All are taken with the words hidden, because each system has its own font.
   On the narrow page the words also decide where the picture is, so that test gives its rows a fixed height.
   At most 50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
@@ -208,6 +208,9 @@ button and every view of all 108 parts while they ran, 1,581 presses in all. No 
 - A number can be typed: Enter or leaving the box applies it, Escape doesn't, and one outside the range goes to the nearest
   end and says so. "Reset values" is off until something has changed, and takes that sentence away.
 - Dragging a flat view turns it into the 3D one.
+- The northern lights from the ground: Back, Forward, the tab and a page loaded anew all lead where they should, and the keyboard
+  never loses its place. A landing never moves the learner by itself. Without the download, part 2 goes on as before. The names of the
+  gases never cover each other or anything else, at four speeds and four sizes.
 - The names of the arrows stand still while the arrows make a whole turn.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
