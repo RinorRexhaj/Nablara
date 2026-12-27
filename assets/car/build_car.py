@@ -206,19 +206,17 @@ def cushion(at, turn, long, thick, z0, z1, edge):
     return moved(block(long, thick, z1 - z0, edge, 2), at[0], at[1], (z0 + z1) / 2, turn)
 
 
-for z0, z1 in ((0.0, 0.1), (0.108, 0.6)):
+for z0, z1 in ((0.0, 0.1), (0.108, 0.54)):
     add("inside", "seat", cushion((-0.86, 0.72), 0.12, 0.48, 0.14 if z0 else 0.125, z0 - (0.05 if not z0 else 0), z1, 0.04),
-        cushion((-1.17, 0.94), 0.42 + math.pi / 2, 0.48, 0.13 if z0 else 0.115, z0 - (0.05 if not z0 else 0), z1, 0.04))
-add("inside", "seat", cushion((-1.318, 1.25), 0.36 + math.pi / 2, 0.15, 0.08, 0.24, 0.47, 0.03))
-add("inside", "bright", *[bar(V(-1.25, 1.1, z), V(-1.31, 1.22, z), 0.008) for z in (0.3, 0.41)])
+        cushion((-1.145, 0.875), 0.42 + math.pi / 2, 0.36, 0.13 if z0 else 0.115, z0 - (0.05 if not z0 else 0), z1, 0.04))
 add("inside", "seam", bar(V(-0.64, 0.3, 0.54), V(-0.64, 0.68, 0.54), 0.018))  # the bench rests on it, and on the electronics
 PROFILE = [(0.585, 0.835), (0.6, 0.885), (0.65, 0.915), (0.74, 0.93), (0.9, 0.935), (1.05, 0.925), (1.02, 0.83), (0.8, 0.775), (0.63, 0.79)]
 rows = []
-for z, back_, down in ((-0.0, 0, 0), (0.2, 0, 0), (0.45, -0.012, -0.004), (0.7, -0.03, -0.02), (0.8, -0.05, -0.05), (0.825, -0.08, -0.08)):
+for z, back_, down in ((-0.0, 0, 0), (0.2, 0, 0), (0.42, -0.012, -0.012), (0.6, -0.03, -0.04), (0.7, -0.05, -0.07), (0.725, -0.08, -0.09)):
     rows.append([V(x + (0.03 - back_ if x < 0.7 else 0), y + (down if y > 0.85 else -down * 0.4), z) for x, y in PROFILE])
 faces = loft(rows)
 add("inside", "dash", faces[:-2] + faces[-1:], limit=0.3)
-add("inside", "seam", moved(block(0.012, 0.022, 0.62, 0.003), 0.61, 0.862, 0.44, 0.35))  # the slot where the air comes out
+add("inside", "seam", moved(block(0.012, 0.022, 0.5, 0.003), 0.61, 0.855, 0.36, 0.35))  # the slot where the air comes out
 
 # ---------- what holds one wheel, seen from the middle of the wheel: hub, brake, two arms to the rail, and a spring
 low, high = RAIL_Y - R, SPRING_Y - R
@@ -271,19 +269,28 @@ def line(*points):
 
 
 TAIL, NOSE = -2.26, 2.28
-# Along the car: the middle of the roof and the hood, the lower edge of the windows, and the lower edge of the doors.
-top = line((TAIL, 0.76), (-2.2, 0.93), (-2.0, 1.055), (-1.5, 1.285), (-0.9, 1.465), (-0.25, 1.53), (0.3, 1.475), (0.8, 1.235), (1.2, 1.0),
-           (1.6, 0.925), (1.9, 0.85), (2.08, 0.79), (2.18, 0.735), (2.25, 0.665), (NOSE, 0.61))
-belt = line((TAIL, 0.72), (-2.0, 0.945), (-1, 0.935), (0, 0.905), (1.1, 0.905), (NOSE, 0.9))
-sill = line((TAIL, 0.4), (-2.05, 0.28), (-1.8, 0.2), (0, 0.19), (1.85, 0.2), (2.12, 0.225), (NOSE, 0.31))
-# Half the width at the doors, and at the edge of the roof. Seen from above, the front is round.
+# Along the car: the middle of the roof and the glass, the middle of the hood and the lid behind, the crests over the wheels, and the lower edge.
+top = line((-2.0, 0.985), (-1.7, 1.1), (-1.3, 1.295), (-0.8, 1.46), (-0.2, 1.53), (0.3, 1.46), (0.8, 1.235), (1.15, 1.03), (1.42, 0.895))
+mid = line((TAIL, 0.915), (-2.1, 0.96), (-1.7, 0.97), (0, 0.92), (1.42, 0.895), (1.7, 0.83), (1.95, 0.75), (2.12, 0.67), (2.22, 0.6), (NOSE, 0.54))
+crest = line((TAIL, 0.9), (-2.05, 0.985), (-1.4, 1.025), (-0.7, 0.955), (0, 0.925), (0.7, 0.93), (1.3, 0.96), (1.65, 0.915), (1.95, 0.79), (2.12, 0.69), (2.22, 0.61), (NOSE, 0.545))
+sill = line((TAIL, 0.36), (-2.05, 0.26), (-1.8, 0.2), (0, 0.19), (1.85, 0.19), (2.12, 0.2), (NOSE, 0.25))
+# Half the width. It is widest over the wheels. Seen from above, the front is round.
 ROUND = (1.65, 1.8, 1.92, 2.0, 2.07, 2.13, 2.18, 2.22, 2.25, NOSE)
-wide = line((TAIL, 0.62), (-2.17, 0.76), (-1.95, 0.855), (-1.5, 0.9), (0, 0.905), (1.3, 0.9), *((x, 0.875 * (1 - max(0, (x - 1.6) / 0.708) ** 3) ** 0.42) for x in ROUND))
-roof = line((TAIL, 0.5), (-1.95, 0.66), (-1.4, 0.605), (0.3, 0.6), (0.9, 0.67), (1.2, 0.755), *((x, wide(x) * (0.86 - 0.06 * (x - 1.6) / 0.7)) for x in ROUND))
+wide = line((TAIL, 0.6), (-2.245, 0.675), (-2.21, 0.75), (-2.13, 0.82), (-1.95, 0.89), (-1.4, 0.94), (-0.7, 0.895), (0, 0.88), (0.7, 0.895), (1.35, 0.93),
+            *((x, 0.9 * (1 - max(0, (x - 1.6) / 0.708) ** 3) ** 0.42) for x in ROUND))
+FRONT, BACK, GLASS = 1.42, -2.0, 0.8  # how far the glass reaches along the car, and to each side
+
+
+def base(x, less=0.0):
+    """Seen from above, the glass is a drop: this is half its width."""
+    far = x / ((FRONT if x > 0 else -BACK) - 1.4 * less) * (1 if x > 0 else -1)
+    return (GLASS - less) * max(0, 1 - far ** 2.4) ** 0.5
+
+
 ARCH = R + 0.05
-WINDOW, ROOF = 0.45, 1.15  # how far up the flat drawing the edge of the roof is, and the middle of the car
+MIDDLE, ROOF = 0.5, 1.15  # places on the flat drawing: about halfway from the side to the middle of the car, and the middle
 near_wheel = lambda x: min(abs(x - AXLE), abs(x + AXLE))
-high_ = lambda x: min(belt(x), top(x) - 0.05 + 0.025 * min(1, max(0, (x - 1.9) / 0.35)))
+high_ = lambda x: crest(x) - 0.065  # where the side ends and the top begins
 
 
 def low_(x):
@@ -291,28 +298,48 @@ def low_(x):
     return max(sill(x), R + math.sqrt(ARCH ** 2 - off ** 2) if off < ARCH else 0)
 
 
+def side_at(q):
+    """How far out a place of the drawing is, as a share of the width there."""
+    return 1 - 0.9 * q if q <= MIDDLE else 0.55 * (ROOF - q) / (ROOF - MIDDLE)
+
+
+def on(x, z):
+    """The place on the drawing that lies this far from the middle."""
+    share = z / wide(x)
+    return (x, (1 - share) / 0.9 if share > 0.55 else ROOF - share / 0.55 * (ROOF - MIDDLE))
+
+
+def deck(x, share):
+    """The body without its glass: a hollow in the middle, and a crest on each side that rolls over into the side."""
+    m, c = mid(x), crest(x)
+    if share < 0.78:
+        t = share / 0.78
+        return m + (c - m) * t * t * (3 - 2 * t)
+    return c - 0.065 * (1 - math.sqrt(max(0, 1 - ((share - 0.78) / 0.22) ** 2)))
+
+
 def skin(x, q):
-    """Where a point of the flat drawing is. Below 0 it is on the side, then on the windows, and from WINDOW on the roof or the hood."""
+    """Where a point of the flat drawing is. Below 0 it is on the side, and from there it goes over the top to the middle."""
     w, high = wide(x), high_(x)
     swell = lambda v, middle, half: math.exp(-(((v - middle) / half) ** 2))
     if q <= 0:
         y = high + q
         up = min(1, max(0, (y - 0.2) / (high - 0.2)))
-        z = w * (1 - 0.07 * (1 - up) ** 2 - 0.03 * up ** 4)
-        ends = min(1, max(0, (2.0 - abs(x)) / 0.4))  # the lines on the doors fade out toward the ends of the car
-        z += ends * (0.012 * swell(up, 0.8, 0.08) - 0.02 * swell(up, 0.36, 0.2))
+        z = w * (1 - 0.075 * (1 - up) ** 2)
+        ends = min(1, max(0, (1.15 - abs(x)) / 0.5))  # between the wheels the side is hollow
+        z -= 0.05 * ends * ends * (3 - 2 * ends) * swell(up, 0.42, 0.25)
         for middle in (AXLE, -AXLE):  # the skin swells a little around each wheel
-            z += 0.02 * swell(max(0, math.hypot(x - middle, y - R) - ARCH), 0, 0.07)
-        return V(x, y, z)
-    edge = top(x) - 0.05 * min(1, (top(x) - high) / 0.2) - 0.012
-    if q <= WINDOW:
-        t = q / WINDOW
-        w *= 0.97
-        return V(x, high + (edge - high) * t, w + (roof(x) - w) * t + 0.03 * math.sin(math.pi * t) * (edge - high))
-    t = min(1, (q - WINDOW) / (ROOF - WINDOW))
-    y = edge + (top(x) - edge) * math.sin(t * math.pi / 2)
-    fold = min(1, max(0, (x - 1.25) / 0.25)) * min(1, max(0, (2.2 - x) / 0.2))
-    return V(x, y + 0.013 * fold * swell(t, 0.4, 0.13), roof(x) * (1 - t))
+            z += 0.018 * swell(max(0, math.hypot(x - middle, y - R) - ARCH), 0, 0.08)
+        # Under the lines of light the skin goes in, so that they lie on an edge.
+        far = min(1, max(0, (abs(x) - 1.7) / 0.5))
+        hollow = far * far * (3 - 2 * far) * swell(y, 0.345 if x > 0 else 0.62, 0.075 if x > 0 else 0.1)
+        return V(x - math.copysign(0.045 if x > 0 else 0.03, x) * hollow, y, z - (0.03 if x > 0 else 0.015) * hollow)
+    share = min(1, max(0, side_at(q)))
+    z, y, half = w * share, deck(x, share), base(x)
+    if z < half:
+        foot_ = deck(x, half / w)
+        y = max(y, foot_ + (top(x) - foot_) * (1 - (z / half) ** 3.2))
+    return V(x, y, z)
 
 
 def lean(x, q):
@@ -320,17 +347,10 @@ def lean(x, q):
     h = 0.012
     along = skin(min(NOSE, x + h), q) - skin(max(TAIL, x - h), q)
     if q <= 0:  # along the car at the same height, or an arch would bend it
-        off = high_(min(NOSE, x + h)) - high_(max(TAIL, x - h))
         y = high_(x) + q
         a, b = min(NOSE, x + h), max(TAIL, x - h)
         along = skin(a, min(0, y - high_(a))) - skin(b, min(0, y - high_(b)))
     n = along.cross(skin(x, min(ROOF, q + h)) - skin(x, q - h))
-    # In front, the edge between the side and the hood is round.
-    round_ = min(1, max(0, (x - 1.85) / 0.2)) * (1 - min(1, max(0, -q / 0.24)))
-    if round_ and q < WINDOW + 0.1:
-        for other in (-0.05, 0.12, 0.3, WINDOW + 0.1):
-            m = along.cross(skin(x, other + h) - skin(x, other - h)).normalized()
-            n = n.normalized() + (m if m.dot(V(0, 0.3, 1)) > 0 or m.y > 0 else -m) * 0.45 * round_
     if q > ROOF - 1e-6:
         n.z = 0
     n = (n if n.dot(V(0, 0.3, 1)) > 0 or n.y > 0 else -n).normalized()
@@ -391,56 +411,65 @@ box = lambda x0, x1, q0, q1: [(x0, q0), (x1, q0), (x1, q1), (x0, q1)]
 REGIONS = []
 draw = lambda part, piece, outline: REGIONS.append((part, piece, outline))
 draw("paint", "paint", box(TAIL, NOSE, -1, ROOF))
-# The windows at the side, in one dark frame.
-frame = [(-1.8, 0.03), (1.0, 0.03), (0.84, 0.24), (0.5, 0.425), (-1.0, 0.425), (-1.62, 0.3)]
-draw("paint", "trim", smooth(frame, 0.07))
-for outline in ([(-0.07, 0.055), (0.93, 0.055), (0.79, 0.22), (0.44, 0.4), (-0.07, 0.4)],
-                [(-0.95, 0.055), (-0.17, 0.055), (-0.17, 0.4), (-0.95, 0.4)],
-                [(-1.7, 0.055), (-1.03, 0.055), (-1.03, 0.395), (-1.57, 0.28)]):
-    draw("panes", "window", smooth(outline, 0.045))
-# The windscreen, the glass roof and the rear window.
-for x0, x1, q0 in ((0.36, 1.23, 0.53), (-0.82, 0.29, 0.56), (-1.95, -0.89, 0.54)):
-    draw("paint", "trim", smooth([(x0, 1.3), (x0, q0), (x1, q0), (x1, 1.3)], 0.08, False))
-    draw("panes", "window", smooth([(x0 + 0.03, 1.3), (x0 + 0.03, q0 + 0.035), (x1 - 0.03, q0 + 0.035), (x1 - 0.03, 1.3)], 0.07, False))
-# The doors and the panel over the rear wheel are clear, so that one sees the battery, the cables and the motor.
-clear(smooth([at(-0.07, 0.28), at(0.8, 0.28), (0.8, -0.105), (-0.07, -0.105)], 0.07))
-clear(smooth([at(-0.78, 0.28), at(-0.17, 0.28), (-0.17, -0.105), (-0.885, -0.105), at(-0.885, 0.52)], 0.07))
+# One dome of dark glass, in a slim dark frame. Two thin bars run from the hood over the side windows to the lid behind.
+
+
+def drop(less):
+    """The outline of the glass, or `less` metres inside of it."""
+    ends = [(BACK + 1.4 * less) * math.sin(math.pi / 2 * i / 18) for i in range(18, 0, -1)] + [(FRONT - 1.4 * less) * math.sin(math.pi / 2 * i / 16) for i in range(17)]
+    return [(ends[0], ROOF + 0.02)] + [on(x, base(x, less)) for x in ends] + [(ends[-1], ROOF + 0.02)]
+
+
+draw("paint", "trim", drop(0))
+draw("panes", "window", drop(0.032))
+bar_ = [(1.05, base(1.05) - 0.02), (0.86, 0.6), (0.6, 0.53), (0.3, 0.49), (-0.1, 0.475), (-0.5, 0.47), (-0.9, 0.46), (-1.25, 0.45), (-1.5, base(-1.5) - 0.02)]
+draw("paint", "trim", strip([on(x, z) for x, z in bar_], 0.021))
+# One long panel between the wheels is clear, so that one sees the battery, the cables and the motor.
+around = lambda middle, more, a, b, n: [at(middle + (ARCH + more) * math.cos(t), R + (ARCH + more) * math.sin(t)) for t in [math.radians(a + (b - a) * i / n) for i in range(n + 1)]]
+clear(smooth([at(0.6, 0.285), (0.84, -0.33), (0.8, -0.1), (0.4, -0.085), (-0.3, -0.085), (-0.98, -0.1), *around(-AXLE, 0.07, 52, 12, 4)[1:-1], at(-0.86, 0.285)], 0.06))
 # So are the panels over the wheels, up to the lid behind and the hood in front. There one sees what holds the wheels.
-over = lambda middle, a, b: [at(middle + (ARCH + 0.05) * math.cos(t), R + (ARCH + 0.05) * math.sin(t)) for t in [math.radians(a + (b - a) * i / 9) for i in range(10)]]
-clear(smooth([(-1.87, 0.0), (-1.02, 0.0)], 0.01, False) + over(-AXLE, 28, 140))
-clear(smooth([(0.925, -0.42), (0.925, 0.0), (1.12, 0.3), (1.6, 0.34), (1.76, 0.1)], 0.05, False) + over(AXLE, 42, 158))
-# Gaps between the panels.
-for points in ([(0.86, -0.7), (0.86, -0.35), (0.86, 0.02)], [(-0.12, -0.7), (-0.12, -0.35), (-0.12, 0.02)], [at(-0.93, 0.53), (-0.955, -0.2), (-0.97, 0.02)],
-               [at(x, 0.24) for x, _ in along(-0.9, 0.86, 0, 14)], smooth([(1.225, 0.55), (1.4, 0.52), (1.7, 0.52), (2.06, 0.55), (2.1, 0.85), (2.1, 1.3)], 0.15, False),
-               [at(1.725, 0.44), at(1.8, 0.56), (1.86, -0.12)], [at(-1.725, 0.44), at(-1.84, 0.56), (-1.93, -0.1), (-1.98, 0.2), (-2.0, 0.52), (-2.01, 0.9), (-2.01, 1.3)]):
-    draw("paint", "gap", strip(points, 0.0035))
-for x in (-0.05, -0.88):
-    draw("paint", "gap", smooth(box(x, x + 0.17, -0.075, -0.045), 0.012))  # a handle lies flush in each door
-# The lamps in front: a dark pane, a thin line of light and two lenses.
-draw("paint", "gloss", smooth([(1.83, -0.055), (1.96, -0.15), (2.2, -0.19), (2.2, 0.1), (2.03, 0.1)], 0.03))
-draw("lamps", "white", strip([(1.9, -0.045), (2.0, 0.0), (2.08, 0.05), (2.185, 0.07)], 0.009))
-for x in (2.055, 2.13):
-    draw("paint", "bright", smooth(box(x - 0.007, x + 0.05, -0.122, -0.038), 0.02))
-    draw("lamps", "lens", smooth(box(x + 0.006, x + 0.037, -0.103, -0.057), 0.015))
-# The mouth low in the front, and the dark lower edges.
-draw("paint", "trim", smooth([at(1.99, 0.34), *[at(x, 0.335) for x in (2.06, 2.13, 2.2, 2.25, NOSE)], (NOSE + 0.02, at(NOSE, 0.335)[1]), (NOSE + 0.02, at(NOSE, 0.435)[1]),
-                               *[at(x, 0.435) for x in (NOSE, 2.25, 2.2, 2.14)]], 0.01))
+clear(smooth([(-1.87, -0.09), (-1.79, 0.08), (-1.6, 0.125), (-1.2, 0.125), (-1.02, 0.05), (-0.99, -0.12)], 0.09, False) + around(-AXLE, 0.05, 32, 140, 9))
+clear(smooth([(0.93, -0.36), (0.93, -0.05), (1.02, 0.14), (1.25, 0.23), (1.52, 0.22), (1.72, 0.1), (1.76, -0.06)], 0.09, False) + around(AXLE, 0.05, 40, 155, 9))
+# Few gaps: only the door.
+for points in ([(0.885, -0.75), (0.885, -0.3), (0.87, -0.05), on(0.85, base(0.85))], [at(-0.93, 0.6), (-0.95, -0.12), (-0.86, 0.02), on(-0.78, base(-0.78))]):
+    draw("paint", "gap", strip(points, 0.003))
+# One line of light goes round the whole front, in a dark groove, and a thin one runs along each side below.
+FRONT_LIGHT, TAIL_LIGHT = 0.44, 0.775
+
+
+def band(places, height, half):
+    """A band along the side at a height, on past the end of the car."""
+    return [at(x, height(x) - half) for x in places] + [at(x, height(x) + half) for x in reversed(places)]
+
+
+bow = line((1.66, 0.62), (1.9, 0.55), (2.1, 0.475), (2.2, 0.445), (NOSE, FRONT_LIGHT), (NOSE + 0.02, FRONT_LIGHT))
+front = [1.72, 1.8, 1.88, 1.95, 2.02, 2.08, 2.13, 2.18, 2.22, 2.25, NOSE]
+over_ = lambda part, piece, places, height, half, past, end_: draw(part, piece, band(places, height, half)[:len(places)]
+    + [(past, at(places[-1], end_ - half)[1]), (past, at(places[-1], end_ + half)[1])] + band(places, height, half)[len(places):])
+over_("paint", "gloss", [1.68, *front], bow, 0.028, NOSE + 0.02, FRONT_LIGHT)
+over_("lamps", "white", front, bow, 0.0095, NOSE + 0.02, FRONT_LIGHT)
+draw("lamps", "white", band([-0.88 + 0.16 * i for i in range(12)], lambda x: 0.235, 0.004))
+# The dark lower edges.
+lip = [2.06, 2.13, 2.2, 2.25, NOSE]
+draw("paint", "trim", [at(1.9, 0.1), at(1.9, 0.235), *[at(x, 0.285) for x in lip], (NOSE + 0.02, at(NOSE, 0.285)[1]), (NOSE + 0.02, -1)])
 draw("paint", "trim", [(x, bottom(x, 0.026)) for x, _ in along(-0.93, 0.93, 0, 14)] + box(-0.93, 0.93, -1, -1)[1::-1])
-draw("paint", "trim", [(TAIL - 0.02, -0.21), (-2.05, -0.46), (-1.95, -0.62), (-1.95, -1), (TAIL - 0.02, -1)])
+draw("paint", "trim", [(TAIL - 0.02, at(TAIL, 0.52)[1]), at(TAIL, 0.52), at(-2.19, 0.5), at(-2.05, 0.36), at(-1.93, 0.27), (-1.93, -1), (TAIL - 0.02, -1)])
 # Behind, one red line of light from side to side, in a dark band.
-draw("paint", "gloss", [(-2.0, -0.12)] + [(-2.12, 0.0), (-2.15, 0.2), (-2.155, 0.5), (-2.155, 1.3), (-2.225, 1.3), (-2.225, 0.5), (-2.22, 0.1), (-2.16, -0.13)])
-draw("tail", "red", strip([(-2.06, -0.09), (-2.14, -0.045), (-2.18, 0.1), (-2.19, 0.3), (-2.19, 0.6), (-2.19, 0.9), (-2.19, 1.3)], 0.011))
+wing = line((TAIL, TAIL_LIGHT), (-2.15, 0.782), (-1.95, 0.82), (-1.85, 0.85))
+back_ = [-1.95, -2.02, -2.08, -2.13, -2.17, -2.2, -2.225, -2.242, -2.253, TAIL]
+over_("paint", "gloss", [-1.9, *back_], wing, 0.032, TAIL - 0.02, TAIL_LIGHT)
+over_("tail", "red", back_, wing, 0.012, TAIL - 0.02, TAIL_LIGHT)
 
 # The outer edge of the drawing, with a corner wherever an arch begins.
 E = 1e-4
-xs = sorted({round(TAIL + (NOSE - TAIL) * i / 34, 5) for i in range(35)})
+xs = sorted({*(round(TAIL + (NOSE - TAIL) * i / 34, 5) for i in range(35)), -2.24, -2.2})
 xs = [x for x in xs if near_wheel(x) > ARCH + 0.02]
 for m in (AXLE, -AXLE):
     xs += [m - ARCH - E, m + ARCH + E] + [m - (ARCH - E) * math.cos(math.pi * i / 16) for i in range(17)]
 xs = [x for x in sorted(xs) if TAIL <= x <= NOSE]
 rim = [(x, bottom(x)) for x in xs]
-sides = [-0.12, 0.0, 0.1, 0.25, WINDOW, 0.6, 0.8, 1.0]
-edge = rim + [(NOSE, q) for q in sides if q > bottom(NOSE)] + [(x, ROOF) for x in sorted({*(TAIL + (NOSE - TAIL) * i / 24 for i in range(24)), NOSE, 2.05, 2.11, 2.16, 2.2, 2.235, 2.262, -2.16, -2.21}, reverse=True)] \
+sides = [-0.12, 0.0, 0.03, 0.08, 0.16, 0.25, 0.38, MIDDLE, 0.7, 0.9]
+edge = rim + [(NOSE, q) for q in sides if q > bottom(NOSE)] + [(x, ROOF) for x in sorted({*(TAIL + (NOSE - TAIL) * i / 24 for i in range(24)), NOSE, 2.05, 2.11, 2.16, 2.2, 2.235, 2.262, -2.16, -2.21, -2.24}, reverse=True)] \
     + [(TAIL, q) for q in reversed(sides) if q > bottom(TAIL)]
 
 
@@ -487,9 +516,9 @@ def clear_of(p, room):
 
 
 inner = []
-stations = [TAIL + 0.05, -2.16, -2.05, *[-1.95 + 0.135 * i for i in range(29)], 1.92, 1.99, 2.05, 2.11, 2.16, 2.2, 2.235, 2.262]
+stations = [-2.247, -2.225, -2.19, -2.13, -2.05, *[-1.95 + 0.135 * i for i in range(29)], 1.92, 1.99, 2.05, 2.11, 2.16, 2.2, 2.235, 2.262]
 for x in stations:
-    for q in (-0.62, -0.5, -0.4, -0.3, -0.21, -0.14, -0.08, 0.0, 0.13, 0.27, WINDOW, 0.55, 0.68, 0.76, 0.84, 0.98):
+    for q in (-0.62, -0.5, -0.4, -0.3, -0.21, -0.14, -0.07, 0.0, 0.03, 0.07, 0.12, 0.18, 0.25, 0.33, 0.41, MIDDLE, 0.61, 0.73, 0.86, 1.0):
         if q > bottom(x) + 0.02:
             inner.append(Vector((x, q)))
 flat += [p for p in inner if clear_of(p, 0.032)]
@@ -512,7 +541,7 @@ for tri in triangles:
     if (face[1] - face[0]).cross(face[2] - face[0]).length > 1e-10:
         add(part, piece, [face], leans=[[leans[tuple(round(v, 5) for v in c)] for c in face]])
 
-# The two ends, the inner edge of the skin, and the mirrors.
+# The two ends, and the inner edge of the skin.
 def end(x, way, pieces):
     """The flat end of the car, a little round toward the middle."""
     column = sorted({(round(p[1], 5)) for t in triangles for p in (points[i] for i in t) if abs(p[0] - x) < 1e-4 and bottom(x) - 1e-4 <= p[1] <= ROOF + 1e-4})
@@ -520,40 +549,36 @@ def end(x, way, pieces):
         p, r = skin(x, a), skin(x, b)
         side = [lean(x, q) for q in (a, b)]
         for f, g in ((1, 0.62), (0.62, 0.3), (0.3, 0)):
-            put = lambda c, k: V(x + 0.03 * way * (1 - k * k), c.y, c.z * k)
+            put = lambda c, k: V(c.x + 0.03 * way * (1 - k * k), c.y, c.z * k)
             face = [put(p, f), put(p, g), put(r, g), put(r, f)]
             # Toward the middle it faces ahead more, and up as much as at its sides.
             turns = [V(side[i].x + way * (1 - k) * abs(side[i].z), side[i].y, side[i].z * k).normalized() for i, k in ((0, f), (0, g), (1, g), (1, f))]
             if way < 0:
                 face, turns = face[::-1], turns[::-1]
-            add("paint", pieces((p.y + r.y) / 2), [face], leans=[turns])
+            add(*pieces((p.y + r.y) / 2), [face], leans=[turns])
 
 
-mouth = (0.335, 0.435)
-end(NOSE, 1, lambda y: "trim" if mouth[0] < y < mouth[1] else "paint")
-end(TAIL, -1, lambda y: "trim" if y < high_(TAIL) - 0.21 else "paint")
+
+
+def kinds(light, part, piece, half, groove, dark):
+    """What lies at which height on a flat end: a line of light in its groove, and a dark lower edge."""
+    return lambda y: (part, piece) if abs(y - light) < half else ("paint", "gloss" if abs(y - light) < groove else "trim" if y < dark else "paint")
+
+
+end(NOSE, 1, kinds(FRONT_LIGHT, "lamps", "white", 0.0095, 0.028, 0.285))
+end(TAIL, -1, kinds(TAIL_LIGHT, "tail", "red", 0.012, 0.032, 0.52))
 rows = [skin(x, bottom(x)) for x in xs]
 # In an arch the edge goes in by 5 cm. Elsewhere it goes farther in, under the car.
 inner_ = [p - V(0, 0, 0.05 if near_wheel(p.x) < ARCH + 0.001 else min(0.1, p.z)) for p in rows]
 add("paint", "trim", [[a, b, d, c] for a, b, c, d in zip(rows, rows[1:], inner_, inner_[1:])], limit=0.5)
-glass_at = V(0.72, 0.985, 0.975)
-shell = []
-for out, r, up in ((-0.11, 0.012, -0.012), (-0.1, 0.036, -0.01), (-0.075, 0.055, -0.004), (-0.02, 0.065, 0), (0.04, 0.063, 0), (0.08, 0.056, -0.001), (0.095, 0.049, -0.002)):
-    # Rings from the inside to the outside, narrower in front.
-    shell.append([glass_at + V(math.cos(t) * (0.062 if math.cos(t) > 0 else 0.03) * (r / 0.066), math.sin(t) * r + up, out)
-                  for t in [2 * math.pi * k / 12 for k in range(12)]])
-add("paint", "paint", loft(shell))
-add("paint", "gloss", moved(block(0.004, 0.092, 0.15, 0.0015), glass_at.x - 0.0305, glass_at.y, glass_at.z + 0.005))
-foot = skin(0.74, 0.0)
-add("paint", "trim", loft([[foot + V(a, 0.005 + b, -0.02) for a, b in ((-0.045, 0), (0.05, 0), (0.05, 0.03), (-0.045, 0.03))],
-                           [glass_at + V(a, -0.035 + b, -0.07) for a, b in ((-0.02, 0), (0.035, 0), (0.035, 0.03), (-0.02, 0.03))]]))
-
 # ---------- a fifth of one wheel, seen from its middle, with the outside at z > 0
 TYRE = [(0.232, 0.088, "tyre"), (0.246, 0.104, "tyre"), (0.272, 0.114, "tyre"), (0.302, 0.112, "tyre"), (0.322, 0.1, "tyre"), (0.335, 0.08, "tyre"),
         (R, 0.055, "gap"), (R, 0.045, "tyre"), (R, 0.006, "gap"), (R, -0.006, "tyre"), (R, -0.045, "gap"), (R, -0.055, "tyre"),
         (0.335, -0.08, "tyre"), (0.302, -0.112, "tyre"), (0.262, -0.112, "tyre"), (0.232, -0.088, "tyre")]
-RIM = [(0.205, -0.08, "rimdark"), (0.222, -0.088, "bright"), (0.234, -0.09, "bright")]
-LIP = [(0.234, 0.092, "bright"), (0.224, 0.094, "bright"), (0.218, 0.086, "rimdark"), (0.205, 0.03, "rimdark"), (0.205, -0.08, "rimdark")]
+# A closed disc, hollow like a dish, with a round hub. So the air slips past.
+DISH = [(0.036, 0.081, "paint"), (0.05, 0.077, "paint"), (0.056, 0.066, "paint"), (0.06, 0.05, "gap"), (0.068, 0.0485, "paint"), (0.1, 0.0515, "paint"), (0.15, 0.067, "paint"),
+        (0.19, 0.0865, "paint"), (0.212, 0.0965, "paint"), (0.223, 0.0965, "gap"), (0.228, 0.09, "gap"), (0.234, 0.09, "gap")]
+RIM = [(0.234, -0.09, "bright"), (0.222, -0.088, "bright"), (0.205, -0.08, "rimdark"), (0.205, 0.03, "rimdark"), (0.045, 0.03, "rimdark")]
 FIFTH, STEPS = 2 * math.pi / 5, 8
 
 
@@ -590,37 +615,22 @@ def lathed(rows, flip_=False):
 
 lathed(TYRE)
 lathed(RIM)
-lathed(LIP, False)
-# Each spoke splits in two. Its face is bright, and its sides are dark.
-for side in (1, -1):
-    loops = []
-    for r, off, half, z, deep in ((0.035, 0.0, 0.024, 0.052, 0.03), (0.085, 0.012, 0.02, 0.058, 0.032), (0.15, 0.036, 0.0155, 0.07, 0.03), (0.219, 0.062, 0.018, 0.082, 0.026)):
-        y = side * off
-        loops.append([V(r, y - half, z - 0.004), V(r, y + half, z - 0.004), V(r, y + half * 0.7, z), V(r, y - half * 0.7, z)][:0]
-                     + [V(r, y - half, z - deep), V(r, y + half, z - deep), V(r, y + half, z - 0.004), V(r, y + half * 0.75, z), V(r, y - half * 0.75, z), V(r, y - half, z - 0.004)])
-    for a, b in zip(loops, loops[1:]):
-        for i in range(6):
-            j = (i + 1) % 6
-            if i == 0:
-                continue  # its back
-            quad = [a[i], a[j], b[j], b[i]]
-            middle = sum(quad, V(0, 0, 0)) / 4
-            core = (sum(a, V(0, 0, 0)) + sum(b, V(0, 0, 0))) / 12
-            if area(quad).dot(middle - core) < 0:
-                quad.reverse()
-            add("spokes", "bright" if i in (2, 3, 4) else "rimdark", [quad], leans=None)
-cap = [V(0.034 * math.cos(FIFTH * (k / 4 - 0.5)), 0.034 * math.sin(FIFTH * (k / 4 - 0.5)), 0.0585) for k in range(5)]
-add("spokes", "rimdark", [[V(0, 0, 0.062), cap[k], cap[k + 1]] for k in range(4)])
-nut = V(0.057 * math.cos(FIFTH / 2), 0.057 * math.sin(FIFTH / 2), 0)
-hub = [V(0.078 * math.cos(FIFTH * (k / 4)), 0.078 * math.sin(FIFTH * (k / 4)), 0.044) for k in range(5)]
-add("spokes", "rimdark", [[V(0, 0, 0.05), hub[k], hub[k + 1]] for k in range(4)])
-add("spokes", "bright", bar(nut + V(0, 0, 0.04), nut + V(0, 0, 0.055), 0.008, 6, ends=True)[:-2] + bar(nut + V(0, 0, 0.04), nut + V(0, 0, 0.055), 0.008, 6, ends=True)[-1:])
+lathed(DISH)
+add("tyre", "paint", [[V(0, 0, 0.082), *[V(0.036 * math.cos(FIFTH * k / 4), 0.036 * math.sin(FIFTH * k / 4), 0.081) for k in range(5)]]], leans=[[V(0, 0, 1)] * 6])
+# A dark slot in each fifth, or nobody would see the wheel turn.
+dish = line(*((r, z) for r, z, _ in DISH[4:9]))
+slot = []
+for i in range(7):
+    r, wide_ = 0.105 + 0.1 * i / 6, 0.0085 * math.sin(math.pi * (i + 0.35) / 6.7) ** 0.6
+    turn = 0.2 + 0.75 * (i / 6) ** 1.3
+    slot.append([V(r * math.cos(turn) - k * wide_ * math.sin(turn), r * math.sin(turn) + k * wide_ * math.cos(turn), dish(r) + 0.002) for k in (-1, 1)])
+add("spokes", "gap", [[a[0], b[0], b[1], a[1]] for a, b in zip(slot, slot[1:])])
 
 # ---------- a plain block of the car's outline, which only throws the shadow
 # It is closed below, in front and behind, or the sun would shine through it.
-places = [TAIL, -2.0, -1.5, -0.9, -0.2, 0.4, 0.85, 1.25, 1.9, 2.15, NOSE]
-rows_ = [[V(x, sill(x), 0), skin(x, sill(x) - high_(x)), skin(x, 0), skin(x, WINDOW), skin(x, ROOF)] for x in places]
-add("hull", "gap", [[a[i], b[i], b[i + 1], a[i + 1]] for a, b in zip(rows_, rows_[1:]) for i in range(4)] + [rows_[0], rows_[-1][::-1]])
+places = [TAIL, -2.0, -1.5, -0.9, -0.2, 0.4, 0.85, 1.2, 1.5, 1.9, 2.15, NOSE]
+rows_ = [[V(x, sill(x), 0), skin(x, sill(x) - high_(x)), *[skin(x, q) for q in (0, 0.12, 0.3, MIDDLE, 0.8, ROOF)]] for x in places]
+add("hull", "gap", [[a[i], b[i], b[i + 1], a[i + 1]] for a, b in zip(rows_, rows_[1:]) for i in range(len(a) - 1)] + [rows_[0], rows_[-1][::-1]])
 
 # ---------- how the corners lean, and how much sky each of them sees
 MIRRORED = {"floor", "inside", "seat", "paint", "panes", "lamps", "tail", "hull"}
@@ -654,7 +664,7 @@ def tree_of(faces):
 
 # A wheel turns, so only its own parts may darken it.
 trees = {False: tree_of(everything), True: tree_of(wheel)}
-golden, RAYS, FAR = math.pi * (3 - math.sqrt(5)), 160, 0.55
+golden, RAYS, FAR = math.pi * (3 - math.sqrt(5)), int(os.environ.get("RAYS", 160)), 0.55
 ball = []
 for i in range(RAYS):
     y = 1 - 2 * (i + 0.5) / RAYS

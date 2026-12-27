@@ -218,12 +218,12 @@ export default lab({
     // Closer by, the viewer could stand inside the car.
     nearest: 2.6,
     unseen:
-      'A grey electric car on a road between fields, with hills and a lake behind and a robot at the wheel whose foot follows the pedal. Its doors and the panels over its wheels are clear. Behind them, cables lead from the battery in the floor to a motor at the back axle. In the motor the field of the still coils runs round, and a magnet in the middle follows it.',
+      'A pale, low electric car with a round glass roof on a road between fields, with hills and a lake behind and a robot at the wheel whose foot follows the pedal. The panels in its sides and over its wheels are clear. Behind them, cables lead from the battery in the floor to a motor at the back axle. In the motor the field of the still coils runs round, and a magnet in the middle follows it.',
     simplified: [
       'The motor and its gears are drawn 60 times slower than they turn. At 100 km/h the magnet turns 117 times a second, and you would only see a grey blur. The wheels and the road have their real speed.',
       'The yellow dots only show which way the energy goes: to the motor, or back into the battery.',
       'The car has 1,800 kg and a motor of 330 newton metres. Its electronics and battery lose nothing here, only the wires get warm.',
-      'Real doors are not clear. Here they are, so that you see the battery, the motor and what holds the wheels. What the paint and the windows mirror is painted: it stays the same wherever the car is. The soft light around the lamps is painted, too.',
+      'Real cars have no such clear panels in their sides. Here they do, so that you see the battery, the motor and what holds the wheels. What the paint and the windows mirror is painted: it stays the same wherever the car is. The soft light around the lamps is painted, too.',
       'The land behind the walls is drawn six times smaller, nearer and slower than it is. So it passes as it would far away.',
       'Real motors have more magnets and many more coils. Then the field needs fewer turns for one turn of the wheel.',
     ],

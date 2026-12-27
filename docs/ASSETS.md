@@ -108,15 +108,18 @@ part its name, role, pivot, joint and collision shape.
 
 ## The car
 
-[`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the painted skin, the clear panes, the lamps, the floor with the battery
-and the frame, the bench and the dashboard, a front seat, a fifth of a wheel, what holds one wheel, and a plain block that only throws the shadow. It has 6,484
-triangles in 61 KB, 32 KB as sent (**measured**).
+[`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the painted skin, the glass and the clear panels, the lines of light, the floor with the battery
+and the frame, the bench and the dashboard, a front seat, a fifth of a wheel, what holds one wheel, and a plain block that only throws the shadow. It has 6,279
+triangles in 58 KB (**measured**).
 
 - **It is our own design.** [`build_car.py`](../assets/car/build_car.py) makes all of it, from no other file.
 - **Most parts are half of the car.** The page mirrors them, places the seat twice and the corner four times, and turns the fifth of a wheel five times
   ([`car.ts`](../labs/collection/src/motor/car.ts)). So the file stays small.
-- **The skin is drawn flat first.** Doors, windows, gaps and lamps are outlines on a flat pattern, which the script then lays over the shape of the car. So a gap or
-  a lamp lies exactly on the skin, and to move one means to change a few numbers.
+- **The skin is drawn flat first.** The glass, the clear panels, the gaps of the doors and the lines of light are outlines on a flat pattern, which the script then lays over the shape of the car. So each
+  lies exactly on the skin, and to move one means to change a few numbers. One height for each place makes the top: a hollow in the middle, a crest over the
+  wheels on each side, and the dome of glass, whose edge is a drop seen from above.
+- **It is taller than a sports car**, because a driver of normal size, four seats and the springs have to fit. A test drops a ray on every point inside and
+  stops if one sticks out.
 - **Its shade is worked out for the whole car,** standing on the road. Each point knows how much sky it sees. So it is dark under the seats and
   between the battery's modules.
 - **Rebuild it** with the command at the top of the script, then run `node optimize.mjs … small` and the gate from `reference-kit/`. `small` keeps places

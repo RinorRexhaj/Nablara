@@ -3,11 +3,13 @@ import { Dots } from '@nablara/scene/pieces';
 import { CAR } from '@nablara/sim/magnets';
 import {
   AdditiveBlending,
+  BackSide,
   BufferAttribute,
   type BufferGeometry,
   CanvasTexture,
   Color,
   CylinderGeometry,
+  FrontSide,
   Group,
   InstancedMesh,
   type Material,
@@ -78,11 +80,14 @@ class Body extends Group {
     };
     const lit = () => new MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     this.tail = lit();
+    // Only the glass toward the viewer is drawn. The far side of the dome would lie over or under the near one, triangle by triangle.
+    const glass = coatMaterial(light, { glass: true });
+    glass.side = FrontSide;
     this.add(
       new Mesh(whole(model.paint), coatMaterial(light, { flakes: 0.5 })),
       new Mesh(whole(model.lamps), lit()),
       new Mesh(whole(model.tail), this.tail),
-      new Mesh(whole(model.panes), coatMaterial(light, { glass: true })),
+      new Mesh(whole(model.panes), glass),
     );
   }
 
@@ -92,11 +97,11 @@ class Body extends Group {
   }
 }
 
-/** The light around the lamps: the width of each dot in metres, how many follow half of the red strip, and how strong they are. */
-const HAZE = { wide: 0.36, along: 8, front: new Color(0.5, 0.56, 0.62), behind: new Color(0.3, 0.022, 0.012) };
+/** The light around the lamps: the width of each dot in metres, how many follow half of each strip, and how strong they are. */
+const HAZE = { wide: 0.36, along: 8, front: new Color(0.1, 0.115, 0.13), behind: new Color(0.17, 0.012, 0.007) };
 
 /**
- * The soft light around the lamps, as a camera sees it: one dot at each lamp in front, and a row of them along the red strip. It
+ * The soft light around the lamps, as a camera sees it: a row of dots along the white strip in front and the red one behind. It
  * shows only from where the lamp can be seen, and in front of the car, so that no edge of the car cuts it off.
  */
 class Glow extends Dots {
@@ -105,24 +110,22 @@ class Glow extends Dots {
   private readonly tint = new Color();
 
   constructor(model: CarModel) {
-    const count = 2 * (1 + HAZE.along);
+    const count = 2 * 2 * HAZE.along;
     super(count, HAZE.wide, new Color(0, 0, 0), { soft: true, exact: true });
     this.material.blending = AdditiveBlending;
     // Mist and the colours of film would turn a dark dot, which adds nothing, into a grey one.
     this.material.fog = this.material.toneMapped = false;
     this.renderOrder = 4;
-    const middle = (shape: BufferGeometry, wanted: (at: Vector3) => boolean) => {
-      const [sum, at, corners] = [new Vector3(), new Vector3(), shape.getAttribute('position')];
-      let found = 0;
-      for (let i = 0; i < corners.count; i++)
-        if (wanted(at.fromBufferAttribute(corners, i))) {
-          sum.add(at);
-          found++;
-        }
-      return found ? sum.divideScalar(found) : null;
+    // The strips lie higher than this. The thin line along each side below has no such light around it.
+    const LOW = 0.4;
+    /** The corners of half a strip, from the middle of the car outward. */
+    const cornersOf = (shape: BufferGeometry) => {
+      const corners = shape.getAttribute('position');
+      return Array.from({ length: corners.count }, (_, i) => new Vector3().fromBufferAttribute(corners, i))
+        .filter(({ y }) => y > LOW)
+        .sort((a, b) => a.z - b.z);
     };
-    const place = (at: Vector3 | null, out: Vector3, color: Color, behind: boolean) => {
-      if (!at) return;
+    const place = (at: Vector3, out: Vector3, color: Color, behind: boolean) => {
       for (const side of [1, -1])
         this.lamps.push({
           at: at.clone().setZ(side * at.z),
@@ -134,20 +137,18 @@ class Glow extends Dots {
           behind,
         });
     };
-    // The lenses are the lowest part of the lamps in front.
-    model.lamps.computeBoundingBox();
-    const low = (model.lamps.boundingBox?.min.y ?? 0) + 0.055;
-    place(
-      middle(model.lamps, (at) => at.y < low),
-      new Vector3(1, 0, 0.45),
-      HAZE.front,
-      false,
-    );
-    model.tail.computeBoundingBox();
-    const far = model.tail.boundingBox?.max.z ?? 0;
-    for (let i = 0; i < HAZE.along; i++) {
-      const at = middle(model.tail, ({ z }) => Math.abs(z / far - (i + 0.5) / HAZE.along) < 0.75 / HAZE.along);
-      place(at, new Vector3(-1, 0, 0.6 * (i / HAZE.along) ** 3), HAZE.behind, true);
+    for (const behind of [false, true]) {
+      const corners = cornersOf(behind ? model.tail : model.lamps);
+      const far = corners.at(-1)?.z ?? 0;
+      for (let i = 0; i < HAZE.along; i++) {
+        // All dots are equally far apart, also where the strip has few corners.
+        const z = ((i + 0.5) / HAZE.along) * far;
+        const next = corners.findIndex((corner) => corner.z >= z);
+        const [a, b] = [corners[next - 1], corners[next]];
+        if (!a || !b) continue;
+        const out = new Vector3(behind ? -1 : 1, 0, 0.6 * (i / HAZE.along) ** 3);
+        place(a.clone().lerp(b, (z - a.z) / (b.z - a.z || 1)), out, behind ? HAZE.behind : HAZE.front, behind);
+      }
     }
   }
 
@@ -165,7 +166,7 @@ class Glow extends Dots {
   }
 }
 
-/** The four wheels. Turning fast, their spokes melt into a grey disc. */
+/** The four wheels: closed discs with dark slots. Turning fast, the slots melt into a grey ring. */
 class Wheels extends Group {
   readonly tyres: InstancedMesh;
   private readonly spokes: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
@@ -185,8 +186,9 @@ class Wheels extends Group {
     this.tyres = four(round(model.tyre), new MeshLambertMaterial({ vertexColors: true }));
     this.spokes = four(round(model.spokes), new MeshLambertMaterial({ vertexColors: true, transparent: true }));
     this.blur = four(
-      new CylinderGeometry(0.217, 0.217, 0.01, 32).rotateX(Math.PI / 2).translate(0, 0, 0.05),
-      new MeshLambertMaterial({ color: 0x7c868d, transparent: true, depthWrite: false }),
+      // It lies on the hollow disc, where the slots are.
+      new CylinderGeometry(0.206, 0.104, 0.0405, 40, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.076),
+      new MeshLambertMaterial({ color: 0x4a5359, transparent: true, depthWrite: false, side: BackSide }),
     );
     this.hold = four(model.corner.clone(), new MeshLambertMaterial({ vertexColors: true }));
     for (const part of [this.tyres, this.spokes, this.blur, this.hold]) part.frustumCulled = false;
@@ -211,8 +213,8 @@ class Wheels extends Group {
       part.instanceMatrix.needsUpdate = true;
     }
     const share = Math.min(1, Math.max(0, (fast - 0.22) / 0.4));
-    this.spokes.material.opacity = 1 - 0.72 * share;
-    this.blur.material.opacity = 0.6 * share;
+    this.spokes.material.opacity = 1 - 0.85 * share;
+    this.blur.material.opacity = 0.4 * share;
     // The first picture has it too, unseen. Otherwise the graphics chip would only get it ready while the car drives, and stall.
     this.blur.visible = share > 0 || this.first;
     this.first = false;

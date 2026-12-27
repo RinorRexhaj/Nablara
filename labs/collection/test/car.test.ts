@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CAR } from '@nablara/sim/magnets';
-import { type BufferGeometry, Vector3 } from 'three';
+import { type BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { AXLE, WHEELS } from '../src/motor/car.ts';
 import { carParts } from './car.ts';
 
@@ -23,7 +23,7 @@ test('the wheels from Blender are as large as those of the physics', () => {
 });
 
 test('every wheel is held by parts that reach from the wheel into the car', () => {
-  // A corner is drawn around the middle of its wheel, with the outside at z > 0. The spokes stand 3 to 8 cm outside of that.
+  // A corner is drawn around the middle of its wheel, with the outside at z > 0. The closed disc stands 3 to 10 cm outside of that.
   const { min, max } = box(part('corner'));
   assert.ok(max.z > -0.03, 'the hub reaches the wheel');
   const [, track] = WHEELS[0];
@@ -35,11 +35,33 @@ test('every wheel is held by parts that reach from the wheel into the car', () =
 });
 
 test('what stands in the car stays inside its body, and the wheels turn free of it', () => {
-  const [body, floor, inside] = [box(part('paint')), box(part('floor')), box(part('inside'))];
-  for (const { min, max } of [floor, inside]) {
-    assert.ok(min.x > body.min.x && max.x < body.max.x && max.y < body.max.y);
-    assert.ok(max.z < 0.86, `${max.z.toFixed(2)} m to the side`);
+  // From above every point is covered by the skin or the glass, wherever it is.
+  const skin = ['paint', 'panes'].map((name) => new Mesh(part(name), new MeshBasicMaterial({ side: DoubleSide })));
+  const [down, ray, at] = [new Vector3(0, -1, 0), new Raycaster(), new Vector3()];
+  const [axle, track] = WHEELS[0];
+  for (const [name, x, y, z] of [
+    ['floor', 0, 0, 0],
+    ['inside', 0, 0, 0],
+    ['seat', 0, 0, 0.37],
+    ['corner', axle, CAR.wheel, track],
+    ['corner', -axle, CAR.wheel, track],
+  ] as const) {
+    const places = part(name).getAttribute('position');
+    for (let i = 0; i < places.count; i++) {
+      at.fromBufferAttribute(places, i).add({ x, y, z });
+      // Between the paint and a pane the file leaves up to a millimetre open, so a second ray falls 5 mm beside the first.
+      const [first] = [0.001, 0.006].flatMap((aside) => {
+        ray.set(new Vector3(at.x + aside, 3, Math.abs(at.z) + aside), down);
+        return ray.intersectObjects(skin);
+      });
+      const room = (first?.point.y ?? 0) - at.y;
+      assert.ok(
+        room > 0.01,
+        `${name} is ${(room * 100).toFixed(1)} cm under the skin at ${at.toArray().map((v) => v.toFixed(2))}`,
+      );
+    }
   }
+  for (const name of ['floor', 'inside']) assert.ok(box(part(name)).max.z < 0.76);
   // No corner of the skin comes nearer to an axle than the tyre does, at the places where the tyre is.
   const places = part('paint').getAttribute('position');
   for (let i = 0; i < places.count; i++) {
@@ -92,7 +114,8 @@ test('what sees the sky is light, and what is hidden is dark', () => {
     assert.ok(seen.length > 5, `${name} has points there`);
     return seen.reduce((sum, share) => sum + share, 0) / seen.length;
   };
-  const [roof, floor, below] = [light('paint', 1.42, 2), light('floor', 0.3, 0.36), light('floor', 0, 0.2)];
-  const words = `the roof sees ${roof.toFixed(2)} of the sky, the battery ${floor.toFixed(2)}, its underside ${below.toFixed(2)}`;
+  // The roof is glass, so the highest paint is the frame that holds it.
+  const [roof, floor, below] = [light('paint', 1.35, 2), light('floor', 0.3, 0.36), light('floor', 0, 0.2)];
+  const words = `the frame of the roof sees ${roof.toFixed(2)} of the sky, the battery ${floor.toFixed(2)}, its underside ${below.toFixed(2)}`;
   assert.ok(roof > 0.9 && floor < 0.75 && floor > 0.2 && below < 0.6, words);
 });

@@ -110,7 +110,7 @@ This is part of done, not a later pass.
 - **Metal shines, plastic is matte and dull yellow, glass is clear** ([`finish.ts`](../packages/scene/src/pieces/finish.ts)),
   where people have to tell them apart or know the thing by its shine.
 - **Car paint and windows mirror a sky and hills that are drawn, not the scene.** They do it more the flatter you look at them, as real ones do.
-  The lab says so. The car is silver grey, because every other colour already means something.
+  The lab says so. The car is pale as a pearl, and its lines of light are white and red, because every other colour already means something.
 - **One low, warm sun, soft shadows and the colours of film** are on trial in `motor` only. The sky and every colour with a meaning stay as they are there.
 - One shared library of 8 to 12 materials across all labs, so they look like one product.
 - Apparatus stays quiet and neutral. The physics gets the colour.

@@ -14,7 +14,7 @@ const PIECES = {
   disc: '#949ea4',
   dash: '#3b444b',
   caliper: '#3a434a',
-  paint: '#7b858b',
+  paint: '#d3d8db',
   trim: '#1b2024',
   gloss: '#0d1013',
   gap: '#0b0d0f',
@@ -25,10 +25,10 @@ const PIECES = {
   red: '#ff2a1c',
   tyre: '#2c3033',
   rimdark: '#394147',
-  edge: '#c6cfd2',
+  edge: '#4a555c',
 };
 /** How much of what is behind them these keep away. All others are solid. */
-const SHARES: Record<string, number> = { window: 0.42, clear: 0.12, edge: 0.7 };
+const SHARES: Record<string, number> = { window: 0.6, clear: 0.12, edge: 0.7 };
 const PARTS = [
   'floor',
   'inside',

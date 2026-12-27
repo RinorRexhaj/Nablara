@@ -302,7 +302,7 @@ is compared with the old flight.
 
 *Built 2026-12-27.* Soft light around the electric car's lamps and around the plane's lightning. The other lamps found in the code of the real scenes have one, or a drawn beam. Lit windows have none.
 
-- **The car:** a small glow at the lamps in front, and a red one along the strip behind while it brakes. It shows only from where the lamp can be seen.
+- **The car:** a small glow along the line of light in front, and a red one along the strip behind while it brakes. It shows only from where the lamp can be seen.
 - **The lightning:** it had a glow, but as single spots, and in the view from the side there was none. Now it is even along the whole stroke, in both views, and it
   fades with the flash.
 - **Without redrawing the screen:** each glow is one draw of soft dots.
@@ -313,6 +313,24 @@ is compared with the old flight.
 | --- | --- | --- | --- | --- |
 | Braking car, from behind | 3% slower | 9% slower (41.6 to 45.5 ms; 2 to 10% in single rounds) | 592 KB (591) | 68 (67) |
 | Plane during a stroke | the same | about the same (two rounds) | 567 KB (567) | 39 (39) |
+
+## The car of the future
+
+*Built 2026-12-27.* The owner wanted the car's structure to look futuristic, after a picture, and to keep its hollow spots. The design is our own.
+
+- **Body:** one smooth skin with a crest over each wheel, a dome of dark glass, one long clear panel in each side, and hardly any gaps. No mirrors, handles or separate lamps.
+- **Wheels:** closed discs with five dark slots, so that one sees them turn. At speed the slots melt into a ring.
+- **Light:** one white line round the front, one red line behind, and a thin white one along each side. The picture had teal and yellow lines. Here those colours mean something else.
+- **Glass:** only the side toward the viewer is drawn. With both, the far glass lay over or under the near one, and hard edges showed in the roof.
+- **Not like the picture:** the car is taller, because the driver, four seats and the springs have to fit.
+
+| **Measured**, in turns with the old page | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download | 592 KB | 590 KB | 600 KB |
+| Draw calls | 68 | 68 | 80 |
+| Triangles, with shadows | 81,594 | 82,320 | 100,000 |
+| With a chip | 2.43 ms | 2.41 ms | 10% slower |
+| Without a chip | 32.8 ms | 32.3 ms | 10% slower |
 
 ## How each item is checked
 
