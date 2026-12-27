@@ -1,0 +1,9 @@
+{
+  "dummy": {
+    "tris": 1036,
+    "nonManifoldEdges": 0,
+    "inconsistentWinding": 0,
+    "degenerateFaces": 0,
+    "bounds": [[-0.2627, -0.2, 0.0], [0.2669, 0.2, 1.8]]
+  }
+}

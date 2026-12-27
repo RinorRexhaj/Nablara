@@ -1,5 +1,7 @@
+import type { ParticleParams } from '@nablara/sim/charged-particle';
 import { EARTH_FIELD } from '@nablara/sim/charged-particle';
 import { AIM } from '../aim.ts';
+import { LineKey } from '../Key.tsx';
 import type { PartWords } from '../Part.tsx';
 import { describe, describeArrows, type IdeaModel } from './model.ts';
 import { IdeaScene, VIEWS } from './scene.ts';
@@ -28,10 +30,11 @@ function Rule() {
   );
 }
 
-export const IDEA: PartWords<IdeaModel> = {
+export const IDEA: PartWords<ParticleParams, IdeaModel> = {
   ground: 'bench',
   title: 'Magnets push sideways',
-  intro: 'Change one thing and see where it goes.',
+  intro:
+    'This is a tiny charged particle, like those from space. The two rings show where the magnet is. Change one thing and see where it goes.',
   sliders: [
     AIM,
     {
@@ -56,6 +59,8 @@ export const IDEA: PartWords<IdeaModel> = {
     },
   ],
   charge: true,
+  launch: 'Launch',
+  pace: ({ slowdown }) => `Slowed ${slowdown.toLocaleString('en')} times`,
   unseen:
     'Aim the particle along the lines and it flies straight. Aim it across them and it goes round in a circle. Anything in between makes a spiral.',
   simplified: SIMPLIFIED,
@@ -63,4 +68,6 @@ export const IDEA: PartWords<IdeaModel> = {
   views: VIEWS,
   Scene: IdeaScene,
   say: (model, view) => (view ? describeArrows(model, view) : describe(model.getStatus())),
+  key: (_, before) => <LineKey before={before} light={false} />,
+  keyName: 'What the lines mean',
 };

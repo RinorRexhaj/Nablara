@@ -11,9 +11,10 @@ import {
   Viewpoint,
   type ViewpointOptions,
 } from '@nablara/scene';
-import type { ParticleState } from '@nablara/sim/charged-particle';
+import { middleOfTurn, type ParticleState } from '@nablara/sim/charged-particle';
 import { BufferGeometry, type Color, Mesh, MeshBasicMaterial, Scene, SphereGeometry, Vector3 } from 'three';
 import type { PartModel } from './part-model.ts';
+import { turnReach } from './turn-reach.ts';
 
 type Triple = readonly [number, number, number];
 
@@ -39,6 +40,8 @@ export interface SceneEvents {
 
 /** The ball is a mark, not a real size, so on small screens it grows until its sign can be read. */
 const BALL_PIXELS = 9;
+/** The buttons for the views stand this high at the bottom of the picture, px. */
+const VIEW_BUTTONS = 52;
 /** A path shorter than this isn't worth keeping to compare with, for example while a slider is being dragged. */
 const WORTH_KEEPING = 20;
 /** How far the path before fades into the ground. More than this and it drops below 3 to 1 contrast. */
@@ -74,6 +77,7 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
   private readonly at = new Vector3();
   private readonly velocity = new Vector3();
   private readonly pushing = new Vector3();
+  private readonly middle = new Vector3();
 
   constructor(host: HTMLElement, model: M, events: SceneEvents, look: Look) {
     this.model = model;
@@ -99,6 +103,7 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
     this.going = new Arrow(color('going'), look.heads.going);
     this.push = new Arrow(color('push'), look.heads.push);
     this.names = new ArrowNames(host);
+    this.names.bottomMargin = VIEW_BUTTONS;
     this.names.add('Going', 'going', this.going);
     this.names.add('Push', 'push', this.push);
     this.ball = new Mesh(new SphereGeometry(look.ballRadius, 32, 20), new MeshBasicMaterial());
@@ -142,7 +147,11 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
   /** Something changed in kind: a launch, a pause, a step or the end. */
   protected changed(_launched: boolean): void {}
   /** Everything of its own that a part moves, once the particle has its place for this frame. */
-  protected arrange(_at: Vector3): void {}
+  protected arrange(_at: Vector3, _seconds: number): void {}
+  /** Whether anything moves. */
+  protected get playing(): boolean {
+    return this.model.running;
+  }
 
   private sizeMarks(): void {
     const { ballRadius } = this.look;
@@ -157,7 +166,7 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
     const launched = launches !== this.launches;
     if (launched) this.startPath(launches);
     this.changed(launched);
-    this.stage.playing = this.model.running;
+    this.stage.playing = this.playing;
   };
 
   private startPath(launches: number): void {
@@ -216,10 +225,20 @@ export abstract class FlightScene<M extends PartModel = PartModel> {
     this.going.point(at, ballRadius, velocity, lengths.going);
     this.push.point(at, ballRadius, pushing, lengths.push);
     this.aim.visible = model.runner.tick < this.look.aim.ticks;
-    this.arrange(at);
+    this.arrange(at, seconds);
 
+    const middleAt = ({ position, velocity }: ParticleState) =>
+      middleOfTurn(model.rules.place, model.getStatus().params, position, velocity);
+    this.middle
+      .fromArray(middleAt(prev))
+      .lerp(pushing.fromArray(middleAt(curr)), blend)
+      .divideScalar(this.look.unit);
     const { camera } = this.viewpoint;
     this.stage.render(this.scene, camera, this.ground);
-    this.names.draw(camera, this.stage.width, this.stage.height);
+    const { width, height } = this.stage;
+    this.names.draw(camera, width, height, {
+      middle: this.middle,
+      reach: turnReach(this.middle, at, ballRadius, lengths),
+    });
   }
 }

@@ -38,6 +38,58 @@ Rapier is also heavy: 1,169 KB gzipped, about seven times three.js with its load
 | Waves, interference | 2D finite differences on a grid | Courant limit; energy steady in a closed box |
 | Dielectrics and conductors with an axis of symmetry | Live grid solve of one axisymmetric slice, in a worker | Matches a closed form on a sphere |
 
+### What the labs use
+
+Each solver in [`packages/sim/src/solvers`](../packages/sim/src/solvers/) says at the top what it computes and what it leaves
+out. The checks are in [`packages/sim/test`](../packages/sim/test/), and each test's name says what is compared. For example:
+
+| Solver | How | Checked against |
+| --- | --- | --- |
+| `gyro`, `cat`, `spin` | The whole spin is kept by the way the step is written | Exact turning speeds; a straight body can't turn over |
+| `ball-flight` | Drag, a push to the side from the spin, and one rule for each thing the ball can touch | The parabola and the exact circle; e² of the height after a bounce; 3/5 of the speed once a sliding ball rolls |
+| `magnets` | A needle swings on its pin, and 178 more on the table each do the same. Motor, car and generator turn on the same kind of sum | How often a needle swings; a single compass, bit for bit; the speed at which a motor's own voltage balances the battery |
+| `wires` | Closed sums for long wires with a current, and for magnets as the currents round their rim | Ampère's law; the exact field in and around a round magnet |
+| `loop` | It slides along a closed track whose height, bends and leaning curves come from the settings. Brakes and a chain take over behind the loop | 2.5 times the radius to get round; the push at the bottom; what the chain puts in is what the brakes take out |
+| `lightning`, `skin` | Electrons run until nothing pushes them; a stroke grows on a grid from square to square; the charge on each piece of a plane's skin | The field of a metal ball in an even field: three times as strong at its top, none inside, a dipole outside |
+| `aurora` | Electrons lose energy on their way down through the air, and the atoms they leave behind shine unless they are bumped first | The exact depth in air that thins out evenly; published heights; how much light has been measured |
+| `gas` | Every molecule flies and collides | The gas law and Maxwell's curve |
+| `artery`, `inner-ear` | Rings of liquid that drag on each other, stepped so that any step length is stable | Hagen and Poiseuille; the exact answer for a sudden turn |
+| `orbit` | Leapfrog | Kepler, and the ellipse of the exact answer |
+| `three-bodies` | Several tries with smaller and smaller steps, and the answer that they head for | The path in the shape of an eight; the exact triangle |
+| `slingshot` | Short steps close to the planet | The exact angle and speed of a flyby |
+| `galaxies` | Two centres pull 1,600 stars that don't pull each other | The orbit of two points; the measured speed of the Sun |
+| `blackhole` | A table of light rays | Einstein's formula, and the measured width of the ring |
+| `quake` | Rays through an Earth made of shells | Two media with exact paths, and tables of travel times |
+| `tsunami` | Shallow water in one line, with a limit on its slopes | √(g·depth), Green's law, a buoy in 2011 |
+| `hurricane` | Wind on a turning ground, and energy from the sea | Circles of the exact size; tables of water vapour |
+| `mri`, `ct` | Fourier transform, and filtered shadows | The slice itself, given back |
+| `atoms`, `slits` | Random events from the exact chances | Mean distances, and the exact stripes |
+| `wing` | The exact flow round a circle, bent into a wing by Joukowsky's map | 2π sin(angle), for a flat plate |
+
+Where a number was fitted so that the lab matches a measurement, the solver's own notes say so.
+
+#### The northern lights
+
+`aurora` gives the steady glow for one speed of the electrons. It is worked out anew at every notch of the slider, in about 3 ms
+(**measured**). `follow` lets the sky come closer to that glow, at each height as fast as the atoms there allow. While the rain of
+electrons stays the same it is exact, so any number of steps gives the same sky. In the lab the rain takes a moment to begin and
+to change. So the model takes even steps of 1/30 s, whatever the screen does, and each is 1/3 s in the sky.
+
+`fall` follows one electron of that rain. Its energy, its slant and every atom that it stirs up are random, from the same chances as the
+glow, and it makes as many flashes as a real one: about 16 at the speed that the lab starts with, 4 for slow ones and 50 for fast ones (computed, on average).
+All energies and slants together give the glow of the sky exactly, and 6,000 random electrons come as close to it as counting allows.
+
+What it gets right and where it is off, all **measured** by its tests or while it was built:
+
+- The brightest height is within 6 km of a published formula, for electrons of 0.5 to 30 keV. It is mostly 2 to 5 km too low, because
+  electrons that are knocked aside are left out.
+- Green and blue are set to measured light at 1.8 keV. At 3.1 keV there is too much green: 1.78, where 1.23 ± 0.44 was
+  measured. Its share next to blue should fall by about 40% from 1 to 4 keV, and here it doesn't.
+- Red next to blue is within 35% of the measured ratio from 1 to 4 keV.
+- Green has two waits, one after the other, and `follow` counts them as one. Both are over in a second or two.
+- **Proposed**, without a source: how fast oxygen puts out green light where the air is warm, and how strongly each colour counts
+  in the picture.
+
 ## Integrators
 
 | Test | Method | Relative energy error (measured) |

@@ -59,9 +59,165 @@ part its name, role, pivot, joint and collision shape.
 - Schema: [`apparatus.schema.json`](../reference-kit/apparatus.schema.json)
 - Example: [`retort_stand.manifest.json`](../reference-kit/retort_stand.manifest.json)
 
+## The figure
+
+[`assets/figure`](../assets/figure/) is the first model in a lab: a person in sports clothes, 1.8 m tall, with 21 joints. It is
+4,786 triangles in one mesh, and 47.5 KB (**measured**).
+
+- **Where it comes from:** the body is one mesh from Blender's
+  [human base meshes](https://www.blender.org/download/demo-files/), version 1.4.1, which are free for any use (CC0). The manifest
+  has the address and the checksum of the file. The file itself is not in the repository.
+- **What the script does:** it cuts shirt, shorts, socks and hair out of that body, smooths them and moves them outward, makes
+  the shoes, takes away the skin underneath, and adds the joints. Nobody is ever shown undressed. Hands, arms
+  and knees are pieces of their own, so gloves, long sleeves and long trousers are only a matter of colour.
+- **What lies under a hem is tucked in when the file is loaded**, by 9 to 30 mm (`tuck` in
+  [`figure/index.ts`](../packages/scene/src/figure/index.ts)). Otherwise knees, arms and shorts come through the cloth when a joint bends far.
+  It belongs in the script, and should move there when the figure is next built.
+- **How it gets its colours:** each point's texture coordinate says which piece it belongs to and how much sky it sees. The code
+  makes a tiny picture of 16 × 8 pixels for each person. So everyone can be dressed differently and still be one draw call.
+- **Traps:** optimisers throw away texture coordinates that no material uses, and then everyone is the colour of skin.
+  `optimize.mjs` keeps them, the manifest lists them under `attributes`, and the gate and the page both check. A mesh with joints
+  ignores its own place in the tree, so the gate follows each point through its joints.
+- **Rebuild it** with the command at the top of
+  [`build_figure.py`](../assets/figure/build_figure.py), then run `optimize.mjs` and the gate from `reference-kit/`.
+
+## The robot
+
+`robot.glb` in the same folder drives the car in `motor`: pale shells, dark round joints, and a dark pane where a face would be. It is
+3,562 triangles in one mesh, and 37 KB (**measured**). The person has 4,786 and 47.5 KB.
+
+- **It is our own design.** [`build_robot.py`](../assets/figure/build_robot.py) makes all of it, from no other file. Rebuild it as you
+  would the figure.
+- **It has the figure's joints.** The script reads their places from `figure.manifest.json`, so both take the same poses, and
+  `loadFigure('robot')` works like `loadFigure()`. Each part moves with a single joint.
+- **Its hands hold a rod 32 mm thick** that lies across the palm. The pose in
+  [`driver.ts`](../labs/collection/src/motor/driver.ts) puts the rim of the wheel there. Move the wheel, and the arms need new turns.
+- **No yellow, orange or blue on it**, although test dummies often have them. In this lab they mean energy, push and field.
+
+## The training dummy
+
+`dummy.glb` in the same folder stands in the wall and the goal of `freekick`: a player in one piece without a face, on a wide foot. It is
+1,036 triangles in one mesh, and 9.7 KB (**measured**).
+
+- **It is our own design.** [`build_dummy.py`](../assets/figure/build_dummy.py) makes all of it, from no other file.
+- **It is as large as the block that the ball bounces off:** `DUMMY` in
+  [`ball-flight.ts`](../packages/sim/src/solvers/ball-flight.ts). Change both, or the ball bounces off nothing.
+- **All of them are one draw call,** and one more for their shadow. `loadDummy()` in
+  [`dummy.ts`](../packages/scene/src/figure/dummy.ts) fetches the file, and `Dummies` gives each its place, its colour and how far it leans.
+- **No yellow, orange or blue on it either.**
+
+## The car
+
+[`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the painted skin, the glass and the clear panels, the lines of light, the floor with the battery
+and the frame, the bench and the dashboard, a front seat, a fifth of a wheel, what holds one wheel, and a plain block that only throws the shadow. It has 7,241
+triangles in 62 KB (**measured**).
+
+- **It is our own design.** [`build_car.py`](../assets/car/build_car.py) makes all of it, from no other file.
+- **Most parts are half of the car.** The page mirrors them, places the seat twice and the corner four times, and turns the fifth of a wheel five times
+  ([`car.ts`](../labs/collection/src/motor/car.ts)). So the file stays small.
+- **The skin is drawn flat first.** The glass, the clear panels, the gaps of the doors and the lamps are outlines on a flat pattern, which the script then lays over the shape of the car. So each
+  lies exactly on the skin, and to move one means to change a few numbers. One height for each place makes the top: a hollow in the middle, a crest over the
+  wheels on each side, and the dome of glass, whose edge is a drop seen from above.
+- **The lamps are part of the skin.** The script presses a channel with rolled edges and round ends into the body, and lets a round bar of light rise in it. Lamps shine by themselves,
+  so nothing shades them. The file says how bright each corner is instead: less at the edges of a bar, or it would look flat.
+- **It is taller than a sports car**, because a driver of normal size, four seats and the springs have to fit. A test drops a ray on every point inside and
+  stops if one sticks out. The driver comes from another file, and has 3.5 cm to spare (**measured**).
+- **Its shade is worked out for the whole car,** standing on the road. Each point knows how much sky it sees. So it is dark under the seats and
+  between the battery's modules.
+- **Rebuild it** with the command at the top of the script, then run `node optimize.mjs … small` and the gate from `reference-kit/`. `small` keeps places
+  to a millimetre, which nobody sees on a car, and the file is a fifth smaller.
+- **Traps:** Blender stores how a corner leans relative to its faces. So the script joins corners that are alike before it hands them over, or the file
+  holds nearly every point twice. And a GLB counts the second texture coordinate from the other end than Blender does. The shade was upside down until a test checked it.
+  The block that throws the shadow has to be closed on every side, or the sun shines through it.
+
+## Earth's pictures
+
+[`assets/earth`](../assets/earth/) holds three grey pictures for the real Earth, 190 KB in all (**measured**): `relief` for the land, `lights` for the cities by
+night, and `below` for what the space station flies over.
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) by NOAA, one point every 3 minutes of arc | CC0 | Heights |
+| [Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), July 2004, by NASA Earth Observatory | Free to use, NASA asks to be named | How light the ground is, and the lakes |
+| [Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps) by NASA Earth Observatory | The same | City lights |
+
+- **Every page with the real Earth names both sources**, under "What's simplified here?". The opening page does it under "What am I looking at?".
+- **[`build_earth.py`](../assets/earth/build_earth.py) makes the pictures and [`lakes.ts`](../packages/scene/src/earth/lakes.ts)** in about 12 seconds. The originals
+  aren't in the repository. The script says where they come from.
+- **In `relief`, the middle grey is plain land.** The page lays the picture over its own grey land, so the colour stays in `tokens.css`.
+- **In `below`, up to 0.3 is water and from 0.4 is land.** The sun on its slopes is the one of the lab. A test compares the numbers.
+- **If a picture gets lost,** Earth is drawn from its outlines, as before.
+
+## The space station
+
+[`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame
+that holds a wheel, and a wheel. It has 16,020 triangles in 152 KB (**measured**).
+
+- **It is our own design.** [`build_station.py`](../assets/station/build_station.py) makes all of it, from no other file. It follows the size and the order of
+  the real one, and shows no flags or names.
+- **It is one piece.** The script checks which shapes cut into each other, and stops if one of them hangs loose. Shapes that only touch count as loose.
+- **The file has the beam and the wing once.** The page turns the beam round for its other half, and places the wing eight times
+  ([`station.ts`](../labs/collection/src/gyroscope/station.ts)).
+- **The housing has the same numbers in the script and in [`wheels.ts`](../labs/collection/src/gyroscope/wheels.ts).** A test compares them.
+- **Rebuild it** like the car, with `small`.
+- **Trap:** a corner that lies inside a hinge sees no sky, and made whole plates dark. So each corner looks out from a little nearer to the middle of its face.
+
+## Trees and land
+
+[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free
+kick, `alps` for the skater, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
+
+- **Trees:** `trees` are broadleaf trees that our own script draws, for the plane: 500 triangles and 86 KB for all kinds together. `summer` stands by the
+  electric car's road, in the valley of the roller coaster and the free kick, and round the wind turbine: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
+  smaller one, or a bush, is for the first hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree
+  is 1 m tall, and the page makes it as tall as it needs. Each land names its file. Seen from
+  above, upright pictures are only thin stars. So round the turbine, where one often looks down, every tree up to 240 m away also has a picture of its crown that lies flat.
+- **`summer` and `winter` come from free models by others**, a
+  [honey locust](https://www.cgtrader.com/free-3d-models/plant/other/xfrogplants-honey-locust-gledista-treiacanthos) and a
+  [spruce](https://www.cgtrader.com/free-3d-models/plant/other/spruce-plant-trees). Both are under the
+  [CGTrader Royalty Free License](https://www.cgtrader.com/pages/terms-and-conditions) in its "no AI" form. It allows pictures of a model and changed
+  versions in a product. It forbids passing the model on, and training AI with it. So the scripts take pictures only, the
+  originals are not in this repository, and each manifest holds the address and the checksum of its `.blend` file.
+- **How a free tree gets onto the page:** [`model.py`](../assets/trees/model.py) takes the model apart. For the road,
+  [`build_summer.py`](../assets/trees/build_summer.py) finds the 27 or 28 clumps that the leaves form, takes pictures of six of them, and puts them where the
+  model has its clumps, round a trunk of our own. For the winter, [`build_winter.py`](../assets/trees/build_winter.py) lets 26,000 bits of snow fall on
+  the spruce from all sides and melts them into one cover. Then whole pictures cross each other in the trunk, with boughs in front of them.
+  The pictures turn a little on their way up. A flat one, seen from its edge, is a bright line from top to bottom.
+- **To rebuild them,** download the model from its address, check the checksum, and give Blender the file, as at the top of each script. Keep
+  `--disable-autoexec`, because the file isn't ours.
+- **Land:** the valley has 7,832 triangles and 91 KB, the mountains 9,072 and 101 KB, the car's country 5,000 and 86 KB, the plane's
+  highland 6,336 and 108 KB, and the turbine's farmland 18,432 and 185 KB. The script raises hills, lets rain wear them down, digs a
+  lake, and decides where every tree stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
+  places come in a small file beside the land.
+- **A new land** is one entry in `LANDS` in [`build_land.py`](../assets/land/build_land.py), one in
+  [`land/index.ts`](../packages/scene/src/land/index.ts) with its trees and its relief, a manifest, and a line in the `gate` script of
+  [`reference-kit/package.json`](../reference-kit/package.json).
+- **A strip starts again after a round**, so a car can drive and a plane can fly past it forever. Its noise, rain, shade, picture and the way its corners
+  lean all go round, and the script stops if the last column fits the first one worse than any two others. The page draws it three
+  times in a row.
+- **A square is finest in its middle.** The turbine's land reaches 1.1 km to each side, past the mist. Its points lie 4.2 m apart round the turbine, and farther
+  and farther apart outside. The picture is stretched too, but less: 37 cm for each dot by the turbine, about 1 m at 250 m, where one still sees fields, and more in the mist. `dots` in the script says how many each part gets. The notes say where the lines of points are.
+  So the page lays the relief out in metres, or it would be drawn out into streaks far away. It draws shadows only near the middle. The script also writes down where the river runs, how wide it is and how high.
+  The river comes out of the mist and runs off into it, always at least 8 m wide. The hills open toward it, and no trees stand in front of it at the opening view, or one would see only patches of water.
+  Compress this land with `node optimize.mjs … wide`, or its places are rounded to 13 cm.
+- **Mountains look big because their trees shrink.** The skater's peaks are 12 to 17 m high and 50 m away. The spruces get smaller with
+  the distance, so the eye takes them for far away.
+- **Traps:** one dot of a picture of 800 m of land is 1 m wide, so the picture alone is blurred, even far away. A larger picture costs
+  a lot and helps little. So code lays a relief of clumps and stones on all of the land, and grass on it close by. Shadows of single leaves cost a lot and
+  flicker, so an uneven crown that nobody sees throws the shadow. Without colours on their points the leaves lose their depth, so the
+  manifest lists what each part must carry.
+- **A storm cloud** is in [`assets/sky`](../assets/sky/): 2,592 triangles and 38 KB. [`build_storm.py`](../assets/sky/build_storm.py) fills a block
+  with mist from random waves that start again at every edge. Cycles sends light through it and looks up at it. That takes 80 s on
+  the processor. The shape is the height at which the mist gets thick, and only half as uneven, or its folds would look like cloth. The
+  noise filter is worse at the edges of a picture, so the script renders a little more and blends the ends. It stops if a seam shows.
+- **Rebuild them** with the command at the top of each script, then run `optimize.mjs` and the gate from `reference-kit/`. The same
+  script gives the same file, byte for byte. The spruces are an exception: one build in seven gave a slightly different picture, which
+  looks the same by eye (**measured** 2026-12-27, cause not found). So build them twice, and keep the file that comes out twice.
+
 ## Export checklist
 
-- [ ] Start from `read_factory_settings(use_empty=True)`; never open an existing `.blend`.
+- [ ] Start from `read_factory_settings(use_empty=True)`; never open an existing `.blend`. If a free mesh is the start, take
+  only that mesh out of its file, with `--disable-autoexec`, and put its address, checksum and licence in the manifest.
 - [ ] Metric units, scale 1.0, every object scale at 1.
 - [ ] Every pivot placed on its joint axis or centre of mass, in code.
 - [ ] Names match the pattern, with no `.001` suffixes.
@@ -132,16 +288,19 @@ Stay on `EXT_meshopt_compression`; the newer KHR version was still a release can
 
 ## Materials and textures
 
-- **Default:** flat material factors, no textures.
+- **Default:** flat material factors, no textures. **Trees and land are the exception**: leaves and ground need a picture. Our own
+  scripts render or paint it, also from free models. Never put in a photo as it is.
 - **Travels to glTF:** base colour, metallic, roughness, normal, emission and alpha on the Principled BSDF. Clearcoat,
   transmission and sheen travel as extensions.
 - **Doesn't travel:** noise, Voronoi, colour ramps, mix-shader trees, geometry-dependent nodes. Bake them or drop them.
-- **Bake only:** printed labels, wood grain, and ambient occlusion on housings. One 1024 px atlas per lab.
+- **Bake only:** printed labels, wood grain, and ambient occlusion on housings. One 1024 px atlas per lab. For places by day also
+  leaves, whole trees and the ground: 768 px for a land, and for the trees of a place two pictures,
+  of which the larger is at most 880 × 384 or 688 × 416 px.
 - **Drawn at runtime:** glass, fields, waves, highlights and section-cut caps.
 - **KTX2:** turn it on when a lab's decoded textures pass 16 MB (proposed). It is the only option here that cuts GPU
   memory. Not tested yet (U5).
 
 ## Delivery
 
-One GLB per lab. Add levels of detail only if a lab shows more than 300,000 triangles or zooms across more than a 20× range
+One GLB for each thing that labs share, such as the figure or the trees, and one for what only that lab shows. Add levels of detail only if a lab shows more than 300,000 triangles or zooms across more than a 20× range
 (both proposed triggers).

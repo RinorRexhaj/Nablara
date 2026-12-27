@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "farmland",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_land.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "farmland.glb",
+    "maxBytes": 200000
+  },
+  "bounds": {
+    "min": [-1100, -0.211, -1100],
+    "max": [1100, 56.322, 1100],
+    "tolerance": 0.02
+  },
+  "budget": {
+    "triangles": 18432,
+    "primitives": 1,
+    "materials": 1,
+    "textureVramBytes": 10573142
+  },
+  "parts": [
+    {
+      "node": "land",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL"]
+    }
+  ]
+}

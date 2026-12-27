@@ -1,6 +1,7 @@
 @import "@nablara/controls/tokens.css";
 @import "@nablara/controls/base.css";
 @import "./platform.css";
+@import "./arrive.css";
 
 .labs {
   overflow-y: auto;
@@ -18,12 +19,13 @@
   color: var(--ui-soft);
 }
 
-/* A heading and a line. It says once what holds for everything under it. */
+/* A subject: a heading and a line. It says once what holds for everything under it. */
 .labs h2 {
   display: flex;
   align-items: center;
   gap: var(--s-4);
-  margin-block: 28px 14px;
+  margin-block: 36px 16px;
+  scroll-margin-top: var(--s-4);
   font-size: var(--t-body);
   color: var(--ui-soft);
 }
@@ -33,6 +35,45 @@
   border-top: 1px solid var(--ui-rule);
 }
 
+.jumps a,
+.card a {
+  text-decoration: none;
+}
+/* The way down to a subject. */
+.jumps ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+.jumps a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--ui-edge);
+  border-radius: var(--r-control);
+  font-size: var(--t-small);
+}
+.jumps a:hover {
+  background: var(--ui-raised);
+  border-color: var(--ui-text);
+}
+.jumps a:active {
+  background: var(--ui-press);
+}
+
+/* ---------- one lab: a card, and all of it is the link */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: var(--s-5) var(--s-4);
+}
+.card {
+  position: relative;
+  background: var(--ui-panel);
+  outline: 1px solid var(--ui-edge);
+}
 /* The drawing on the left, the real place on the right. */
 .pair {
   display: grid;
@@ -50,52 +91,18 @@
   height: 100%;
   object-fit: cover;
 }
-.pair svg {
-  position: absolute;
-  inset: 8%;
-  width: 84%;
-  height: 84%;
-  overflow: visible;
+.about {
+  padding: var(--s-3) var(--s-4) var(--s-4);
 }
-
-.lab-name {
+.about p {
   color: var(--ui-soft);
   font-size: var(--t-small);
 }
-
-/* ---------- a lab that works: one large card, and all of it is the link */
-.card {
-  position: relative;
-  display: grid;
-  grid-template-columns: 62fr 38fr;
-  background: var(--ui-panel);
-  outline: 1px solid var(--ui-edge);
-}
-.card .pair {
-  /* As tall as the words beside it, if those need more room, and never wider than its column. */
-  place-self: stretch;
-  min-width: 0;
-}
-.card + .card {
-  margin-top: var(--s-5);
-}
-.card > :last-child {
-  align-content: center;
-  padding: var(--s-4) var(--s-5);
-}
 .card h3 {
-  margin: var(--s-1) 0 var(--s-3);
-  font-size: var(--t-1);
-}
-.card h3 + p {
-  color: var(--ui-soft);
-}
-.card .open {
-  margin-top: var(--s-3);
-  font-weight: 600;
-}
-.card a {
-  text-decoration: none;
+  margin: var(--s-1) 0 var(--s-2);
+  font-size: var(--t-2);
+  line-height: 1.2;
+  text-wrap: balance;
 }
 .card a::after {
   content: "";
@@ -120,45 +127,8 @@
   outline-offset: 3px;
 }
 
-/* ---------- a lab that isn't built yet: a short row */
-.row {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) 170px;
-  gap: 2px 20px;
-  align-items: center;
-  padding-block: 10px;
-  border-bottom: 1px solid var(--ui-rule);
-}
-.row:first-child {
-  padding-top: 0;
-}
-.row h3 {
-  font-size: var(--t-body);
-  line-height: 1.3;
-}
-
 @media (max-width: 599px) {
   .labs {
     padding-top: var(--s-5);
-  }
-  .card {
-    grid-template-columns: 1fr;
-  }
-  .card > :last-child {
-    padding: var(--s-3) var(--s-4) var(--s-4);
-  }
-  .row {
-    grid-template-columns: 84px minmax(0, 1fr);
-    column-gap: 14px;
-  }
-  .row .pair {
-    grid-row: 1 / 3;
-  }
-  .row h3 {
-    align-self: end;
-    font-size: 0.9375rem;
-  }
-  .row .lab-name {
-    align-self: start;
   }
 }

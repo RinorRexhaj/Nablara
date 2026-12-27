@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "highland",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_land.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "highland.glb",
+    "maxBytes": 115000
+  },
+  "bounds": {
+    "min": [-3900, -24.0964, -9000.0833],
+    "max": [3900, 697.6541, -1979.9167],
+    "tolerance": 0.02
+  },
+  "budget": {
+    "triangles": 6336,
+    "primitives": 1,
+    "materials": 1,
+    "textureVramBytes": 4893355
+  },
+  "parts": [
+    {
+      "node": "land",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL"]
+    }
+  ]
+}

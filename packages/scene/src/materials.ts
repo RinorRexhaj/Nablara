@@ -1,6 +1,24 @@
-import { AdditiveBlending, BackSide, type Color, DoubleSide, ShaderMaterial, Vector2, type Vector3 } from 'three';
+import {
+  AdditiveBlending,
+  BackSide,
+  type Color,
+  CustomBlending,
+  DataTexture,
+  DoubleSide,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  OneMinusSrcColorFactor,
+  RepeatWrapping,
+  ShaderMaterial,
+  type Texture,
+  Vector2,
+  Vector3,
+  ZeroFactor,
+} from 'three';
 
-/** Every custom shader lives in this file. Keep it to about six, so a later move to WebGPU stays small. */
+/** Every custom shader lives in this file. Keep it to about seven, so a later move to WebGPU stays small. */
 
 /** Makes a path fade away behind the thing that draws it. */
 export interface Fade {
@@ -62,48 +80,342 @@ export function ribbonMaterial(color: Color, width: number, fade: Fade | null = 
   });
 }
 
+/** How big a piece of curtain is. Angles are in radians around Earth, and the height is in scene units. */
+export interface CurtainSize {
+  /** From its middle to where it has faded out, to the east and to the west. */
+  reach: number;
+  height: number;
+  /** Half the width of the soft glow on the air under it, from north to south. */
+  glow: number;
+}
+
 /**
- * Sheets of light in the sky, one per instance. Each stands on the point `at` and leans along `along`, a unit vector. It
- * comes up in half a second, then dims over the last part of its `life`. Without a `life` it stays. It runs from east to
- * west, or with `own` set to 1 it is brighter and faces the viewer.
+ * Northern and southern lights around a ball at the middle of the scene, whose magnet stands along y. Each instance is a
+ * piece of curtain that hangs through the point `at`. It runs around the pole and stands along the magnet's lines, sharp and
+ * green at its lower edge and fading to red at the top. All pieces have the same folds and rays at the same place around
+ * the pole, so neighbours join into one curtain. It comes up in half a second, then dims over the last part of its `life`.
+ * Without a `life` it stays. With `own` set to 1 it is brighter.
+ *
+ * In `position`, x runs along the curtain from -1 to 1, y up from 0 to 1, and z is 1 for the glow lying under it.
  */
-export function curtainMaterial(low: Color, high: Color, width: number, height: number, life = 0): ShaderMaterial {
+export function curtainMaterial(low: Color, high: Color, size: CurtainSize, life = 0): ShaderMaterial {
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
-    blending: AdditiveBlending,
+    // Light adds up where pieces overlap, but only ever comes closer to full brightness. Plain adding burns out to white.
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcColorFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: OneFactor,
     uniforms: {
       low: { value: low },
       high: { value: high },
-      size: { value: new Vector2(width / 2, height) },
+      size: { value: new Vector3(size.reach, size.height, size.glow) },
       now: { value: 0 },
       life: { value: life },
     },
     vertexShader: `
-      attribute vec3 at, along;
+      attribute vec3 at;
       attribute float birth, own;
       uniform float now, life;
-      uniform vec2 size;
-      varying vec2 place;
-      varying float strength;
+      uniform vec3 size;
+      varying vec3 place;
+      varying float around, strength;
+      // How far the curtain swings east and north at each place around the pole. Whole numbers of waves, so that it closes.
+      vec2 folds(float turn) {
+        float big = 13.0 * turn + 1.0 + now * 0.12;
+        float small = 34.0 * turn + 0.4 - now * 0.21;
+        return vec2(0.06 * sin(big) + 0.018 * sin(small), 0.03 * cos(5.0 * turn + 0.6) + 0.028 * cos(big) + 0.007 * cos(small));
+      }
       void main() {
         float age = now - birth;
-        place = position.xy;
         strength = (1.0 + 1.5 * own) * smoothstep(0.0, 0.5, age) * (life > 0.0 ? 1.0 - smoothstep(life * 0.4, life, age) : 1.0);
-        vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), at));
-        vec3 facing = normalize(cross(along, cameraPosition - at));
-        vec3 point = at + mix(east, facing, own) * position.x * size.x + along * position.y * size.y;
+        place = position;
+        float pole = sign(at.y);
+        float middle = atan(at.z, at.x);
+        around = middle + position.x * size.x;
+        vec2 fold = folds(around) - folds(middle); // nothing at the middle, so it hangs exactly where the particle landed
+        float turn = around + fold.x;
+        float tilt = asin(abs(at.y) / length(at)) + fold.y + position.z * (position.y * 2.0 - 1.0) * size.z;
+        vec3 outward = vec3(cos(tilt) * cos(turn), pole * sin(tilt), cos(tilt) * sin(turn));
+        vec3 up = normalize(3.0 * sin(tilt) * outward - vec3(0.0, pole, 0.0)); // along the magnet's line
+        vec3 point = outward * length(at) + up * position.y * size.y * (1.0 - position.z);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
       }`,
     fragmentShader: `
       uniform vec3 low, high;
-      varying vec2 place;
-      varying float strength;
+      uniform float now;
+      varying vec3 place;
+      varying float around, strength;
+      // From 0 to 1. Whole numbers only, so that every graphics chip gets the same.
+      float chance(float n) {
+        uint x = uint(n + 0.5) * 1664525u + 1013904223u;
+        x = (x ^ (x >> 15)) * 2246822519u;
+        return float((x ^ (x >> 13)) & 65535u) / 65535.0;
+      }
+      // Smooth random numbers, this many around the pole.
+      float uneven(float many) {
+        float n = around / 6.2831853 * many;
+        float i = floor(n);
+        return mix(chance(mod(i, many)), chance(mod(i + 1.0, many)), smoothstep(0.0, 1.0, n - i));
+      }
       void main() {
-        float across = exp(-place.x * place.x * 5.0) * (1.0 - place.x * place.x);
-        float up = smoothstep(0.0, 0.08, place.y) * pow(1.0 - place.y, 1.7);
-        gl_FragColor = vec4(mix(low, high, smoothstep(0.25, 0.8, place.y)), across * up * strength * 0.6);
+        float across = exp(-2.2 * place.x * place.x) * (1.0 - place.x * place.x);
+        float light;
+        float red = 0.0;
+        if (place.z > 0.5) {
+          float off = place.y * 2.0 - 1.0;
+          light = 0.34 * (1.0 - off * off) * exp(-3.0 * off * off);
+        } else {
+          float ray = 0.55 * uneven(150.0) + 0.45 * uneven(61.0);
+          float top = mix(0.3, 1.15, ray); // rays reach different heights
+          float y = place.y / top;
+          light = smoothstep(0.0, 0.06, place.y) * (0.5 + 1.5 * ray) * exp(-3.4 * y);
+          light *= (1.0 - smoothstep(0.2, 1.0, y)) * (1.0 - smoothstep(0.8, 1.0, place.y));
+          red = smoothstep(0.2, 0.75, y);
+        }
+        gl_FragColor = vec4(mix(low, high, red), 1.0);
+        #include <colorspace_fragment>
+        // One piece alone is a deeper green. Where many overlap, it comes up to the full colour.
+        gl_FragColor.rgb *= mix(gl_FragColor.rgb, vec3(1.0), 0.25) * min(1.0, across * light * strength);
+      }`,
+  });
+}
+
+/** What a sheet of northern lights shows, seen from the ground. */
+export type SkyLight =
+  /** The curtain itself, with rays that reach different heights. */
+  | 'curtain'
+  /** Light without rays around it, and the red high up, which comes so long after the hit that it has no shape left. */
+  | 'haze'
+  /** All of it thrown back by rough ice, which draws it out into long streaks. */
+  | 'ice';
+
+export interface SkyLightLooks {
+  kind: SkyLight;
+  /**
+   * The colour of the light at each height, evenly spaced from the first of `heights` to the last, in km. The lower row has the
+   * light that comes at once, and the upper one the light that comes later.
+   */
+  colors: Texture;
+  heights: readonly [number, number];
+  /** One row of random numbers, for the rays. */
+  chance: Texture;
+  /** Where the viewer looks at the start, level, and what is to the right of that. */
+  ahead: Vector3;
+  right: Vector3;
+}
+
+/**
+ * Northern lights in the sky of someone who stands on the ground. All lengths are kilometres, and the viewer is at 0. Each sheet
+ * hangs from a line over the ground, and swings around it in two waves that move along it: a wide one and a small one. The
+ * lights are behind everything else, however far away that is drawn.
+ *
+ * In `position`, x is to the right, z is ahead and y goes from 0 at the lower edge to 1 at the top. `way` is where the line
+ * goes there and how far along it that is. `swing` has how far the two waves swing it across and along, and `wave` where in
+ * the wave it is and how fast that changes. `own` has how bright it is, how uneven the lower edge is, and a fade at both
+ * ends. Each instance is one layer of the sheet: how far to one side, and how bright.
+ */
+export function skyLightMaterial({ kind, colors, heights, chance, ahead, right }: SkyLightLooks): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: kind !== 'ice',
+    side: DoubleSide,
+    blending: CustomBlending,
+    blendSrc: OneFactor,
+    blendDst: OneMinusSrcColorFactor,
+    blendSrcAlpha: ZeroFactor,
+    blendDstAlpha: OneFactor,
+    defines: { [kind.toUpperCase()]: '' },
+    uniforms: {
+      colors: { value: colors },
+      heights: { value: new Vector2(...heights) },
+      chance: { value: chance },
+      ahead: { value: ahead },
+      right: { value: right },
+      /** From the lowest light to the highest that can be seen, km. */
+      reach: { value: new Vector2(...heights) },
+      /** Of all the light together. For the ice only. */
+      tint: { value: new Vector3(1, 1, 1) },
+      time: { value: 0 },
+    },
+    vertexShader: `
+      attribute vec3 way, own;
+      attribute vec4 swing;
+      attribute vec2 wave, layer;
+      uniform vec3 ahead, right;
+      uniform vec2 reach;
+      uniform float time;
+      varying float km, along, strong, rise, face, high;
+      varying vec2 look;
+      // How fast the wide wave and the small one go along the curtain, km/s, and how long they are, km for one radian.
+      const vec2 SPEED = vec2(1.6, 1.0), LONG = vec2(27.0, 5.3);
+      void main() {
+        vec2 turn = (wave.x - SPEED * time) / LONG;
+        // Folds grow and go flat again, here and there along the curtain.
+        vec4 swing = swing * (0.72 + 0.5 * sin(vec2(wave.x / 61.0 + time * 0.045, wave.x / 23.0 - time * 0.08))).xyxy;
+        vec2 across = swing.xy * sin(turn), beside = swing.zw * sin(2.0 * turn + vec2(0.8, 0.0));
+        vec2 slopeAcross = swing.xy * cos(turn) / LONG, slopeBeside = 2.0 * swing.zw * cos(2.0 * turn + vec2(0.8, 0.0)) / LONG;
+        vec2 side = vec2(-way.y, way.x);
+        vec2 goes = way.xy * (1.0 + wave.y * (slopeBeside.x + slopeBeside.y)) + side * wave.y * (slopeAcross.x + slopeAcross.y);
+        goes /= max(length(goes), 0.001);
+        vec2 off = vec2(-goes.y, goes.x);
+        vec2 on = position.xz + way.xy * (beside.x + beside.y) + side * (across.x + across.y) + off * layer.x;
+        high = position.y;
+        km = mix(reach.x, reach.y, high);
+        on.y -= (km - 100.0) * 0.2126; // the magnet's lines lean 12 degrees from upright
+        float drop = dot(on, on) / (2.0 * 6371.0); // Earth is round
+        rise = (km - drop) / length(on);
+        along = way.z;
+        look = own.xy;
+        face = dot(off, normalize(on));
+        strong = layer.y * own.z;
+        float up = km - drop;
+        #ifdef ICE
+          up = -up;
+        #endif
+        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (right * on.x + ahead * on.y + vec3(0.0, up, 0.0)), 1.0);
+        gl_Position.z = gl_Position.w * 0.99999; // behind everything
+      }`,
+    fragmentShader: `
+      uniform sampler2D colors, chance;
+      uniform vec3 tint;
+      uniform vec2 heights;
+      uniform float time;
+      varying float km, along, strong, rise, face, high;
+      varying vec2 look;
+      vec3 lightAt(float height, float row) {
+        return texture2D(colors, vec2((height - heights.x) / (heights.y - heights.x), row)).rgb;
+      }
+      void main() {
+        vec3 color;
+        float share = 0.26 * strong;
+        #ifdef ICE
+          share *= smoothstep(0.03, 0.17, rise) * smoothstep(20.0, 105.0, km) * exp(-max(0.0, km - 105.0) / 80.0);
+          color = tint * look.x * share * 0.52;
+        #else
+          share *= smoothstep(0.02, 0.16, rise); // dimmer through the long way of air at the horizon
+          share *= 1.0 - smoothstep(0.55, 1.0, high); // the sheet ends where hardly any light is left, and not with an edge
+          // How much light lies one behind the other: more where one looks along the curtain, and none past its last fold.
+          float path = abs(face) / (face * face + 0.04);
+          share *= pow(path, 0.75);
+          // Brighter and dimmer patches run along it, both ways.
+          share *= 0.8 + 0.34 * sin(along / 55.0 - time * 0.07) + 0.24 * sin(along / 21.0 + time * 0.05);
+        #endif
+        #ifdef CURTAIN
+          float height = km - look.y;
+          // Two rows of rays that pass through each other, so each of them flares up and fades.
+          float ray = 0.35 * texture2D(chance, vec2((along + 0.6 * time) / 1740.0, 0.5)).r
+            + 0.65 * texture2D(chance, vec2((along - 1.1 * time) / 6650.0, 0.5)).r;
+          ray = mix(ray, 0.55, 0.75 * smoothstep(1.8, 5.0, path)); // where one looks along it, its rays run together
+          color = lightAt(height, 0.25);
+          float most = max(color.r, max(color.g, color.b));
+          // The light of a strong ray reaches higher, and that of a weak one stays low.
+          color *= pow(max(most, 0.0001), mix(0.9, -0.45, pow(ray, 1.3))) * (0.3 + 1.25 * ray * ray) * (0.22 + 1.1 * look.x * look.x);
+          most = max(color.r, max(color.g, color.b));
+          color = mix(color, vec3(0.84, 1.0, 0.7) * most, clamp(most * share * 0.5 - 0.1, 0.0, 0.45)) * share;
+        #endif
+        #ifdef HAZE
+          color = (lightAt(km, 0.75) * (0.3 + 0.12 * look.x) + lightAt(km, 0.25) * (0.045 + 0.027 * look.x)) * share * 1.6;
+        #endif
+        color = 1.0 - exp(-color * 1.25);
+        color *= mix(color, vec3(1.0), 0.45); // where it is dim its colour is deeper
+        gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** The light of a place in the open, for `coatMaterial`. Give the same as the lamps of the scene have: colour times strength. */
+export interface CoatLight {
+  /** Where the sun stands, and its light. */
+  sun: Vector3;
+  shine: Color;
+  /** The light of the whole sky from above, and what comes back from the ground. */
+  above: Color;
+  below: Color;
+  /** What is mirrored: the sky low over the hills, the sky straight up, the hills and the ground. */
+  low: Color;
+  high: Color;
+  hills: Color;
+  ground: Color;
+}
+
+/**
+ * Paint under a clear coat, or a pane of glass, in the open. Seen from the front it shows its own colour, and at a slant it
+ * mirrors more and more of a sky and hills that are worked out here, as every smooth surface does. `flakes` is how much
+ * bits of metal in the paint mirror as well. For `glass`, each corner's colour has a fourth number: how much of what lies
+ * behind is kept away. What the glass mirrors is added to that.
+ */
+export function coatMaterial(light: CoatLight, { flakes = 0, glass = false } = {}): ShaderMaterial {
+  return new ShaderMaterial({
+    side: DoubleSide,
+    vertexColors: true,
+    defines: glass ? { GLASS: '' } : {},
+    ...(glass && {
+      transparent: true,
+      forceSinglePass: true,
+      depthWrite: false,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+    }),
+    uniforms: {
+      ...Object.fromEntries(Object.entries(light).map(([name, value]) => [name, { value }])),
+      sun: { value: light.sun.clone().normalize() },
+      flakes: { value: flakes },
+    },
+    vertexShader: `
+      varying vec3 lean, toEye;
+      varying vec4 paint;
+      void main() {
+        #ifdef GLASS
+          paint = color;
+        #else
+          paint = vec4(color, 1.0);
+        #endif
+        vec4 at = modelMatrix * vec4(position, 1.0);
+        lean = mat3(modelMatrix) * normal;
+        toEye = cameraPosition - at.xyz;
+        gl_Position = projectionMatrix * viewMatrix * at;
+      }`,
+    fragmentShader: `
+      uniform vec3 sun, shine, above, below, low, high, hills, ground;
+      uniform float flakes;
+      varying vec3 lean, toEye;
+      varying vec4 paint;
+      void main() {
+        vec3 eye = normalize(toEye);
+        // Both sides of the skin turn toward the viewer.
+        vec3 n = normalize(lean) * (dot(lean, eye) < 0.0 ? -1.0 : 1.0);
+        vec3 way = reflect(-eye, n);
+        // Around the place stand soft hills. Low over them the sky is bright with haze.
+        float turn = atan(way.z, way.x);
+        float hill = 0.07 + 0.045 * sin(3.0 * turn + 1.0) + 0.03 * sin(7.0 * turn);
+        vec3 sky = mix(low, high, pow(clamp(way.y * 1.7, 0.0, 1.0), 0.75)) * (1.15 + 0.75 * exp(-9.0 * max(0.0, way.y - hill)));
+        vec3 land = mix(ground, hills, smoothstep(-0.07, 0.01, way.y));
+        vec3 seen = mix(land, sky, smoothstep(hill - 0.035, hill + 0.035, way.y));
+        // Schlick's rule for how much a smooth clear surface mirrors. Glass has two such surfaces.
+        float slant = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
+        float own = slant * slant * slant * slant * slant;
+        #ifdef GLASS
+          float mirror = mix(0.08, 1.0, own), haze = 0.0;
+        #else
+          float mirror = mix(0.04, 1.0, own), haze = 0.025;
+        #endif
+        // The lamps light the paint as they light everything else in the scene.
+        vec3 lit = 0.31831 * (max(0.0, dot(n, sun)) * shine + mix(below, above, 0.5 + 0.5 * n.y));
+        float near = max(0.0, dot(way, sun));
+        // The sun is a small bright spot with a soft edge of light, not a disc.
+        vec3 glint = shine * (0.8 * pow(near, 40000.0) + 0.07 * pow(near, 2200.0) + haze * pow(near, 160.0)) * (1.0 + 9.0 * own);
+        // The flakes lie at all angles, so they mirror a blur of everything on that side, and a wide patch around the sun.
+        vec3 blur = mix(ground, 0.75 * sky + 0.1 * (sky.r + sky.g + sky.b), smoothstep(-0.45, 0.55, way.y)) + 0.35 * shine * pow(near, 14.0);
+        vec3 shown = paint.rgb * mix(lit, blur, flakes);
+        gl_FragColor = vec4(shown * (1.0 - mirror) + mirror * seen + glint, mix(paint.a, 1.0, mirror));
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
@@ -121,7 +433,7 @@ export function airMaterial(color: Color, sun: Vector3): ShaderMaterial {
       varying vec3 facing, outward;
       void main() {
         facing = normalize(normalMatrix * normal);
-        outward = normalize(position);
+        outward = mat3(modelMatrix) * normalize(position); // the air may be moved, turned and scaled with its planet
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
@@ -129,8 +441,205 @@ export function airMaterial(color: Color, sun: Vector3): ShaderMaterial {
       varying vec3 facing, outward;
       void main() {
         float rim = pow(clamp(-facing.z * 2.6, 0.0, 1.0), 2.4);
-        float lit = 0.12 + 0.88 * smoothstep(-0.35, 0.8, dot(outward, sun));
+        float lit = 0.12 + 0.88 * smoothstep(-0.35, 0.8, dot(normalize(outward), sun));
         gl_FragColor = vec4(color, rim * lit);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+export interface OrbitColors {
+  sea: Color;
+  shore: Color;
+  land: Color;
+  air: Color;
+}
+
+/** Soft random patches that repeat without a seam, for clouds. */
+function patches(size = 256): DataTexture {
+  const data = new Uint8Array(size * size * 4);
+  let random = 7;
+  const next = () => {
+    random = (Math.imul(random, 1103515245) + 12345) & 0x7fffffff;
+    return random / 0x7fffffff;
+  };
+  const layers = [4, 8, 16, 32, 64].map((many) => ({ many, all: Float32Array.from({ length: many * many }, next) }));
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      let [sum, weight] = [0, 0.5];
+      for (const { many, all } of layers) {
+        const [u, v] = [(x / size) * many, (y / size) * many];
+        const [i, j] = [Math.floor(u), Math.floor(v)];
+        const ease = (t: number) => t * t * (3 - 2 * t);
+        const [a, b] = [ease(u - i), ease(v - j)];
+        const at = (p: number, q: number) => all[(q % many) * many + (p % many)] ?? 0;
+        sum +=
+          weight *
+          ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b);
+        weight /= 2;
+      }
+      data.fill(Math.round((sum / 0.97) * 255), (y * size + x) * 4, (y * size + x) * 4 + 4);
+    }
+  const picture = new DataTexture(data, size, size);
+  picture.wrapS = picture.wrapT = RepeatWrapping;
+  picture.magFilter = LinearFilter;
+  picture.minFilter = LinearMipmapLinearFilter;
+  picture.anisotropy = 4;
+  picture.generateMipmaps = true;
+  picture.needsUpdate = true;
+  return picture;
+}
+
+/**
+ * The part of Earth that a spacecraft sees: sea, land, drawn clouds, the glint of the sun, and more and more air toward the
+ * horizon. Use it on the cap of a ball around +y. `land` is a picture from `landBelow` that reaches as far as `reach`. The sun
+ * on the slopes is already in that picture.
+ */
+export function orbitMaterial(land: Texture, reach: number, sun: Vector3, colors: OrbitColors): ShaderMaterial {
+  const cloud = patches();
+  const material = new ShaderMaterial({
+    depthWrite: false,
+    uniforms: {
+      map: { value: land },
+      cloud: { value: cloud },
+      reach: { value: reach },
+      sun: { value: sun.clone().normalize() },
+      sea: { value: colors.sea },
+      shore: { value: colors.shore },
+      land: { value: colors.land },
+      air: { value: colors.air },
+    },
+    vertexShader: `
+      varying vec3 way, toViewer;
+      void main() {
+        way = normalize(position);
+        vec4 there = modelMatrix * vec4(position, 1.0);
+        toViewer = cameraPosition - there.xyz;
+        gl_Position = projectionMatrix * viewMatrix * there;
+      }`,
+    fragmentShader: `
+      uniform sampler2D map, cloud;
+      uniform vec3 sun, sea, shore, land, air;
+      uniform float reach;
+      varying vec3 way, toViewer;
+      void main() {
+        vec3 up = normalize(way);
+        vec3 eye = normalize(toViewer);
+        vec2 place = up.xz / max(length(up.xz), 0.00001) * acos(clamp(up.y, -1.0, 1.0));
+        float fine = texture2D(cloud, place * 9.0).r;
+        float broad = texture2D(cloud, place * 1.7 + 0.31).r;
+        vec2 on = place / reach * 0.5 + 0.5;
+        float seen = texture2D(map, vec2(on.x, 1.0 - on.y)).r;
+        float dry = smoothstep(0.34, 0.48, seen);
+        float shallow = min(seen / 0.3, 1.0);
+        float ground = max(seen - 0.4, 0.0) / 0.6;
+        vec3 color = mix(mix(sea, shore, 0.16 + 0.4 * shallow), land * (0.14 + 1.5 * ground) * (0.85 + 0.3 * fine), dry);
+        float glint = pow(max(dot(reflect(-sun, up), eye), 0.0), 24.0);
+        color += (1.0 - dry) * glint * 0.3;
+        float cover = smoothstep(0.5, 0.72, 0.62 * broad + 0.38 * fine) * 0.9;
+        color = mix(color, vec3(0.93), cover);
+        color *= 0.25 + 0.85 * max(dot(up, sun), 0.0);
+        float haze = pow(1.0 - max(dot(up, eye), 0.0), 3.0);
+        gl_FragColor = vec4(mix(color, mix(air, vec3(1.0), 0.35 * haze), 0.85 * haze), 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  material.addEventListener('dispose', () => cloud.dispose());
+  return material;
+}
+
+/** What `table` in `holeMaterial` holds: how light near a black hole is bent. The physics gives these numbers. */
+export interface HoleTable {
+  /** Light that aims closer than this falls in, in radii of the hole. */
+  critical: number;
+  /** The part of the columns that is for light which falls in, and how dense they are near the critical one. */
+  inner: number;
+  narrow: number;
+  /** How far beside the middle the columns reach, and how far around the hole the rows do. */
+  wide: number;
+  around: number;
+}
+
+/**
+ * A black hole and the thin disc of glowing gas around it, as seen from far away. Use it on a flat square that faces the
+ * viewer, with `position.xy` in radii of the hole. For each spot it looks up where the light came from: up to three times the
+ * light has crossed the disc on its way. `axis` and `knot` are given as the viewer sees them: right, up and toward the viewer.
+ */
+export function holeMaterial(
+  table: DataTexture,
+  sizes: HoleTable,
+  colors: readonly [Color, Color, Color],
+): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      table: { value: table },
+      size: { value: new Vector2(table.image.width, table.image.height) },
+      critical: { value: sizes.critical },
+      inner: { value: sizes.inner },
+      narrow: { value: sizes.narrow },
+      wide: { value: sizes.wide },
+      around: { value: sizes.around },
+      axis: { value: new Vector3(0, 1, 0) },
+      knot: { value: new Vector3(4, 0, 0) },
+      bright: { value: 1 },
+      dim: { value: colors[0] },
+      warm: { value: colors[1] },
+      hot: { value: colors[2] },
+    },
+    vertexShader: `
+      varying vec2 place;
+      void main() {
+        place = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D table;
+      uniform vec2 size;
+      uniform vec3 axis, knot, dim, warm, hot;
+      uniform float critical, inner, narrow, wide, around, bright;
+      varying vec2 place;
+      const float HALF_TURN = 3.14159265;
+      // 1/r where light that arrives here has gone this far around the hole, and how fast it changes.
+      vec2 look(float beside, float angle) {
+        float column = beside < critical
+          ? inner * (1.0 - log(1.0 + (critical - beside) / narrow) / log(1.0 + critical / narrow))
+          : inner + (1.0 - inner) * log(1.0 + (beside - critical) / narrow) / log(1.0 + (wide - critical) / narrow);
+        return texture2D(table, (vec2(column, angle / around) * (size - 1.0) + 0.5) / size).rg;
+      }
+      // How much of its energy the light keeps. Gas circles the hole down to three radii, and then falls in.
+      float kept(float r, float spin, float outward) {
+        float lapse = 1.0 - 1.0 / r;
+        if (r >= 3.0) return sqrt(1.0 - 1.5 / r) / (1.0 - sqrt(0.5 / (r * r * r)) * spin);
+        float inward = sqrt(max(0.0, 8.0 / 9.0 - lapse * (1.0 + 3.0 / (r * r))));
+        return 1.0 / ((sqrt(8.0 / 9.0) + outward * inward) / lapse - sqrt(3.0) / (r * r) * spin);
+      }
+      void main() {
+        float beside = max(length(place), 0.0001);
+        if (beside >= wide) discard;
+        vec2 way = place / beside;
+        float spin = axis.x * place.y - axis.y * place.x;
+        float angle = atan(-axis.z, dot(axis.xy, way));
+        if (angle < 0.0) angle += HALF_TURN;
+        float light = 0.0;
+        for (int n = 0; n < 3; n++) {
+          vec2 found = look(beside, angle);
+          if (found.x > 1.0 / wide && found.x < 0.995) {
+            float r = 1.0 / found.x;
+            vec3 off = vec3(way * sin(angle), cos(angle)) * r - knot;
+            float gas = (1.0 - smoothstep(0.7, 1.0, r / wide)) / (r * r * r) * (1.0 + 9.0 * exp(-2.2 * dot(off, off)));
+            float energy = kept(r, spin, beside * found.y);
+            light += gas * energy * energy * energy;
+          }
+          angle += HALF_TURN;
+        }
+        float shine = 1.0 - exp(-1.5 * light / bright);
+        vec3 color = shine < 0.5 ? mix(vec3(0.0), dim, shine * 2.0) : mix(dim, warm, shine * 2.0 - 1.0);
+        color = mix(color, hot, smoothstep(0.75, 1.0, shine));
+        // Nothing shines through the hole itself. Farther out, the stars do.
+        float solid = max(shine, 1.0 - smoothstep(critical * 0.98, critical * 1.02, beside));
+        gl_FragColor = vec4(color / max(solid, 0.001), solid);
         #include <colorspace_fragment>
       }`,
   });

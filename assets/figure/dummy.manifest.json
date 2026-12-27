@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "dummy",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_dummy.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "dummy.glb",
+    "maxBytes": 10500
+  },
+  "bounds": {
+    "min": [-0.2627, 0.0, -0.2],
+    "max": [0.2669, 1.8, 0.2],
+    "tolerance": 0.002
+  },
+  "budget": {
+    "triangles": 1100,
+    "primitives": 1,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "dummy",
+      "role": "static",
+      "pivot": [0, 0, 0]
+    }
+  ]
+}

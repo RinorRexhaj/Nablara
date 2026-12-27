@@ -58,6 +58,11 @@ body.side-open {
 .side li + li {
   margin-top: 2px;
 }
+/* The labs of a subject stand below its name. */
+.side details li > a {
+  min-height: 36px;
+  padding-left: 29px;
+}
 .side li a:hover,
 .side li a[aria-current] {
   background: var(--ui-raised);
@@ -93,12 +98,55 @@ body.side-open {
 .name {
   font-weight: 600;
 }
-.later .name {
-  font-weight: 400;
-}
 .sub {
   font-size: var(--t-small);
   color: var(--ui-soft);
+}
+/* A subject folds open to show its labs. */
+.side summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 40px;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-control);
+  line-height: 1.25;
+  cursor: pointer;
+}
+.side summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline: 2px 4px;
+  border: solid var(--ui-soft);
+  border-width: 0 1.6px 1.6px 0;
+  rotate: -45deg;
+}
+.side details[open] > summary::before {
+  rotate: 45deg;
+}
+.side summary > :first-of-type {
+  flex: 1;
+}
+.side summary:hover {
+  background: var(--ui-raised);
+}
+.side summary:active {
+  background: var(--ui-press);
+}
+.side details li .name {
+  font-weight: 400;
+}
+.side details li a[aria-current] .name {
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .side summary,
+  .side details .name {
+    min-height: var(--tap);
+    align-content: center;
+  }
 }
 .fold {
   display: grid;

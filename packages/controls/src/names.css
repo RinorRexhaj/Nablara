@@ -1,26 +1,95 @@
-/* Names at the tips of the arrows in a scene. Each is on a plate of the ground's own colour, so it stays readable
-   whatever passes behind it. */
-.names span {
+/* The names of the arrows in a scene. Each is on a plate of the ground's own colour, so it stays readable whatever passes
+   behind it. */
+.names .arrows,
+.names .place {
   position: absolute;
   left: 0;
   top: 0;
-  padding: 3px 5px;
-  border-radius: 2px;
-  background: var(--ground);
-  font: 600 var(--t-small) / 16px var(--font-body);
-  white-space: nowrap;
   pointer-events: none;
 }
+.names span {
+  padding: 3px 5px;
+  font: 600 var(--t-small) / 16px var(--font-body);
+  white-space: nowrap;
+}
+.names .arrows span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  border-radius: 2px;
+  background: var(--ground);
+}
+.names span[hidden] {
+  display: none;
+}
 .names .place {
-  background: none;
   color: var(--on-ground-soft);
   text-shadow:
     0 0 4px var(--ground),
     0 0 4px var(--ground);
 }
+/* Drawn like the arrow it names, so that colour alone doesn't say which is which. */
+.names .arrows span::before {
+  content: "";
+  width: 22px;
+  height: 12px;
+  background: currentColor;
+}
 .names .going {
   color: var(--going);
 }
+.names .going::before {
+  clip-path: polygon(0 42%, 60% 42%, 60% 14%, 100% 50%, 60% 86%, 60% 58%, 0 58%);
+}
 .names .push {
   color: var(--push);
+}
+.names .push::before {
+  clip-path: polygon(0 32%, 50% 32%, 50% 0, 100% 50%, 50% 100%, 50% 68%, 0 68%);
+}
+/* A ruler along the left side of the picture. */
+.names .mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 0;
+  color: var(--on-ground-soft);
+  text-shadow:
+    0 0 4px var(--ground),
+    0 0 4px var(--ground);
+  pointer-events: none;
+}
+.names .mark::before {
+  content: "";
+  width: 14px;
+  border-top: 1px solid currentColor;
+}
+/* What glows in the sky, and how high up it is. Each gas has a shape of its own, so colour alone doesn't say which it is. */
+.names .gas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ground) 78%, transparent);
+  color: var(--on-ground);
+  pointer-events: none;
+}
+.names .gas::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--light);
+}
+.names .oxygen::before {
+  border-radius: 50%;
+}
+.names .nitrogen::before {
+  transform: rotate(45deg) scale(0.9);
 }

@@ -40,9 +40,10 @@ on the source mesh.
 | World scale of named parts | 1 ± 0.0001 | Final GLB | `SCALE` | Tested |
 | Signed volume | Above 0 | Final GLB | `WINDING` | Tested |
 | Triangles, primitives, materials, bytes | The manifest's budget | Final GLB | `TRIS`, `PRIMS`, `MATERIALS`, `BYTES` | Tested |
-| Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Not exercised: the sample has no textures |
+| Texture memory: width × height × 4 × 4/3 bytes | The manifest's budget | Final GLB | `VRAM` | Passes on the trees and the land |
+| Every point has a joint, and what else the manifest asks of it | All | Final GLB | `ATTRIBUTE`, `TOPOLOGY` | Passes on the figure, the robot, the dummy, the trees and the land |
 | Shader node allowlist | No other node types | Blender | None yet | Proposed |
-| Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine |
+| Rebuild from clean | Identical hash | CI, nightly | None yet | Checked by hand on one machine, also for the trees and the land |
 
 How the gate did on assets that were broken on purpose:
 
@@ -76,7 +77,7 @@ Thresholds are proposed starting points.
 | Replay | State hash after identical inputs | Bitwise, same build | Pass |
 | Frame-rate independence | Same tick, jittery against steady frames | Bitwise | Pass |
 | Cross-browser | Final state after 60 s | Relative 10⁻⁶, non-chaotic scenes only | Not run |
-| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Lab 1 chamber: pass. Around Earth: every whole degree up to 20 reaches the air or turns back as it should |
+| Parameter sweep | Corners and 200 random points of the slider ranges | No NaN, no blow-up, invariants hold | Lab 1 chamber: pass. Around Earth: every whole degree up to 20 reaches the air or turns back as it should. Other labs: up to 24 corners and 6 points between them, no NaN: pass |
 
 Three rules keep these honest:
 
@@ -85,13 +86,46 @@ Three rules keep these honest:
 - **Don't gate Rapier scenes on energy conservation.** Gate momentum, and a bounded energy rise.
 - **Keep an exact answer beside each solver**, and test against that instead of against a saved copy of its own output.
 
+## Every lab, without a browser
+
+[`labs/collection/test`](../labs/collection/test/) plays each part of each lab in the catalogue. A new lab is tested as soon
+as it is in the list.
+
+- No view opens closer to its middle, or further from it, than one can zoom there. Otherwise the scene jumps when it is first turned.
+  The electric car's limit lies outside its body.
+- Any settings give sound numbers and words without "NaN" or half a count.
+- Going back to a moment gives the same future, bit for bit.
+- The start alone reaches no goal in 12 seconds. Each goal can be reached the way the lab says, within 40.
+- The words fit: titles, questions, hints, and at most 122 letters under the scene.
+- Numbers in the words agree with the solver, where a sentence states a result.
+- The net of the free kick swings as often as the exact answer for a skin that hangs from its upper edge. For five kicks, among them those
+  that reach the lab's two goals, a low one and one into a corner, it stays behind the ball, holds together at the corners, and hangs
+  still again when the ball lies.
+
+- The free kick flies exactly as without a run-up, number for number, and until the kick the ball lies still.
+- For 45 settings of the kick, the shoe touches the ball as it is drawn, within 4 mm, at the moment when the flight starts and not before, and
+  moves along the aim. Until 1.4 seconds after it no shoe slides, none sinks more than 12 mm into the grass, and no leg is torn from its foot.
+- A moment that is shown slowly ends by itself or when it is skipped, comes back in the next run, and never comes with motion turned off.
+
+- Without gusts the wind turbine gives the numbers from before there were any, bit for bit. After a change of the wind its blades catch up as the exact
+  answer says, within 0.02%. In an even wind the blades catch what the generator makes, within 0.5%. In long gusts the mean power is that of the mean third power of the wind, within 1%. No energy is lost.
+- In `generator` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the limits. No hill reaches the
+  lowest place of the camera.
+
+- The space station's wheels stand where its bearings are, and no arrow of a wheel runs into the housing or the next wheel. If its file is lost, a plain station is drawn.
+
+- No city shines where the sun is up, for four suns and three turns of Earth. Without its pictures, or when they never arrive, Earth is drawn from
+  its outlines. A single town counts, also at the edge of a piece. Close to the eclipse, the camera never stands inside Earth.
+
 ## Visual gates
 
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
-  rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, and one more
-  of the lights in 3D. The opening page has one. All are taken with the words hidden, because each system has its own font.
+  rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, one more
+  of the lights in 3D, three of them from the ground and one up close, and one of a flat view turned by hand. The opening page has one, and two of Earth alone, at the end of
+  the movement on a wide and on a narrow page. All are taken with the words hidden, because each system has its own font.
+  On the narrow page the words also decide where the picture is, so that test gives its rows a fixed height. The test of the lights up close does the same with its line of words.
   At most 50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
   2026-12-25). An earlier limit of 0.1% was too loose: it missed a push arrow drawn 10% too long, which
   changed fewer than 170 pixels.
@@ -101,6 +135,9 @@ Three rules keep these honest:
 - **Greyscale and colour-vision variants** of each field view, reviewed when the baseline is set. The 3D views of
   both parts of lab 1 were looked at in greyscale and with red-green colour-blindness on 2026-12-25: every arrow and path,
   and the light, can still be told apart.
+- **Not too many browsers at once.** The suite takes 2 minutes with 6 or with 10 of them on a computer with 20 cores, but with 10 a test of
+  the opening page took 12.6 s in the middle instead of 5.6 s, and one to four tests failed in four of six runs (**measured** 2026-12-26). So a
+  computer of ours uses 30% of its cores for browsers.
 - **Never gate frame time on CI machines.** Their software renderer says nothing about a Chromebook.
 
 ## Release checks
@@ -119,16 +156,69 @@ These run on the built site. Any console error also fails a test.
 **The opening page and the page of labs** ([opening.spec.ts](../apps/web/tests/opening.spec.ts),
 [labs.spec.ts](../apps/web/tests/labs.spec.ts)):
 
-- The words and the way in work without JavaScript, without WebGL and after the graphics memory is taken away.
-- Pause stops all drawing and counting, and people who turn motion off start paused on the same picture every time.
+- The words and the way in work without JavaScript, without WebGL, after a failed download and after the graphics memory is
+  taken away, also while the scene is still starting. Each time the page says why, and the keyboard keeps a place.
+- Pause stops all drawing and counting, and people who turn motion off start paused on the same picture every time, with the
+  same numbers beside it. Nothing is drawn while the picture is out of sight or the tab is hidden.
+- The picture is as sharp as the screen, up to the cap of 1.5, also after the window moves to another screen. The test
+  browser has three screens for this. The same is tested in lab 1.
 - The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
-- Only a lab that works has a card and a link. The others are rows, and no words run out of the card.
+- Every lab in the list has a card in its subject, with both pictures. The whole card is a link, no words run out of it, and
+  the links on top lead to the subjects.
+- Turning a tablet closes an open menu, on the page of labs and in a lab.
+
+**The way between them** ([way-in.spec.ts](../apps/web/tests/way-in.spec.ts)), at 1440 × 900 and 375 × 812 where size matters:
+
+- Earth stays where it is while the line sweeps the page, and at the end nothing else is left. The line, the words and the
+  name change in the same place.
+- Earth becomes the one on the card. The browser's animation is stopped at its first and at its last moment, and the two
+  Earths are laid on each other: at most 1.5 pixels apart, and nearly the same colours. At the first moment, half a pixel of
+  the card is allowed, which is about two on the screen: the browser blows up a small photograph of the card there, and nobody
+  sees it yet. The card's earlier picture, taken from another side, fails this.
+- A key goes straight on, from either half. Back, coming back to a page the browser kept, and stopping the next page find
+  everything as it was, with the keyboard on the link.
+- While the page of labs or the picture on its card is slow to come, the opening page stays as it is.
+- With motion off nothing is animated, into a new tab it is an ordinary link, and no other link animates.
+
+**Every other lab** ([every-lab.spec.ts](../apps/web/tests/every-lab.spec.ts)), both parts, opened paused:
+
+- It draws something, with at most 80 draw calls and 100,000 triangles, shadows included. If something shiny is in the scene, the
+  first count also holds 42 draws that work out once what it reflects. So `plane` counts 78 there, with 28 in its opening view.
+- At 1280 × 720, 640 × 400 and 375 × 812 the words under the scene are in view, nothing is cut off, and the key, the numbers,
+  the chart, the views and the note about time don't cover each other.
+- The first slider follows the keyboard, and "Reset values" puts it back.
+- No console error, and no problem that axe can find.
+- The kicker and the dummies in `freekick` come from their models, and when a file is lost the lab runs with simple ones. So does the robot in
+  `motor`, and without its file nobody sits at the wheel, and the storm in `plane`, which is a grey ceiling without it.
+- The six lands come from their files, and when one is lost or damaged a simpler place is drawn.
+- In `plane` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the same limits.
+  It used to end behind the viewer. From the side, that half of the land is not there. The other five were looked at by hand
+  (2026-12-26).
+
+**Taking things by hand** ([taking-hold.spec.ts](../apps/web/tests/taking-hold.spec.ts)):
+
+- The magnet beside the compass, its north end, the compass above Earth, a magnet of the motor and the charged ball can be
+  taken. The pointer shows a hand, only the right sliders follow, and the scene doesn't turn. A press beside them turns the
+  scene and changes no slider.
+- On a phone, the compass above Earth can be pulled past both poles and stays there, also in a turned view. [handles.test.ts](../packages/lab/test/handles.test.ts) carries it between seven places,
+  seen from 144 sides, so that it never gets stuck.
+- The electric car goes while it is held down, more or less as it is pulled, and rolls when it is let go or the browser takes the pointer
+  away. A press beside it, on its motor close by, or on a car that fills the picture turns the view and leaves the pedal alone. A second
+  finger lets go of the car, and the two then zoom. With the scene paused, holding the car starts it. The praise for a goal stays when
+  the car is let go. The fingers in this test come from the browser's own tools. On a real iPhone, a person held, pulled
+  and let go of the car, zoomed with two fingers and turned the view and the motor (2026-12-26). All of it worked, and no menu or
+  selected text came up.
+- The pieces of the motor come together once and stay together. A key ends that at once, and with motion off it doesn't play.
+
+Not part of the checks, because it takes minutes: on 2026-12-26 a script used every slider at both ends, every choice, every
+button and every view of all 108 parts while they ran, 1,581 presses in all. No error came up and no scene went blank
+(**measured**). Do that again after a change to the shared scene pieces.
 
 **Lab 1** ([charged-particle.spec.ts](../apps/web/tests/charged-particle.spec.ts)):
 
 - From the opening page through both parts to the northern lights, with the keyboard only.
 - The tabs, Back and Forward switch parts without loading a page, each part opens by its own address, and ten rounds leave
-  one graphics context.
+  one graphics context. The keyboard never loses its place.
 - The still picture and the running lab line up, so nothing jumps when one replaces the other.
 - The page without JavaScript, and a failed download that is tried again.
 - No WebGL, and graphics memory taken away: both say what to do, starting again works, and the keyboard keeps its place.
@@ -136,14 +226,30 @@ These run on the built site. Any console error also fails a test.
   next step appears, and the scene keeps its size when the words change, also with a wide font. Only the panel scrolls, never
   the page around it.
 - A number can be typed: Enter or leaving the box applies it, Escape doesn't, and one outside the range goes to the nearest
-  end and says so. "Reset values" is off until something has changed.
+  end and says so. "Reset values" is off until something has changed, and takes that sentence away.
+- Dragging a flat view turns it into the 3D one.
+- The northern lights from the ground: Back, Forward, the tab and a page loaded anew all lead where they should, and the keyboard
+  never loses its place. Without the download, part 2 goes on as before. The names of the
+  gases never cover each other or anything else, at four speeds and four sizes.
+- The way down to them: the first time the camera goes by itself, and never again. A key keeps the learner in space, also in the middle of
+  the flight, and the camera is back where it was. So does anything they do while the lights come up. The button flies there, and at once if it
+  is pressed again or the scene is scrolled out of view. "See all labs" doesn't come up under a finger that presses twice. With motion off
+  nobody is ever taken along, and the button changes the picture at once.
+- Up close: the view has its own title and words, keeps the speed that was set, and "Back to space" and down again leads to the ground. A second press on
+  a view ends the camera's way there. The ruler, the key and the time label never cover each other, at five sizes.
+- The names of the arrows stand still while the arrows make a whole turn.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.
 
 **Every page**, and both parts of lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720,
 1024 × 768, 768 × 1024, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
 
-**Not done yet:** a screen reader used by a person, a real Chromebook or phone, and Firefox or Safari.
+**On an iPhone 12 Pro Max** (2026-12-27; iOS not noted), the owner tried the labs of that day. Three things were wrong: a wait on the way to
+the ground and up close in lab 1, atoms that were a bit too big up close, and a compass above Earth that wouldn't go to the poles. All three
+are corrected and checked in Chromium at the phone's size, **but not yet on the iPhone**.
+
+**Not done yet:** a screen reader used by a person, a real Chromebook or Android phone, and Firefox or Safari on a computer,
+where the way to the page of labs may look different. All labs ran on one real iPhone; see [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets).
 
 ## Accessibility checks
 

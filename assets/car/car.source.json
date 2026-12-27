@@ -1,0 +1,68 @@
+{
+  "floor": {
+    "tris": 1086,
+    "points": 780,
+    "degenerateFaces": 0,
+    "bounds": [[-1.8193, 0.18, 0.0], [1.9993, 0.8174, 0.6595]]
+  },
+  "seat": {
+    "tris": 354,
+    "points": 221,
+    "degenerateFaces": 0,
+    "bounds": [[-0.5138, 0.3345, 0.0], [0.2687, 1.2602, 0.255]]
+  },
+  "inside": {
+    "tris": 585,
+    "points": 341,
+    "degenerateFaces": 0,
+    "bounds": [[-1.2623, 0.3, -0.05], [1.05, 1.0504, 0.725]]
+  },
+  "corner": {
+    "tris": 908,
+    "points": 616,
+    "degenerateFaces": 0,
+    "bounds": [[-0.2023, -0.168, -0.3949], [0.2024, 0.4784, -0.01]]
+  },
+  "paint": {
+    "tris": 2181,
+    "points": 1583,
+    "degenerateFaces": 0,
+    "bounds": [[-2.29, 0.1879, 0.0], [2.31, 1.427, 0.9513]]
+  },
+  "tail": {
+    "tris": 209,
+    "points": 124,
+    "degenerateFaces": 0,
+    "bounds": [[-2.2882, 0.76, 0.0], [-1.9741, 0.8307, 0.8775]]
+  },
+  "panes": {
+    "tris": 975,
+    "points": 735,
+    "degenerateFaces": 0,
+    "bounds": [[-1.9552, 0.2638, 0.0], [1.76, 1.5299, 0.9481]]
+  },
+  "lamps": {
+    "tris": 281,
+    "points": 186,
+    "degenerateFaces": 0,
+    "bounds": [[-0.88, 0.2302, 0.0], [2.3024, 0.5821, 0.8712]]
+  },
+  "tyre": {
+    "tris": 484,
+    "points": 393,
+    "degenerateFaces": 0,
+    "bounds": [[0.0, 0.0, -0.112], [0.34, 0.3234, 0.114]]
+  },
+  "spokes": {
+    "tris": 12,
+    "points": 14,
+    "degenerateFaces": 0,
+    "bounds": [[0.1023, 0.0181, 0.0547], [0.1422, 0.1684, 0.0954]]
+  },
+  "hull": {
+    "tris": 166,
+    "points": 96,
+    "degenerateFaces": 0,
+    "bounds": [[-2.26, 0.1879, 0.0], [2.28, 1.53, 0.9378]]
+  }
+}

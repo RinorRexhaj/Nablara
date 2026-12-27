@@ -1,0 +1,44 @@
+{
+  "body": {
+    "tris": 11608,
+    "points": 13904,
+    "degenerateFaces": 0,
+    "bounds": [[-30.0877, -10.25, -37.0], [29.6382, 7.7105, 29.95]]
+  },
+  "cells": {
+    "tris": 40,
+    "points": 80,
+    "degenerateFaces": 0,
+    "bounds": [[-11.5, -6.51, -35.644], [11.5, -6.465, 27.674]]
+  },
+  "beam": {
+    "tris": 1532,
+    "points": 2496,
+    "degenerateFaces": 0,
+    "bounds": [[26.68, -2.7368, -2.7368], [55.65, 2.7368, 2.7368]]
+  },
+  "wing": {
+    "tris": 1020,
+    "points": 1792,
+    "degenerateFaces": 0,
+    "bounds": [[28.6, -0.9317, 1.0], [40.2, 0.9317, 37.825]]
+  },
+  "wingcells": {
+    "tris": 112,
+    "points": 224,
+    "degenerateFaces": 0,
+    "bounds": [[28.77, -0.0423, 4.89], [40.03, 0.1423, 37.31]]
+  },
+  "ring": {
+    "tris": 616,
+    "points": 640,
+    "degenerateFaces": 0,
+    "bounds": [[-4.78, -0.5796, -5.2], [4.78, 0.5796, 5.2]]
+  },
+  "wheel": {
+    "tris": 1092,
+    "points": 1008,
+    "degenerateFaces": 0,
+    "bounds": [[-0.95, -3.7581, -3.7581], [0.95, 3.7581, 3.7581]]
+  }
+}

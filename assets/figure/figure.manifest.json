@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "figure",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_figure.py",
+    "blender": "5.2.1",
+    "from": {
+      "url": "https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip",
+      "sha256": "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515",
+      "licence": "CC0",
+      "taken": "GEO-body_male_realistic, and the place of its left eye"
+    }
+  },
+  "glb": { "path": "figure.glb", "maxBytes": 60000 },
+  "bounds": { "min": [-0.4688, 0.0013, -0.1241], "max": [0.4687, 1.8233, 0.1921], "tolerance": 0.002 },
+  "budget": { "triangles": 5000, "primitives": 1, "materials": 1, "textureVramBytes": 0 },
+  "attributes": ["TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"],
+  "parts": [
+    { "node": "head", "role": "bone", "parent": "neck", "pivot": [0, 1.5886, 0.0212] },
+    { "node": "neck", "role": "bone", "parent": "chest", "pivot": [0, 1.4878, -0.0127] },
+    { "node": "hand_l", "role": "bone", "parent": "forearm_l", "pivot": [0.3976, 0.9471, 0.0583] },
+    { "node": "forearm_l", "role": "bone", "parent": "upper_arm_l", "pivot": [0.3149, 1.1591, -0.0042] },
+    { "node": "upper_arm_l", "role": "bone", "parent": "shoulder_l", "pivot": [0.1909, 1.4295, -0.0212] },
+    { "node": "shoulder_l", "role": "bone", "parent": "chest", "pivot": [0.0318, 1.456, 0] },
+    { "node": "hand_r", "role": "bone", "parent": "forearm_r", "pivot": [-0.3976, 0.9471, 0.0583] },
+    { "node": "forearm_r", "role": "bone", "parent": "upper_arm_r", "pivot": [-0.3149, 1.1591, -0.0042] },
+    { "node": "upper_arm_r", "role": "bone", "parent": "shoulder_r", "pivot": [-0.1909, 1.4295, -0.0212] },
+    { "node": "shoulder_r", "role": "bone", "parent": "chest", "pivot": [-0.0318, 1.456, 0] },
+    { "node": "chest", "role": "bone", "parent": "spine", "pivot": [0, 1.2758, -0.0127] },
+    { "node": "spine", "role": "bone", "parent": "hips", "pivot": [0, 1.1061, -0.0106] },
+    { "node": "foot_l", "role": "bone", "parent": "shin_l", "pivot": [0.1824, 0.1094, -0.0583] },
+    { "node": "shin_l", "role": "bone", "parent": "thigh_l", "pivot": [0.1347, 0.5442, 0] },
+    { "node": "thigh_l", "role": "bone", "parent": "hips", "pivot": [0.0975, 0.9577, 0] },
+    { "node": "foot_r", "role": "bone", "parent": "shin_r", "pivot": [-0.1824, 0.1094, -0.0583] },
+    { "node": "shin_r", "role": "bone", "parent": "thigh_r", "pivot": [-0.1347, 0.5442, 0] },
+    { "node": "thigh_r", "role": "bone", "parent": "hips", "pivot": [-0.0975, 0.9577, 0] },
+    { "node": "hips", "role": "bone", "parent": "figure", "pivot": [0, 1.0001, -0.0053] },
+    { "node": "person", "role": "static", "parent": "figure", "pivot": [0, 0, 0], "closed": false },
+    { "node": "figure", "role": "static", "pivot": [0, 0, 0] }
+  ]
+}

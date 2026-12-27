@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { MAGNET_POLE, mapTurn, outlines, place } from '@nablara/scene/earth/map';
 import { Vector3 } from 'three';
 import { lineDirection, magnetLine } from '../src/earth/lines.ts';
-import { MAGNET_POLE, mapTurn, outlines, place } from '../src/earth/map.ts';
 
 test('the map fits the magnet: its northern pole points straight up, and the chosen longitude faces the viewer', () => {
   const turn = mapTurn(15);

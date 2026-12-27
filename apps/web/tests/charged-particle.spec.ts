@@ -1,3 +1,4 @@
+import { CATEGORIES } from '@nablara/labs/catalogue';
 import {
   accessibilityProblems,
   button,
@@ -16,6 +17,8 @@ const LAB = '/labs/charged-particle/';
 const WORLD = `${LAB}real-world/`;
 const slider = (page: Page, name: string) => page.getByRole('slider', { name });
 const now = (page: Page) => page.locator('.now');
+/** Letters of the same width on Linux and on Windows, whose own monospace is narrower. */
+const WIDE_FONT = '"DejaVu Sans Mono", "Courier New", monospace';
 
 /**
  * Opens the lab, paused at the start, so that every press of Step reaches the same moment on any machine. The first flight
@@ -50,7 +53,8 @@ async function step(page: Page, times: number) {
 }
 /** What the lines mean is a fold only where the key has no room in the scene. */
 async function openAllFolds(page: Page) {
-  for (const fold of await page.locator('.panel summary').all()) if (await fold.isVisible()) await fold.click();
+  for (const fold of await page.locator('.panel:not([hidden]) summary').all())
+    if (await fold.isVisible()) await fold.click();
 }
 
 test.describe('without JavaScript', () => {
@@ -92,14 +96,14 @@ test.describe('opening the lab', () => {
       [LAB, 1280, 720, 0.01, ''],
       [LAB, 375, 812, 0.06, ''], // the live scene draws its ball and arrows bigger on small screens
       [LAB, 360, 740, 0.06, ''],
-      [LAB, 360, 740, 0.06, 'monospace'],
+      [LAB, 360, 740, 0.06, WIDE_FONT],
       [LAB, 768, 1024, 0.03, ''],
       [LAB, 640, 400, 0.06, ''],
       [WORLD, 1280, 720, 0.01, ''],
       [WORLD, 375, 812, 0.06, ''],
-      [WORLD, 360, 740, 0.06, 'monospace'],
+      [WORLD, 360, 740, 0.06, WIDE_FONT],
     ] as const)
-      test(`nothing moves when the live scene replaces the still: ${path} ${width} × ${height} ${font}`, async ({
+      test(`nothing moves when the live scene replaces the still: ${path} ${width} × ${height}${font && ', in a wide font'}`, async ({
         page,
       }) => {
         await page.setViewportSize({ width, height });
@@ -159,14 +163,15 @@ function difference(page: Page, a: string, b: string): Promise<number> {
 }
 
 test('from the opening page to the northern lights, with the keyboard only', async ({ page }) => {
-  test.slow(); // it waits for real flights, one after another
+  test.setTimeout(240_000); // it waits for real flights, one after another, and on GitHub they took all of 90 seconds
   const press = async (...keys: string[]) => {
     for (const key of keys) await page.keyboard.press(key);
   };
   await page.goto('/');
   await press('Tab', 'Enter');
   await expect(page).toHaveTitle('All labs | Nablara');
-  await press('Tab', 'Enter', 'Tab'); // past the sidebar, to the first card
+  await press('Tab', 'Enter'); // past the sidebar
+  for (let i = 0; i < CATEGORIES.length + 1; i++) await press('Tab'); // the subjects, and then the first card
   await expect(page.getByRole('link', { name: /northern lights/ })).toBeFocused();
   await press('Enter');
   await expect(page).toHaveTitle('Charged particle | Nablara');
@@ -185,7 +190,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await press('End', 'Tab', 'Tab');
   await expect(slider(page, 'Speed')).toBeFocused();
   await press('Home');
-  await expect(now(page)).toHaveText(/^Strong magnet, slow particle: a tight spiral\. Now try a magnet/, {
+  await expect(now(page)).toHaveText(/^Small turns, close together: a tight spiral\. Now try a magnet/, {
     timeout: 15_000,
   });
 
@@ -197,15 +202,371 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await expect(page).toHaveURL(WORLD);
   await expect(page).toHaveTitle('The northern lights | Nablara');
   await expect(slider(page, 'Aim')).toBeFocused();
-  await press('ArrowRight');
+  await press('PageDown'); // from straight across the lines, where it only circles, to a little less
   await expect(now(page)).toHaveText(/^Trapped\./, { timeout: 20_000 });
   await press('Home');
   await expect(now(page)).toHaveText(/^You made the northern lights\./, { timeout: 15_000 });
   await expect(page.getByText('(done)')).toHaveCount(4); // two goals and both tabs
+  await expect(page.getByRole('link', { name: 'From the ground' })).toBeVisible(); // once the ground has been fetched
+  for (let i = 0; i < 7; i++) await press('Tab');
+  await expect(page.getByRole('link', { name: 'From the ground' })).toBeFocused();
+  await press('Enter');
+
+  await expect(slider(page, 'Electron speed')).toBeFocused();
+  await expect(now(page)).toHaveText(/^Most of this light is green\./);
+  await press('Home');
+  await expect(now(page)).toHaveText(/^Red\./, { timeout: 30_000 }); // that oxygen waits long, and longer on a slow computer
+  await press('End');
+  await expect(now(page)).toHaveText(/^Purple\./);
+  await expect(page.getByText('(done)').filter({ visible: true })).toHaveCount(4); // the two goals here and both tabs
   for (let i = 0; i < 7; i++) await press('Tab');
   await expect(page.getByRole('link', { name: 'See all labs' })).toBeFocused();
   await press('Enter');
   await expect(page).toHaveTitle('All labs | Nablara');
+});
+
+test.describe('from the ground', () => {
+  // Everything opens paused then, so each picture is of the same moment on any machine.
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  const down = (page: Page) => page.getByRole('link', { name: 'From the ground' });
+  const title = (page: Page) => page.locator('.title:visible');
+  /** Part 2, paused, with a particle that has landed. */
+  async function land(page: Page) {
+    await page.goto(WORLD);
+    await slider(page, 'Aim').fill('0');
+    await step(page, 60);
+    await expect(down(page)).toBeVisible();
+  }
+
+  test('it is a step of its own for Back and Forward, and the keyboard is never lost', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await expect(page).toHaveURL(WORLD);
+    await expect(slider(page, 'Electron speed')).toBeFocused();
+    await expect(slider(page, 'Aim')).toHaveCount(0); // what waits behind it is not there for anyone
+    await slider(page, 'Electron speed').fill('30');
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await expect(down(page)).toBeFocused();
+    await expect(slider(page, 'Aim')).toHaveValue('0');
+    await page.goForward();
+    await expect(slider(page, 'Electron speed')).toHaveValue('30');
+    await page.locator('.parts').getByRole('link', { name: 'In the real world' }).click(); // the tab leads up too
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+  });
+
+  test('without lights there is no way down, and with motion off a landing never moves the learner', async ({
+    page,
+  }) => {
+    await land(page);
+    await down(page).click();
+    await page.goBack();
+    await button(page, 'Launch').click();
+    await expect(down(page)).toBeHidden();
+    await page.goForward();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await expect(down(page)).toBeVisible({ timeout: 15_000 }); // it has landed again
+    await expect(now(page)).toHaveText(/^That is why/, { timeout: 15_000 }); // and so have all the others
+    await expect(page.locator('.notice p')).toHaveCount(0);
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await down(page).click();
+    await expect(page.locator('.cover')).toHaveCount(0); // the picture changes at once
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+  });
+
+  test('loaded anew it starts in space, and Back to space still works after that', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await page.reload();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await slider(page, 'Aim').fill('0');
+    await step(page, 60);
+    await down(page).click();
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+  });
+
+  test('paused, neither the ground nor the space behind it is drawn, and Step moves the folds', async ({ page }) => {
+    const framesAsked = await countFrames(page);
+    await land(page);
+    await down(page).click();
+    await expect(button(page, 'Play')).toBeVisible();
+    const scene = page.locator('.scene canvas:visible');
+    const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
+    await page.waitForLoadState('networkidle'); // the hills
+    await page.waitForTimeout(300);
+    const before = { frames: await framesAsked(), picture: await picture() };
+    await page.waitForTimeout(500);
+    expect(await framesAsked()).toBe(before.frames);
+    // Later, the view up close is made ready, unseen.
+    await page.waitForTimeout(3000);
+    expect(await framesAsked()).toBe(before.frames);
+    expect(await difference(page, before.picture, await picture())).toBe(0);
+    await step(page, 2);
+    expect(await difference(page, before.picture, await picture())).toBeGreaterThan(0.005);
+  });
+
+  test('dragging turns the viewer around, and the view button turns them back', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    const view = button(page, 'From the ground');
+    await expect(view).toHaveAttribute('aria-pressed', 'true');
+    const box = await page.locator('.scene canvas:visible').boundingBox();
+    await page.mouse.move((box?.x ?? 0) + 500, (box?.y ?? 0) + 200);
+    await page.mouse.down();
+    await page.mouse.move((box?.x ?? 0) + 100, (box?.y ?? 0) + 200, { steps: 4 });
+    await page.mouse.up();
+    await expect(view).toHaveAttribute('aria-pressed', 'false');
+    await view.click();
+    await expect(view).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('up close is another view of the same light, with words of its own', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await slider(page, 'Electron speed').fill('30');
+    const close = button(page, 'Up close');
+    await close.press('Enter');
+    await expect(title(page)).toHaveText('Inside the lights'); // with motion off it is there at once
+    await expect(close).toBeFocused();
+    await expect(close).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(page, 'From the ground')).toHaveAttribute('aria-pressed', 'false');
+    await expect(slider(page, 'Electron speed')).toHaveValue('30');
+    await expect(page.locator('.slow:visible')).toHaveText('Electrons slowed 200 times, atoms speeded up 10 times');
+    // Step moves the electrons, and a turned view is no view until its button is pressed again.
+    const scene = page.locator('.scene canvas:visible');
+    const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
+    const before = await picture();
+    await step(page, 2);
+    expect(await difference(page, before, await picture())).toBeGreaterThan(0.002);
+    const box = await scene.boundingBox();
+    await page.mouse.move((box?.x ?? 0) + 500, (box?.y ?? 0) + 200);
+    await page.mouse.down();
+    await page.mouse.move((box?.x ?? 0) + 300, (box?.y ?? 0) + 200, { steps: 4 });
+    await page.mouse.up();
+    await expect(close).toHaveAttribute('aria-pressed', 'false');
+    await close.click();
+    await expect(close).toHaveAttribute('aria-pressed', 'true');
+    // Up to space and down again: that leads to the ground, with the ground's words.
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await down(page).click();
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await expect(button(page, 'From the ground')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('when its graphics memory is taken, it starts again with the same speed', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await slider(page, 'Electron speed').fill('30');
+    await loseGraphicsMemory(page.locator('.scene canvas:visible'));
+    await expect(page.getByRole('alert')).toContainText('Your settings are safe');
+    await expect(button(page, 'Back to space')).toBeVisible();
+    await button(page, 'Start it again').click();
+    await expect(page.locator('.scene canvas:visible')).toHaveCount(1);
+    await expect(slider(page, 'Electron speed')).toHaveValue('30');
+  });
+
+  test('if it cannot be downloaded, part 2 goes on without it', async ({ page, errors }) => {
+    await page.route(/\/ground-.*\.js$/, (route) => route.abort());
+    await page.goto(WORLD);
+    await slider(page, 'Aim').fill('0');
+    await step(page, 60);
+    await expect(page.getByRole('link', { name: 'See all labs' })).toBeVisible();
+    await expect(down(page)).toHaveCount(0);
+    expect(errors.splice(0).join()).toContain('ERR_FAILED');
+  });
+
+  test('looks right up close', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await button(page, 'Up close').click();
+    // The words below take three lines or four, as each system's font needs, and the scene gets what is left.
+    await page.addStyleTag({ content: '.now { height: 68px; overflow: hidden; }' });
+    await expect(page.locator('.scene canvas:visible')).toHaveScreenshot('northern-lights-up-close.png', {
+      stylePath: 'tests/only-the-scene.css',
+    });
+  });
+
+  for (const speed of [4, 13, 30])
+    test(`looks right with electrons at ${speed}% of the speed of light`, async ({ page }) => {
+      await land(page);
+      await down(page).click();
+      await page.waitForLoadState('networkidle'); // the hills
+      await slider(page, 'Electron speed').fill(`${speed}`);
+      await expect(page.locator('.scene canvas:visible')).toHaveScreenshot(`northern-lights-${speed}.png`, {
+        stylePath: 'tests/only-the-scene.css',
+      });
+    });
+
+  for (const viewport of SIZES)
+    test(`it fits: ${viewport.width} × ${viewport.height}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await land(page);
+      await fits(page, ['.go']);
+      // The words on the scene have plates, and a plate that is too big hides the scene.
+      expect((await page.locator('.slow:visible').boundingBox())?.height).toBeLessThan(40);
+      await down(page).click();
+      expect((await page.locator('.slow:visible').boundingBox())?.height).toBeLessThan(40);
+      await page.addStyleTag({ content: ':root { --font-body: Verdana, "DejaVu Sans", sans-serif !important }' });
+      for (const speed of ['4', '30']) await slider(page, 'Electron speed').fill(speed);
+      await expect(page.locator('.goals:visible .done')).toHaveCount(2);
+      await fits(page, ['.parts a', '.views:visible button', '.run button', '.now', '.go']);
+      await onlyThePanelScrolls(page);
+      await openAllFolds(page);
+      await fits(page, ['.panel:not([hidden]) details[open] p', '.panel:not([hidden]) details[open] li'], true);
+    });
+});
+
+test.describe('the way down to the lights', () => {
+  const title = (page: Page) => page.locator('.title:visible');
+  const notice = (page: Page) => page.locator('.notice p');
+  /** How often the camera has set off by itself. A flight takes only 2 seconds, so the page counts them. */
+  const flights = (page: Page) => page.evaluate(() => (window as unknown as { flights: number }).flights);
+  /** Part 2 with a particle that is on its way down. `stopAfter`: a key is pressed so many ms after the camera has set off. */
+  async function aimed(page: Page, stopAfter = 0) {
+    await page.addInitScript((stopAfter) => {
+      const count = { flights: 0 };
+      Object.assign(window, count);
+      const look = () => {
+        if (!document.querySelector('.lab[data-flying]')) return;
+        Object.assign(window, { flights: ++count.flights });
+        if (!stopAfter || count.flights > 1) return;
+        setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' })), stopAfter);
+      };
+      new MutationObserver(look).observe(document, { subtree: true, attributeFilter: ['data-flying'] });
+    }, stopAfter);
+    await page.goto(WORLD);
+    await slider(page, 'Aim').fill('5');
+  }
+
+  test('the first time the camera goes down by itself, and never again', async ({ page }) => {
+    test.slow(); // it waits until the lights are up, twice
+    await aimed(page);
+    await expect(notice(page)).toHaveText('Going down to the lights. Press anything to stay.', { timeout: 30_000 });
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 30_000 });
+    expect(await flights(page)).toBe(1);
+    await expect(slider(page, 'Electron speed')).toBeFocused(); // the keyboard was on a slider that is gone
+    await expect(page.locator('.cover')).toHaveCount(0);
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await expect(button(page, '3D')).toHaveAttribute('aria-pressed', 'true');
+    await button(page, 'Launch').click();
+    await expect(now(page)).toHaveText(/^That is why/, { timeout: 30_000 });
+    await page.waitForTimeout(500);
+    await expect(notice(page)).toHaveCount(0);
+  });
+
+  test('a key keeps the learner in space, even in the middle of the flight', async ({ page }) => {
+    test.slow();
+    await aimed(page, 700);
+    await expect.poll(() => flights(page), { timeout: 45_000 }).toBe(1);
+    await expect(page.locator('.lab[data-flying]')).toHaveCount(0);
+    await expect(notice(page)).toHaveCount(0);
+    const scene = page.locator('.scene canvas:visible');
+    const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
+    const after = await picture();
+    await button(page, '3D').click();
+    expect(await difference(page, after, await picture())).toBe(0); // the camera was back where it had set off
+    await page.waitForTimeout(3000);
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    expect(await flights(page)).toBe(1);
+  });
+
+  test('the button flies there, and pressed again on the way it is there at once', async ({ page }) => {
+    test.slow();
+    await aimed(page);
+    const down = page.getByRole('link', { name: 'From the ground' });
+    await expect(down).toBeVisible({ timeout: 30_000 });
+    // "See all labs" comes to the same place. Until the light has cleared, a second press must not leave the lab.
+    const buttons = await down.evaluate(async (link: HTMLElement) => {
+      const seen = new Set<string>();
+      link.click();
+      const later = Date.now() + 30_000;
+      do {
+        await new Promise(requestAnimationFrame);
+        for (const { textContent } of document.querySelectorAll('.lab:has(.cover) .go')) seen.add(`${textContent}`);
+      } while (document.querySelector('.cover') && Date.now() < later);
+      return [...seen];
+    });
+    expect(buttons).toEqual(['From the ground →']);
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await expect(page.getByRole('link', { name: 'See all labs' })).toBeVisible();
+    expect(await flights(page)).toBe(1);
+    await page.goBack();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    const titles = await down.evaluate(async (link: HTMLElement) => {
+      const last = () => [...document.querySelectorAll('.title')].at(-1)?.textContent;
+      link.click();
+      await new Promise((then) => setTimeout(then, 300));
+      const onTheWay = last();
+      link.click();
+      return [onTheWay, last()];
+    });
+    expect(titles).toEqual(['Now the magnet is Earth', 'The same light, from the ground']);
+    expect(await flights(page)).toBe(2);
+    await expect(page.locator('.cover')).toHaveCount(0);
+  });
+
+  test('with the scene scrolled out of view, the button leads there all the same', async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width: 320, height: 256 }); // the whole page scrolls here
+    await aimed(page);
+    const down = page.getByRole('link', { name: 'From the ground' });
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(down).toHaveCount(1, { timeout: 30_000 });
+    const press = (link: HTMLElement) => {
+      scrollTo(0, 1e4);
+      link.click();
+    };
+    await down.evaluate(press);
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 1000 });
+    expect(await flights(page)).toBe(0);
+    await page.goBack();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    // And if it goes out of view on the way.
+    await page.evaluate(() => scrollTo(0, 0));
+    await down.evaluate(async (link: HTMLElement) => {
+      link.click();
+      await new Promise((then) => setTimeout(then, 200));
+      scrollTo(0, 1e4);
+    });
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 15_000 });
+    expect(await flights(page)).toBe(1);
+  });
+
+  test('from the ground into the light and back, and pressed twice it is there at once', async ({ page }) => {
+    test.slow();
+    await aimed(page);
+    await page.getByRole('link', { name: 'From the ground' }).click({ timeout: 30_000 });
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 30_000 });
+    await button(page, 'Up close').click();
+    await expect(page.locator('.veil')).toBeVisible(); // the light that hides the change
+    await expect(title(page)).toHaveText('Inside the lights', { timeout: 15_000 });
+    await expect(page.locator('.veil')).toBeHidden({ timeout: 15_000 });
+    const halfway = await button(page, 'From the ground').evaluate((view: HTMLElement) => {
+      view.click();
+      const title = document.querySelector('.panel:not([hidden]) .title')?.textContent;
+      view.click();
+      return title;
+    });
+    expect(halfway).toBe('Inside the lights');
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 1000 });
+    await expect(page.locator('.veil')).toBeHidden();
+  });
+
+  test('whoever does something while the lights come up stays in space', async ({ page }) => {
+    await aimed(page);
+    await expect(page.getByRole('link', { name: 'From the ground' })).toBeVisible({ timeout: 30_000 });
+    await button(page, 'From the side').click();
+    await expect(now(page)).toHaveText(/^That is why/, { timeout: 30_000 });
+    await page.waitForTimeout(500);
+    await expect(notice(page)).toHaveCount(0);
+  });
 });
 
 test.describe('the two parts', () => {
@@ -231,6 +592,20 @@ test.describe('the two parts', () => {
     expect(await page.evaluate(() => 'samePage' in window)).toBe(true);
   });
 
+  test('Back from inside a part puts the keyboard on the first control of the other', async ({ page }) => {
+    await page.goto(LAB);
+    await expect(button(page, 'Pause')).toBeVisible(); // before the lab runs, the tabs are ordinary links to another page
+    await tab(page, 'In the real world').click();
+    await slider(page, 'Aim').focus();
+    await page.goBack();
+    await expect(here(page)).toHaveText(/The idea/);
+    await expect(slider(page, 'Aim')).toBeFocused();
+    await tab(page, 'The idea').focus(); // the tabs stay, so the keyboard does too
+    await page.goForward();
+    await expect(here(page)).toHaveText(/In the real world/);
+    await expect(tab(page, 'The idea')).toBeFocused();
+  });
+
   test('going back and forth many times leaves nothing behind', async ({ page }) => {
     await page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
@@ -254,10 +629,13 @@ test.describe('the two parts', () => {
   test('the second part can be opened by its own address', async ({ page }) => {
     await page.goto(WORLD);
     await expect(button(page, 'Pause')).toBeVisible();
-    await expect(now(page)).toHaveText('It spirals along one of Earth’s lines, heading north.');
+    await expect(now(page)).toContainText('It circles high above the equator');
     await tab(page, 'The idea').click();
     await expect(page).toHaveURL(LAB);
     await expect(now(page)).toContainText('It spirals.');
+    await page.goto(`${WORLD}index.html`);
+    await expect(button(page, 'Pause')).toBeVisible();
+    await expect(here(page)).toHaveText(/In the real world/);
   });
 });
 
@@ -313,6 +691,14 @@ test.describe('setting a value', () => {
     await expect(page.getByRole('radio', { name: '+ Positive' })).toBeChecked();
     await expect(reset).toHaveAttribute('aria-disabled', 'true');
     await expect(reset).toBeFocused();
+
+    await box(page, 'Aim').fill('200');
+    await page.keyboard.press('Enter');
+    const why = page.getByText('Aim goes from 0 to 90.');
+    await expect(why).toBeVisible();
+    await reset.click();
+    await expect(box(page, 'Aim')).toHaveValue('65');
+    await expect(why).toBeHidden();
   });
 });
 
@@ -339,6 +725,32 @@ test('around Earth, pause and step say how high it is and where the arrows point
   await button(page, 'Above the pole').click();
   await expect(now(page)).toHaveText(words);
   await expect(now(page)).not.toHaveText(from3D ?? '');
+});
+
+test('the names of the arrows stand still while the arrows turn', async ({ page }) => {
+  const names = () => page.locator('.names .arrows').boundingBox();
+  /** The names after each of several presses of Step, as far as they move in all: across and down, px. */
+  const moves = async (presses: number) => {
+    const places: Awaited<ReturnType<typeof names>>[] = [];
+    for (let i = 0; i < presses; i++) {
+      await step(page, 1);
+      await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
+      places.push(await names());
+    }
+    const spread = (side: 'x' | 'y') => {
+      const all = places.map((place) => place?.[side] ?? Number.NaN);
+      return Math.max(...all) - Math.min(...all);
+    };
+    return { across: spread('x'), down: spread('y') };
+  };
+  await openPaused(page);
+  await button(page, 'Along the lines').click();
+  await expect(page.locator('.names .going')).toHaveText('Going');
+  const seenAlong = await moves(13); // one turn of the spiral
+  expect(Math.max(seenAlong.across, seenAlong.down)).toBeLessThan(1);
+  await openWorldPaused(page, 90);
+  const aroundEarth = await moves(7);
+  expect(Math.max(aroundEarth.across, aroundEarth.down)).toBeLessThan(3);
 });
 
 test('after changing the charge, the key shows the old path in the old colour', async ({ page }) => {
@@ -382,9 +794,11 @@ test('once the last light is up, nothing is drawn any more, and it can be launch
   await page.waitForTimeout(500);
   expect(await framesAsked()).toBe(before);
   await expect(page.locator('.stage').getByText('Where particles hit the air')).toBeVisible();
+  await expect(page.locator('.slow')).toHaveText('Slowed 2 times'); // the others come in faster
   await button(page, 'Play').click();
   await expect(page.locator('.stage').getByText('Where particles hit the air')).toBeHidden();
   await expect(now(page)).toHaveText('It flies along one of Earth’s lines, heading north.');
+  await expect(page.locator('.slow')).toHaveText('Slowed 8 times');
 });
 
 test.describe('the picture', () => {
@@ -417,6 +831,22 @@ test.describe('the picture', () => {
       });
     });
 
+  test('dragging a flat view turns it into the 3D one, seen from where the drag ends', async ({ page }) => {
+    await openPaused(page);
+    await button(page, 'From the side').click();
+    await step(page, 40);
+    const scene = await page.locator('.scene canvas').boundingBox();
+    const [x, y] = [(scene?.x ?? 0) + 200, (scene?.y ?? 0) + 200];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y + 60, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator('.views [aria-pressed=true]')).toHaveCount(0);
+    await expect(page.locator('.scene canvas')).toHaveScreenshot('charged-particle-turned.png', {
+      stylePath: 'tests/only-the-scene.css',
+    });
+  });
+
   test('a flat view is true to scale: the circle on screen has the exact radius, within a pixel', async ({ page }) => {
     await openPaused(page);
     await button(page, 'Along the lines').click();
@@ -447,7 +877,7 @@ test.describe('the picture', () => {
       const arrow = 25; // the push arrow crosses the middle of the row
       return { left: crossing(0, width / 2 - arrow), right: crossing(width / 2 + arrow, width), height };
     }, picture.toString('base64'));
-    const radius = 1e4 / (9.5788e7 * 1e-3); // m: speed / (charge-to-mass × field)
+    const radius = 1e4 / (9.5788e7 * 32 * 3.1e-5); // m: speed / (charge-to-mass × field), at 32 times Earth's
     const pixelsPerMetre = height / 2 / 0.76; // this view fits 0.76 m from the middle to the top
     expect(Math.abs((right - left) / 2 - radius * pixelsPerMetre)).toBeLessThan(0.5); // so the width is within a pixel
   });
@@ -508,7 +938,7 @@ for (const viewport of SIZES)
       await onlyThePanelScrolls(page);
       await openAllFolds(page);
       await fits(page, ['.run button', '.go', '.now']); // still in view, without scrolling
-      await fits(page, ['details[open] p', 'details[open] li'], true);
+      await fits(page, ['.panel details[open] p', '.panel details[open] li'], true);
     });
 
     test('the real world fits, first while it is trapped, then with the sky glowing and everything open', async ({
@@ -532,6 +962,6 @@ for (const viewport of SIZES)
       expect(await panel.evaluate((panel) => panel.clientWidth)).toBe(width); // no scrollbar pushed the words together
       await openAllFolds(page);
       await fits(page, ['.run button', '.go', '.now']);
-      await fits(page, ['details[open] p', 'details[open] li'], true);
+      await fits(page, ['.panel details[open] p', '.panel details[open] li'], true);
     });
   });

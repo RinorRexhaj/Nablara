@@ -1,0 +1,10 @@
+{
+  "robot": {
+    "tris": 3562,
+    "nonManifoldEdges": 0,
+    "inconsistentWinding": 0,
+    "degenerateFaces": 0,
+    "pointsWithoutJoint": 0,
+    "bounds": [[-0.4318, -0.1393, 0.0], [0.4318, 0.1288, 1.82]]
+  }
+}

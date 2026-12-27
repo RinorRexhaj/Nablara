@@ -50,6 +50,16 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     return twin;
   }
 
+  /** A wider line under this one, so that it stands out from grass, sky and everything else. */
+  outline(color: Color, width: number): Mesh<InstancedBufferGeometry, ShaderMaterial> {
+    const under = this.twin(color, width);
+    // Both come after everything else that is solid, and the edge comes first, so it never covers the path itself.
+    under.material.depthWrite = false;
+    under.renderOrder = 1;
+    this.renderOrder = 2;
+    return under;
+  }
+
   /** `birth` only matters to a path that fades: when this piece was added, on the clock that `now` is set to. */
   addPiece(from: Vector3, to: Vector3, birth = 0): void {
     this.write(1 + (this.pieces % this.capacity), from, to, birth);
@@ -74,6 +84,28 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     this.pieces = other.pieces;
     this.geometry.instanceCount = other.geometry.instanceCount;
     this.buffer.clearUpdateRanges();
+    this.buffer.needsUpdate = true;
+  }
+
+  /**
+   * Puts a piece at a place of its own, for many short lines that all move. Call `show` after the last one. In a path that fades,
+   * `strength` says how solid the piece is, from 0 to 1.
+   */
+  put(slot: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, strength = 1): void {
+    const { data } = this;
+    const at = slot * SIZE;
+    data[at] = ax;
+    data[at + 1] = ay;
+    data[at + 2] = az;
+    data[at + 3] = bx;
+    data[at + 4] = by;
+    data[at + 5] = bz;
+    data[at + 6] = strength - 1; // as old as that, with a life of 1
+  }
+  show(count: number): void {
+    this.geometry.instanceCount = count;
+    this.buffer.clearUpdateRanges();
+    if (count) this.buffer.addUpdateRange(0, count * SIZE);
     this.buffer.needsUpdate = true;
   }
 

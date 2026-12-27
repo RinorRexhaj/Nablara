@@ -1,4 +1,4 @@
-import { MathUtils, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import { MathUtils, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 type Triple = readonly [number, number, number];
@@ -9,8 +9,14 @@ export interface View {
   from: Triple;
   /** Half the width and height that must fit on screen, in scene units. */
   fit: [halfWidth: number, halfHeight: number];
+  /** What this view looks at, if not the middle of the scene. Turned by hand, the scene then turns about it. */
+  at?: Triple;
+  /** Moves the picture this far to the left, in scene units, to leave room for something on the right. */
+  aside?: number;
   /** Flat views have no perspective, so lengths on screen are true. Use them to measure and compare. */
   flat?: boolean;
+  /** How close the learner can zoom from here, if not as close as from the other views. */
+  nearest?: number;
 }
 
 export interface ViewpointOptions {
@@ -22,6 +28,21 @@ export interface ViewpointOptions {
   farthest?: number;
   /** Whether the scene can be seen from under its middle. Not when it stands on a floor. */
   fromBelow?: boolean;
+  /** Something round beside the middle, such as Earth. The learner can zoom close to it, but never into it. */
+  ball?: Ball;
+}
+
+export interface Ball {
+  at: Triple;
+  radius: number;
+}
+
+/** How far from `middle` a camera has to be in the direction `way`, so that it stands outside the ball, with a little room. */
+export function outside({ at, radius }: Ball, middle: Vector3, way: Vector3): number {
+  const from = middle.clone().sub(new Vector3(...at));
+  const along = from.dot(way);
+  const root = along * along - from.lengthSq() + (radius * 1.04) ** 2;
+  return root > 0 ? Math.max(0, Math.sqrt(root) - along) : 0;
 }
 
 /** What `current` is after the learner turns the scene by hand. */
@@ -30,38 +51,68 @@ export const BY_HAND = -1;
 const FIELD_OF_VIEW = 34;
 const DISTANCE_FOR_FLAT = 10;
 
+/** Where the camera was when it set off, so that it can come back. */
+interface Departure {
+  view: number;
+  place: Vector3;
+  /** What was up in the picture. */
+  up: Vector3;
+  target: Vector3;
+  field: number;
+  aside: number;
+}
+const smooth = (share: number) => share * share * (3 - 2 * share);
+const UP = new Vector3(0, 1, 0);
+
 /** The camera: a few named views, plus turning by hand. No roll and no sliding away. */
 export class Viewpoint {
   current = 0;
+  /** The named view that was chosen last. It stays when the learner turns the scene by hand. */
+  chosen = 0;
   /** CSS pixels per scene unit in the middle of the current named view. */
   pixelsPerUnit = 1;
   private readonly views: readonly View[];
   private readonly deep = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.05, 100);
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0.05, 100);
   private readonly orbit: OrbitControls;
+  private readonly middle: Triple;
+  private readonly nearest: number;
   private readonly changed: () => void;
   private aspect = 1;
   private height = 1;
+  /** Only while the camera flies by itself. */
+  private departure: Departure | null = null;
 
   /** `changed` runs when the picture must be drawn again, and `settled` when the viewer's directions are new. */
   constructor(
     canvas: HTMLElement,
-    { views, middle, nearest = 1, farthest = 12, fromBelow = false }: ViewpointOptions,
+    { views, middle, nearest = 1, farthest = 12, fromBelow = false, ball }: ViewpointOptions,
     changed: () => void,
     settled: () => void,
   ) {
     this.views = views;
     this.changed = changed;
     this.orbit = new OrbitControls(this.deep, canvas);
+    this.middle = middle;
+    this.nearest = nearest;
     this.orbit.target.set(...middle);
     this.orbit.enablePan = false;
     this.orbit.minPolarAngle = 0.15;
     this.orbit.maxPolarAngle = fromBelow ? Math.PI - 0.15 : Math.PI / 2;
-    this.orbit.minDistance = nearest;
     this.orbit.maxDistance = farthest;
     this.orbit.addEventListener('start', () => this.takeOver());
-    this.orbit.addEventListener('change', changed);
+    this.orbit.addEventListener('change', () => {
+      if (ball) this.stepOutOf(ball);
+      changed();
+    });
     this.orbit.addEventListener('end', settled);
+  }
+
+  private stepOutOf(ball: Ball): void {
+    const { position } = this.deep;
+    const way = position.clone().sub(this.orbit.target);
+    const [now, least] = [way.length(), outside(ball, this.orbit.target, way.normalize())];
+    if (this.camera === this.deep && now < least) position.copy(this.orbit.target).addScaledVector(way, least);
   }
 
   get camera(): PerspectiveCamera | OrthographicCamera {
@@ -71,11 +122,13 @@ export class Viewpoint {
   show(index: number): void {
     const view = this.views[index];
     if (!view) return;
-    this.current = index;
+    this.current = this.chosen = index;
     const [halfWidth, halfHeight] = view.fit;
     const half = Math.max(halfHeight, halfWidth / this.aspect);
     this.pixelsPerUnit = this.height / 2 / half;
-    this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, halfHeight);
+    this.orbit.target.set(...(view.at ?? this.middle));
+    this.orbit.minDistance = view.nearest ?? this.nearest;
+    this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, view);
   }
 
   resize(width: number, height: number): void {
@@ -83,7 +136,104 @@ export class Viewpoint {
     this.height = height;
     this.deep.aspect = this.aspect;
     this.deep.updateProjectionMatrix();
-    if (this.current !== BY_HAND) this.show(this.current);
+    if (this.current !== BY_HAND && !this.departure) this.show(this.current);
+  }
+
+  /**
+   * Takes the camera from where it is to another place, looking at `look` in the end. `share` is how much of the way is behind
+   * it, from 0 to 1. It turns around the middle of the scene while it comes closer, so it never flies through what is there.
+   * `surface` is how far from the middle that ends. Until `comeBack`, the learner can't turn the scene.
+   */
+  fly(share: number, to: Vector3, look: Vector3, surface: number): void {
+    const { deep } = this;
+    const { place, up, target, field, aside } = this.leave();
+    const middle = new Vector3(...this.middle);
+    const [from, end] = [place.clone().sub(middle), to.clone().sub(middle)];
+    // It gets closer by the same share in every moment, so that it doesn't seem to rush at the end.
+    const above = (from.length() - surface) * ((end.length() - surface) / (from.length() - surface)) ** smooth(share);
+    const turn = new Quaternion().setFromUnitVectors(from.clone().normalize(), end.clone().normalize());
+    const part = new Quaternion().slerp(turn, smooth(Math.min(1, share * 1.25)));
+    deep.position.copy(
+      from
+        .normalize()
+        .applyQuaternion(part)
+        .multiplyScalar(surface + above)
+        .add(middle),
+    );
+    const soon = smooth(Math.min(1, share * 1.6));
+    deep.fov = field + (FIELD_OF_VIEW - field) * soon;
+    deep.setViewOffset(this.aspect, 1, aside * (1 - soon), 0, this.aspect, 1);
+    // From straight above the pole, up in the picture isn't up in the scene. It becomes that on the way, without a jerk.
+    deep.up.copy(up).applyQuaternion(part).lerp(UP, soon);
+    deep.lookAt(target.clone().lerp(look, soon));
+    deep.up.copy(UP);
+    this.changed();
+  }
+
+  /** Whether the camera is on a way of its own, and hasn't come back. */
+  get away(): boolean {
+    return this.departure !== null;
+  }
+
+  /**
+   * Takes the camera part of the way to another place, in a straight line, looking at `look` in the end. With a share of 0 it is
+   * where it was. On a narrow stage it sees a wider angle, as in the named views. Until `comeBack`, the learner can't turn the scene.
+   */
+  approach(share: number, to: Vector3, look: Vector3): void {
+    const { deep } = this;
+    const { place, target, field, aside } = this.leave();
+    const part = smooth(Math.min(1, Math.max(0, share)));
+    const end =
+      2 *
+      MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2)) * Math.max(1, 1.5 / this.aspect)));
+    deep.position.lerpVectors(place, to, part);
+    deep.fov = field + (end - field) * part;
+    deep.setViewOffset(this.aspect, 1, aside * (1 - part), 0, this.aspect, 1);
+    deep.lookAt(target.clone().lerp(look, part));
+    this.changed();
+  }
+
+  /** Remembers where the camera sets off, once for each way. */
+  private leave(): Departure {
+    const { deep, orbit } = this;
+    if (!this.departure) {
+      const view = this.current;
+      if (this.camera !== deep) this.takeOver();
+      this.departure = {
+        view,
+        place: deep.position.clone(),
+        up: UP.clone().applyQuaternion(deep.quaternion),
+        target: orbit.target.clone(),
+        field: deep.fov,
+        aside: deep.view?.enabled ? deep.view.offsetX : 0,
+      };
+      orbit.enabled = false;
+    }
+    return this.departure;
+  }
+
+  /** Whether the learner can turn the scene. Not while something else is on the same canvas. */
+  set awake(awake: boolean) {
+    this.orbit.enabled = awake;
+  }
+
+  /** Puts the camera back to where it set off. */
+  comeBack(): void {
+    if (!this.departure) return;
+    const { view, place, target, field, aside } = this.departure;
+    this.departure = null;
+    this.orbit.enabled = true;
+    if (view !== BY_HAND) {
+      this.show(view);
+      return;
+    }
+    this.current = view;
+    this.orbit.target.copy(target);
+    this.deep.position.copy(place);
+    this.deep.fov = field;
+    this.deep.setViewOffset(this.aspect, 1, aside, 0, this.aspect, 1);
+    this.deep.lookAt(target);
+    this.changed();
   }
 
   /** Which way is right, up and toward the viewer, for saying directions in words. */
@@ -102,11 +252,11 @@ export class Viewpoint {
    * own `halfHeight`. The camera then sees a wider angle and stays where it is, so the perspective, and with it the picture,
    * is the same at every size.
    */
-  private place(camera: PerspectiveCamera | OrthographicCamera, from: Vector3, half: number, halfHeight: number): void {
+  private place(camera: PerspectiveCamera | OrthographicCamera, from: Vector3, half: number, view: View): void {
     this.orbit.object = camera;
     let distance = DISTANCE_FOR_FLAT;
     if (camera === this.deep) {
-      distance = halfHeight / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+      distance = view.fit[1] / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
       this.deep.fov = 2 * MathUtils.radToDeg(Math.atan(half / distance));
       this.deep.updateProjectionMatrix();
     } else {
@@ -116,6 +266,8 @@ export class Viewpoint {
       this.flat.left = -this.flat.right;
       this.flat.updateProjectionMatrix();
     }
+    // Sliding the camera's window keeps the perspective, and the scene still turns about its middle.
+    camera.setViewOffset(this.aspect, 1, (view.aside ?? 0) / (2 * half), 0, this.aspect, 1);
     camera.position.copy(this.orbit.target).addScaledVector(from.normalize(), distance);
     camera.lookAt(this.orbit.target);
     this.changed();
@@ -124,8 +276,7 @@ export class Viewpoint {
   /** Turning a flat view by hand would lose its point, so it becomes the 3D view, from the same side and at the same size. */
   private takeOver(): void {
     const view = this.views[this.current];
-    if (view?.flat)
-      this.place(this.deep, this.flat.position.clone().sub(this.orbit.target), this.flat.top, view.fit[1]);
+    if (view?.flat) this.place(this.deep, this.flat.position.clone().sub(this.orbit.target), this.flat.top, view);
     this.current = BY_HAND;
   }
 }

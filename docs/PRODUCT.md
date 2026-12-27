@@ -75,6 +75,8 @@ as a flat panel inside a 3D lab.
 | 3D | Crystal lattices, molecular geometry | Coordination and planes are spatial | Down a crystal axis |
 | 3D | Polarisation and EM waves | E, B and k are mutually perpendicular | Isometric |
 | 3D | Inclined orbits, seasons, eclipses | The tilt is the concept | Edge-on and pole-on |
+| 3D | Slingshot past a planet | The pull can throw the probe out of the planets' plane | Isometric and edge-on |
+| 3D | Rainbow | Each ray stays flat in its drop, but the light leaves as a cone and the bow is seen from inside it | Isometric, with a flat side view of one drop |
 | 2.5D | Lens and mirror bench | Rays lie in one plane; 3D only shows the apparatus | Side, orthographic |
 | 2.5D | Ripple tank, double slit | A height field on a plane; full 3D hides the far fringes | Top, orthographic |
 | 2.5D | Capacitors, dielectrics, induction coils | The interior matters, so cut it open | Section cut |
@@ -85,23 +87,43 @@ as a flat panel inside a 3D lab.
 | 2D | Projectiles without spin or wind | Motion stays in a vertical plane | None |
 | 2D | Gas laws, decay, pH, equation balancing | Counts and ratios, not geometry | None |
 
+The table sorts topics, not labs. A flat topic can still have a question that isn't flat: `gas` shows balls that fly through
+a box, and not the graph of a law. Labs whose motion stays in one plane, such as `drone`, `artery` or `boom`, open in 3D like
+all others and have a flat view that is drawn to scale.
+
 **Limit set by live computation:** field labs need shapes with an axis of symmetry (spheres, discs, rods). Lopsided 3D
 shapes have no live solver yet, so they stay out of the first catalogue. See [PHYSICS.md](PHYSICS.md#field-grids).
 
-## First five labs
+## The labs
 
-The labs and their order are a working default, and so are the real-world examples after lab 1. Gates are in
+There are 55, under ten subjects: electricity and magnetism, motion and forces, flight with wind and water, light, waves and
+signals, heat and engines, atoms and chemistry, space, Earth and weather, and the body. On 2026-12-26 the owner asked for
+50 more than the five below, mostly physics. How they were chosen is in [LABS.md](LABS.md).
+
+### The first five
+
+The owner chose labs 3 and 4, and the real-world examples for labs 2 and 5. The rest is a working default. Gates are in
 [ROADMAP.md](ROADMAP.md).
 
 | # | Lab | Class | The idea | In the real world |
 | --- | --- | --- | --- | --- |
 | 1 | Charged particle in a magnetic field | 3D | Steer it in an even field | The northern lights |
-| 2 | Gyroscope and free rotation | 3D | Spin a wheel and push it | Turning a space telescope without fuel |
-| 3 | Lens and mirror bench | 2.5D | Bend light with one lens | Correcting short sight with glasses |
-| 4 | Collision track | 2.5D | Two carts on a track | A Newton's cradle, or curling stones |
-| 5 | Electric field and Gaussian surface | 3D | Charges and a surface around them | Why a car protects you from lightning |
+| 2 | Gyroscope and free rotation | 3D | Spin a wheel and push it | Turn the space station without fuel |
+| 3 | Rainbow | 3D | Shine light into one drop of water | Stand in front of a rain shower and find the bow |
+| 4 | Gravity slingshot | 3D | Throw a ball past a heavy moving one | Fly a probe past Jupiter and over the Sun's poles |
+| 5 | Metal in an electric field | 3D | A charged ball next to a hollow one, of metal or plastic | A plane in a thunderstorm |
 
-Lab 5's car is a lopsided shape with no live solver yet, so it needs a simplified rounded shell that says it is one.
+Lab 2's station tilts wheels that spin at a steady speed, which is what part 1 teaches. In 2007 NASA
+[turned it 180 degrees that way](https://ntrs.nasa.gov/citations/20080012664), with no fuel. The lab has to say that the
+wheels have a limit, and that the station normally has thrusters to help. A telescope like Hubble
+[speeds its wheels up and down](https://science.nasa.gov/mission/hubble/observatory/design/pointing-control/) instead,
+which is a different idea.
+
+Lab 5 was planned as "Electric field and Gaussian surface". It shows why metal keeps a field out, because that is what the
+plane needs. A lab about flux through a closed surface isn't built.
+
+Its plane is solved in one flat slice through the cloud, the plane and the ground, and the lab says so. The hollow metal
+ball in part 1 is a full 3D calculation.
 
 ## PhET as the benchmark
 
@@ -136,7 +158,7 @@ marketing.
 
 Owner's call:
 
-- [ ] **Subjects:** all five first labs are physics. When do chemistry, biology or astronomy start?
+- [x] **Subjects:** physics first, with some astronomy, chemistry, Earth science and the body (2026-12-26).
 - [ ] **Business model:** free, paid, or a mix?
 - [ ] **Languages** at launch.
 - [ ] **First testers:** where do we find people without a physics background?

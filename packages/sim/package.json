@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./charged-particle": "./src/solvers/charged-particle.ts"
+    "./colour": "./src/colour.ts",
+    "./*": "./src/solvers/*.ts"
   },
   "scripts": {
     "typecheck": "tsc -p . && tsc -p test"

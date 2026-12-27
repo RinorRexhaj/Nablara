@@ -10,20 +10,22 @@ const PARTS = [
 
 export interface PartsProps {
   here: PartName;
+  /** The real world is seen by day. */
+  day?: boolean | undefined;
   pages: Record<PartName, { url: string }>;
   done: Record<PartName, boolean>;
   onOpen: (part: PartName) => void;
 }
 
 /** The two tabs above every lab. They are links, so each part can be opened in a new tab, shared and gone back to. */
-export function Parts({ here, pages, done, onOpen }: PartsProps) {
+export function Parts({ here, day, pages, done, onOpen }: PartsProps) {
   return (
     <nav className="parts" aria-label="Parts of this lab">
       {PARTS.map(({ part, ground, name }, i) => (
         <a
           key={part}
           href={pages[part].url}
-          data-ground={ground}
+          data-ground={day && part === 'world' ? 'day' : ground}
           aria-current={part === here ? 'page' : undefined}
           onClick={(event) => followHere(event, () => onOpen(part))}
         >
@@ -56,6 +58,8 @@ export interface RunBarProps {
   /** What the first button does in this lab, such as "Launch". Where there is room it says "again" too. */
   launch: string;
   playing: boolean;
+  /** Nothing moves by itself in this lab, so there is nothing to run or stop. */
+  still?: boolean;
   onAgain: () => void;
   onPlayOrPause: () => void;
   onStep: () => void;
@@ -69,10 +73,10 @@ export interface RunBarProps {
  * Under the scene: run it, stop it, move it on a little, what is happening in words, and where to go next. Phones show the
  * words under the scene and the rest at the bottom of the screen, where a thumb reaches.
  */
-export function RunBar({ launch, playing, onAgain, onPlayOrPause, onStep, next, children }: RunBarProps) {
+export function RunBar({ launch, playing, still, onAgain, onPlayOrPause, onStep, next, children }: RunBarProps) {
   return (
     <div className="bar">
-      <div className="run">
+      <div className="run" hidden={still}>
         <button type="button" className="btn" onClick={onAgain}>
           <RestartIcon />
           <span>

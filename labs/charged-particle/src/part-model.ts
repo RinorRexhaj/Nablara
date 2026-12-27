@@ -9,8 +9,8 @@ import {
 } from '@nablara/sim/charged-particle';
 
 /** What the page shows. It changes when something changes in kind, never once per frame. */
-export interface Status {
-  params: Readonly<ParticleParams>;
+export interface Status<P = ParticleParams> {
+  params: Readonly<P>;
   paused: boolean;
   /** Nothing moves any more, until the next launch. */
   ended: boolean;
@@ -21,12 +21,26 @@ export interface Status {
   done: ReadonlySet<string>;
 }
 
-export interface Goal<S extends Status> {
+export interface Goal<S> {
   id: string;
   text: string;
   praise: string;
   /** `time` is in simulated seconds since the launch. */
   reached(status: S, time: number): boolean;
+}
+
+/** What the page needs from the model of a part, whatever it is about. */
+export interface Playable<P, S extends Status<P> = Status<P>> {
+  readonly rules: { start: P; goals: readonly Goal<S>[] };
+  getStatus(): S;
+  subscribe(listener: () => void): () => void;
+  /** `sliding`: more values may follow at once. */
+  change(params: Partial<P>, sliding?: boolean): void;
+  /** The slider was let go. */
+  letGo(): void;
+  launch(): void;
+  playOrPause(): void;
+  stepForward(): void;
 }
 
 export interface Rules<S extends Status> {
@@ -46,7 +60,7 @@ export abstract class PartModel<S extends Status = Status> {
   readonly runner: FixedStepRunner<ParticleParams, ParticleState>;
   readonly rules: Rules<S>;
   protected status: S;
-  /** Goals count from the learner's first launch or change, so the flight they find on arrival can't reach one. */
+  /** Goals count from the first flight the learner starts, so the one that runs on arrival can't reach one. */
   private steered = false;
   /** Simulated seconds in one solver step. */
   private readonly dt: number;
@@ -88,6 +102,11 @@ export abstract class PartModel<S extends Status = Status> {
     return this.runner.tick * this.dt;
   }
 
+  /** How many times slower than in nature things move on the page right now. */
+  get slowdown(): number {
+    return this.rules.slowdown;
+  }
+
   /** The magnet's push on the particle divided by its mass, m/s². */
   get push(): Vec3 {
     const { position, velocity } = this.state;
@@ -100,10 +119,19 @@ export abstract class PartModel<S extends Status = Status> {
     this.restart({ ...this.status, paused: false });
   }
 
-  /** Starts again with a new setting. If the part is paused, it stays paused. */
-  change(params: Partial<ParticleParams>): void {
+  /**
+   * Starts again with a new setting. If the part is paused, it stays paused. While someone is `sliding` through values, the
+   * particle waits at its start until they settle on one.
+   */
+  change(params: Partial<ParticleParams>, sliding = false): void {
     this.steered = true;
     this.startOver(params);
+    if (sliding) this.runner.waitUntilSettled();
+  }
+
+  /** The slider was let go, so a particle that waits can set off. */
+  letGo(): void {
+    this.runner.settled();
   }
 
   /** Sends the particle back to the start without the learner having done anything. */
@@ -112,16 +140,26 @@ export abstract class PartModel<S extends Status = Status> {
   }
 
   playOrPause(): void {
+    this.letGo();
     if (this.status.ended) this.launch();
-    else this.update({ ...this.status, paused: !this.status.paused, praise: null });
+    else {
+      if (this.status.paused) this.startByHand();
+      this.update({ ...this.status, paused: !this.status.paused, praise: null });
+    }
   }
 
   /** Pauses, then moves on by a visible amount. */
   stepForward(): void {
     if (this.status.ended) this.restart({ ...this.status, paused: true });
+    this.startByHand();
     this.step();
     this.update({ ...this.status, paused: true, praise: null });
     this.check();
+  }
+
+  /** A flight that waits at its start, as every first one does for people who turn motion off, is theirs once they start it. */
+  private startByHand(): void {
+    this.steered ||= this.runner.tick === 0;
   }
 
   /** Moves on by one frame. Returns how far to blend from the runner's `prev` to its `curr`. */

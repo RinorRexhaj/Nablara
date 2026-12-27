@@ -1,0 +1,40 @@
+# Improvements for later
+
+Things the owner wants better. **Everything open here was approved on 2026-12-27.** The order and the checks are in
+[PLAN-IMPROVEMENTS.md](PLAN-IMPROVEMENTS.md). A new item isn't approved until the owner picks it. Then it gets a plan, or is built straight away if it is small.
+
+How to use it:
+
+- One line for each item: what should be better, and why if that isn't clear. Add the date.
+- Put it under its lab, or under "Every lab".
+- When an item moves into a plan or is built, take it out of here.
+
+## Every lab
+
+- [ ] Try the labs with landscapes on a real Chromebook. Only a desktop computer and an iPhone have been tried. (2026-12-26)
+
+## Better 3D scenes in general
+
+From a list by a 3D game expert that the owner passed on, sorted by what suits these labs. (2026-12-26)
+
+**Tried on the electric car on 2026-12-27:** light, colours of film, surfaces, darker corners and shiny paint. The numbers are in
+[PLAN-IMPROVEMENTS.md](PLAN-IMPROVEMENTS.md#what-came-out). The other labs by day get them one at a time, once the owner has said yes.
+
+**Left out for now:** reflections in the road, puddles, light rays, and shade or motion blur worked out over the whole screen. They cost too much:
+without a graphics chip, the labs with landscapes draw only about 20 to 35 frames a second (**measured**,
+[PLAN-LANDSCAPES.md](PLAN-LANDSCAPES.md)). Simple haze and the blurred wheels stay as they are.
+
+## Single labs
+
+The owner's notes, all from 2026-12-26. *Now* is what the code does today.
+
+Nothing open.
+
+## The site: opening page, page of labs
+
+Nothing yet.
+
+## Already in a plan
+
+Their details are in [PLAN-LANDSCAPES.md](PLAN-LANDSCAPES.md). Don't repeat them here.
+

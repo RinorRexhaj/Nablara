@@ -48,7 +48,11 @@
   --world-ink: #f3f4f2;
   --world-soft: #b9bfc4;
 
-  /* physics, one value per ground */
+  --day: #c3dbea; /* In the real world by day: the sky at the horizon */
+  --day-high: #5f9fd3; /* and straight up */
+  --day-plate: #eef2f4; /* under words in the scene */
+
+  /* physics, one value per ground. By day they are those of the bench, with a white edge in the scene */
   --phys-field-bench: #587692;
   --phys-field-world: #7d9cc2;
   --phys-going-bench: #15171a;
@@ -59,8 +63,11 @@
   --phys-plus-world: #ff7fb3;
   --phys-minus-bench: #006d7a;
   --phys-minus-world: #4fd3e4;
+  --phys-hot-bench: #c4161c; /* heat. Cold things keep the quiet grey of the apparatus */
+  --phys-hot-world: #ff6257;
   --phys-glow: #5cf09c; /* light from oxygen in the air: real light only, never a button or a tick */
   --phys-glow-high: #ff5566; /* the same gas, higher up */
+  --phys-glow-low: #c050ff; /* light from nitrogen, below the green */
 
   /* type */
   --font-head: Barlow, Bahnschrift, "DIN Alternate", Roboto, system-ui, sans-serif;
@@ -88,7 +95,8 @@
   --tap-small: 36px; /* everything else. Its touch area still reaches 44 px */
 }
 
-[data-ground="bench"] {
+[data-ground="bench"],
+[data-ground="day"] {
   --ground: var(--bench);
   --on-ground: var(--bench-ink);
   --on-ground-soft: var(--bench-soft);
@@ -97,8 +105,20 @@
   --push: var(--phys-push-bench);
   --plus: var(--phys-plus-bench);
   --minus: var(--phys-minus-bench);
+  --hot: var(--phys-hot-bench);
+  --glow: var(--phys-glow);
+  --body: var(--bench-body);
+  --line: var(--bench-line);
+  --shade: var(--bench-shade);
+  --land: var(--bench-land);
+  --lit: var(--bench-land);
+  --soft: var(--bench-soft);
+  --ink: var(--bench-ink);
   --ui-focus: #15171a;
   --ui-focus-gap: #ffffff;
+}
+[data-ground="day"] {
+  --ground: var(--day-plate);
 }
 
 [data-ground="world"] {
@@ -110,4 +130,13 @@
   --push: var(--phys-push-world);
   --plus: var(--phys-plus-world);
   --minus: var(--phys-minus-world);
+  --hot: var(--phys-hot-world);
+  --glow: var(--phys-glow);
+  --body: var(--world-body);
+  --line: color-mix(in srgb, var(--world), var(--world-lit) 45%);
+  --shade: color-mix(in srgb, var(--world), var(--world-body) 55%);
+  --land: var(--world-land);
+  --lit: var(--world-lit);
+  --soft: var(--world-soft);
+  --ink: var(--world-ink);
 }

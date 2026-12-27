@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "winter",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_winter.py",
+    "blender": "5.2.1",
+    "from": {
+      "url": "https://www.cgtrader.com/free-3d-models/plant/other/spruce-plant-trees",
+      "sha256": "dd87f12d1d32682414bf5e03d7e9c857b31bacab0761b55ad37a4f4619d90f17",
+      "licence": "CGTrader Royalty Free License (no AI)",
+      "taken": "pictures only: three boughs and six whole trees, with snow that the script adds"
+    }
+  },
+  "glb": {
+    "path": "winter.glb",
+    "maxBytes": 98000
+  },
+  "bounds": {
+    "min": [-0.313, 0, -0.31],
+    "max": [0.3, 1, 0.311],
+    "tolerance": 0.002
+  },
+  "budget": {
+    "triangles": 540,
+    "primitives": 6,
+    "materials": 2,
+    "textureVramBytes": 3000000
+  },
+  "parts": [
+    {
+      "node": "tall",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "full",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "small",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "wood_1",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0"]
+    },
+    {
+      "node": "wood_2",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0"]
+    },
+    {
+      "node": "wood_3",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0"]
+    }
+  ]
+}

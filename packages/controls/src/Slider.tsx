@@ -14,29 +14,32 @@ export interface SliderProps {
   unit: string;
   /** The value in words, for screen readers, when the number and its unit aren't enough. */
   say?: (value: number) => string;
-  onChange: (value: number) => void;
+  /** `sliding`: more values may follow at once, because the slider is being moved. A number that was typed is final. */
+  onChange: (value: number, sliding: boolean) => void;
+  /** The slider was let go. */
+  onLetGo?: () => void;
 }
 
 /**
  * One value, set in either of two ways: a real range input, so arrow keys, Page Up, Page Down, Home and End all work, and
  * a box to type the number in.
  */
-export function Slider({ label, value, min, max, step, ends, unit, say, onChange }: SliderProps) {
+export function Slider({ label, value, min, max, step, ends, unit, say, onChange, onLetGo }: SliderProps) {
   const id = useId();
   const shown = toStep(value, step);
   /** What is in the box while the learner types. */
   const [typed, setTyped] = useState<string | null>(null);
   const [missed, setMissed] = useState(false);
 
-  const change = (to: number) => {
+  const change = (to: number, sliding: boolean) => {
     setMissed(false);
-    if (to !== shown) onChange(to);
+    if (to !== shown) onChange(to, sliding);
   };
   const apply = () => {
     if (typed === null) return;
     setTyped(null);
     const number = Number.parseFloat(typed.replace(',', '.'));
-    change(Number.isNaN(number) ? shown : toStep(Math.min(max, Math.max(min, number)), step));
+    change(Number.isNaN(number) ? shown : toStep(Math.min(max, Math.max(min, number)), step), false);
     setMissed(!(number >= min && number <= max));
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -73,7 +76,8 @@ export function Slider({ label, value, min, max, step, ends, unit, say, onChange
         value={shown}
         aria-valuetext={say?.(shown) ?? `${shown} ${unit}`}
         style={{ '--at': `${((shown - min) / (max - min)) * 100}%` } as CSSProperties}
-        onChange={(event) => change(event.target.valueAsNumber)}
+        onChange={(event) => change(event.target.valueAsNumber, true)}
+        onPointerUp={onLetGo}
       />
       {!missed && (
         <span className="ends" aria-hidden="true">

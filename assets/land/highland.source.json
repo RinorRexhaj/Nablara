@@ -1,0 +1,9 @@
+{
+  "land": {
+    "seamInPicture": 1.18,
+    "seamInHeight": 0.33,
+    "tris": 6336,
+    "degenerateFaces": 0,
+    "facesDown": 0
+  }
+}

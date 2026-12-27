@@ -4,8 +4,12 @@ import type { Solver } from './solver.ts';
 const KEYFRAME_EVERY = 240;
 /** With more snapshots than this, every second one goes. So a run that never ends doesn't fill the memory. */
 const MOST_KEYFRAMES = 512;
+/** The same for labs with a large state, such as a gas or a grid. */
+const MOST_BYTES = 16e6;
 /** A longer frame drops time, so a slow device lags instead of falling further and further behind. */
 const LONGEST_FRAME_SECONDS = 0.1;
+/** How long a value must stay the same before a new run sets off, in real seconds. */
+const SETTLE_SECONDS = 0.3;
 
 /** Owns time. The view asks for two states and a blend factor, never for a step. */
 export class FixedStepRunner<P extends object, S> {
@@ -22,6 +26,8 @@ export class FixedStepRunner<P extends object, S> {
   private readonly seed: number;
   private params: P;
   private accumulated = 0;
+  /** Real seconds until time may pass, while someone is still choosing a value. */
+  private waiting = 0;
   private readonly keyframes = new Map<number, Uint8Array>();
   private keyframeEvery = KEYFRAME_EVERY;
   private inputs: { tick: number; params: Partial<P> }[] = [];
@@ -41,6 +47,7 @@ export class FixedStepRunner<P extends object, S> {
     this.solver.reset(params, this.seed);
     this.tick = 0;
     this.accumulated = 0;
+    this.waiting = 0;
     this.inputs = [];
     this.keyframes.clear();
     this.keyframeEvery = KEYFRAME_EVERY;
@@ -54,12 +61,26 @@ export class FixedStepRunner<P extends object, S> {
     for (const tick of this.keyframes.keys()) if (tick > this.tick) this.keyframes.delete(tick);
     this.inputs.push({ tick: this.tick, params });
     this.solver.setParams(params);
+    this.solver.read(this.curr);
+  }
+
+  /** Time stands still until nothing has changed for a moment. Call it again at every change. */
+  waitUntilSettled(): void {
+    this.waiting = SETTLE_SECONDS;
+  }
+
+  /** Time passes again at once. */
+  settled(): void {
+    this.waiting = 0;
   }
 
   /** Takes the whole steps that fit in this frame. Returns the blend factor between `prev` and `curr`, in [0, 1). */
   advance(frameSeconds: number): number {
-    if (this.playing) {
-      this.accumulated += Math.min(frameSeconds, LONGEST_FRAME_SECONDS) * this.timeScale;
+    // After a stall nobody knows yet whether the value has settled, or how far things should have moved.
+    const passed = Math.min(frameSeconds, LONGEST_FRAME_SECONDS);
+    if (this.playing && this.waiting > 0) this.waiting -= passed;
+    else if (this.playing) {
+      this.accumulated += passed * this.timeScale;
       while (this.accumulated >= this.solver.dt) {
         this.stepOnce();
         this.accumulated -= this.solver.dt;
@@ -95,8 +116,9 @@ export class FixedStepRunner<P extends object, S> {
   }
 
   private store(): void {
-    this.keyframes.set(this.tick, this.solver.snapshot());
-    if (this.keyframes.size <= MOST_KEYFRAMES) return;
+    const snapshot = this.solver.snapshot();
+    this.keyframes.set(this.tick, snapshot);
+    if (this.keyframes.size <= Math.min(MOST_KEYFRAMES, MOST_BYTES / snapshot.byteLength)) return;
     this.keyframeEvery *= 2;
     for (const tick of this.keyframes.keys()) if (tick % this.keyframeEvery) this.keyframes.delete(tick);
   }

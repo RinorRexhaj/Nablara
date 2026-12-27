@@ -2,4 +2,5 @@
 @import "@nablara/controls/base.css";
 @import "@nablara/controls/names.css";
 @import "@nablara/controls/lab.css";
+@import "@nablara/lab/frame.css";
 @import "./platform.css";

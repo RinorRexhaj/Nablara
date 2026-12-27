@@ -16,7 +16,12 @@
     "upAxis": { "const": "+Y" },
     "source": {
       "type": "object", "additionalProperties": false, "required": ["script", "blender"],
-      "properties": { "script": { "type": "string" }, "blender": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "seed": { "type": "integer" } }
+      "properties": { "script": { "type": "string" }, "blender": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }, "seed": { "type": "integer" },
+        "from": {
+          "type": "object", "additionalProperties": false, "required": ["url", "sha256", "licence", "taken"],
+          "description": "A file from elsewhere that the script starts from. It is never committed.",
+          "properties": { "url": { "type": "string", "pattern": "^https://" }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }, "licence": { "type": "string" }, "taken": { "type": "string" } }
+        } }
     },
     "glb": {
       "type": "object", "additionalProperties": false, "required": ["path", "maxBytes"],
@@ -30,16 +35,18 @@
       "type": "object", "additionalProperties": false, "required": ["triangles", "primitives", "materials", "textureVramBytes"],
       "properties": { "triangles": { "type": "integer" }, "primitives": { "type": "integer" }, "materials": { "type": "integer" }, "textureVramBytes": { "type": "integer" } }
     },
+    "attributes": { "type": "array", "items": { "type": "string" }, "description": "What every point must carry besides its place, such as which piece of clothing it belongs to" },
     "parts": {
       "type": "array", "minItems": 1,
       "items": {
         "type": "object", "additionalProperties": false, "required": ["node", "role", "pivot"],
         "properties": {
           "node": { "$ref": "#/definitions/nodeName" },
-          "role": { "enum": ["static", "moving", "anchor", "collider"] },
+          "role": { "enum": ["static", "moving", "anchor", "collider", "bone"] },
           "parent": { "$ref": "#/definitions/nodeName" },
           "pivot": { "$ref": "#/definitions/vec3", "description": "World position in metres at rest, glTF axes" },
           "closed": { "type": "boolean", "default": true },
+          "attributes": { "type": "array", "items": { "type": "string" }, "description": "What every point of this part must carry besides its place, such as the shade of its leaves" },
           "joint": {
             "type": "object", "additionalProperties": false, "required": ["type", "axis", "limits", "drivenBy"],
             "properties": {

@@ -1,0 +1,22 @@
+{
+  "name": "@nablara/labs",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./catalogue": "./src/catalogue.ts",
+    "./*": "./src/*/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p . && tsc -p test"
+  },
+  "dependencies": {
+    "@nablara/controls": "workspace:*",
+    "@nablara/lab": "workspace:*",
+    "@nablara/scene": "workspace:*",
+    "@nablara/sim": "workspace:*",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@types/three": "catalog:"
+  }
+}

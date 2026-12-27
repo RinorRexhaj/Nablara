@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "car",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_car.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "car.glb",
+    "maxBytes": 66000
+  },
+  "bounds": {
+    "min": [-2.29, -0.168, -0.395],
+    "max": [2.31, 1.53, 0.9513],
+    "tolerance": 0.004
+  },
+  "budget": {
+    "triangles": 7600,
+    "primitives": 11,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "floor",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "seat",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "inside",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "corner",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "paint",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "tail",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "panes",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "lamps",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "tyre",
+      "role": "moving",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "spokes",
+      "role": "moving",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "hull",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}
