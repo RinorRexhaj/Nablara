@@ -1,7 +1,8 @@
 import { Land, type LandModel, lawn, plants } from '@nablara/scene/land';
-import { bumps, clouds, GRASS, GRASS_DARK, GroundMesh, PAINT, type Point, scatter } from '@nablara/scene/pieces';
+import { bumps, clouds, GRASS, GroundMesh, PAINT, type Point, relief, scatter } from '@nablara/scene/pieces';
 import {
   BoxGeometry,
+  BufferAttribute,
   type Camera,
   CanvasTexture,
   Color,
@@ -17,6 +18,7 @@ import {
   Vector3,
 } from 'three';
 import { painted } from '../shared/shapes.ts';
+import { Asphalt, across, PICTURE, SHOULDER } from './asphalt.ts';
 import { FAR, MIDDLE, NEAR, SKY, thrice } from './street.ts';
 
 /** What stands beside the road comes again after this many metres. */
@@ -37,9 +39,9 @@ const CORNERS = [
   [-1, 1],
 ] as const;
 
-const ASPHALT = new Color('#74787b');
-const GRAVEL = new Color('#a09a8c');
+const ASPHALT = new Color('#6c6e6f');
 const DRY = new Color('#a9a75c');
+const SHADY = new Color('#3f7029');
 /** A place `out` metres beside the road. The driver's lane is on side 1. */
 const beside = (side: number, out: number) => (side > 0 ? NEAR + out : FAR - out);
 const outOf = (z: number) => Math.max(z - NEAR, FAR - z);
@@ -116,23 +118,29 @@ export class Country extends Group {
   }
 }
 
+/** The road as one sheet with its picture, and white paint on it. */
 function road(): Mesh {
   const ground = new GroundMesh();
   const half = ROUND / 2;
-  const across = 49;
-  const [from, to] = [FAR - 0.55, NEAR + 0.55];
-  const rows = [from, FAR - 0.02, FAR, MIDDLE, NEAR, NEAR + 0.02, to];
+  const along = 25;
+  const rows = [FAR - SHOULDER, MIDDLE, NEAR + SHOULDER];
   ground.sheet(
-    across,
+    along,
     rows.length,
-    (i, j) => [(i / (across - 1) - 0.5) * ROUND, 0, rows[j] as number],
-    (i, j) =>
-      (j < 2 || j > 4 ? GRAVEL : ASPHALT).clone().multiplyScalar(0.95 + 0.1 * bumps((i % (across - 1)) * 1.7, j, 3)),
+    (i, j) => [(i / (along - 1) - 0.5) * ROUND, 0, rows[j] as number],
+    () => ASPHALT,
   );
   // Dashes in the middle, and one line along each edge.
   for (let x = -half; x < half; x += 6) ground.box(x + 1.5, MIDDLE - 0.06, x + 4.5, MIDDLE + 0.06, PAINT, 0.006);
   for (const z of [NEAR - 0.25, FAR + 0.25]) ground.box(-half, z - 0.05, half, z + 0.05, PAINT, 0.006);
-  return ground.mesh();
+  const mesh = ground.mesh();
+  const at = mesh.geometry.getAttribute('position');
+  const uv = new Float32Array(at.count * 2);
+  for (let k = 0; k < at.count; k++) uv.set([at.getX(k) / PICTURE, across(at.getZ(k))], 2 * k);
+  mesh.geometry.setAttribute('uv', new BufferAttribute(uv, 2));
+  mesh.material.dispose();
+  mesh.material = new Asphalt();
+  return mesh;
 }
 
 function field(): Mesh {
@@ -150,14 +158,22 @@ function field(): Mesh {
       },
       (i, j) => {
         const [x, out] = [(i % (across - 1)) * 1.5, rows[j] as number];
-        const color = GRASS_DARK.clone().lerp(GRASS, 1.3 * bumps(x / 2.6, out / 2.1 + 9 * side, 8));
+        const color = SHADY.clone().lerp(GRASS, 1.25 * bumps(x / 2.6, out / 2.1 + 9 * side, 8));
+        color.multiplyScalar(0.8 + 0.45 * bumps(x / 7, out / 5 + 5 * side, 4));
         // The edge is mown and dusty, and taller dry grass stands by the ditch.
-        return color.lerp(DRY, out < 0.6 ? 0.6 : 0.5 * bumps(x / 1.9, out / 1.4 + 9 * side, 12));
+        return color.lerp(DRY, out < 0.6 ? 0.6 : 0.8 * bumps(x / 1.9, out / 1.4 + 9 * side, 12) ** 1.4);
       },
     );
   }
   const mesh = lawn(ground.mesh(), 26 / ROUND);
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = false; // the car’s shadow ends on the road
+  // Clumps, whose sunny side is lighter. They lie farther apart than the blades start again, so no pattern shows.
+  const clumps = relief();
+  clumps.repeat.setScalar(0.54);
+  const look = mesh.material as MeshLambertMaterial;
+  look.normalMap = clumps;
+  look.normalScale.setScalar(0.9);
+  look.addEventListener('dispose', () => clumps.dispose());
   return mesh;
 }
 

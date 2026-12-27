@@ -84,6 +84,8 @@ export const world =
     energy.renderOrder = 5;
     const push = kit.arrow('push', 0.09);
     let [flow, last] = [0, 0];
+    // The car stands still and the road moves, and a turning wheel throws the same shadow. So a new one is only needed when this changes.
+    let shown = '';
     const at = new Vector3();
     // The car is its own pedal: pressed it goes, pulled half a metre forward it gives all it has, and pulled back it brakes.
     kit.hold({
@@ -104,6 +106,9 @@ export const world =
         road.look(kit.camera);
         // Close by, what stands between the motor and the viewer is put away, from whichever side they look.
         const away: Side = !close ? 0 : kit.camera.position.z > 0 ? 1 : -1;
+        const now = `${away} ${p.pedal}`;
+        kit.shading = now !== shown;
+        shown = now;
         body.open(away);
         seats.visible = driver.visible = !close;
         wheels.roll(s.along / slower / CAR.wheel, s.speed / slower / CAR.wheel / 60, away);

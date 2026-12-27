@@ -66,6 +66,11 @@ export class Stage {
     this.renderer.shadowMap.type = PCFShadowMap;
   }
 
+  /** Whether the next picture works its shadows out again, or keeps those of the last one. */
+  set shading(again: boolean) {
+    this.renderer.shadowMap.autoUpdate = again;
+  }
+
   /**
    * Bright light fades out softly toward white, as on film, instead of being cut off. `exposure` makes all of it lighter or darker.
    * Haze and whatever has `toneMapped` off keep their colours.

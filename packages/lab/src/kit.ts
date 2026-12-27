@@ -79,6 +79,11 @@ export class Kit {
   readonly ground: Ground;
   /** Whether things stand in each other's light. */
   shadows = false;
+  /**
+   * Whether the shadows are worked out again for the next picture. Where what throws them hardly moves, a scene turns this off after
+   * each picture, and on again when something changed. That saves a second drawing of it all.
+   */
+  shading = true;
   /** How bright the picture is on film, or 0 for a picture whose colours are drawn as they are. */
   exposure = 0;
   readonly scene = new Scene();
@@ -486,6 +491,7 @@ export class LabScene<P extends object, S extends object> {
     model.advance(seconds);
     this.drawing.draw(model.now, model.getStatus().params, model.time);
     const { camera } = this.viewpoint;
+    this.stage.shading = kit.shading;
     this.stage.render(kit.scene, camera, this.ground);
     kit.names.draw(camera, this.stage.width, this.stage.height, kit.turning);
   }

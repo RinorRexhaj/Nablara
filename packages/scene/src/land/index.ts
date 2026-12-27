@@ -4,14 +4,11 @@ import {
   CanvasTexture,
   ClampToEdgeWrapping,
   Color,
-  DataTexture,
   DoubleSide,
   FrontSide,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
-  LinearFilter,
-  LinearMipmapLinearFilter,
   type Material,
   Matrix4,
   Mesh,
@@ -28,7 +25,7 @@ import {
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { billows, GroundMesh, scatter } from '../pieces/index.ts';
+import { GroundMesh, relief, scatter } from '../pieces/index.ts';
 
 type Light = [red: number, green: number, blue: number];
 /** One set of trees in build_trees.py: two for close by, a simpler one, and three pictures of whole trees. */
@@ -688,40 +685,5 @@ function grass(size = 512): Texture {
   picture.wrapS = picture.wrapT = RepeatWrapping;
   picture.colorSpace = SRGBColorSpace;
   picture.anisotropy = 2;
-  return picture;
-}
-
-/**
- * Clumps of grass, stones and creases, as the way the ground leans at each place. The picture goes on at its edges. Nothing in
- * it is larger than a tenth of it, or its repeats would show on a hill.
- */
-function relief(size = 512): Texture {
-  const high = billows(size, [
-    [11, 0.9],
-    [23, 1],
-    [47, 0.8],
-    [97, 0.6],
-    [193, 0.4],
-  ]);
-  const pixels = new Uint8Array(size * size * 4);
-  const last = size - 1; // `size` is a power of two, so `& last` goes on at the other edge
-  for (let j = 0, k = 0; j < size; j++)
-    for (let i = 0; i < size; i++, k += 4) {
-      const row = j * size;
-      const x = 3.6 * ((high[row + ((i - 1) & last)] as number) - (high[row + ((i + 1) & last)] as number));
-      const y = 3.6 * ((high[((j - 1) & last) * size + i] as number) - (high[((j + 1) & last) * size + i] as number));
-      const long = 127.5 / Math.sqrt(x * x + y * y + 1);
-      pixels[k] = 127.5 + x * long;
-      pixels[k + 1] = 127.5 + y * long;
-      pixels[k + 2] = 127.5 + long;
-      pixels[k + 3] = 255;
-    }
-  const picture = new DataTexture(pixels, size, size);
-  picture.wrapS = picture.wrapT = RepeatWrapping;
-  picture.minFilter = LinearMipmapLinearFilter;
-  picture.magFilter = LinearFilter;
-  picture.generateMipmaps = true;
-  picture.anisotropy = 2;
-  picture.needsUpdate = true;
   return picture;
 }
