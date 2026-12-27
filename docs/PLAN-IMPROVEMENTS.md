@@ -16,7 +16,7 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 | 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls. *Built 2026-12-27. Slower than allowed, and the owner keeps it* | done |
 | 5 | Space station: a detailed station, and its wheels inside it. *Built 2026-12-27, slower than allowed. The owner keeps it* | go on |
 | 6 | Earth: terrain and city lights. *Built 2026-12-27, with three maps that the owner allowed to download* | go on |
-| 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"* | go on |
+| 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"*. *The roller coaster is built* | go on |
 
 The list has more notes on the plane's shape than step 1 names: wings that blend into the body, round front edges, and windows that lie on the skin.
 They belong to the same shape, so they are done with the gaps.
@@ -191,6 +191,24 @@ is compared with the old flight.
 - **Found on the way:** in six scenes one could zoom into the inside of Earth. The camera now stops outside. For the eclipse, Earth stands beside the middle,
   so the camera keeps off its ball and still comes close to the black spot.
 - **Not good enough yet:** at the closest zoom the terrain is soft, because one dot of the map is 20 km wide. The coasts of the globe are still the coarse outlines.
+
+**Step 7, the roller coaster** (**measured** 2026-12-27, in turns with the old page).
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download | 522 KB | 521 KB | 600 KB |
+| Draw calls | 57 | 54 | 80 |
+| Triangles, with shadows | 90,744 | 96,922 | 100,000 |
+| Pictures in memory | 25.0 MB | 27.6 MB | 32 MB |
+| Without a chip | 48.8 ms | 51.2 ms (5% slower) | 10% slower |
+| With a chip | 2.7 ms | 2.7 ms (3% slower) | 10% slower |
+
+- **Light:** the car's warm sun, 35 degrees high, and the colours of film. The sky gives more light than at the car, or the rails would be nearly black.
+- **Surfaces:** the meadow has dry and lush patches, and short grass along the path. The path is gravel with a ragged edge. The steel shines a little.
+- **Trees:** the honey locusts of the car's road. All in the first version had leaves up to the hills, which was 8,074 triangles too many. Now 12 on the hills have leaves, and the rest are pictures.
+- **An old fault, corrected:** with a tall hill, the last legs had no shadow, because the sun of the lab didn't reach that far.
+- **Not done on purpose:** darker corners and a new train. The tufts of the car's road would be too small to see here.
+- **Not good enough yet:** the pattern of the drawn grass is visible when one looks along the ground, and the train and its riders are still simple shapes.
 
 ## How each item is checked
 

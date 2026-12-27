@@ -37,6 +37,8 @@ interface Trees {
   light: [Light, Light, Light];
   /** A tree is one mesh, with its trunk, and a bush sits on the ground. Otherwise the trunk is a mesh of its own. */
   whole?: boolean;
+  /** The third shape is a bush, not a simpler tree. */
+  bushy?: boolean;
 }
 /** Made in Blender, by the scripts in assets/trees. */
 const TREES = {
@@ -62,6 +64,7 @@ const TREES = {
       [1.2, 1.2, 1.05],
     ],
     whole: true,
+    bushy: true,
   },
   winter: {
     file: new URL('../../../../assets/trees/winter.glb', import.meta.url).href,
@@ -86,6 +89,10 @@ interface Look {
   light: number;
   /** What is lower than this is a bush: its stem is in the ground. */
   bush: number;
+  /** How strong the relief is on the drawn grass near the lab, if not as usual. */
+  turf?: number;
+  /** How bright all leaves are, near and in the pictures, if the sun of the lab is stronger than usual. */
+  leaves?: number;
   /** How many of the nearest trees on the hills are simple ones with leaves. All others are pictures. */
   simple: number;
 }
@@ -95,6 +102,12 @@ const LANDS = {
     land: new URL('../../../../assets/land/valley.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/valley.json', import.meta.url).href,
     look: { trees: TREES.broad, relief: [46, 1], light: 1.25, bush: 4.5, simple: 40 },
+  },
+  /** The same valley in the warmer light of the roller coaster, with the summer trees. */
+  park: {
+    land: new URL('../../../../assets/land/valley.glb', import.meta.url).href,
+    notes: new URL('../../../../assets/land/valley.json', import.meta.url).href,
+    look: { trees: TREES.summer, relief: [46, 0.45], turf: 0.16, light: 1.05, leaves: 0.8, bush: 4.5, simple: 12 },
   },
   alps: {
     land: new URL('../../../../assets/land/alps.glb', import.meta.url).href,
@@ -146,6 +159,7 @@ interface Notes {
   /** In tenths of a metre: x, z and how tall, one tree after the other. */
   trees: number[];
 }
+type Kinds = [LandModel['trees'][number], LandModel['trees'][number], LandModel['trees'][number]];
 /** x, z and how tall, in the units of the scene, and a number of its own. */
 type Tree = readonly [x: number, z: number, tall: number, n: number];
 type Shape = Mesh<BufferGeometry, Material & { map: Texture | null }>;
@@ -368,6 +382,8 @@ export interface LandWishes {
   unit: number;
   /** How far drawn grass lies on the picture, which is too coarse for close by. */
   grass?: number;
+  /** More light on that grass where it is dry or worn. Its picture covers the drawn grass once. */
+  worn?: Texture;
   /** Whether the trees near the lab throw shadows in its sun. */
   shadows?: boolean;
   /** How bright the day is: 1 in the sun, and less under clouds. Trees far away are pictures, which no light reaches. */
@@ -394,7 +410,16 @@ export class Land extends Group {
 
   constructor(
     model: LandModel,
-    { unit, grass = 0, shadows = false, day = 1, simple = model.look.simple, free = () => true, light }: LandWishes,
+    {
+      unit,
+      grass = 0,
+      worn,
+      shadows = false,
+      day = 1,
+      simple = model.look.simple,
+      free = () => true,
+      light,
+    }: LandWishes,
   ) {
     super();
     const { land, heights, form, notes, look } = model;
@@ -443,7 +468,7 @@ export class Land extends Group {
       part.renderOrder = GROUND;
       this.add(part);
     }
-    if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass));
+    if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass, look.turf ?? 0.28, worn));
     const wet = new MeshLambertMaterial({ vertexColors: true });
     for (const lake of notes.lakes) {
       const [x, y, z, halfLong, halfWide] = lake.map((v) => v / 10 / unit) as Notes['lakes'][number];
@@ -531,7 +556,15 @@ export class Land extends Group {
    * Grass on top of the picture, in the picture's own colours. It fades out where the picture is sharp enough. Its inner part
    * is solid, so nothing is worked out for the land underneath.
    */
-  private meadow(map: Texture, rough: Texture, often: number, reach: number, far: number): [Mesh, Mesh] {
+  private meadow(
+    map: Texture,
+    rough: Texture,
+    often: number,
+    reach: number,
+    far: number,
+    strong: number,
+    worn?: Texture,
+  ): [Mesh, Mesh] {
     const size = 256;
     const pen = Object.assign(document.createElement('canvas'), { width: size, height: size }).getContext('2d');
     pen?.drawImage(map.image as ImageBitmap, 0, 0, size, size);
@@ -569,6 +602,12 @@ export class Land extends Group {
       colors.set([paint.getX(k), paint.getY(k), paint.getZ(k), alpha], k * 4);
     }
     mesh.geometry.setAttribute('uv', new BufferAttribute(uv, 2));
+    if (worn) {
+      const once = new Float32Array(at.count * 2);
+      for (let k = 0; k < at.count; k++) once.set([(at.getX(k) / far + 1) / 2, (1 - at.getZ(k) / far) / 2], k * 2);
+      mesh.geometry.setAttribute('uv1', new BufferAttribute(once, 2));
+      worn.channel = 1;
+    }
     mesh.geometry.setAttribute('color', new BufferAttribute(colors, 4));
     mesh.material.dispose();
     const blades = grass();
@@ -576,11 +615,14 @@ export class Land extends Group {
     gentle.repeat.setScalar(often / BLADES);
     const whole = new MeshLambertMaterial({
       map: blades,
-      color: new Color().setScalar(1.75),
+      color: new Color().setScalar(worn ? 1.5 : 1.75),
+      lightMap: worn ?? null,
+      lightMapIntensity: 5,
       vertexColors: true,
       normalMap: gentle,
-      normalScale: new Vector2(0.28, 0.28),
+      normalScale: new Vector2(strong, strong),
     });
+    if (worn) showing(whole, worn);
     const fading = whole.clone();
     Object.assign(fading, { transparent: true, depthWrite: false });
     const row = around * 6;
@@ -610,7 +652,7 @@ export class Land extends Group {
     free: (x: number, z: number) => boolean,
   ): void {
     const isTree = ([, , tall]: Tree) => tall * this.unit > look.bush;
-    const [close, middling, pictures] = look.trees.light;
+    const [close, middling, pictures] = look.trees.light.map((light) => dim(light, look.leaves ?? 1)) as Trees['light'];
     const all: Tree[] = [];
     for (let k = 0; k < trees.length; k += 3) {
       const [x = 0, z = 0, tall = 0] = trees.slice(k, k + 3).map((v) => v / 10 / this.unit);
@@ -624,21 +666,31 @@ export class Land extends Group {
     hills.sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
     const [middle, far] = [hills.slice(0, simple), hills.slice(simple)];
     const every = (list: Tree[], of: number, rest: number) => list.filter(([, , , n]) => n % of === rest);
-    const lists = [every(near, 2, 0), every(near, 2, 1), [...middle, ...all.filter((one) => !isTree(one) && may(one))]];
-    for (const [i, { leaves, stem }] of kinds.entries()) {
-      const list = lists[i] ?? [];
+    const bushes = all.filter((one) => !isTree(one) && may(one));
+    const [wide, high, third] = kinds as Kinds;
+    // The near trees also stand on the hills if the third shape is only a bush, which is on the ground.
+    const { bushy } = look.trees;
+    const lists: [Kinds[number], Tree[], hilly: boolean, Light][] = [
+      [wide, every(near, 2, 0), false, close],
+      [high, every(near, 2, 1), false, close],
+      [wide, bushy ? every(middle, 2, 0) : [], true, close],
+      [high, bushy ? every(middle, 2, 1) : [], true, close],
+      [third, bushy ? bushes : [...middle, ...bushes], true, middling],
+    ];
+    const stands = bushy ? () => true : isTree;
+    for (const [{ leaves, stem }, list, hilly, light] of lists) {
       if (!list.length) continue;
-      const parts = [row(list, leaves, leafy(green(), leaves, i < 2 ? close : middling), this.height, isTree)];
+      const parts = [row(list, leaves, leafy(green(), leaves, light), this.height, stands)];
       if (stem) {
         const stems = row(list, stem, new MeshLambertMaterial({ vertexColors: true }), this.height, isTree);
-        stems.castShadow = shadows && i < 2;
+        stems.castShadow = shadows && !hilly;
         parts.push(stems);
       }
       this.add(...parts);
       const feet = Float32Array.from(list, ([x, z]) => this.height(x, z));
       for (const trees of parts) this.leafy.push({ trees, still: Float32Array.from(trees.instanceMatrix.array), feet });
       // Hills far away are lower in a flat view, and nothing may float above them.
-      if (i === 2) this.onHills.push(...parts);
+      if (hilly) this.onHills.push(...parts);
     }
     for (const [i, picture] of woods.entries()) {
       const list = every(far, 3, i);

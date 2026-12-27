@@ -1,20 +1,9 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { Land, type LandModel } from '@nablara/scene/land';
-import {
-  bumps,
-  clouds,
-  GRASS,
-  GRASS_DARK,
-  GroundMesh,
-  meadow,
-  ridges,
-  scatter,
-  soil,
-  terrain,
-  trees,
-} from '@nablara/scene/pieces';
+import { bumps, clouds, GroundMesh, meadow, ridges, scatter, soil, terrain, trees } from '@nablara/scene/pieces';
 import { type LoopParams, type LoopState, layTrack, onTrack, type Track } from '@nablara/sim/loop';
 import { Color, Group, type OrthographicCamera, Vector3 } from 'three';
+import { MEADOW, path, worn } from './ground.ts';
 import { LINKS, links } from './rails.ts';
 import { BigWheel, GROUND, Steel, station, Train } from './ride.ts';
 
@@ -35,7 +24,21 @@ type Maker = SceneMaker<LoopParams, LoopState>;
 export const world =
   (valley: LandModel | null): Maker =>
   (kit) => {
-    kit.daylight({ sun: [-3.5, 5, 4.5], middle: [-0.6, 1.6, -0.8], reach: 6.5, clear: 16, gone: 80, map: 2048 });
+    kit.daylight({
+      sun: [-3.9, 4, 4.2],
+      middle: [-2.6, 1.8, -0.8],
+      reach: 9,
+      clear: 16,
+      gone: 80,
+      map: 2048,
+      exposure: 1.05,
+      shine: 4.1,
+      sunlight: 0xffeccb,
+      fill: 1.6,
+      soft: 3,
+      above: 0xc9deff,
+      below: 0x8f8d6c,
+    });
     kit.add(
       ridges(
         [
@@ -53,10 +56,10 @@ export const world =
         [30, 16, 44, 24],
         [-24, 17, 46, 24],
       ]),
-      path(),
-      soil(FLOOR, 7),
+      path(FLOOR + 0.012),
+      soil(FLOOR, 7, 120, 0x6f6350),
     );
-    const land = valley ? kit.add(new Land(valley, { unit: UNIT, grass: 15, shadows: true })) : null;
+    const land = valley ? kit.add(new Land(valley, { unit: UNIT, grass: MEADOW, worn: worn(), shadows: true })) : null;
     if (!land) simple(kit);
     const wheel = new BigWheel();
     const stands = (land ? land.height(...WHEEL) : low(...WHEEL)) + 2.95;
@@ -133,37 +136,6 @@ function simple(kit: Parameters<Maker>[0]) {
   for (const part of grove.children) part.castShadow = true;
   const beyond = wood.filter(([x, z]) => !near(x, z)).slice(0, 80);
   kit.add(grove, trees(beyond, 0, low));
-}
-
-/** A way of sand all around the ride, with a hem of darker grass. */
-function path() {
-  const flat = new GroundMesh();
-  const [pieces, left, right, back, front] = [150, -17, 12, -3.75, 2.9];
-  const around = (front - back) / 2;
-  /** The middle of the way: two long sides and two half rounds, and a little to and fro. */
-  const at = (i: number): [number, number] => {
-    const turn = (2 * Math.PI * (i % pieces)) / pieces;
-    const [x, z] = [Math.cos(turn), Math.sin(turn)];
-    const round = (v: number) => Math.sign(v) * Math.abs(v) ** 0.5;
-    const sway = 0.5 * (bumps(5 + 4 * x, 5 + 2.5 * z, 2) - 0.5);
-    return [(left + right) / 2 + ((right - left) / 2) * round(x), (front + back) / 2 + (around + sway) * round(z)];
-  };
-  for (const [wide, color, y] of [
-    [0.42, GRASS_DARK.clone().lerp(GRASS, 0.3), 0.006],
-    [0.34, SAND, 0.012],
-  ] as const)
-    flat.sheet(
-      pieces + 1,
-      2,
-      (i, j) => {
-        const [[x, z], [a, b], [c, d]] = [at(i), at(i + pieces - 1), at(i + 1)];
-        const long = Math.hypot(c - a, d - b) || 1;
-        const side = (wide / 2) * (j ? 1 : -1);
-        return [x - ((d - b) / long) * side, FLOOR + y, z + ((c - a) / long) * side];
-      },
-      (i) => color.clone().multiplyScalar(0.95 + 0.08 * scatter(i % pieces, 3)),
-    );
-  return flat.mesh();
 }
 
 function pond() {

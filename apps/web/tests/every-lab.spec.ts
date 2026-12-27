@@ -219,7 +219,7 @@ for (const { who, id, file, count, least } of [
 
 // The lab, and its files from Blender: the land and the trees.
 for (const [id, land, trees] of [
-  ['coaster', 'valley', 'trees'],
+  ['coaster', 'valley', 'summer'],
   ['skater', 'alps', 'winter'],
   ['motor', 'country', 'summer'],
   ['plane', 'highland', 'trees'],

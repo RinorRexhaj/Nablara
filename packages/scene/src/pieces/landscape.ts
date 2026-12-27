@@ -179,8 +179,8 @@ export function ridges(rows: readonly Ridge[], y = 0, waves = 9): Group {
 }
 
 /** What a flat view from the side sees under the ground: the land, cut through at `z`. */
-export function soil(y: number, z: number, wide = 120): Mesh {
-  const cut = new Mesh(new PlaneGeometry(wide, 24), new MeshLambertMaterial({ color: 0x8b7a5a }));
+export function soil(y: number, z: number, wide = 120, color = 0x8b7a5a): Mesh {
+  const cut = new Mesh(new PlaneGeometry(wide, 24), new MeshLambertMaterial({ color }));
   cut.position.set(0, y - 12.01, z);
   return cut;
 }

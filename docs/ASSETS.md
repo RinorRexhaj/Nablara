@@ -163,7 +163,7 @@ that holds a wheel, and a wheel. It has 16,020 triangles in 152 KB (**measured**
 kick, `alps` for the skater, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
 
 - **Trees:** `trees` are broadleaf trees that our own script draws: 500 triangles and 86 KB for all kinds together. `summer` stands by the
-  electric car's road: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
+  electric car's road and in the roller coaster's valley: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
   smaller one, or a bush, is for the first hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree
   is 1 m tall, and the page makes it as tall as it needs. Each land names its file.
 - **`summer` and `winter` come from free models by others**, a

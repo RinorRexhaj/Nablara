@@ -13,6 +13,7 @@ import {
   Matrix4,
   Mesh,
   MeshLambertMaterial,
+  MeshPhongMaterial,
   Quaternion,
   SphereGeometry,
   TorusGeometry,
@@ -27,6 +28,8 @@ export const BIGGER = 1.35;
 export const GROUND = -3;
 const RAIL = new Color('#5f4a86');
 const STEEL = new Color('#e9edef');
+/** Paint on steel shines a little in the sun. */
+const GLOSS = { specular: 0x3a3a3a, shininess: 45 };
 const UP = new Vector3(0, 1, 0);
 
 type Point = [number, number, number];
@@ -48,14 +51,14 @@ export function frame(track: Track, along: number, out = new Matrix4()): Matrix4
 
 /** Two rails on a thick pipe, ties, and legs that stand on feet. `lay` builds them anew for another track. */
 export class Steel extends Group {
-  private readonly pipes = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ color: RAIL }));
+  private readonly pipes = new Mesh(new BufferGeometry(), new MeshPhongMaterial({ color: RAIL, ...GLOSS }));
   private readonly ties: InstancedMesh;
   private readonly legs: InstancedMesh;
   private readonly feet: InstancedMesh;
 
   constructor() {
     super();
-    const steel = new MeshLambertMaterial({ color: STEEL });
+    const steel = new MeshPhongMaterial({ color: STEEL, ...GLOSS });
     const tie = [
       rod([0, -0.05, -0.62], [0, -0.62, 0], 0.085, 4),
       rod([0, -0.05, 0.62], [0, -0.62, 0], 0.085, 4),
