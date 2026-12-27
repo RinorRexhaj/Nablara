@@ -42,8 +42,12 @@ function pageOfLabs(main: HTMLElement, field: HTMLInputElement) {
   /** Wide windows show the page from its top. On small ones the field goes to the top, so that more of the cards fits below it. */
   const above = field.closest('.search')?.previousElementSibling;
   const toField = (behavior: ScrollBehavior) => {
-    const past = above ? above.getBoundingClientRect().bottom - main.getBoundingClientRect().top : 0;
-    main.scrollTo({ top: wide.matches ? 0 : main.scrollTop + past, behavior });
+    // In the smallest windows the page itself scrolls (platform.css).
+    const page = document.documentElement;
+    const [scroller, edge] =
+      page.scrollHeight > page.clientHeight ? [page, 0] : [main, main.getBoundingClientRect().top];
+    const past = above ? above.getBoundingClientRect().bottom - edge : 0;
+    scroller.scrollTo({ top: wide.matches ? 0 : scroller.scrollTop + past, behavior });
   };
 
   // Back from a lab brings back what was typed. It stays with this page in the history of the tab, and nowhere else.
@@ -60,7 +64,7 @@ function pageOfLabs(main: HTMLElement, field: HTMLInputElement) {
       stop?.setAttribute('aria-label', none ? `${name.textContent}, no labs found` : name.textContent);
     }
     main.classList.toggle('searching', !!asked);
-    if (asked || main.scrollTop) toField('instant');
+    if (asked || main.scrollTop || scrollY) toField('instant');
     follow();
   };
   // One press shows which card it is, the next one opens it. On a phone, the first also puts the keyboard away.

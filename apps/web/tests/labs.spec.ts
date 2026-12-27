@@ -120,6 +120,28 @@ test.describe('the search on the page of labs', () => {
       await expect(page.getByRole('heading', { name: 'Space', exact: true })).toBeInViewport();
     });
 
+  for (const viewport of [PHONE, { width: 640, height: 400 }, { width: 320, height: 256 }])
+    test(`on small screens typing takes the field to the top, at ${viewport.width} × ${viewport.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(LABS);
+      await button(page, 'Menu').click();
+      await button(page, 'Find').click();
+      await page.keyboard.type('moon');
+      await expect(cards(page)).toHaveCount(3);
+      const top = () => field(page).evaluate((field) => field.getBoundingClientRect().top);
+      await expect.poll(top).toBeLessThan(90);
+      await expect(field(page)).toBeInViewport({ ratio: 1 });
+      await expect(cards(page).first()).toBeInViewport();
+      await page.keyboard.press('Enter');
+      const under = await page.locator('.card a:focus').evaluate((link) => {
+        const { left, top } = link.getBoundingClientRect();
+        return !!document.elementFromPoint(left + 5, top + 5)?.closest('.search');
+      });
+      expect(under).toBe(false);
+    });
+
   test('from the keyboard: Enter goes to the best card, and once more opens it. Back keeps the search', async ({
     page,
   }) => {

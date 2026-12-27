@@ -64,8 +64,9 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.searching {
-  scroll-padding-top: 92px;
+/* What the keyboard goes to stops below the field. As a padding of the page, this would also push the field itself down. */
+.searching :is(h2, .card a) {
+  scroll-margin-top: 92px;
 }
 .searching .search {
   position: sticky;
