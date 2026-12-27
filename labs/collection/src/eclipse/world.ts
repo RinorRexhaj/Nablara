@@ -11,8 +11,10 @@ import {
   MeshBasicMaterial,
   RingGeometry,
 } from 'three';
+import { GLOBE } from './place.ts';
 
-const [X, R] = [-1.2, 1.35];
+const { radius: R } = GLOBE;
+const [X] = GLOBE.at;
 /** The Sun as the watcher sees it. */
 const SKY = { x: 1.75, y: 0.1, r: 0.55 };
 const [OUT, ROUND] = [26, 72];

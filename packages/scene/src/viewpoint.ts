@@ -28,6 +28,21 @@ export interface ViewpointOptions {
   farthest?: number;
   /** Whether the scene can be seen from under its middle. Not when it stands on a floor. */
   fromBelow?: boolean;
+  /** Something round beside the middle, such as Earth. The learner can zoom close to it, but never into it. */
+  ball?: Ball;
+}
+
+export interface Ball {
+  at: Triple;
+  radius: number;
+}
+
+/** How far from `middle` a camera has to be in the direction `way`, so that it stands outside the ball, with a little room. */
+export function outside({ at, radius }: Ball, middle: Vector3, way: Vector3): number {
+  const from = middle.clone().sub(new Vector3(...at));
+  const along = from.dot(way);
+  const root = along * along - from.lengthSq() + (radius * 1.04) ** 2;
+  return root > 0 ? Math.max(0, Math.sqrt(root) - along) : 0;
 }
 
 /** What `current` is after the learner turns the scene by hand. */
@@ -71,7 +86,7 @@ export class Viewpoint {
   /** `changed` runs when the picture must be drawn again, and `settled` when the viewer's directions are new. */
   constructor(
     canvas: HTMLElement,
-    { views, middle, nearest = 1, farthest = 12, fromBelow = false }: ViewpointOptions,
+    { views, middle, nearest = 1, farthest = 12, fromBelow = false, ball }: ViewpointOptions,
     changed: () => void,
     settled: () => void,
   ) {
@@ -86,8 +101,18 @@ export class Viewpoint {
     this.orbit.maxPolarAngle = fromBelow ? Math.PI - 0.15 : Math.PI / 2;
     this.orbit.maxDistance = farthest;
     this.orbit.addEventListener('start', () => this.takeOver());
-    this.orbit.addEventListener('change', changed);
+    this.orbit.addEventListener('change', () => {
+      if (ball) this.stepOutOf(ball);
+      changed();
+    });
     this.orbit.addEventListener('end', settled);
+  }
+
+  private stepOutOf(ball: Ball): void {
+    const { position } = this.deep;
+    const way = position.clone().sub(this.orbit.target);
+    const [now, least] = [way.length(), outside(ball, this.orbit.target, way.normalize())];
+    if (this.camera === this.deep && now < least) position.copy(this.orbit.target).addScaledVector(way, least);
   }
 
   get camera(): PerspectiveCamera | OrthographicCamera {

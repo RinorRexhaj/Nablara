@@ -5,8 +5,9 @@
 heights.nc  ETOPO 2022, thinned to 3 minutes of arc, from NOAA (CC0):
             https://oceanwatch.pifsc.noaa.gov/erddap/griddap/ETOPO_2022_v1_60s.nc?z[(-89.99):3:(89.99)][(0.0084):3:(359.99)]
 land.jpg    Blue Marble Next Generation, July 2004, from NASA Earth Observatory:
-            .../bmng/bmng-base/july/world.200407.3x5400x2700.jpg
-lights.jpg  Black Marble 2016, grey, from NASA Earth Observatory: .../144897/BlackMarble_2016_01deg_gray.jpg
+            https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x5400x2700.jpg
+lights.jpg  Black Marble 2016, grey, from NASA Earth Observatory:
+            https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray.jpg
 
 It writes three grey pictures as WebP:
   relief  the land: 128 is plain land, lighter is desert, ice and ridges, darker is forest and valleys. No light from one side,

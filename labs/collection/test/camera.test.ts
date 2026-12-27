@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { outside } from '@nablara/scene/viewpoint';
 import { type BufferGeometry, type Mesh, Vector3 } from 'three';
 import motor from '../src/motor/index.ts';
 import { simple } from '../src/motor/simple.ts';
@@ -25,6 +26,24 @@ test('nobody can zoom into Earth where it fills the middle of the scene', () => 
   assert.equal(found.length, inside.length, PARTS.map(({ name }) => name).join('; '));
   // Earth is one unit in radius there. A little room is left for its mountains, its air and the camera itself.
   for (const { name, part } of found) assert.ok((part.nearest ?? 1) >= 1.5, name);
+});
+
+test('close to the eclipse, the camera comes near but never stands inside Earth', () => {
+  const { ball, middle = [0, 0, 0], nearest = 1 } = PARTS.find(({ name }) => name === 'eclipse, world')?.part ?? {};
+  assert.ok(ball);
+  const [earth, target] = [new Vector3(...ball.at), new Vector3(...middle)];
+  let closest = Number.POSITIVE_INFINITY;
+  for (let around = 0; around < 360; around += 5)
+    for (let up = -80; up <= 80; up += 10) {
+      const way = new Vector3().setFromSphericalCoords(1, ((90 - up) * Math.PI) / 180, (around * Math.PI) / 180);
+      const away = target
+        .clone()
+        .addScaledVector(way, Math.max(nearest, outside(ball, target, way)))
+        .distanceTo(earth);
+      assert.ok(away > 1.03 * ball.radius, `inside from ${around}°, ${up}°`);
+      closest = Math.min(closest, away);
+    }
+  assert.ok(closest < 1.2 * ball.radius, 'the black spot is small, so one has to come close');
 });
 
 test('the car says in every view how much slower its motor is drawn', () => {

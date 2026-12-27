@@ -114,7 +114,8 @@ as it is in the list.
 
 - The space station's wheels stand where its bearings are, and no arrow of a wheel runs into the housing or the next wheel. If its file is lost, a plain station is drawn.
 
-- No city shines where the sun is up, for four suns and three turns of Earth. Without its pictures, Earth is drawn from its outlines.
+- No city shines where the sun is up, for four suns and three turns of Earth. Without its pictures, or when they never arrive, Earth is drawn from
+  its outlines. A single town counts, also at the edge of a piece. Close to the eclipse, the camera never stands inside Earth.
 
 ## Visual gates
 

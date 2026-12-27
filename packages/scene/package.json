@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./viewpoint": "./src/viewpoint.ts",
     "./earth": "./src/earth/index.ts",
     "./earth/pictures": "./src/earth/pictures.ts",
     "./earth/map": "./src/earth/map.ts",

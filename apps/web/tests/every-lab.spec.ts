@@ -185,6 +185,12 @@ test('Earth has city lights by night, and without its pictures the lab still run
   }
 });
 
+test('Earth comes from its outlines when its pictures never arrive', async ({ page }) => {
+  await page.route(/\/(relief|lights)-.*\.webp$/, () => {}); // no answer at all
+  await page.goto('/labs/orbit/');
+  await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 15_000 });
+});
+
 // Without its model the lab still runs, so nobody would notice if the file was missing from the site.
 for (const { who, id, file, count, least } of [
   { who: 'the kicker', id: 'freekick', file: 'figure', count: 1, least: 4000 },

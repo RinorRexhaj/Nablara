@@ -1,6 +1,7 @@
 import { lab, part } from '@nablara/lab/define';
 import { CITIES_ARE, EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import { fullShadow, NodeSolver, ShadowSolver } from '@nablara/sim/moon';
+import { GLOBE } from './place.ts';
 
 const DEG = Math.PI / 180;
 const EARTH = 6.371e6;
@@ -187,7 +188,7 @@ export default lab({
       { name: '3D', from: [0.12, 0.1, 1.6], fit: [3.1, 1.75] },
       { name: 'From the Sun', from: [0, 0, 1], fit: [3.1, 1.7], flat: true },
     ],
-    nearest: 1.8,
+    ball: GLOBE,
     unseen:
       'Earth in full sunlight, with the shadow of the Moon moving over it: a wide pale shadow with a small black spot in its middle. Beside it, the Sun is slowly covered by the Moon, until only its glow is left.',
     simplified: [

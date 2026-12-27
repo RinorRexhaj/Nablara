@@ -428,11 +428,11 @@ export class LabScene<P extends object, S extends object> {
       },
       lost: () => events.onLost(),
     });
-    const { views, middle = [0, 0, 0], nearest, farthest = 20, fromBelow } = model.part;
+    const { views, middle = [0, 0, 0], nearest, farthest = 20, fromBelow, ball } = model.part;
     const tell = () => events.onView(this.viewpoint.current, this.viewpoint.axes());
     this.viewpoint = new Viewpoint(
       this.stage.canvas,
-      { views, middle, farthest, ...(nearest && { nearest }), ...(fromBelow && { fromBelow }) },
+      { views, middle, farthest, ...(nearest && { nearest }), ...(fromBelow && { fromBelow }), ...(ball && { ball }) },
       this.stage.invalidate,
       tell,
     );

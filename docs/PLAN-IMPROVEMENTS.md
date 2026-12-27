@@ -170,20 +170,26 @@ is compared with the old flight.
 
 | | Download | Pictures in memory | Without a chip | With a chip |
 | --- | --- | --- | --- | --- |
-| Lab 1, in space | 301 → 426 KB | 10.7 → 21.3 MB | 2% slower | 4% slower |
-| Orbit | 293 → 432 KB | 10.7 → 21.3 MB | 3% slower | the same |
-| Compass | 330 → 464 KB | 10.7 → 21.3 MB | 2% slower | the same |
-| Eclipse | 295 → 433 KB | 10.7 → 21.4 MB | 2% slower | the same |
-| Satellites | 278 → 410 KB | 10.7 → 21.3 MB | 2% slower | 2% slower |
-| Earthquakes | 278 → 410 KB | 10.7 → 21.4 MB | 2% slower | 2% slower |
+| Lab 1, in space | 301 → 426 KB | 10.7 → 13.4 MB | 2% slower | 4% slower |
+| Orbit | 293 → 432 KB | 10.7 → 13.4 MB | 3% slower | the same |
+| Compass | 330 → 464 KB | 10.7 → 13.4 MB | 2% slower | the same |
+| Eclipse | 295 → 433 KB | 10.7 → 13.4 MB | 2% slower | the same |
+| Satellites | 278 → 410 KB | 10.7 → 13.4 MB | 2% slower | 2% slower |
+| Earthquakes | 278 → 410 KB | 10.7 → 13.4 MB | 5% slower | 2% slower |
 | Pendulum | 299 → 379 KB | 10.7 MB, as before | 2% slower | the same |
-| Opening page | 187 → 319 KB | not measured | not timed | not timed |
-| Space station | 403 → **590 KB** | 16.4 → 27.0 MB | **13% faster** | 3% faster |
+| Opening page | 187 → 319 KB | 21.3 → 24.0 MB | not timed | not timed |
+| Space station | 403 → **590 KB** | 16.4 → 19.0 MB | **13% faster** | 3% faster |
 
 - **Space station:** its Earth looks up one picture for each dot where it used to look up five, so it got faster. Its page has only 10 KB left.
 - **City lights:** the pieces of open sea are left out. Before that, they made some labs up to 11% slower. The times with a chip are from before that.
+- **"The idea" pays for it too,** because both parts load together: 80 to 185 KB more. The space station's page with "The idea" has 548 KB.
+- **Waiting:** on a connection of 4 Mbit/s, a page starts 0.1 to 0.5 seconds later. After four seconds without the pictures it starts anyway.
+- **Memory:** the lights take one byte for each dot. With four, lab 1 would have gone over the limit of 32 MB. With its ground and its close view
+  open it has 31.9 MB, so nothing more fits there.
+- **The station against the one before step 5:** 16% slower without a chip, where it was 33% before its Earth got faster.
 - **Lakes:** the outlines had none, so with terrain Lake Victoria was a grey patch. The 21 largest are traced from NASA's picture.
-- **Found on the way:** in five scenes one could zoom into the inside of Earth. The camera now stops outside.
+- **Found on the way:** in six scenes one could zoom into the inside of Earth. The camera now stops outside. For the eclipse, Earth stands beside the middle,
+  so the camera keeps off its ball and still comes close to the black spot.
 - **Not good enough yet:** at the closest zoom the terrain is soft, because one dot of the map is 20 km wide. The coasts of the globe are still the coarse outlines.
 
 ## How each item is checked

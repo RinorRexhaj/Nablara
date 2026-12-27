@@ -18,7 +18,10 @@ const here = new Map<EarthPicture, HTMLImageElement>();
 /** The picture, once `withEarth` has fetched it. Without it, Earth is drawn from its outlines alone. */
 export const earthPicture = (name: EarthPicture): HTMLImageElement | null => here.get(name) ?? null;
 
-/** Waits for a scene and for the pictures that its Earth needs. If one gets lost, the scene still comes. */
+/** Nobody waits longer than this for the pictures, ms. Then Earth is drawn from its outlines alone. */
+const PATIENCE = 4000;
+
+/** Waits for a scene and for the pictures that its Earth needs. If one gets lost or is late, the scene still comes. */
 export async function withEarth<T>(
   scene: Promise<T>,
   names: readonly EarthPicture[] = ['relief', 'lights'],
@@ -29,6 +32,6 @@ export async function withEarth<T>(
     await image.decode();
     here.set(name, image);
   });
-  await Promise.allSettled(fetched);
+  await Promise.race([Promise.allSettled(fetched), new Promise((late) => setTimeout(late, PATIENCE))]);
   return scene;
 }

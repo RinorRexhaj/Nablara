@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Quaternion, Texture, Vector3 } from 'three';
+import { DataTexture, Quaternion, Vector3 } from 'three';
 import { STATION } from '../src/earth/land-below.ts';
 import { lakes } from '../src/earth/map.ts';
-import { CityLights, dark } from '../src/earth/night.ts';
+import { CityLights, dark, litPieces, PIECES } from '../src/earth/night.ts';
 
 const SUNS = [new Vector3(7, 2.2, -3.2), new Vector3(-3, 2, 4), new Vector3(0, 1, 0), new Vector3(3, 3, 1.2)];
 
 test('no city shines where the sun is up, however Earth is turned', () => {
   for (const sun of SUNS)
     for (const turned of [0, 1, 2.5]) {
-      const lights = new CityLights(new Texture(), sun);
+      const lights = new CityLights(
+        { map: new DataTexture(), lit: new Uint8Array(PIECES[0] * PIECES[1]).fill(1) },
+        sun,
+      );
       lights.quaternion.setFromAxisAngle(new Vector3(0.4, 1, 0).normalize(), turned);
       lights.position.set(2, 0, 1);
       lights.scale.setScalar(0.55);
@@ -74,4 +77,17 @@ test('the large lakes are where they should be', () => {
     ['Kansas', -98, 38],
   ] as const)
     assert.equal(inside(x, y), 0, name);
+});
+
+test('a single town counts, and at the edge of a piece it counts for both', () => {
+  const [wide, high] = [192, 128]; // two dots for each piece, both ways
+  const lit = (x: number, y: number) => {
+    const data = new Uint8Array(4 * wide * high);
+    data[4 * (y * wide + x)] = 5;
+    return [...litPieces(data, wide, high).entries()].filter(([, on]) => on).map(([i]) => i);
+  };
+  assert.deepEqual(litPieces(new Uint8Array(4 * wide * high), wide, high).indexOf(1), -1);
+  assert.ok(lit(20, 40).includes(20 * PIECES[0] + 10));
+  assert.ok(lit(20, 40).includes(20 * PIECES[0] + 9));
+  assert.ok(lit(0, 40).includes(20 * PIECES[0] + PIECES[0] - 1), 'Earth is round');
 });

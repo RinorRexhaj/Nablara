@@ -136,7 +136,7 @@ What happens, step by step:
 1. **From space, as now.** The particle lands after 3 seconds, and 56 more follow in the next 5 (measured). The ring of light has to be seen first:
    it shows why the lights are near the poles.
 2. **The way down.** The camera moves towards the green light until it fills the picture, in at most 3 seconds, and comes out under it.
-   It can't fly all the way, because the map of Earth is only outlines and looks empty from close by.
+   It can't fly all the way, because the map of Earth is too coarse from close by. When this was planned it was only outlines. Now one dot of it is 20 km wide.
 3. **"From the ground", a new view. Built.** For now a button leads there, once a particle has landed. Night, snow, a frozen lake, stars, and the curtain over the horizon, slowly waving. The snow and
    the ice take on its colour. The lights have their true height here. From space they are drawn about twice as tall.
 4. **"Up close", a new view. Built.** The air inside the curtain, high above Earth. Electrons come down along the magnet's lines and bump into gas. Oxygen that is

@@ -359,23 +359,24 @@ Intel graphics, 1440 × 900 at pixel ratio 1.5):
 
 | | Opening page | Lab 1, The idea | Lab 1, In the real world |
 | --- | --- | --- | --- |
-| Download, everything (Brotli) | 161 KB | 303 KB | 298 KB |
+| Download, everything (Brotli) | 319 KB | 438 KB | 426 KB |
 | Draw calls | 30 | 16 | 15 |
 | Triangles | up to about 88,000 | about 7,300 | up to about 32,000 |
-| Texture memory | 25 MB | None | 11 MB |
+| Texture memory | 24 MB | None | 13 MB |
 | Our work per frame, median and slowest 1% | 0.3 ms and 0.7 ms | 0.1 ms and 0.3 ms | 0.2 ms and 0.5 ms |
 | The same with the processor slowed 6 times | 2.4 ms and 5.1 ms | 1 ms and 2 ms | 1.6 ms and 3.2 ms |
 | From opening to running, slowed 6 times, no network delay | 3.3 s | 0.9 s | 1.0 s |
 
 The downloads, the triangles, and the work per frame of the opening page and "In the real world" were measured again on
 2026-12-26, with the folded lights and while the other particles come in. How long the graphics chip takes is not in this
-table. The downloads of lab 1 were measured once more that evening.
+table. The downloads and the texture memory were measured again on 2026-12-27, with the pictures of Earth (ASSETS.md). Both parts of a lab load
+together, so "The idea" fetches them too. A page waits at most four seconds for them, then draws Earth from its outlines.
 
 **The northern lights from the ground** (**measured** 2026-12-27 on a fast Windows desktop, 1440 × 900 at pixel ratio 1.5) come on top of
 that page, once a particle has landed: 189 KB, 19 draw calls, up to 36,000 triangles and 12 MB of pictures. While the light changes, our work
 per frame is 0.4 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.7 ms and 5.5 ms, and one notch of the slider takes
 27 ms. Without a graphics chip a frame takes 50 ms during the flight and 40 ms on the ground, where the view of space takes 29 ms.
-"Up close" adds 6 KB and 5 MB of pictures to that (**measured** the same day), and has at most 14 draw calls and 18,000 triangles. Our work per frame is 0.7 ms, and
+With the pictures of Earth, all three views together have 31.9 MB of pictures. "Up close" adds 6 KB and 5 MB of pictures to that (**measured** the same day), and has at most 14 draw calls and 18,000 triangles. Our work per frame is 0.7 ms, and
 1.9 ms in the slowest 1%. Slowed 6 times it is 3.3 ms and 6.7 ms. Without a graphics chip a frame takes 17 ms.
 
 **The other 54 labs** (**measured** 2026-12-26 on a fast Windows desktop; both parts of each, 1440 × 900):

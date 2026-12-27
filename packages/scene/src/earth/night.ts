@@ -1,10 +1,15 @@
 import {
   AdditiveBlending,
   BufferAttribute,
+  Color,
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   Mesh,
   MeshBasicMaterial,
+  RedFormat,
   SphereGeometry,
-  type Texture,
+  SRGBColorSpace,
   Vector3,
 } from 'three';
 
@@ -27,19 +32,54 @@ export function dark(sun: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Which pieces of the ball have a city in them, row after row from the north. Most of Earth is open sea. */
-export function withCities(lights: CanvasImageSource): Uint8Array {
-  const [across, down] = PIECES;
-  const each = 5; // dots of the smaller picture for one piece
-  const [width, height] = [across * each, down * each];
-  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+/** The size of the picture of the lights, in dots. Read smaller, it would lose single towns. */
+const [WIDE, HIGH] = [2048, 1024];
+
+export interface Cities {
+  /** How bright each light is, in one byte. A coloured picture would take four times the memory. */
+  map: DataTexture;
+  /** Which pieces of the ball have a city in them, row after row from the north. Most of Earth is open sea. */
+  lit: Uint8Array;
+}
+
+/** What the shell of lights needs, from their grey picture. */
+export function citiesFrom(lights: CanvasImageSource): Cities | null {
+  const canvas = Object.assign(document.createElement('canvas'), { width: WIDE, height: HIGH });
   const pen = canvas.getContext('2d', { willReadFrequently: true });
-  if (!pen) return new Uint8Array(across * down).fill(1);
-  pen.drawImage(lights, 0, 0, width, height);
-  const { data } = pen.getImageData(0, 0, width, height);
+  if (!pen) return null;
+  pen.drawImage(lights, 0, 0, WIDE, HIGH);
+  const { data } = pen.getImageData(0, 0, WIDE, HIGH);
+  const step = Array.from({ length: 256 }, (_, i) => {
+    const grey = i / 255;
+    return Math.round(255 * new Color().setRGB(grey, grey, grey, SRGBColorSpace).r);
+  });
+  const bright = new Uint8Array(WIDE * HIGH);
+  for (let y = 0; y < HIGH; y++) {
+    const row = (HIGH - 1 - y) * WIDE; // the graphics chip counts the rows from the south
+    for (let x = 0; x < WIDE; x++) bright[row + x] = step[data[4 * (y * WIDE + x)] ?? 0] ?? 0;
+  }
+  const map = new DataTexture(bright, WIDE, HIGH, RedFormat);
+  map.magFilter = LinearFilter;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+  return { map, lit: litPieces(data, WIDE, HIGH) };
+}
+
+/** The same from the dots themselves, four numbers each. A light at the edge of a piece shines into the next one too. */
+export function litPieces(data: ArrayLike<number>, wide: number, high: number): Uint8Array {
+  const [across, down] = PIECES;
   const found = new Uint8Array(across * down);
-  for (let i = 0; i < width * height; i++)
-    if ((data[4 * i] ?? 0) > 1) found[Math.floor(i / width / each) * across + Math.floor((i % width) / each)] = 1;
+  for (let i = 0; i < wide * high; i++) {
+    if ((data[4 * i] ?? 0) <= 4) continue;
+    const [x, y] = [i % wide, Math.floor(i / wide)];
+    for (const dy of [-1, 1])
+      for (const dx of [-1, 1]) {
+        const row = Math.floor((Math.min(high - 1, Math.max(0, y + dy)) / high) * down);
+        found[row * across + Math.floor((((x + dx + wide) % wide) / wide) * across)] = 1;
+      }
+  }
   return found;
 }
 
@@ -51,12 +91,13 @@ export class CityLights extends Mesh<SphereGeometry, MeshBasicMaterial> {
   private readonly now = new Vector3();
   private readonly drawn = new Vector3();
 
-  /** `sun` is the way to the sun in the scene, however Earth is turned. `cities` leaves out the pieces without a light. */
-  constructor(map: Texture, sun: Vector3, cities?: Uint8Array) {
+  /** `sun` is the way to the sun in the scene, however Earth is turned. Pieces without a light are left out. */
+  constructor({ map, lit }: Cities, sun: Vector3) {
     super(
       new SphereGeometry(1.0012, ...PIECES),
       new MeshBasicMaterial({
-        map,
+        // The place for soft shade is the only one that reads a single byte. Here it says how much light there is.
+        aoMap: map,
         // Warm white: orange is for pushes, yellow for energy.
         color: 0xfff0d8,
         vertexColors: true,
@@ -75,7 +116,7 @@ export class CityLights extends Mesh<SphereGeometry, MeshBasicMaterial> {
       const corners = all.slice(i - (i % 3), i - (i % 3) + 3);
       const [east, north] = [0, 1].map((k) => corners.reduce((sum, corner) => sum + uv.getComponent(corner, k), 0) / 3);
       const cell = Math.floor((1 - (north ?? 0)) * down) * across + Math.floor((east ?? 0) * across);
-      return !cities || cities[cell];
+      return lit[cell];
     });
     geometry.setAttribute(
       'color',

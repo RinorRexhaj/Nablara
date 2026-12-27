@@ -1,5 +1,5 @@
 import type { ViewAxes } from '@nablara/controls/directions';
-import type { View } from '@nablara/scene';
+import type { Ball, View } from '@nablara/scene';
 import type { Solver } from '@nablara/sim';
 import type { SceneMaker } from './kit.ts';
 
@@ -72,6 +72,8 @@ export interface Part<P extends object, S extends object> {
   /** What the camera looks at. */
   middle?: readonly [number, number, number];
   nearest?: number;
+  /** Something round beside the middle that nobody should zoom into. */
+  ball?: Ball;
   farthest?: number;
   /** Whether the scene can be seen from under its middle. Not when it stands on a floor. */
   fromBelow?: boolean;

@@ -6,12 +6,12 @@ import {
   Mesh,
   SphereGeometry,
   SRGBColorSpace,
-  Texture,
+  type Texture,
   type Vector3,
 } from 'three';
 import { segments } from '../parts.ts';
 import { lakes, mapTurn, outlines, place } from './map.ts';
-import { CityLights, PIECES, withCities } from './night.ts';
+import { CityLights, citiesFrom, PIECES } from './night.ts';
 import { earthPicture } from './pictures.ts';
 
 export interface GlobeLook {
@@ -43,13 +43,8 @@ export function globe({ facing, up = 'magnet', sea, land, coast, grid, gridOpaci
     segments(gridLines(1.002), grid, gridOpacity),
     segments(coastLines(1.004, !!real), coast, 0.75),
   );
-  if (lights && real?.sun) {
-    const picture = new Texture(lights);
-    picture.colorSpace = SRGBColorSpace;
-    picture.anisotropy = 4;
-    picture.needsUpdate = true;
-    earth.add(new CityLights(picture, real.sun, withCities(lights)));
-  }
+  const cities = lights && citiesFrom(lights);
+  if (cities && real?.sun) earth.add(new CityLights(cities, real.sun));
   return earth;
 }
 
