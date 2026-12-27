@@ -125,7 +125,7 @@ as it is in the list.
   rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, one more
   of the lights in 3D, three of them from the ground and one up close, and one of a flat view turned by hand. The opening page has one, and two of Earth alone, at the end of
   the movement on a wide and on a narrow page. All are taken with the words hidden, because each system has its own font.
-  On the narrow page the words also decide where the picture is, so that test gives its rows a fixed height.
+  On the narrow page the words also decide where the picture is, so that test gives its rows a fixed height. The test of the lights up close does the same with its line of words.
   At most 50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
   2026-12-25). An earlier limit of 0.1% was too loose: it missed a push arrow drawn 10% too long, which
   changed fewer than 170 pixels.

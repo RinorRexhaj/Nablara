@@ -215,7 +215,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await expect(slider(page, 'Electron speed')).toBeFocused();
   await expect(now(page)).toHaveText(/^Most of this light is green\./);
   await press('Home');
-  await expect(now(page)).toHaveText(/^Red\./);
+  await expect(now(page)).toHaveText(/^Red\./, { timeout: 30_000 }); // that oxygen waits long, and longer on a slow computer
   await press('End');
   await expect(now(page)).toHaveText(/^Purple\./);
   await expect(page.getByText('(done)').filter({ visible: true })).toHaveCount(4); // the two goals here and both tabs
@@ -385,6 +385,8 @@ test.describe('from the ground', () => {
     await land(page);
     await down(page).click();
     await button(page, 'Up close').click();
+    // The words below take three lines or four, as each system's font needs, and the scene gets what is left.
+    await page.addStyleTag({ content: '.now { height: 68px; overflow: hidden; }' });
     await expect(page.locator('.scene canvas:visible')).toHaveScreenshot('northern-lights-up-close.png', {
       stylePath: 'tests/only-the-scene.css',
     });

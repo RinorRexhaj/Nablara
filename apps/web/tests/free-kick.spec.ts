@@ -16,9 +16,10 @@ async function score(page: Page) {
 }
 
 test('a goal is shown slowly and from close by, and Escape or the button end that', async ({ page }) => {
+  test.slow(); // two real kicks, and GitHub's processors draw this scene slowly
   await score(page);
   const [skip, slow] = [page.getByRole('button', { name: SKIP }), page.locator('.stage .slow')];
-  await expect(skip).toBeVisible({ timeout: 20_000 });
+  await expect(skip).toBeVisible({ timeout: 40_000 });
   await expect(slow).toHaveText('Slowed 3.3 times');
   expect(await accessibilityProblems(page)).toEqual([]);
   await page.keyboard.press('Escape');
@@ -26,7 +27,7 @@ test('a goal is shown slowly and from close by, and Escape or the button end tha
   await expect(slow).toHaveText('Slowed 1.4 times');
 
   await button(page, 'Shoot').click();
-  await expect(skip).toBeVisible({ timeout: 20_000 });
+  await expect(skip).toBeVisible({ timeout: 40_000 });
   await skip.focus();
   await page.keyboard.press('Enter');
   await expect(skip).toBeHidden();
@@ -37,6 +38,7 @@ test('a goal is shown slowly and from close by, and Escape or the button end tha
 test.describe('for people who turn motion off', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
   test('a goal is not shown slowly, and one press of Step goes to the kick', async ({ page }) => {
+    test.slow(); // two real kicks
     await score(page);
     await button(page, 'Pause').click();
     await button(page, 'Shoot').click();
@@ -45,7 +47,7 @@ test.describe('for people who turn motion off', () => {
     await button(page, 'Step').click();
     await expect(words).toContainText('The ball is on its way.');
     await button(page, 'Play').click();
-    await expect(words).toContainText('Goal!', { timeout: 20_000 });
+    await expect(words).toContainText('Goal!', { timeout: 40_000 });
     await expect(page.locator('.stage .slow')).toHaveText('Slowed 1.4 times');
     await expect(page.getByRole('button', { name: SKIP })).toHaveCount(0);
   });

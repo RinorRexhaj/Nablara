@@ -193,7 +193,7 @@
 /* A long one takes two lines before it runs into the views beside it. */
 @media (min-width: 1000px) and (min-height: 521px) {
   .stage:has(.views button:nth-of-type(3)) > .slow {
-    max-width: calc(100% - 370px);
+    max-width: calc(100% - 430px); /* the views take 382px in a wide font, such as many Linux systems have */
     text-align: right;
     text-wrap: balance;
   }

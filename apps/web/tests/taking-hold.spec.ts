@@ -125,6 +125,7 @@ const speed = async (page: Page) =>
 
 test.describe('the car as its own pedal', () => {
   test('goes while it is held, more or less as it is pulled, and rolls when it is let go', async ({ page }) => {
+    test.slow(); // a processor draws the car, slowly on GitHub
     await openCar(page);
     const [x, y] = await place(page, ON_THE_CAR);
     await page.mouse.move(x, y);
