@@ -302,6 +302,9 @@ test.describe('from the ground', () => {
     const before = { frames: await framesAsked(), picture: await picture() };
     await page.waitForTimeout(500);
     expect(await framesAsked()).toBe(before.frames);
+    // Later, the view up close is made ready, unseen.
+    await page.waitForTimeout(3000);
+    expect(await framesAsked()).toBe(before.frames);
     expect(await difference(page, before.picture, await picture())).toBe(0);
     await step(page, 2);
     expect(await difference(page, before.picture, await picture())).toBeGreaterThan(0.005);

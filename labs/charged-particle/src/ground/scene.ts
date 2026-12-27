@@ -155,8 +155,12 @@ export class GroundScene {
   }
 
   private makeAir(): { scene: AirScene; marks: HeightMarks } {
-    const { canvas, invalidate, width, height } = this.stage;
-    const scene = new AirScene(canvas, invalidate, this.tell);
+    const { canvas, width, height } = this.stage;
+    // Made ready ahead of time, it is not in the picture yet, so there is nothing to draw anew.
+    const changed = () => {
+      if (this.close) this.stage.invalidate();
+    };
+    const scene = new AirScene(canvas, changed, this.tell);
     scene.resize(width, height);
     scene.show();
     return { scene, marks: new HeightMarks(canvas.parentElement as HTMLElement, HEIGHTS) };
