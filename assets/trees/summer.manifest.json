@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "summer",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_summer.py",
+    "blender": "5.2.1",
+    "from": {
+      "url": "https://www.cgtrader.com/free-3d-models/plant/other/xfrogplants-honey-locust-gledista-treiacanthos",
+      "sha256": "2121aeb2691da48da6a6df83abda61023cbb58bdc86bd42b452e50257dbc77cb",
+      "licence": "CGTrader Royalty Free License (no AI)",
+      "taken": "pictures only: six clumps of leaves, a strip of bark and three whole trees"
+    }
+  },
+  "glb": {
+    "path": "summer.glb",
+    "maxBytes": 95000
+  },
+  "bounds": {
+    "min": [-0.5, -0.039, -0.5],
+    "max": [0.5, 1.018, 0.5],
+    "tolerance": 0.002
+  },
+  "budget": {
+    "triangles": 850,
+    "primitives": 6,
+    "materials": 2,
+    "textureVramBytes": 3000000
+  },
+  "parts": [
+    {
+      "node": "wide",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "high",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "bush",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0", "NORMAL", "COLOR_0"]
+    },
+    {
+      "node": "wood_1",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0"]
+    },
+    {
+      "node": "wood_2",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0"]
+    },
+    {
+      "node": "wood_3",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false,
+      "attributes": ["TEXCOORD_0"]
+    }
+  ]
+}

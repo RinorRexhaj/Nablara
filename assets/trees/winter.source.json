@@ -1,0 +1,26 @@
+{
+  "tall": {
+    "tris": 96,
+    "degenerateFaces": 0
+  },
+  "full": {
+    "tris": 96,
+    "degenerateFaces": 0
+  },
+  "small": {
+    "tris": 56,
+    "degenerateFaces": 0
+  },
+  "wood_1": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "wood_2": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "wood_3": {
+    "tris": 4,
+    "degenerateFaces": 0
+  }
+}

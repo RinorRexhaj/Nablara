@@ -127,10 +127,22 @@ triangles in 61 KB, 32 KB as sent (**measured**).
 [`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free
 kick, `alps` for the skater, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
 
-- **Trees:** `trees` are broadleaf trees in summer: 500 triangles and 86 KB for all kinds together. `pines` stand in the snow: 784
-  triangles and 97 KB. Two have leaves on cards, for close by. A smaller one is for the first
-  hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree is 1 m tall, and the page
-  makes it as tall as it needs. Each land names its file.
+- **Trees:** `trees` are broadleaf trees that our own script draws: 500 triangles and 86 KB for all kinds together. `summer` stands by the
+  electric car's road: 840 triangles and 80 KB. `winter` stands in the snow: 260 triangles and 91 KB. In each file two trees are for close by. A
+  smaller one, or a bush, is for the first hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree
+  is 1 m tall, and the page makes it as tall as it needs. Each land names its file.
+- **`summer` and `winter` come from free models by others**, a
+  [honey locust](https://www.cgtrader.com/free-3d-models/plant/other/xfrogplants-honey-locust-gledista-treiacanthos) and a
+  [spruce](https://www.cgtrader.com/free-3d-models/plant/other/spruce-plant-trees). Both are under the
+  [CGTrader Royalty Free License](https://www.cgtrader.com/pages/terms-and-conditions) in its "no AI" form. It allows pictures of a model and changed
+  versions in a product. It forbids passing the model on, and training AI with it. So the scripts take pictures only, the
+  originals are not in this repository, and each manifest holds the address and the checksum of its `.blend` file.
+- **How a free tree gets onto the page:** [`model.py`](../assets/trees/model.py) takes the model apart. For the road,
+  [`build_summer.py`](../assets/trees/build_summer.py) finds the 27 or 28 clumps that the leaves form, takes pictures of six of them, and puts them where the
+  model has its clumps, round a trunk of our own. For the winter, [`build_winter.py`](../assets/trees/build_winter.py) lets 26,000 bits of snow fall on
+  the spruce from all sides and melts them into one cover. Then whole pictures cross each other in the trunk, with boughs in front of them.
+- **To rebuild them,** download the model from its address, check the checksum, and give Blender the file, as at the top of each script. Keep
+  `--disable-autoexec`, because the file isn't ours.
 - **Land:** the valley has 7,832 triangles and 91 KB, the mountains 9,072 and 101 KB, the car's country 5,000 and 86 KB, the plane's
   highland 6,336 and 108 KB, and the turbine's farmland 13,632 and 140 KB. The script raises hills, lets rain wear them down, digs a
   lake, and decides where every tree stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
@@ -143,7 +155,7 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   times in a row.
 - **A block has edges.** The turbine stands on one that is cut out like cake. The page draws the cut sides, with their points exactly
   where the edge of the land has its own, and the water: the script writes down where the stream runs, how wide it is and how high.
-- **Mountains look big because their trees shrink.** The skater's peaks are 12 to 17 m high and 50 m away. The pines get smaller with
+- **Mountains look big because their trees shrink.** The skater's peaks are 12 to 17 m high and 50 m away. The spruces get smaller with
   the distance, so the eye takes them for far away.
 - **Traps:** one dot of a picture of 800 m of land is 1 m wide, so the picture alone is blurred, even far away. A larger picture costs
   a lot and helps little. So code lays a relief of clumps and stones on all of the land, and grass on it close by. Shadows of single leaves cost a lot and
@@ -231,12 +243,13 @@ Stay on `EXT_meshopt_compression`; the newer KHR version was still a release can
 ## Materials and textures
 
 - **Default:** flat material factors, no textures. **Trees and land are the exception**: leaves and ground need a picture. Our own
-  scripts render or paint it. Never use a photo.
+  scripts render or paint it, also from free models. Never put in a photo as it is.
 - **Travels to glTF:** base colour, metallic, roughness, normal, emission and alpha on the Principled BSDF. Clearcoat,
   transmission and sheen travel as extensions.
 - **Doesn't travel:** noise, Voronoi, colour ramps, mix-shader trees, geometry-dependent nodes. Bake them or drop them.
 - **Bake only:** printed labels, wood grain, and ambient occlusion on housings. One 1024 px atlas per lab. For places by day also
-  leaves, whole trees and the ground: 768 px for a land, and 768 × 256 and 256 × 256 px for all trees.
+  leaves, whole trees and the ground: 768 px for a land, and for the trees of a place two pictures,
+  of which the larger is at most 880 × 384 or 688 × 416 px.
 - **Drawn at runtime:** glass, fields, waves, highlights and section-cut caps.
 - **KTX2:** turn it on when a lab's decoded textures pass 16 MB (proposed). It is the only option here that cuts GPU
   memory. Not tested yet (U5).

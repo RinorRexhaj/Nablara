@@ -196,8 +196,8 @@ for (const { who, id, file, count, least } of [
 // The lab, and its files from Blender: the land and the trees.
 for (const [id, land, trees] of [
   ['coaster', 'valley', 'trees'],
-  ['skater', 'alps', 'pines'],
-  ['motor', 'country', 'trees'],
+  ['skater', 'alps', 'winter'],
+  ['motor', 'country', 'summer'],
   ['plane', 'highland', 'trees'],
   ['generator', 'farmland', 'trees'],
   ['freekick', 'valley', 'trees'],
@@ -208,7 +208,9 @@ for (const [id, land, trees] of [
   }) => {
     const arrived: string[] = [];
     page.on('response', (response) => {
-      const name = /\/(valley|alps|country|highland|farmland|trees|pines)-[^/]*\.(glb|json)$/.exec(response.url());
+      const name = /\/(valley|alps|country|highland|farmland|trees|summer|winter)-[^/]*\.(glb|json)$/.exec(
+        response.url(),
+      );
       if (name && response.ok()) arrived.push(`${name[1]}.${name[2]}`);
     });
     await page.addInitScript(countDrawing);

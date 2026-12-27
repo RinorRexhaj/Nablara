@@ -5,7 +5,6 @@ import {
   ClampToEdgeWrapping,
   Color,
   DoubleSide,
-  FrontSide,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -28,7 +27,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GroundMesh, relief, scatter } from '../pieces/index.ts';
 
 type Light = [red: number, green: number, blue: number];
-/** One set of trees in build_trees.py: two for close by, a simpler one, and three pictures of whole trees. */
+/** One set of trees: two for close by, a simpler one or a bush, and three pictures of whole trees. */
 interface Trees {
   file: string;
   near: [string, string];
@@ -36,10 +35,10 @@ interface Trees {
   woods: [string, string, string];
   /** How much light the leaves throw back, near, simple and in the pictures. */
   light: [Light, Light, Light];
-  /** Whether people see the leaves from below too. */
-  bothSides?: boolean;
+  /** A tree is one mesh, with its trunk, and a bush sits on the ground. Otherwise the trunk is a mesh of its own. */
+  whole?: boolean;
 }
-/** Made in Blender: assets/trees/build_trees.py. */
+/** Made in Blender, by the scripts in assets/trees. */
 const TREES = {
   broad: {
     file: new URL('../../../../assets/trees/trees.glb', import.meta.url).href,
@@ -52,17 +51,29 @@ const TREES = {
       [1.55, 1.5, 0.85],
     ],
   },
-  pines: {
-    file: new URL('../../../../assets/trees/pines.glb', import.meta.url).href,
-    near: ['fir', 'spruce'],
-    middle: 'sapling',
-    woods: ['pine_1', 'pine_2', 'pine_3'],
+  summer: {
+    file: new URL('../../../../assets/trees/summer.glb', import.meta.url).href,
+    near: ['wide', 'high'],
+    middle: 'bush',
+    woods: ['wood_1', 'wood_2', 'wood_3'],
     light: [
-      [1.5, 1.5, 1.5],
-      [1.5, 1.5, 1.5],
-      [1.35, 1.35, 1.35],
+      [1.35, 1.42, 1.35],
+      [1.2, 1.3, 1.2],
+      [1.2, 1.2, 1.05],
     ],
-    bothSides: true,
+    whole: true,
+  },
+  winter: {
+    file: new URL('../../../../assets/trees/winter.glb', import.meta.url).href,
+    near: ['tall', 'full'],
+    middle: 'small',
+    woods: ['wood_1', 'wood_2', 'wood_3'],
+    light: [
+      [1.15, 1.15, 1.15],
+      [1.15, 1.15, 1.15],
+      [1.1, 1.1, 1.1],
+    ],
+    whole: true,
   },
 } satisfies Record<string, Trees>;
 
@@ -88,12 +99,12 @@ const LANDS = {
   alps: {
     land: new URL('../../../../assets/land/alps.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/alps.json', import.meta.url).href,
-    look: { trees: TREES.pines, relief: [9, 0.3], light: 1.1, bush: 0, simple: 40 },
+    look: { trees: TREES.winter, relief: [9, 0.3], light: 1.1, bush: 0, simple: 40 },
   },
   country: {
     land: new URL('../../../../assets/land/country.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/country.json', import.meta.url).href,
-    look: { trees: TREES.broad, relief: [30, 1], light: 1.25, bush: 0, simple: 0 },
+    look: { trees: TREES.summer, relief: [30, 1], light: 1.25, bush: 0, simple: 0 },
   },
   highland: {
     land: new URL('../../../../assets/land/highland.glb', import.meta.url).href,
@@ -158,7 +169,7 @@ export interface LandModel {
   /** How high the land is at each point, m. */
   heights: Float32Array;
   /** The two trees for close by, and the simpler one. */
-  trees: { leaves: Pictured; stem: Shape }[];
+  trees: { leaves: Pictured; stem: Shape | null }[];
   woods: Pictured[];
   notes: Notes;
   look: Look;
@@ -206,8 +217,8 @@ function whole(land: Group, wood: Group, notes: Notes, look: Look): LandModel {
     form,
     heights: readHeights(ground, form),
     trees: [...look.trees.near, look.trees.middle].map((name) => ({
-      leaves: pictured(wood, `${name}_leaves`),
-      stem: shape(wood, `${name}_stem`),
+      leaves: pictured(wood, look.trees.whole ? name : `${name}_leaves`),
+      stem: look.trees.whole ? null : shape(wood, `${name}_stem`),
     })),
     woods: look.trees.woods.map((name) => pictured(wood, name)),
     notes,
@@ -524,12 +535,15 @@ export class Land extends Group {
     for (const [i, { leaves, stem }] of kinds.entries()) {
       const list = lists[i] ?? [];
       if (!list.length) continue;
-      const crowns = row(list, leaves, leafy(green(look.trees), leaves, i < 2 ? close : middling), this.height, isTree);
-      const stems = row(list, stem, new MeshLambertMaterial({ vertexColors: true }), this.height, isTree);
-      stems.castShadow = shadows && i < 2;
-      this.add(crowns, stems);
+      const parts = [row(list, leaves, leafy(green(), leaves, i < 2 ? close : middling), this.height, isTree)];
+      if (stem) {
+        const stems = row(list, stem, new MeshLambertMaterial({ vertexColors: true }), this.height, isTree);
+        stems.castShadow = shadows && i < 2;
+        parts.push(stems);
+      }
+      this.add(...parts);
       // Hills far away are lower in a flat view, and nothing may float above them.
-      if (i === 2) this.onHills.push(crowns, stems);
+      if (i === 2) this.onHills.push(...parts);
     }
     for (const [i, picture] of woods.entries()) {
       const list = every(far, 3, i);
@@ -583,17 +597,17 @@ export function plants(
   for (const [i, { leaves, stem }] of kinds.entries()) {
     const list = lists[i] ?? [];
     if (!list.length) continue;
-    group.add(
-      row(list, leaves, leafy(green(look.trees), leaves, dim(look.trees.light[i < 2 ? 0 : 1], day)), height, isTree),
-    );
-    if (i < 2) group.add(row(list, stem, new MeshLambertMaterial({ vertexColors: true }), height, isTree));
+    const light = dim(look.trees.light[i < 2 ? 0 : 1], day);
+    // A bush that sits on the ground is no tree with its stem in it.
+    const stands = look.trees.whole ? () => true : isTree;
+    group.add(row(list, leaves, leafy(green(), leaves, light), height, stands));
+    if (i < 2 && stem) group.add(row(list, stem, new MeshLambertMaterial({ vertexColors: true }), height, isTree));
   }
   return group;
 }
 
 const dim = ([r, g, b]: Light, day: number): Light => [r * day, g * day, b * day];
-const green = ({ bothSides }: Trees) =>
-  new MeshLambertMaterial({ vertexColors: true, side: bothSides ? DoubleSide : FrontSide });
+const green = () => new MeshLambertMaterial({ vertexColors: true });
 
 /** Many trees of one kind in one draw. */
 function row(

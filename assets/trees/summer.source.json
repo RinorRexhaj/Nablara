@@ -1,0 +1,26 @@
+{
+  "wide": {
+    "tris": 390,
+    "degenerateFaces": 0
+  },
+  "high": {
+    "tris": 402,
+    "degenerateFaces": 0
+  },
+  "bush": {
+    "tris": 36,
+    "degenerateFaces": 0
+  },
+  "wood_1": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "wood_2": {
+    "tris": 4,
+    "degenerateFaces": 0
+  },
+  "wood_3": {
+    "tris": 4,
+    "degenerateFaces": 0
+  }
+}

@@ -1,5 +1,5 @@
-import { Land, type LandModel, lawn, plants } from '@nablara/scene/land';
-import { bumps, clouds, GRASS, GroundMesh, PAINT, type Point, relief, scatter } from '@nablara/scene/pieces';
+import { Land, type LandModel, plants } from '@nablara/scene/land';
+import { clouds, GroundMesh, PAINT, type Point, scatter } from '@nablara/scene/pieces';
 import {
   BoxGeometry,
   BufferAttribute,
@@ -19,7 +19,9 @@ import {
 } from 'three';
 import { painted } from '../shared/shapes.ts';
 import { Asphalt, across, PICTURE, SHOULDER } from './asphalt.ts';
+import { Passing } from './passing.ts';
 import { FAR, MIDDLE, NEAR, SKY, thrice } from './street.ts';
+import { ground, PATCH, tufts } from './verge.ts';
 
 /** What stands beside the road comes again after this many metres. */
 const ROUND = 96;
@@ -40,10 +42,14 @@ const CORNERS = [
 ] as const;
 
 const ASPHALT = new Color('#6c6e6f');
-const DRY = new Color('#a9a75c');
-const SHADY = new Color('#3f7029');
 /** A place `out` metres beside the road. The driver's lane is on side 1. */
 const beside = (side: number, out: number) => (side > 0 ? NEAR + out : FAR - out);
+/** Where the ground beside the road has its rows of points. */
+const OUTS = [0.45, 0.9, 1.5, 2.1, 2.7, 4, 5.5, 7, 8.6, LAND + 0.4];
+/** In the mist nothing is seen beyond this, and single blades of grass not beyond the second, m. */
+const [MIST, BLADES] = [90, 32];
+/** Road and meadow are drawn after all that stands on them. */
+const GROUND = 0.4;
 const outOf = (z: number) => Math.max(z - NEAR, FAR - z);
 /** A shallow ditch, and a meadow that rises a little toward the wall. */
 const level = (z: number) => {
@@ -57,9 +63,11 @@ const height = (_: number, z: number) => level(z);
 /** A road between low walls, with fields, a lake, woods and hills behind them. All of it passes by while the car drives. */
 export class Country extends Group {
   private readonly near = new Group();
+  private readonly passing = new Passing();
   private readonly land: Land;
   private readonly behind: Group;
   private readonly edge = new Vector3();
+  private gone = 0;
 
   /** `sun` points to the sun. */
   constructor(model: LandModel, sun: Point) {
@@ -80,13 +88,20 @@ export class Country extends Group {
     );
     const parts = [
       road(),
-      field(),
+      ground(ROUND, OUTS, (side, out) => [level(beside(side, out)), beside(side, out)]),
       posts(),
       walls(),
       shade(trees, sun),
-      ...plants(model, [...trees, ...bushes], height, 3).children,
     ];
-    for (const part of parts) this.near.add(thrice(part as Mesh, ROUND));
+    for (const [k, part] of parts.entries()) {
+      const often = thrice(part, ROUND);
+      if (k < 2) often.renderOrder = GROUND;
+      this.near.add(often);
+    }
+    const grown = plants(model, [...trees, ...bushes], height, 3).children as InstancedMesh[];
+    for (const many of grown) this.passing.plant(many, ROUND, MIST);
+    for (const many of tufts((side, out) => [level(beside(side, out)), beside(side, out)]))
+      this.passing.plant(many, PATCH, BLADES);
     this.land = new Land(model, { unit: SMALLER });
     // No shadow of the car gets that far, so nothing has to be worked out for it.
     this.land.traverse((part) => {
@@ -96,18 +111,20 @@ export class Country extends Group {
     this.behind = new Group().add(...this.land.children.map((round) => round.clone()));
     this.behind.rotation.y = Math.PI;
     this.behind.position.z = 2 * MIDDLE;
-    this.add(this.near, this.land, this.behind, clouds(SKY));
+    this.add(this.near, this.passing, this.land, this.behind, clouds(SKY));
   }
 
   /** Moves it all back by so many metres. */
   pass(metres: number): void {
+    this.gone = metres;
     this.near.position.x = -((((metres + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
     this.land.pass(metres / SMALLER);
     this.behind.position.x = this.land.position.x;
   }
 
-  /** Leaves out the land on the side that the camera looks away from. */
+  /** Leaves out what the camera doesn't see: the land behind it, and each tree and tuft outside its picture. */
   look(camera: Camera): void {
+    this.passing.show(this.gone, camera);
     let [most, least] = [-1, 1];
     for (const [x, y] of CORNERS) {
       const across = this.edge.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize().z;
@@ -140,40 +157,6 @@ function road(): Mesh {
   mesh.geometry.setAttribute('uv', new BufferAttribute(uv, 2));
   mesh.material.dispose();
   mesh.material = new Asphalt();
-  return mesh;
-}
-
-function field(): Mesh {
-  const ground = new GroundMesh();
-  const across = 45;
-  const outs = [0.45, 0.9, 1.5, 2.1, 2.7, 4, 5.5, 7, 8.6, LAND + 0.4];
-  for (const side of [1, -1]) {
-    const rows = side > 0 ? outs : [...outs].reverse();
-    ground.sheet(
-      across,
-      rows.length,
-      (i, j) => {
-        const z = beside(side, rows[j] as number);
-        return [(i / (across - 1) - 0.5) * ROUND, level(z), z];
-      },
-      (i, j) => {
-        const [x, out] = [(i % (across - 1)) * (ROUND / (across - 1)), rows[j] as number];
-        const color = SHADY.clone().lerp(GRASS, 1.25 * bumps(x / 2.6, out / 2.1 + 9 * side, 8));
-        color.multiplyScalar(0.8 + 0.45 * bumps(x / 7, out / 5 + 5 * side, 4));
-        // The edge is mown and dusty, and taller dry grass stands by the ditch.
-        return color.lerp(DRY, out < 0.6 ? 0.6 : 0.8 * bumps(x / 1.9, out / 1.4 + 9 * side, 12) ** 1.4);
-      },
-    );
-  }
-  const mesh = lawn(ground.mesh(), 26 / ROUND);
-  mesh.receiveShadow = false; // the car’s shadow ends on the road
-  // Clumps, whose sunny side is lighter. They lie farther apart than the blades start again, so no pattern shows.
-  const clumps = relief();
-  clumps.repeat.setScalar(0.54);
-  const look = mesh.material as MeshLambertMaterial;
-  look.normalMap = clumps;
-  look.normalScale.setScalar(0.9);
-  look.addEventListener('dispose', () => clumps.dispose());
   return mesh;
 }
 
