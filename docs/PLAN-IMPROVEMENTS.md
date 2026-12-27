@@ -143,7 +143,7 @@ is compared with the old flight.
 | With a chip | 1.6 ms | 2.1 ms (**35% slower**) |
 
 - **Why it is slower:** before, half of the picture was empty sky. Now it is land, trees and mist. Without a chip, the first version took 49 ms. Of these, the leaves took 8,
-  the far trees 6, the ribbons and whirls 6, and the shadows 4. All of them got simpler since. The free kick (47 ms) and the coaster (50 ms) are slower still.
+  the far trees 6, the ribbons and whirls 6, and the shadows 4. All of them got simpler since. The free kick takes as long (43 ms), and the coaster longer (49 ms).
 - **River:** it runs fast where it is narrow and slowly where it is wide, because as much water passes everywhere. Threads of light run with the current, and waves a
   little slower.
 - **Wind:** a ribbon is the way that its air goes in six seconds, so it is shorter behind the blades. How far the air turns there is worked out from what the blades take.
