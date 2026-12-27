@@ -3,7 +3,7 @@ import type { LandModel } from '@nablara/scene/land';
 import { Arrows, type Point, ridges, scatter, soil } from '@nablara/scene/pieces';
 import type { StormModel } from '@nablara/scene/sky';
 import { STORM, type StormParams, type StormState } from '@nablara/sim/lightning';
-import { Color, Group, type Mesh, PointLight } from 'three';
+import { AdditiveBlending, Color, Group, type Mesh, PointLight } from 'three';
 import { Country } from './country.ts';
 import { along, CELL, calm, EVEN, inSlice, REACH, rows, STEP, UNIT } from './field.ts';
 import { SIDE, UP } from './index.ts';
@@ -16,7 +16,8 @@ const TOP = (H - 1) * CELL;
 /** How long an arrow is in the calm field, and at most. */
 const [LONG, LONGEST] = [0.34, 0.65];
 /** How many soft lights make the glow along the stroke. */
-const GLOW = 90;
+/** The soft light around the stroke is a row of dots, so wide and at most so many. They lie close enough to melt together. */
+const GLOW = { wide: 1, most: 160, apart: 0.16 };
 
 export const world =
   (land: LandModel | null, storm: StormModel | null): SceneMaker<StormParams, StormState> =>
@@ -65,7 +66,11 @@ export const world =
 
     const white = new Color('#ffffff');
     const branches = kit.strokes(1500, new Color('#e4e9ff'), 1.6, false);
-    const halo = kit.dots(GLOW, 0.55, new Color('#b9c6ff'), { soft: true, opacity: 0.34 });
+    const halo = kit.dots(GLOW.most, GLOW.wide, new Color('#a3b4ff'), { soft: true, exact: true });
+    halo.material.blending = AdditiveBlending;
+    halo.material.fog = halo.material.toneMapped = false;
+    // After the land, parts of which are drawn late, too.
+    halo.renderOrder = 5;
     const main = kit.curve(500, white, 4.5);
     const lamp = kit.add(new PointLight(0xd5dcff, 0, 14, 1));
     const point = (i: number): Point => [
@@ -104,12 +109,8 @@ export const world =
         main.visible = halo.visible = way.length > 3;
         if (main.visible) {
           main.through(way);
-          const far = way.length / 3 - 1;
-          for (let i = 0; i < GLOW; i++) {
-            const k = 3 * Math.round((i / (GLOW - 1)) * far);
-            halo.put(i, way[k] ?? 0, way[k + 1] ?? 0, way[k + 2] ?? 0);
-          }
-          halo.show();
+          halo.show(strewn(way, (i, x, y, z) => halo.put(i, x, y, z)));
+          halo.material.opacity = 0.035 + 0.085 * s.flash;
         }
         lamp.position.set(px, 2.6, 0.9);
         lamp.intensity = 26 * s.flash;
@@ -121,6 +122,27 @@ export const world =
 /** So many squares further up, the stroke goes on inside the cloud, or it would begin in the air where the cloud hangs less low. */
 const INSIDE = 14;
 const inside = (s: StormState, n: number) => (s.tree[0] ?? 0) + n * W;
+
+/** Puts dots along a way, all equally far apart, and says how many there are. */
+function strewn(way: readonly number[], put: (i: number, x: number, y: number, z: number) => void): number {
+  const at = (k: number, axis: number) => way[3 * k + axis] ?? 0;
+  const long = (k: number) => Math.hypot(...[0, 1, 2].map((axis) => at(k + 1, axis) - at(k, axis)));
+  const pieces = way.length / 3 - 1;
+  let whole = 0;
+  for (let k = 0; k < pieces; k++) whole += long(k);
+  const apart = Math.max(GLOW.apart, whole / (GLOW.most - 1));
+  let [i, next, passed] = [0, 0, 0];
+  for (let k = 0; k < pieces; k++) {
+    const length = long(k);
+    for (; next < passed + length && i < GLOW.most; next += apart) {
+      const share = (next - passed) / length;
+      const on = (axis: number) => at(k, axis) + share * (at(k + 1, axis) - at(k, axis));
+      put(i++, on(0), on(1), on(2));
+    }
+    passed += length;
+  }
+  return i;
+}
 
 /** The way from the ground back to the cloud, which lights up when it is complete. */
 function throughAll(s: StormState, p: Readonly<StormParams>, point: (i: number) => Point): number[] {

@@ -8,10 +8,12 @@ import {
   LineSegments,
   Matrix4,
   MeshLambertMaterial,
+  type PerspectiveCamera,
   Points,
   PointsMaterial,
   Quaternion,
   SphereGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { Ribbon } from '../ribbon.ts';
@@ -19,12 +21,20 @@ import { softRound } from './places.ts';
 
 const moving = (numbers: number) => new BufferAttribute(new Float32Array(numbers * 3), 3).setUsage(DynamicDrawUsage);
 
-/** Many round dots in one draw. `size` is in scene units, or in pixels with `flat`. */
+/**
+ * Many round dots in one draw. `size` is in pixels with `flat`. Otherwise it grows with nearness, but only with `exact` is it really
+ * in scene units, in every view: without it, dots are a few times smaller, and tiny in a view that is flat.
+ */
 export class Dots extends Points<BufferGeometry, PointsMaterial> {
   readonly at: BufferAttribute;
   readonly paint: BufferAttribute;
 
-  constructor(count: number, size: number, color: Color, { flat = false, opacity = 1, soft = false } = {}) {
+  constructor(
+    count: number,
+    size: number,
+    color: Color,
+    { flat = false, opacity = 1, soft = false, exact = false } = {},
+  ) {
     const geometry = new BufferGeometry();
     const at = moving(count);
     const paint = moving(count);
@@ -46,6 +56,13 @@ export class Dots extends Points<BufferGeometry, PointsMaterial> {
     this.at = at;
     this.paint = paint;
     this.frustumCulled = false;
+    if (!exact) return;
+    const screen = new Vector2();
+    this.onBeforeRender = (renderer, _, camera) => {
+      const zoom = camera.projectionMatrix.elements[5] ?? 1;
+      const deep = (camera as PerspectiveCamera).isPerspectiveCamera;
+      material.size = size * zoom * (deep ? 1 : renderer.getSize(screen).y / 2);
+    };
   }
 
   put(i: number, x: number, y: number, z: number): void {

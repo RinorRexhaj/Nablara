@@ -295,6 +295,22 @@ is compared with the old flight.
 - **Lit windows** leave the colours of film out. Those bleached their yellow, which the key explains.
 - **Not good enough yet:** from straight above, the edges of the crowns are ragged. The trees in the mist still stand still.
 
+## The glow
+
+*Built 2026-12-27.* Soft light around the electric car's lamps and around the plane's lightning. All other lamps in the real scenes had one already.
+
+- **The car:** a small glow at the lamps in front, and a red one along the strip behind while it brakes. It shows only from where the lamp can be seen.
+- **The lightning:** it had a glow, but as single spots, and in the view from the side there was none. Now it is even along the whole stroke, in both views, and it
+  fades with the flash.
+- **Without redrawing the screen:** each glow is one draw of soft dots.
+
+**Measured** in turns with the old page, at the moment the glow shows:
+
+| | With a chip | Without a chip | Download | Draw calls, opening view |
+| --- | --- | --- | --- | --- |
+| Braking car, from behind | 3% slower | about 6% slower (2 to 10%, five rounds) | 592 KB (591) | 68 (67) |
+| Plane during a stroke | the same | about the same (two rounds) | 567 KB (567) | 39 (39) |
+
 ## How each item is checked
 
 Every item is looked at in the running scene, from the same places as the pictures from before. What moves is compared as a film. Then all checks run, and

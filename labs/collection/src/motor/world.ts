@@ -63,6 +63,7 @@ export const world =
     const { body, floor, seats, solid } = car;
     kit.add(body);
     if (solid) kit.add(solid);
+    if (car.glow) kit.add(car.glow);
     const driver = new Driver(model);
     kit.add(floor, seats, driver, under());
     const wheels = kit.add(car.wheels);
@@ -125,7 +126,12 @@ export const world =
         wheels.roll(s.along / slower / CAR.wheel, s.speed / slower / CAR.wheel / 60, away);
         motor.draw(s, close);
         // Like a real car, it lights its lamps when it slows by more than 1.3 m/s², also without its brakes.
-        car.brake(s.speed > 0.3 && s.current < -0.27 * CAR.most);
+        const braking = s.speed > 0.3 && s.current < -0.27 * CAR.most;
+        car.brake(braking);
+        if (car.glow) {
+          car.glow.visible = !close;
+          car.glow.look(kit.camera.position, braking);
+        }
         driver.press(p.pedal);
         const strong = s.current / CAR.most;
         cables.material.color.copy(glow(Math.sqrt(Math.abs(strong))));

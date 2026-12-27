@@ -1,9 +1,12 @@
 import { type CoatLight, coatMaterial } from '@nablara/scene';
+import { Dots } from '@nablara/scene/pieces';
 import { CAR } from '@nablara/sim/magnets';
 import {
+  AdditiveBlending,
   BufferAttribute,
   type BufferGeometry,
   CanvasTexture,
+  Color,
   CylinderGeometry,
   Group,
   InstancedMesh,
@@ -14,6 +17,7 @@ import {
   MeshLambertMaterial,
   type Object3D,
   PlaneGeometry,
+  Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -46,6 +50,8 @@ export interface Car {
   solid: Mesh | null;
   /** Whether the lamps behind shine brightly. */
   brake(on: boolean): void;
+  /** The soft light around the lamps, for a viewer at `eye`. Without the car's file there is none. */
+  glow?: Object3D & { look(eye: Vector3, braking: boolean): void };
 }
 
 const both = (half: BufferGeometry) => [half.clone(), mirrored(half)] as const;
@@ -83,6 +89,79 @@ class Body extends Group {
   open(away: Side): void {
     for (const { shape, first } of this.halves)
       shape.setDrawRange(away === 1 ? first : 0, away === -1 ? first : Number.POSITIVE_INFINITY);
+  }
+}
+
+/** The light around the lamps: the width of each dot in metres, how many follow half of the red strip, and how strong they are. */
+const HAZE = { wide: 0.36, along: 8, front: new Color(0.5, 0.56, 0.62), behind: new Color(0.3, 0.022, 0.012) };
+
+/**
+ * The soft light around the lamps, as a camera sees it: one dot at each lamp in front, and a row of them along the red strip. It
+ * shows only from where the lamp can be seen, and in front of the car, so that no edge of the car cuts it off.
+ */
+class Glow extends Dots {
+  private readonly lamps: { at: Vector3; out: Vector3; color: Color; behind: boolean }[] = [];
+  private readonly toEye = new Vector3();
+  private readonly tint = new Color();
+
+  constructor(model: CarModel) {
+    const count = 2 * (1 + HAZE.along);
+    super(count, HAZE.wide, new Color(0, 0, 0), { soft: true, exact: true });
+    this.material.blending = AdditiveBlending;
+    // Mist and the colours of film would turn a dark dot, which adds nothing, into a grey one.
+    this.material.fog = this.material.toneMapped = false;
+    this.renderOrder = 4;
+    const middle = (shape: BufferGeometry, wanted: (at: Vector3) => boolean) => {
+      const [sum, at, corners] = [new Vector3(), new Vector3(), shape.getAttribute('position')];
+      let found = 0;
+      for (let i = 0; i < corners.count; i++)
+        if (wanted(at.fromBufferAttribute(corners, i))) {
+          sum.add(at);
+          found++;
+        }
+      return found ? sum.divideScalar(found) : null;
+    };
+    const place = (at: Vector3 | null, out: Vector3, color: Color, behind: boolean) => {
+      if (!at) return;
+      for (const side of [1, -1])
+        this.lamps.push({
+          at: at.clone().setZ(side * at.z),
+          out: out
+            .clone()
+            .setZ(side * out.z)
+            .normalize(),
+          color,
+          behind,
+        });
+    };
+    // The lenses are the lowest part of the lamps in front.
+    model.lamps.computeBoundingBox();
+    const low = (model.lamps.boundingBox?.min.y ?? 0) + 0.055;
+    place(
+      middle(model.lamps, (at) => at.y < low),
+      new Vector3(1, 0, 0.45),
+      HAZE.front,
+      false,
+    );
+    model.tail.computeBoundingBox();
+    const far = model.tail.boundingBox?.max.z ?? 0;
+    for (let i = 0; i < HAZE.along; i++) {
+      const at = middle(model.tail, ({ z }) => Math.abs(z / far - (i + 0.5) / HAZE.along) < 0.75 / HAZE.along);
+      place(at, new Vector3(-1, 0, 0.6 * (i / HAZE.along) ** 3), HAZE.behind, true);
+    }
+  }
+
+  look(eye: Vector3, braking: boolean): void {
+    let shown = 0;
+    for (const { at, out, color, behind } of this.lamps) {
+      if (behind && !braking) continue;
+      const { x, y, z } = this.toEye.subVectors(eye, at).normalize();
+      const seen = out.x * x + out.y * y + out.z * z;
+      if (seen <= 0) continue;
+      this.color(shown, this.tint.copy(color).multiplyScalar(seen));
+      this.put(shown++, at.x + 0.3 * x, at.y + 0.3 * y, at.z + 0.3 * z);
+    }
+    this.show(shown);
   }
 }
 
@@ -174,6 +253,7 @@ function real(model: CarModel, light: CoatLight): Car {
     floor: new Mesh(joined(both(model.floor)), look),
     seats: new Mesh(joined([...both(model.inside), ...seats, column()]), look),
     brake: (on) => body.tail.color.setScalar(on ? 1 : 0.42),
+    glow: new Glow(model),
   };
 }
 /** Makes a car for a place with this light. */

@@ -223,7 +223,7 @@ export default lab({
       'The motor and its gears are drawn 60 times slower than they turn. At 100 km/h the magnet turns 117 times a second, and you would only see a grey blur. The wheels and the road have their real speed.',
       'The yellow dots only show which way the energy goes: to the motor, or back into the battery.',
       'The car has 1,800 kg and a motor of 330 newton metres. Its electronics and battery lose nothing here, only the wires get warm.',
-      'Real doors are not clear. Here they are, so that you see the battery, the motor and what holds the wheels. What the paint and the windows mirror is painted: it stays the same wherever the car is.',
+      'Real doors are not clear. Here they are, so that you see the battery, the motor and what holds the wheels. What the paint and the windows mirror is painted: it stays the same wherever the car is. The soft light around the lamps is painted, too.',
       'The land behind the walls is drawn six times smaller, nearer and slower than it is. So it passes as it would far away.',
       'Real motors have more magnets and many more coils. Then the field needs fewer turns for one turn of the wheel.',
     ],
