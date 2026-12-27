@@ -282,6 +282,8 @@ export class Kit {
     fill = 1.45,
     above = 0xdcebff,
     below = 0x8a9a70,
+    /** How soft the edges of the shadows are. */
+    soft = 2,
   } = {}): DirectionalLight {
     const haze = low;
     this.add(sky(haze, high));
@@ -292,7 +294,7 @@ export class Kit {
     lamp.target.position.set(...middle);
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(map, map);
-    lamp.shadow.radius = 2;
+    lamp.shadow.radius = soft;
     lamp.shadow.normalBias = reach / 300;
     Object.assign(lamp.shadow.camera, {
       left: -reach,

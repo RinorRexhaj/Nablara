@@ -15,6 +15,8 @@ import { Street } from './street.ts';
 
 /** The whole car has to be in the picture to be pressed, or no place would be left to turn the view. This far from it, it is. */
 const WHOLE = 3.6;
+/** One warm sun, 35° above the horizon, from the left and a little from behind the viewer. */
+const SUN: Point = [-3.1, 2.85, 2.6];
 const DOTS = 26;
 const CABLE = new Color('#3f4a53');
 /** The cables: from the battery along the floor to the box with the electronics, and down to the motor. */
@@ -34,13 +36,19 @@ export const world =
   (model: FigureModel | null, land: LandModel | null): SceneMaker<DriveParams, DriveState> =>
   (kit) => {
     kit.daylight({
-      sun: [-2.2, 4, 3],
-      middle: [0, 0.6, 0],
-      reach: 3.2,
+      sun: SUN,
+      middle: [0.35, 0.6, -0.3],
+      reach: 3.4,
+      shine: 4.1,
+      sunlight: 0xffeccb,
+      fill: 1.1,
+      soft: 3,
+      above: 0xc9deff,
+      below: 0x8f8d6c,
       ...(land ? { clear: 28, gone: 98 } : { clear: 45, gone: 230 }),
     });
     // Without the files from Blender it is a simple street.
-    const road = kit.add(land ? new Country(land) : new Street());
+    const road = kit.add(land ? new Country(land, SUN) : new Street());
     const body = kit.add(new Body());
     const { floor, seats } = inside();
     const driver = new Driver(model);
@@ -92,6 +100,7 @@ export const world =
         const close = kit.view === CLOSE;
         const slower = close ? SLOWER : 1;
         road.pass(s.along / slower);
+        road.look(kit.camera);
         // Close by, what stands between the motor and the viewer is put away, from whichever side they look.
         const away: Side = !close ? 0 : kit.camera.position.z > 0 ? 1 : -1;
         body.open(away);

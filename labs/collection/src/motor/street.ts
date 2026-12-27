@@ -12,6 +12,7 @@ import {
 } from '@nablara/scene/pieces';
 import {
   BoxGeometry,
+  type Camera,
   Color,
   CylinderGeometry,
   Group,
@@ -61,6 +62,9 @@ export class Street extends Group {
   pass(metres: number): void {
     this.near.position.x = -((((metres + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
   }
+
+  /** Nothing here is worth leaving out. */
+  look(_: Camera): void {}
 }
 
 /** The same thing three times along the road, each time a round farther, in one draw. */

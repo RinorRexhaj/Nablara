@@ -1,7 +1,8 @@
 import { Land, type LandModel, lawn, plants } from '@nablara/scene/land';
-import { bumps, clouds, GRASS, GRASS_DARK, GroundMesh, PAINT, scatter } from '@nablara/scene/pieces';
+import { bumps, clouds, GRASS, GRASS_DARK, GroundMesh, PAINT, type Point, scatter } from '@nablara/scene/pieces';
 import {
   BoxGeometry,
+  type Camera,
   CanvasTexture,
   Color,
   Group,
@@ -13,6 +14,7 @@ import {
   PlaneGeometry,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector3,
 } from 'three';
 import { painted } from '../shared/shapes.ts';
 import { FAR, MIDDLE, NEAR, SKY, thrice } from './street.ts';
@@ -26,6 +28,14 @@ const ROUND = 96;
 const SMALLER = 6;
 /** How far from the edge of the road the wall is, and where the land from Blender begins, m. */
 const [WALL, LAND] = [9.5, 9.75];
+
+/** The corners of the picture. */
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
 
 const ASPHALT = new Color('#74787b');
 const GRAVEL = new Color('#a09a8c');
@@ -47,8 +57,10 @@ export class Country extends Group {
   private readonly near = new Group();
   private readonly land: Land;
   private readonly behind: Group;
+  private readonly edge = new Vector3();
 
-  constructor(model: LandModel) {
+  /** `sun` points to the sun. */
+  constructor(model: LandModel, sun: Point) {
     super();
     const trees = [1, -1].flatMap((side) =>
       Array.from({ length: 7 }, (_, i) => {
@@ -69,11 +81,15 @@ export class Country extends Group {
       field(),
       posts(),
       walls(),
-      shade(trees),
+      shade(trees, sun),
       ...plants(model, [...trees, ...bushes], height, 3).children,
     ];
     for (const part of parts) this.near.add(thrice(part as Mesh, ROUND));
     this.land = new Land(model, { unit: SMALLER });
+    // No shadow of the car gets that far, so nothing has to be worked out for it.
+    this.land.traverse((part) => {
+      part.receiveShadow = false;
+    });
     // The same land lies on the other side of the road, turned round.
     this.behind = new Group().add(...this.land.children.map((round) => round.clone()));
     this.behind.rotation.y = Math.PI;
@@ -86,6 +102,17 @@ export class Country extends Group {
     this.near.position.x = -((((metres + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
     this.land.pass(metres / SMALLER);
     this.behind.position.x = this.land.position.x;
+  }
+
+  /** Leaves out the land on the side that the camera looks away from. */
+  look(camera: Camera): void {
+    let [most, least] = [-1, 1];
+    for (const [x, y] of CORNERS) {
+      const across = this.edge.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize().z;
+      [most, least] = [Math.max(most, across), Math.min(least, across)];
+    }
+    this.land.visible = least < 0;
+    this.behind.visible = most > 0;
   }
 }
 
@@ -195,16 +222,16 @@ function walls(): Mesh {
   return both;
 }
 
-/** Soft shade under each tree. The sun of the lab throws shadows only near the car. */
-function shade(trees: readonly (readonly [x: number, z: number, tall: number])[]): InstancedMesh {
+/** Soft shade of each tree, as long as the sun is low. The sun of the lab throws shadows only near the car. */
+function shade(trees: readonly (readonly [x: number, z: number, tall: number])[], sun: Point): InstancedMesh {
   const size = 64;
   const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
   const pen = canvas.getContext('2d');
   if (pen) {
     const soft = pen.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
     for (const [at, dark] of [
-      [0, 0.5],
-      [0.55, 0.34],
+      [0, 0.62],
+      [0.62, 0.5],
       [1, 0],
     ] as const)
       soft.addColorStop(at, `rgba(18,32,14,${dark})`);
@@ -216,7 +243,21 @@ function shade(trees: readonly (readonly [x: number, z: number, tall: number])[]
   material.addEventListener('dispose', () => map.dispose());
   const discs = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material, trees.length);
   const at = new Matrix4();
-  for (const [k, [x, z, tall]] of trees.entries())
-    discs.setMatrixAt(k, at.makeScale(tall * 1.2, 1, tall * 1.2).setPosition(x + 0.1 * tall, level(z) + 0.05, z));
+  // From the top of the crown the shade reaches this far for each metre of height, and from its lower edge a third as far.
+  const [away, turn] = [Math.hypot(sun[0], sun[2]) / sun[1], Math.atan2(sun[2], -sun[0])];
+  for (const [k, [x, z, tall]] of trees.entries()) {
+    const [near, far] = [0.3 * away * tall - 0.45 * tall, 0.95 * away * tall];
+    const middle = (near + far) / 2;
+    const [px, pz] = [x + middle * Math.cos(turn), z - middle * Math.sin(turn)];
+    const flat = new Matrix4().makeScale(far - near, 1, tall);
+    // The meadow rises toward the wall, and a wall stops the shade.
+    discs.setMatrixAt(
+      k,
+      at
+        .makeRotationY(turn)
+        .multiply(flat)
+        .setPosition(px, Math.max(level(z), level(pz)) + 0.06, pz),
+    );
+  }
   return discs;
 }
