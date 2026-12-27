@@ -25,7 +25,11 @@ import {
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GroundMesh, relief, scatter } from '../pieces/index.ts';
+import { DAY, STORM, Water, type WaterColors } from './water.ts';
+
+export { STORM, Water } from './water.ts';
 
 type Light = [red: number, green: number, blue: number];
 /** One set of trees: two for close by, a simpler one or a bush, and three pictures of whole trees. */
@@ -92,6 +96,8 @@ interface Look {
   bush: number;
   /** What the colours of the ground are multiplied by, if its green is too strong in the light of the lab. */
   tint?: Light;
+  /** How many metres wide the picture of its waves is, and the colours of its lakes. */
+  water?: [wide: number, colors: WaterColors];
   /** How strong the relief is on the drawn grass near the lab, if not as usual. */
   turf?: number;
   /** How bright all leaves are, near and in the pictures, if the sun of the lab is stronger than usual. */
@@ -113,6 +119,7 @@ const LANDS = {
       tint: [1.04, 0.94, 0.86],
       turf: 0.16,
       light: 1.05,
+      water: [42, DAY],
       leaves: 0.8,
       bush: 4.5,
       simple: 6,
@@ -132,12 +139,12 @@ const LANDS = {
   country: {
     land: new URL('../../../../assets/land/country.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/country.json', import.meta.url).href,
-    look: { trees: TREES.summer, relief: [30, 1], light: 1.25, bush: 0, simple: 0 },
+    look: { trees: TREES.summer, relief: [30, 1], light: 1.25, water: [70, DAY], bush: 0, simple: 0 },
   },
   highland: {
     land: new URL('../../../../assets/land/highland.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/highland.json', import.meta.url).href,
-    look: { trees: TREES.broad, relief: [312, 0.8], light: 1.25, bush: 0, simple: 0 },
+    look: { trees: TREES.broad, relief: [312, 0.8], light: 1.25, water: [900, STORM], bush: 0, simple: 0 },
   },
   farmland: {
     land: new URL('../../../../assets/land/farmland.glb', import.meta.url).href,
@@ -434,6 +441,7 @@ export class Land extends Group {
   private onHills: Object3D[] = [];
   /** Trees with leaves, which bend in the wind, and how they stand without it. */
   private readonly leafy: { trees: InstancedMesh; still: Float32Array; feet: Float32Array }[] = [];
+  private readonly water: Water | null = null;
   private flat = false;
   private readonly heights: Float32Array;
   private readonly form: Form;
@@ -508,17 +516,22 @@ export class Land extends Group {
       this.add(part);
     }
     if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass, look, worn));
-    const wet = new MeshLambertMaterial({ vertexColors: true });
-    for (const lake of notes.lakes) {
-      const [x, y, z, halfLong, halfWide] = lake.map((v) => v / 10 / unit) as Notes['lakes'][number];
-      const water = new Mesh(new PlaneGeometry(2 * halfLong, 2 * halfWide).rotateX(-Math.PI / 2), wet);
-      water.position.set(x, y, z);
-      // Darker toward the hills behind it, which it would mirror, and lighter in front, like the sky.
-      water.geometry.setAttribute(
-        'color',
-        new BufferAttribute(new Float32Array([...HILLS, ...HILLS, ...SKY, ...SKY]), 3),
-      );
-      this.add(water);
+    const [wave, colors] = look.water ?? [60, DAY];
+    if (notes.lakes.length) this.water = new Water(colors);
+    if (this.water) {
+      const shapes = notes.lakes.map((lake) => {
+        const [x, y, z, halfLong, halfWide] = lake.map((v) => v / 10 / unit) as Notes['lakes'][number];
+        const shape = new PlaneGeometry(2 * halfLong, 2 * halfWide).rotateX(-Math.PI / 2).translate(x, y, z);
+        // It is laid out in metres. So the waves are as large on every lake, and pass with the land.
+        const uv = shape.getAttribute('uv') as BufferAttribute;
+        const [long, deep] = [2 * halfLong, 2 * halfWide].map((v) => (v * unit) / wave) as [number, number];
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * long, uv.getY(k) * deep);
+        return shape;
+      });
+      const lakes = new Mesh(mergeGeometries(shapes), this.water);
+      // After the ground, which hides most of it. So nothing is worked out for what nobody sees.
+      lakes.renderOrder = GROUND + 1;
+      this.add(lakes);
     }
     this.plant(model, shadows, day, simple, free, apart);
     if (!form.round) return;
@@ -565,6 +578,11 @@ export class Land extends Group {
       material.lightMapIntensity = strength;
       if (material.lightMap) material.lightMap.offset.x = moved % 1;
     }
+  }
+
+  /** Where the waves on the lakes are after so many seconds. They are drawn, not computed. */
+  flow(time: number): void {
+    this.water?.flow(time);
   }
 
   /** Bends the trees that have leaves. `how` says for a place how far a tree leans to the right for each metre of its height. */
@@ -900,7 +918,6 @@ export function lawn(ground: Mesh<BufferGeometry, Material>, often = BLADES): Me
   return drawn;
 }
 
-const [HILLS, SKY] = ['#3f6a72', '#86b4cf'].map((hex) => new Color(hex).toArray()) as [number[], number[]];
 /** The ground is drawn after everything that hides it, so nothing is worked out for the hidden part. */
 const GROUND = 1;
 /** How often the drawn blades start again in one unit of the scene. */

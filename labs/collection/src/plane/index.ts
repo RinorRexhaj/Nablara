@@ -227,7 +227,7 @@ export default lab({
       'Real lightning would be down in about a sixtieth of a second. Here it is 70 to 800 times slower. Some strokes take longer than others, because each finds its own way.',
       'Real lightning starts deep in the cloud, and planes often set it off themselves.',
       'The voltage between cloud and ground is taken as 60 million volts.',
-      'The soft light around the lightning is painted. It fades with the flash.',
+      'The soft light around the lightning is painted. It fades with the flash. The waves on the water are only drawn.',
     ],
     rule: [
       'Lightning grows most likely where the field is strongest, and that is at tips. All of a metal plane has one voltage.',

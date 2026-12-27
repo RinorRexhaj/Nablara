@@ -1,7 +1,7 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { Dummies, type DummyModel } from '@nablara/scene/dummy';
 import type { FigureModel } from '@nablara/scene/figure';
-import type { LandModel } from '@nablara/scene/land';
+import type { Land, LandModel } from '@nablara/scene/land';
 import { trees } from '@nablara/scene/pieces';
 import { AROUND, BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
 import { Color, Group, Quaternion, Vector3 } from 'three';
@@ -56,8 +56,9 @@ export const world =
     const behind = stand();
     const grass = lawn(!land);
     pitch.add(grass, behind, frame(), net, dummies, kicker);
+    let hills: Land | null = null;
     if (land) {
-      const hills = valley(land, UNIT);
+      hills = valley(land, UNIT);
       hills.position.x += START;
       kit.add(hills);
     } else pitch.add(trees(wood()));
@@ -103,6 +104,7 @@ export const world =
         if (++steps % (500 * STEP) === 0) net.step(s.at, RADIUS * UNIT, s.inside > 0.5);
       },
       draw(s, _, time) {
+        hills?.flow(time);
         const [bx, by, bz] = at(s);
         ball.position.set(bx, Math.max(by, RADIUS), bz); // larger than it is, it would sink into the grass
         ball.quaternion.copy(facing);

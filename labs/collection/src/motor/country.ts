@@ -114,6 +114,11 @@ export class Country extends Group {
     this.add(this.near, this.passing, this.land, this.behind, clouds(SKY));
   }
 
+  /** Where the waves on the lake are after so many seconds. They are drawn, not computed. */
+  flow(time: number): void {
+    this.land.flow(time);
+  }
+
   /** Moves it all back by so many metres. */
   pass(metres: number): void {
     this.gone = metres;
