@@ -187,7 +187,8 @@ test('Earth has city lights by night, and without its pictures the lab still run
 
 test('Earth comes from its outlines when its pictures never arrive', async ({ page }) => {
   await page.route(/\/(relief|lights)-.*\.webp$/, () => {}); // no answer at all
-  await page.goto('/labs/orbit/');
+  // If the page asks for them early, the browser never counts it as loaded. The scene has to come all the same.
+  await page.goto('/labs/orbit/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 15_000 });
 });
 

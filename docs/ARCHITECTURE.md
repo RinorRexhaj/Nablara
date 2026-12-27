@@ -131,6 +131,12 @@ them, and hides the change behind a green layer of its own. Both read the same m
 ([`column.ts`](../labs/charged-particle/src/ground/column.ts)): when each sets off, which atoms it hits, and when each of those shines. The scene looks up
 what there is to see at the model's time, so nothing has to be stepped or blended.
 
+**What takes long to paint is painted ahead.** The snow and the clouds are pictures of up to a million dots. They used to be painted in the moment
+that they were needed, and everything stood still meanwhile. Now [`Ahead`](../packages/scene/src/pieces/ahead.ts) paints them in pieces of 6 ms,
+from the first landing on. The air up close is made 3 seconds after the learner has come down, and its programs and pictures go to the graphics chip then.
+With a processor slowed 4 times, the longest stop went from 0.55 to 0.34 s on the way to the ground, and from 0.99 s to none over 50 ms on the way up close
+(**measured** 2026-12-27 in Chromium). The rest of the way takes as long as the camera's flight does, and a second press skips it.
+
 ### All labs after the first
 
 They share one frame, [`packages/lab`](../packages/lab/src/). A lab is an object of plain data and small functions
@@ -223,11 +229,15 @@ version 2.2 pins an older, non-deterministic Rapier build.
 
 ## Taking things by hand
 
-A scene names what can be taken with `kit.handle`: where the thing is, how far around it a press counts, the line, plane or ball
+A scene names what can be taken with `kit.handle`: where the thing is, how far around it a press counts, the line, plane or path
 that it moves on, and which settings belong to a place. [`handles.ts`](../packages/lab/src/handles.ts) does the rest. The
 settings go the same way as those of a slider: they are kept to its steps and its ends
 ([`settle.ts`](../packages/lab/src/settle.ts)), logged by the runner and replayed. So a drag can't reach anything that the
 keyboard can't, and the view still never steps the solver.
+
+**On a path, a thing goes to the place that looks nearest to the finger.** So the finger can leave the path, and pulling past an end leads to that
+end, from every side of the scene. The compass above Earth used to follow a ball around Earth instead, and no finger could bring it closer
+than 20 degrees to a pole (**measured** 2026-12-27). It also catches at both poles and at the level place between them.
 
 **A thing can also be held down like a pedal**, with `kit.hold`. The scene names the shapes that can be pressed, when they can, the line to pull
 them along, and the settings while they are held and after. Only the car in `motor` uses it so far. Six things to know:

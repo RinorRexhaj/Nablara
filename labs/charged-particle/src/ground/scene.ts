@@ -2,7 +2,7 @@ import { disposeOf, Stage, type View } from '@nablara/scene';
 import { type LandModel, loadLand } from '@nablara/scene/land';
 import { Fog, MathUtils, Scene, Vector3 } from 'three';
 import type { SceneEvents } from '../flight-scene.ts';
-import { AirScene, HEIGHTS, NIGHT } from './air.ts';
+import { AirScene, cloudPicture, HEIGHTS, NIGHT } from './air.ts';
 import { Curtains, FIRST } from './curtains.ts';
 import { LOW, NightLake } from './lake.ts';
 import { LookAround } from './look-around.ts';
@@ -22,6 +22,8 @@ const [RED_AT, GREEN_AT, PURPLE_AT] = [FIRST[6], FIRST[5], FIRST[4]] as [Place, 
 type Place = readonly [number, number];
 /** Seconds until the camera has come down out of the light, and the longest frame that counts. */
 const [ARRIVES, LONGEST_FRAME] = [2.2, 0.05];
+/** Seconds on the ground until the air inside the lights is made ready, when the camera has long come to rest. */
+const SETTLED = 3;
 
 /** Seconds from one picture to the other, and how much of that is over when they change places. */
 const [GOES, SWAPS] = [1.7, 0.5];
@@ -65,6 +67,7 @@ export class GroundScene {
   /** The light that hides how one picture takes the place of the other. */
   private readonly veil = document.createElement('div');
   private gone = false;
+  private readonly later: ReturnType<typeof setTimeout>;
 
   constructor(host: HTMLElement, model: GroundModel, events: SceneEvents) {
     this.model = model;
@@ -98,7 +101,18 @@ export class GroundScene {
     this.unsubscribe = model.subscribe(this.follow);
     this.follow();
     this.tell();
+    this.later = setTimeout(this.readyAir, SETTLED * 1000);
   }
+
+  /** So that nobody waits for the air when they ask for it: it is made before, and its pictures go to the graphics chip. */
+  private readonly readyAir = async (): Promise<void> => {
+    await cloudPicture.begin();
+    if (this.gone || this.air || this.going) return;
+    this.air = this.makeAir();
+    this.air.scene.awake = false;
+    this.air.marks.hidden = true;
+    this.stage.ready(this.air.scene.scene, this.air.scene.camera);
+  };
 
   /** Goes to the ground or into the light. Asked again on the way, it is there at once. */
   show(view: number): void {
@@ -210,6 +224,7 @@ export class GroundScene {
 
   dispose(): void {
     this.gone = true;
+    clearTimeout(this.later);
     this.unsubscribe();
     this.look.dispose();
     this.names.dispose();

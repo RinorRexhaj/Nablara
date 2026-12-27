@@ -9,6 +9,16 @@ const RING = 0.3;
 /** How far from the middle of Earth the compass is, in Earth's radii. */
 const OUT = 1.42;
 const X = new Vector3(1, 0, 0);
+/** The way that the compass can go: from the south end to the north end. */
+const WAY = Array.from({ length: 97 }, (_, i): Point => {
+  const turn = (Math.PI * i) / 96 - Math.PI / 2;
+  return [OUT * Math.cos(turn), OUT * Math.sin(turn), 0];
+});
+/**
+ * So near to the middle or to an end, the compass that is carried goes there. A finger can't aim at one degree. And seen a little
+ * from above, the way comes back up before its south end, so nobody could get there by pulling down.
+ */
+const [LEVEL, POLE] = [(4 * Math.PI) / 180, (12 * Math.PI) / 180];
 /** How far one mark on a field line is from the next, and how far it runs in a second. */
 const [GAP, FAST] = [0.42, 0.32];
 const LINES = [1.35, 2, 3.4];
@@ -81,13 +91,15 @@ const world: SceneMaker<PlaceParams, NeedleState> = (kit) => {
     {
       at: new Vector3(),
       reach: RING,
-      track: { ball: OUT, middle: [0, 0, 0] },
-      set: ({ y }) => ({ latitude: Math.asin(Math.min(1, Math.max(-1, y / OUT))) }),
+      track: { path: WAY },
+      set: ({ x, y }) => {
+        const latitude = Math.atan2(y, x);
+        if (Math.abs(latitude) < LEVEL) return { latitude: 0 };
+        if (Math.abs(latitude) > Math.PI / 2 - POLE) return { latitude: (Math.sign(latitude) * Math.PI) / 2 };
+        return { latitude };
+      },
     },
-    Array.from({ length: 96 }, (_, i): Point => {
-      const turn = (Math.PI * ((i + 1) >> 1)) / 48 - Math.PI / 2;
-      return [OUT * Math.cos(turn), OUT * Math.sin(turn), 0];
-    }),
+    WAY.slice(1).flatMap((to, i) => [WAY[i] as Point, to]),
   );
   // How far the marks have run, and which way they run now: from −1 to 1.
   let [run, speed, last] = [0, 1, 0];

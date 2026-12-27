@@ -1,5 +1,5 @@
 import { disposeOf, segments, token, type View, Viewpoint } from '@nablara/scene';
-import { billows, scatter, stars } from '@nablara/scene/pieces';
+import { Ahead, billowing, levels, scatter, stars } from '@nablara/scene/pieces';
 import { airAt, FLOOR, type Glow } from '@nablara/sim/aurora';
 import {
   AdditiveBlending,
@@ -44,7 +44,7 @@ export const HEIGHTS = [100, 150, 200, 300].map((km) => [km, new Vector3(0, upAt
 /** Atoms that no electron hits. */
 const QUIET = 150;
 /** How big an atom is drawn, in scene units, and the least on a small screen, px. */
-const [ATOM, LEAST] = [0.088, 9];
+const [ATOM, LEAST] = [0.088, 6];
 /** How far the two atoms of nitrogen are apart. */
 const PAIR = 0.062;
 /** An electron's trail is as long as it goes in so many seconds. */
@@ -338,11 +338,15 @@ class EarthBelow extends Group {
   }
 }
 
-function cloudy(): Texture {
-  const size = 1024;
+const CLOUDY = 1024;
+/** The clouds take the longest of all to paint, so they are painted while the learner still looks at something else. */
+export const cloudPicture = new Ahead(paintClouds);
+
+function* paintClouds(): Generator<void, HTMLCanvasElement> {
+  const size = CLOUDY;
   const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
   const pen = canvas.getContext('2d');
-  const plain = billows(size, [
+  const plain = yield* billowing(size, [
     [3, 1],
     [7, 0.75],
     [17, 0.6],
@@ -350,28 +354,42 @@ function cloudy(): Texture {
     [79, 0.3],
     [173, 0.2],
   ]);
-  const [aside, along] = [5, 7].map((many) =>
-    billows(size, [
-      [many, 1],
-      [3 * many, 0.4],
-    ]),
-  ) as [Float32Array, Float32Array];
+  const aside = yield* billowing(size, [
+    [5, 1],
+    [15, 0.4],
+  ]);
+  const along = yield* billowing(size, [
+    [7, 1],
+    [21, 0.4],
+  ]);
   // The wind has pulled them out of shape, so that nobody sees the squares they are made from.
-  const high = plain.map((_, k) => {
-    const [x, y] = [(k % size) + 70 * (aside[k] as number), Math.floor(k / size) + 70 * (along[k] as number)];
-    const wrap = (v: number) => ((Math.round(v) % size) + size) % size;
-    return plain[wrap(y) * size + wrap(x)] as number;
-  });
-  const sorted = Float32Array.from(high).sort();
-  const at = (share: number) => sorted[Math.floor(share * (sorted.length - 1))] as number;
-  const [low, top] = [at(0.42), at(0.98)];
-  const picture = pen?.createImageData(size, size);
-  for (const [k, one] of high.entries()) {
-    const cloud = smooth((one - low) / (top - low));
-    picture?.data.set([10 + 60 * cloud, 19 + 72 * cloud, 32 + 84 * cloud, 255], 4 * k);
+  const high = new Float32Array(size * size);
+  const last = size - 1; // `size` is a power of two, so `& last` goes on at the other edge
+  for (let y = 0, k = 0; y < size; y++) {
+    if (y % 32 === 0) yield;
+    for (let x = 0; x < size; x++, k++) {
+      const [from, down] = [x + 70 * (aside[k] as number), y + 70 * (along[k] as number)];
+      high[k] = plain[(Math.round(down) & last) * size + (Math.round(from) & last)] as number;
+    }
   }
-  if (picture) pen?.putImageData(picture, 0, 0);
-  const map = new CanvasTexture(canvas);
+  const [low, top] = (yield* levels(high, [0.42, 0.98])) as [number, number];
+  const picture = pen?.createImageData(size, size);
+  if (!pen || !picture) return canvas;
+  const { data } = picture;
+  for (let k = 0; k < high.length; k++) {
+    if (k % (32 * size) === 0) yield;
+    const cloud = smooth(((high[k] as number) - low) / (top - low));
+    data[4 * k] = 10 + 60 * cloud;
+    data[4 * k + 1] = 19 + 72 * cloud;
+    data[4 * k + 2] = 32 + 84 * cloud;
+    data[4 * k + 3] = 255;
+  }
+  pen.putImageData(picture, 0, 0);
+  return canvas;
+}
+
+function cloudy(): Texture {
+  const map = new CanvasTexture(cloudPicture.now());
   map.colorSpace = SRGBColorSpace;
   map.wrapS = map.wrapT = RepeatWrapping;
   map.anisotropy = 8;

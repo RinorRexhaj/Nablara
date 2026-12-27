@@ -65,8 +65,9 @@ export function Lab({ question, pages, allLabs }: LabProps) {
   useEffect(() => {
     if (!landed || below !== null) return;
     import('./ground/index.ts').then(
-      ({ GROUND, GroundModel, fetchLand }) => {
+      ({ GROUND, GroundModel, fetchLand, paintAhead }) => {
         fetchLand();
+        paintAhead();
         setBelow({ words: GROUND, model: new GroundModel({ paused: motionIsOff() }) });
       },
       () => setBelow(false),

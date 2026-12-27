@@ -59,6 +59,36 @@ test.describe('with the scene standing still', () => {
       expect(before.equals(await scene.screenshot({ style: ONLY_THE_SCENE }))).toBe(false);
     });
 
+  for (const turned of [0, 150])
+    test(`on a phone the compass can be carried right to both poles${turned ? ', also in a turned view' : ''}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 428, height: 746 });
+      await page.goto('/labs/compass/real-world/');
+      const scene = page.locator('.scene canvas');
+      await expect(scene).toBeVisible({ timeout: 20_000 });
+      if (turned) await drag(page, [0.06, 0.45], [turned, 0]);
+      const box = await scene.boundingBox();
+      if (!box) throw new Error('No scene');
+      // Where it is depends on the view, so the pointer looks for it, as a person's eyes would.
+      let found = false;
+      for (let y = 8; y < box.height && !found; y += 8)
+        for (let x = 8; x < box.width && !found; x += 8) {
+          await page.mouse.move(box.x + x, box.y + y);
+          found = (await cursor(page)) === 'grab';
+        }
+      expect(found).toBe(true);
+      const middle = box.x + box.width / 2;
+      const where = page.getByRole('slider', { name: 'Where you are' });
+      await page.mouse.down();
+      await page.mouse.move(middle, box.y - 40, { steps: 12 }); // well past the end
+      await expect(where).toHaveValue('90');
+      await page.mouse.move(box.x + box.width - 8, box.y + box.height / 2, { steps: 12 });
+      await page.mouse.move(middle, box.y + box.height + 60, { steps: 12 });
+      await expect(where).toHaveValue('-90');
+      await page.mouse.up();
+    });
+
   test('holding the car down starts it, even from a pause', async ({ page }) => {
     await openCar(page);
     await expect(button(page, 'Play')).toBeVisible();

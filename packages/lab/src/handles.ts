@@ -7,8 +7,8 @@ export interface Handle {
   /** Where the thing is, and how far around that it can be taken, in scene units. */
   at: Vector3;
   reach: number;
-  /** It moves along a line, on a level or upright plane given by the direction square to it, or on a ball. */
-  track: { line: Point } | { plane: Point } | { ball: number; middle: Point };
+  /** It moves along a line, on a level or upright plane given by the direction square to it, or along a path through many points. */
+  track: { line: Point } | { plane: Point } | { path: readonly Point[] };
   /** What the settings are when the thing is at a place. They are kept within what the sliders can do. */
   set(at: Vector3): Values;
   /** Shows the way that the thing can go. Runs when it is taken, and when it is let go. */
@@ -40,7 +40,7 @@ export class Handles {
   private readonly all: readonly Handle[];
   private readonly camera: () => Camera;
   private readonly change: (values: Values, same?: boolean) => void;
-  private held: { handle: Handle; pointer: number; off: Vector3 } | null = null;
+  private held: { handle: Handle; pointer: number; off: Vector3; beside: Vector2 } | null = null;
   private readonly holds: readonly Hold[];
   private readonly started: () => void;
   /** What is held down, where it was pressed, there and on the screen, and the pointer's latest event. */
@@ -103,7 +103,8 @@ export class Handles {
     this.canvas.setPointerCapture(event.pointerId);
     this.canvas.style.cursor = 'grabbing';
     if (handle && at) {
-      this.held = { handle, pointer: event.pointerId, off: handle.at.clone().sub(at) };
+      const beside = this.pixels(this.spot.copy(handle.at)).sub(new Vector2(event.clientX, event.clientY));
+      this.held = { handle, pointer: event.pointerId, off: handle.at.clone().sub(at), beside };
       handle.taken?.(true);
     } else if (found) {
       this.pressed = { ...found, from: new Vector2(event.clientX, event.clientY), latest: event };
@@ -126,8 +127,14 @@ export class Handles {
       return;
     }
     if (event.pointerId !== held.pointer) return;
-    const at = this.along(held.handle, event);
-    if (at) this.change(held.handle.set(at.add(held.off)));
+    const { handle, off, beside } = held;
+    if ('path' in handle.track) {
+      const pointer = new Vector2(event.clientX, event.clientY).add(beside);
+      this.change(handle.set(this.nearest(handle.track.path, handle.at, pointer)));
+      return;
+    }
+    const at = this.along(handle, event);
+    if (at) this.change(handle.set(at.add(off)));
   };
 
   private readonly up = (event: PointerEvent): void => {
@@ -210,19 +217,42 @@ export class Handles {
     return best;
   }
 
+  /**
+   * The place on a path that looks nearest to the pointer. So the pointer can leave the path, and past an end of it the thing
+   * stays at that end. It is looked for from where the thing is, because seen from its side a path can lie over itself.
+   */
+  private nearest(path: readonly Point[], at: Vector3, pointer: Vector2): Vector3 {
+    const point = (i: number) => new Vector3(...(path[i] as Point));
+    const far = (place: Vector3) => this.pixels(place.clone()).distanceTo(pointer);
+    let i = 0;
+    for (let k = 1; k < path.length; k++) if (point(k).distanceTo(at) < point(i).distanceTo(at)) i = k;
+    let least = far(point(i));
+    for (const way of [1, -1])
+      for (let k = i + way; k >= 0 && k < path.length; k += way) {
+        const next = far(point(k));
+        if (next >= least) break;
+        [i, least] = [k, next];
+      }
+    // Between the points, on the piece before it or after it.
+    let best = point(i);
+    for (const k of [i - 1, i + 1]) {
+      if (k < 0 || k >= path.length) continue;
+      const [from, to] = [this.pixels(point(i)), this.pixels(point(k))];
+      const piece = to.sub(from);
+      const share = Math.min(1, Math.max(0, pointer.clone().sub(from).dot(piece) / Math.max(1e-6, piece.lengthSq())));
+      const place = point(i).lerp(point(k), share);
+      const away = far(place);
+      if (away < least) [best, least] = [place, away];
+    }
+    return best;
+  }
+
   /** The place on the handle's track that lies under the pointer. */
   private along({ at, track }: Handle, event: PointerEvent): Vector3 | null {
     const { ray } = this.ray;
     this.aim(event);
     const plane = new Plane();
-    if ('ball' in track) {
-      const middle = new Vector3(...track.middle);
-      const near = ray.closestPointToPoint(middle, new Vector3()).sub(middle);
-      const inside = track.ball ** 2 - near.lengthSq();
-      // Beside the ball, it stays on the rim.
-      if (inside > 0) near.addScaledVector(ray.direction, -Math.sqrt(inside));
-      return near.setLength(track.ball).add(middle);
-    }
+    if ('path' in track) return at.clone();
     if ('plane' in track)
       return ray.intersectPlane(plane.setFromNormalAndCoplanarPoint(new Vector3(...track.plane), at), new Vector3());
     // Of all planes through the line, the one that faces the viewer most.

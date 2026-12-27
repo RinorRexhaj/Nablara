@@ -1,4 +1,13 @@
-import { ACESFilmicToneMapping, type Camera, type Color, PCFShadowMap, type Scene, WebGLRenderer } from 'three';
+import {
+  ACESFilmicToneMapping,
+  type Camera,
+  type Color,
+  type Mesh,
+  PCFShadowMap,
+  type Scene,
+  type Texture,
+  WebGLRenderer,
+} from 'three';
 
 /** This browser can't draw 3D at all. */
 export class NoWebGL extends Error {}
@@ -103,6 +112,16 @@ export class Stage {
     this.renderer.setScissor(from * this.width, 0, (to - from) * this.width, this.height);
     this.renderer.setClearColor(ground);
     this.renderer.render(scene, camera);
+  }
+
+  /** Gets a scene ready that will be drawn later: its programs and pictures go to the graphics chip now. */
+  ready(scene: Scene, camera: Camera): void {
+    if (this.disposed) return;
+    this.renderer.compile(scene, camera);
+    scene.traverse((object) => {
+      const { map } = ((object as Mesh).material ?? {}) as { map?: Texture | null };
+      if (map) this.renderer.initTexture(map);
+    });
   }
 
   dispose(): void {

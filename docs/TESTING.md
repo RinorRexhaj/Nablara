@@ -200,6 +200,7 @@ These run on the built site. Any console error also fails a test.
 - The magnet beside the compass, its north end, the compass above Earth, a magnet of the motor and the charged ball can be
   taken. The pointer shows a hand, only the right sliders follow, and the scene doesn't turn. A press beside them turns the
   scene and changes no slider.
+- On a phone, the compass above Earth can be pulled past both poles and stays there, also in a turned view.
 - The electric car goes while it is held down, more or less as it is pulled, and rolls when it is let go or the browser takes the pointer
   away. A press beside it, on its motor close by, or on a car that fills the picture turns the view and leaves the pedal alone. A second
   finger lets go of the car, and the two then zoom. With the scene paused, holding the car starts it. The praise for a goal stays when
@@ -241,6 +242,10 @@ button and every view of all 108 parts while they ran, 1,581 presses in all. No 
 
 **Every page**, and both parts of lab 1 also with every goal done and both explanations open, at 1440 × 900, 1280 × 720,
 1024 × 768, 768 × 1024, 640 × 400, 375 × 812 and 320 × 256: nothing cut off, no sideways scrolling, and no problem that axe can find.
+
+**On an iPhone 12 Pro Max** (2026-12-27; iOS not noted), the owner tried the labs of that day. Three things were wrong: a wait on the way to
+the ground and up close in lab 1, atoms that were a bit too big up close, and a compass above Earth that wouldn't go to the poles. All three
+are corrected and checked in Chromium at the phone's size, **but not yet on the iPhone**.
 
 **Not done yet:** a screen reader used by a person, a real Chromebook or Android phone, and Firefox or Safari on a computer,
 where the way to the page of labs may look different. All labs ran on one real iPhone; see [ARCHITECTURE.md](ARCHITECTURE.md#performance-budgets).

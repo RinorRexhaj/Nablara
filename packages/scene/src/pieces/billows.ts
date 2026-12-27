@@ -1,11 +1,21 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
+import { finish } from './ahead.ts';
 import { scatter } from './places.ts';
+
+/** After so many rows, a picture painted ahead lets the page draw. */
+const ROWS = 32;
 
 /**
  * Round billows with sharp creases between them, as heights on a square of `size` by `size` places that goes on at its edges.
  * There are billows of several sizes on top of each other: how many side by side, and how high. `size` is a power of two.
  */
-export function billows(size: number, sizes: readonly (readonly [many: number, high: number])[]): Float32Array {
+export const billows = (size: number, sizes: Billows): Float32Array => finish(billowing(size, sizes));
+
+/** How many billows side by side, and how high. */
+export type Billows = readonly (readonly [many: number, high: number])[];
+
+/** The same in small pieces of work, for a picture that is painted ahead. */
+export function* billowing(size: number, sizes: Billows): Generator<void, Float32Array> {
   const heights = new Float32Array(size * size);
   const [left, right, part] = [new Uint16Array(size), new Uint16Array(size), new Float32Array(size)];
   for (const [n, [many, high]] of sizes.entries()) {
@@ -20,6 +30,7 @@ export function billows(size: number, sizes: readonly (readonly [many: number, h
       part[i] = t * t * (3 - 2 * t);
     }
     for (let j = 0, k = 0; j < size; j++) {
+      if (j % ROWS === 0) yield;
       const [low, up, b] = [many * (left[j] as number), many * (right[j] as number), part[j] as number];
       for (let i = 0; i < size; i++, k++) {
         const p = left[i] as number;
@@ -34,6 +45,30 @@ export function billows(size: number, sizes: readonly (readonly [many: number, h
   return heights;
 }
 
+/** The heights below which these shares of all heights lie, as if they were sorted. Sorting a million takes too long at once. */
+export function* levels(heights: Float32Array, shares: readonly number[]): Generator<void, number[]> {
+  let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+  for (const height of heights) {
+    if (height < least) least = height;
+    if (height > most) most = height;
+  }
+  yield;
+  const bins = new Uint32Array(1024);
+  const fine = (bins.length - 1) / (most - least || 1);
+  for (const height of heights) (bins[Math.floor((height - least) * fine)] as number)++;
+  yield;
+  const found: number[] = [];
+  for (const share of shares) {
+    let before = Math.floor(share * (heights.length - 1));
+    let bin = 0;
+    while (before >= (bins[bin] as number)) before -= bins[bin++] as number;
+    const inside = heights.filter((height) => Math.floor((height - least) * fine) === bin).sort();
+    found.push(inside[before] as number);
+    yield;
+  }
+  return found;
+}
+
 const ROUGH = [
   [11, 0.9],
   [23, 1],
@@ -45,7 +80,7 @@ const ROUGH = [
  * A picture of small bumps for a sun to shine on, which goes on at its edges: clumps and stones of several `sizes`, `steep` high.
  * `size` is a power of two.
  */
-export function relief(size = 512, sizes: Parameters<typeof billows>[1] = ROUGH, steep = 3.6): DataTexture {
+export function relief(size = 512, sizes: Billows = ROUGH, steep = 3.6): DataTexture {
   const high = billows(size, sizes);
   const pixels = new Uint8Array(size * size * 4);
   const last = size - 1; // `size` is a power of two, so `& last` goes on at the other edge

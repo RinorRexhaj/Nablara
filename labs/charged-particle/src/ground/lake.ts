@@ -1,5 +1,5 @@
 import { Land, type LandModel } from '@nablara/scene/land';
-import { billows, scatter, sky, stars } from '@nablara/scene/pieces';
+import { Ahead, billowing, levels, scatter, sky, stars } from '@nablara/scene/pieces';
 import {
   CanvasTexture,
   Color,
@@ -80,12 +80,14 @@ function level(
   return mesh;
 }
 
-/** Snow that the wind has blown over the ice. It lies on top of the light, so only bare ice throws that back. */
-function snow(): Mesh {
+/** Painted while the learner is still in space, because it takes long. */
+export const snowPicture = new Ahead(paintSnow);
+
+function* paintSnow(): Generator<void, HTMLCanvasElement> {
   const size = 512;
   const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
   const pen = canvas.getContext('2d');
-  const deep = billows(size, [
+  const deep = yield* billowing(size, [
     [3, 1],
     [7, 0.8],
     [17, 0.5],
@@ -93,19 +95,29 @@ function snow(): Mesh {
     [97, 0.22],
     [211, 0.12],
   ]);
-  const sorted = Float32Array.from(deep).sort();
-  const at = (share: number) => sorted[Math.floor(share * (sorted.length - 1))] as number;
-  const [from, to, least, most] = [at(BARE), at(BARE + 0.22), at(0), at(1)];
+  type Four = [number, number, number, number];
+  const [from, to, least, most] = (yield* levels(deep, [BARE, BARE + 0.22, 0, 1])) as Four;
   const picture = pen?.createImageData(size, size);
-  for (const [k, height] of deep.entries()) {
-    const cover = Math.min(1, Math.max(0, (height - from) / (to - from)));
+  if (!pen || !picture) return canvas;
+  const { data } = picture;
+  for (let k = 0; k < deep.length; k++) {
+    if (k % (32 * size) === 0) yield;
+    const cover = Math.min(1, Math.max(0, ((deep[k] as number) - from) / (to - from)));
     const other = ((deep[(k * 7 + 311) % deep.length] as number) - least) / (most - least);
     const white = 0.8 + 0.2 * other + 0.1 * cover;
     const solid = 0.05 + 0.95 * cover * cover * (3 - 2 * cover);
-    picture?.data.set([232 * white, 240 * white, 248 * white, 255 * solid], 4 * k);
+    data[4 * k] = 232 * white;
+    data[4 * k + 1] = 240 * white;
+    data[4 * k + 2] = 248 * white;
+    data[4 * k + 3] = 255 * solid;
   }
-  if (picture) pen?.putImageData(picture, 0, 0);
-  const mesh = level(WIDE, 0.004, 8, canvas);
+  pen.putImageData(picture, 0, 0);
+  return canvas;
+}
+
+/** Snow that the wind has blown over the ice. It lies on top of the light, so only bare ice throws that back. */
+function snow(): Mesh {
+  const mesh = level(WIDE, 0.004, 8, snowPicture.now());
   const { map, color } = mesh.material;
   color.setScalar(0.85);
   if (map) {
