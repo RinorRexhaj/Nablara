@@ -88,7 +88,8 @@ export function stand(): Group {
     shape.deleteAttribute('uv');
     return shape;
   };
-  const tones = ['#eef1f2', '#31465e', '#dfe5e8', '#7f93a6'].map((hex) => new Paint(hex));
+  // The two behind the goal are dark, so that the white net shows in front of them.
+  const tones = ['#eef1f2', '#31465e', '#43576b', '#9fb0bf'].map((hex) => new Paint(hex));
   for (let i = 0; i < 12; i++)
     boards.push(
       colored(

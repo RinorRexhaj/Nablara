@@ -239,7 +239,7 @@ export default lab({
     simplified: [
       'The dummies only rock when they are hit. In a match the wall would jump, and a keeper would dive.',
       'The ball bounces and rolls as on good grass. How much dummies, posts and boards give back is an estimate, and so is how the dummies rock.',
-      'There is no wind. The net hangs from the bars and swings like a stretched skin.',
+      'There is no wind. The net is worked out as strings that hold when they are pulled and never push. How far it gives way is an estimate, and its strings are drawn thicker than real ones.',
       'The ball is drawn half as big again as it is, and turns four times slower in the air, so that you can follow it.',
     ],
     rule: [

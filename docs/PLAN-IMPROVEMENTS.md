@@ -61,6 +61,7 @@ All **measured** like the numbers above, in turns with the old page.
 | --- | --- | --- | --- | --- | --- |
 | Car: motor and front wheels | 549 KB | 68 | 95,742 | 33.1 ms (31.5 before) | *Built 2026-12-27* |
 | Plane: shape, lightning, label | 568 KB | 78 | 97,324 | 39.3 ms (38.2 before) | *Built 2026-12-27* |
+| Free kick: net | 564 KB | 34 | 64,324 | 44.2 ms (43.5 before) | *Built 2026-12-27* |
 
 - **Car:** its motor is always drawn 60 times slower, and the label says so. Each front wheel hangs from a frame by two arms, a damper and a spring, with a brake
   behind it. The seats, the dashboard, the mirrors and the electronics box are joined as well.
@@ -71,6 +72,10 @@ All **measured** like the numbers above, in turns with the old page.
   lightning ([US National Weather Service](https://www.weather.gov/safety/lightning-science-initiation-stepped-leader)), most strokes are 100 to 400 times slower, so the
   label says that instead of "hundreds of times".
 - **The time label** follows the physics at once, in every lab. Before, it said "Real time" during the whole flash.
+- **Net:** the ball takes it along, the strings around the ball are drawn together, the lower edge lifts, and then all of it swings back for about two seconds. In the
+  opening view about 20 times as many pixels change as with the old net (28,501 instead of 1,340 over 11 steps of the first goal's kick, **measured**). The strings swing
+  as often as the exact answer for a hanging chain says, within 3%. For a moment at the impact some strings are up to 15% too long, and with a low ball a cord at the ground is.
+  **Not good enough yet:** on a phone the goal is a quarter of the picture's width in the opening view, so the net stays small there. The closer camera in step 3 is for that.
 
 ## How each item is checked
 

@@ -54,10 +54,6 @@ The owner's notes, all from 2026-12-26. *Now* is what the code does today.
 ### 10. Free kick
 
 - [ ] Make the ball more realistic.
-- [ ] Make it easier to see the net respond when the ball hits it.
-  - *Now:* the newest net bulges and swings back, but the owner could barely notice it. A ball that meets it at 20 m/s pushes it
-    about 0.55 m out in 0.08 s, and the wave is nearly gone after a second (worked out from the code).
-  - *Ideas:* a softer net that gives way further, and a wave that lasts longer. The closer camera is in the next item.
 - [ ] **The kick and the goal, as in a football game.** One item, to be planned together:
   - The player runs up and strikes the ball as in real life, to suit the angle, height and so on.
   - When the ball goes in, the camera moves closer to the goal, or time slows down for a moment, so that you see the net move.

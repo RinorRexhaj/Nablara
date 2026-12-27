@@ -10,6 +10,7 @@ import {
   GIVES,
   GOAL,
   lift,
+  NET,
   type Pitch,
 } from '../src/solvers/ball-flight.ts';
 
@@ -84,17 +85,18 @@ test('a ball that slides over the grass ends up rolling with 3/5 of its speed, t
   assert.ok(Math.abs((state.going[0] ?? 0) / (0.6 * 8) - 1) < 0.01, `${state.going[0]}`);
 });
 
-test('the net holds the ball, and gives way as far as the exact answer: v / 13e', () => {
+test('the net holds the ball, and gives way as far as the exact answer: v / 9e', () => {
   let deepest = 0;
   let speed = 0;
-  const state = play(EMPTY, { speed: 25, up: 0.22, air: 0 }, ({ at, going, touched }) => {
+  // High enough that it is deepest before it falls on the grass, which would slow it down as well.
+  const state = play(EMPTY, { speed: 25, up: 0.25, air: 0 }, ({ at, going, touched }) => {
     if (!touched) speed = going[0] ?? 0;
     deepest = Math.max(deepest, (at[0] ?? 0) + BALL.radius - EMPTY.goal - GOAL.depth);
     return false;
   });
   assert.equal(state.end, 2);
   assert.equal(state.touched, 5);
-  assert.ok(Math.abs(deepest / (speed / (13 * Math.E)) - 1) < 0.05, `${deepest}`);
+  assert.ok(Math.abs(deepest / (speed / (NET * Math.E)) - 1) < 0.05, `${deepest}`);
   assert.ok((state.at[0] ?? 0) < EMPTY.goal + GOAL.depth, 'it stays in front of the net');
 });
 

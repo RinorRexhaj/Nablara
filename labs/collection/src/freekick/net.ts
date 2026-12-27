@@ -8,6 +8,7 @@ import {
   MeshLambertMaterial,
   RepeatWrapping,
   SRGBColorSpace,
+  Vector3,
 } from 'three';
 import { Netting } from './netting.ts';
 
@@ -15,11 +16,17 @@ import { Netting } from './netting.ts';
 const MESH = 0.12;
 /** The picture repeats after one mesh across and two rows of them down. */
 const TILE = [MESH, MESH * Math.sqrt(3)] as const;
+/** Seen along itself, the net is at most so many times as dense as seen from the front. */
+const DENSEST = 3.2;
+/** From so far away, m, single strings can't be seen any more. The veil that is left is drawn this much denser. */
+const [FAR, VEIL] = [16, 1.5];
 
 /** The net of the goal, in metres. Netting works out where it hangs, and a picture of strings lies on it. */
 export class Net extends Mesh<BufferGeometry, MeshLambertMaterial> {
   private readonly netting: Netting;
   private drawn = false;
+  /** Where the viewer was when the net was last drawn. */
+  private readonly seen = new Vector3();
 
   constructor() {
     const uv: number[] = [];
@@ -39,15 +46,27 @@ export class Net extends Mesh<BufferGeometry, MeshLambertMaterial> {
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(count * 3), 3).setUsage(DynamicDrawUsage));
+    // White everywhere. Only how dense it is changes.
+    const shade = new Float32Array(count * 4).fill(1);
+    geometry.setAttribute('color', new BufferAttribute(shade, 4).setUsage(DynamicDrawUsage));
     geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2));
     geometry.setIndex(index);
     const map = strings();
-    const material = new MeshLambertMaterial({ map, transparent: true, depthWrite: false, side: DoubleSide });
+    // A round string shows a lit side however the net hangs. So most of its light doesn't depend on that, and the rest shows the folds.
+    const material = new MeshLambertMaterial({
+      color: 0x8c8c8c,
+      emissive: 0xc4c4c4,
+      map,
+      transparent: true,
+      depthWrite: false,
+      side: DoubleSide,
+      vertexColors: true,
+    });
     material.addEventListener('dispose', () => map.dispose());
     super(geometry, material);
     this.netting = netting;
     this.frustumCulled = false;
-    this.show();
+    this.show(this.seen);
   }
 
   calm(): void {
@@ -62,14 +81,27 @@ export class Net extends Mesh<BufferGeometry, MeshLambertMaterial> {
     if (before || this.netting.swings) this.drawn = false;
   }
 
-  /** Puts every point where the net is now. */
-  show(): void {
-    if (this.drawn) return;
-    this.drawn = true;
+  /** Puts every point where the net is now, as seen from `eye`, in the net's own metres. */
+  show(eye: Vector3): void {
+    if (this.drawn && eye.distanceToSquared(this.seen) < 1e-6) return;
     const at = this.geometry.getAttribute('position') as BufferAttribute;
-    this.netting.place(at.array as Float32Array);
-    at.needsUpdate = true;
-    this.geometry.computeVertexNormals(); // so that folds and dents catch the sun
+    if (!this.drawn) {
+      this.netting.place(at.array as Float32Array);
+      at.needsUpdate = true;
+      this.geometry.computeVertexNormals(); // so that folds and dents catch the sun
+    }
+    this.drawn = true;
+    this.seen.copy(eye);
+    // Seen at a slant, strings lie closer together, and the net looks denser. That is how one sees a dent from straight ahead.
+    const normal = this.geometry.getAttribute('normal') as BufferAttribute;
+    const shade = this.geometry.getAttribute('color') as BufferAttribute;
+    for (let i = 0; i < at.count; i++) {
+      const [x, y, z] = [eye.x - at.getX(i), eye.y - at.getY(i), eye.z - at.getZ(i)];
+      const far = Math.hypot(x, y, z);
+      const facing = Math.abs(x * normal.getX(i) + y * normal.getY(i) + z * normal.getZ(i)) / far;
+      shade.setW(i, (1 + (VEIL - 1) * Math.min(1, far / FAR)) / Math.max(facing, 1 / DENSEST));
+    }
+    shade.needsUpdate = true;
   }
 }
 

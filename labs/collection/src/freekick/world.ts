@@ -60,6 +60,7 @@ export const world =
     const facing = new Quaternion();
     const turn = new Quaternion();
     const axle = new Vector3();
+    const eye = new Vector3();
     let goal = -1;
     let steps = 0;
     return {
@@ -98,7 +99,7 @@ export const world =
         push.set(bx, by, bz, a, 0, c, s.touched ? 0 : 0.22, RADIUS);
         // Turned round by hand, the camera would end up among the people there.
         behind.visible = kit.camera.position.x < START + (PITCH.goal + AROUND.boards) / UNIT;
-        net.show();
+        net.show(eye.copy(kit.camera.position).sub(pitch.position).multiplyScalar(UNIT));
         for (const [i, lean] of s.lean.entries()) dummies.lean(i, lean);
         kicker.show(time, goal);
       },

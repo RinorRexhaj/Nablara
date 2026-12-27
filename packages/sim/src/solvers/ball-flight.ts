@@ -38,7 +38,7 @@ export type FlightState = {
   touched: number;
   /** 1 when the ball lies still, or is gone from sight. */
   lies: number;
-  /** 1 when nothing moves any more, the dummies included. */
+  /** 1 when nothing moves any more, the dummies and the net included. */
   still: number;
   /** How it got past the wall: 1 beside it, 2 over it. */
   passed: number;
@@ -52,6 +52,8 @@ export type FlightState = {
   inside: number;
   /** How long the ball has hardly moved, s. */
   quiet: number;
+  /** How long ago it first pushed the net, s, or −1. */
+  netted: number;
   time: number;
 };
 
@@ -95,8 +97,10 @@ export const ROLLING = 1;
 const GRIP = 0.6;
 /** Dummies, posts and boards give back less or more. */
 export const GIVES = { dummy: 0.35, post: 0.6, boards: 0.45, stand: 0.15 };
-/** How fast the net swings back, 1/s. It is held so loosely that it swings only once. */
-const NET = 13;
+/** How fast the net swings the ball back, 1/s. It is held so loosely that it does so only once. */
+export const NET = 9;
+/** The net itself swings on for about so long, s. */
+const SWINGS = 3;
 
 /** How strongly spin bends the flight. It grows with the spin of the ball's skin against its speed, and then less and less. */
 export function lift(skin: number, speed: number): number {
@@ -141,6 +145,7 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
       rocks: this.dummies.map(() => 0),
       inside: 0,
       quiet: 0,
+      netted: -1,
       time: 0,
     };
   }
@@ -149,6 +154,7 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     const { s, p, dt, pitch } = this;
     if (s.still) return;
     s.time += dt;
+    if (s.netted >= 0) s.netted += dt;
     this.rock();
     if (s.lies) return;
     // The middle of the step, and then the whole step with the push found there.
@@ -288,6 +294,7 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     const { s, dt } = this;
     if (deep <= 0) return;
     s.touched ||= 5;
+    if (s.netted < 0) s.netted = 0;
     const out = way * (s.going[axis] as number);
     const back = Math.max(0, NET * NET * deep + 2 * NET * out);
     s.going = s.going.map((v, i) => (i === axis ? v - way * back * dt : v * (1 - 8 * dt)));
@@ -337,7 +344,7 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     }
   }
 
-  /** Each dummy swings on its springy foot, less and less. When they stand and the ball lies, nothing moves any more. */
+  /** Each dummy swings on its springy foot, less and less. When they stand, the ball lies and the net hangs, nothing moves any more. */
   private rock(): void {
     const { s, dt } = this;
     const often = 2 * Math.PI * DUMMY.rocks;
@@ -351,7 +358,7 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
       s.lean[i] = stands ? 0 : lean + next * dt;
       moves ||= !stands;
     }
-    if (s.lies && !moves) s.still = 1;
+    if (s.lies && !moves && (s.netted < 0 || s.netted > SWINGS)) s.still = 1;
   }
 }
 
