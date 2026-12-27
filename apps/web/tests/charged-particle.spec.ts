@@ -606,6 +606,7 @@ test.describe('the two parts', () => {
   });
 
   test('going back and forth many times leaves nothing behind', async ({ page }) => {
+    test.slow(); // it opens twenty scenes, and on GitHub that took 29 of the usual 30 seconds
     await page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
       const contexts = new Set<WebGL2RenderingContext>();
