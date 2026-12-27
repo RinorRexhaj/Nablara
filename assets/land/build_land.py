@@ -95,6 +95,9 @@ LANDS = {
         "cells": (96, 30),  # to each side together, and how many of them are even
         "grid": 1280,
         "picture": (1408, 1408),
+        # How many dots of the picture the cells outside the even part get, from the inside out. All others share the rest. So a dot is
+        # 0.4 m wide by the turbine and about 1 m at 250 m, where fields still show, and little is spent on land in the mist.
+        "dots": (8, 9, 11, 13, 15, 18, 21, 24, 27, 30, 32, 34, 34, 30, 22, 16, 10, 6),
         "quality": 40,
         "floor": 0.0,
         # In metres: x, z and half its width. It comes out of the woods, widens into a small lake, and runs off into the mist.
@@ -250,7 +253,15 @@ if REACH:
 def places(line, many, middle=False):
     """`many` places along one side of the picture of a square, or the middles of as many dots."""
     share = (np.arange(many) + 0.5) / many if middle else np.arange(many) / (many - 1)
-    return np.interp(share * (len(line) - 1), np.arange(len(line)), line)
+    return np.interp(share, spread(line), line)
+
+
+def spread(line):
+    """Where each line of points lies in the picture, from 0 to 1."""
+    outer = np.array(PLACE["dots"], float)
+    even = len(line) - 1 - 2 * len(outer)
+    cells = np.concatenate((outer[::-1], np.full(even, (PICTURE[0] - 2 * outer.sum()) / even), outer))
+    return np.concatenate(([0], np.cumsum(cells))) / PICTURE[0]
 
 
 LAKES = [*([PLACE["lake"]] if "lake" in PLACE else []), *PLACE.get("more_lakes", [])]
@@ -704,8 +715,8 @@ def tended(x, z, high, slope, wetness, shore, broad, rough, fine):
     crops = np.array([color(code) for code in CROPS])[np.minimum((crop * len(CROPS)).astype(int), len(CROPS) - 1)]
     across = np.where(crop * 57 % 1 > 0.5, 0.94 * x - 0.34 * z, 0.94 * z + 0.34 * x)
     # The furrows end where the picture gets too coarse for them.
-    furrows = np.clip((180 - np.hypot(x, z) * UNIT) / 40, 0, 1)
-    rows = 1 + 0.12 * furrows * ((np.sin(2 * np.pi * across / 0.75) > 0) - 0.5)
+    furrows = np.clip((150 - np.hypot(x, z) * UNIT) / 25, 0, 1)
+    rows = 1 + 0.12 * furrows * ((np.sin(2 * np.pi * across / (2 / UNIT)) > 0) - 0.5)
     out = mix(out, crops * rows[..., None] * (0.92 + 0.16 * rough)[..., None], share)
     out = mix(out, color("#46692f"), share * np.clip((0.3 - border) * 8, 0, 1))
     out = mix(out, color("#456f30"), np.clip((8 + 5 * rough - off) / 4, 0, 1) * 0.75)
@@ -784,10 +795,11 @@ for made in list(bpy.context.scene.collection.all_objects):
 points, faces, uvs = [], [], []
 if REACH:
     ALONG, ROWS = len(ACROSS) - 1, len(DOWN)
+    right, down = spread(ACROSS).tolist(), spread(DOWN).tolist()
     for j, z in enumerate(DOWN.tolist()):
         for i, x in enumerate(ACROSS.tolist()):
             points.append((x * UNIT, -z * UNIT, float(read(land, x, z)) * UNIT))
-            uvs.append((i / ALONG, 1 - j / (ROWS - 1)))
+            uvs.append((right[i], 1 - down[j]))
     for j in range(ROWS - 1):
         for i in range(ALONG):
             k = j * (ALONG + 1) + i

@@ -291,6 +291,9 @@ is compared with the old flight.
 - **Light:** a low, warm sun from the side, with the colours of film. Hills, woods and houses have a dark side now, and the mist is pale instead of blue.
 - **The turbine:** its blades have a round root and turn from steep to flat on their way out, as real ones do. The house of the machine and the nose are smooth.
 - **Trees:** the free ones from the car's road, as the owner chose. All on the hills are pictures now, and up to 240 m away they bend in the gusts, as far as the simpler trees there did before.
+- **The fields were blurry from some sides**, as the owner saw on a phone. One dot of the ground's picture was 1.3 m wide at 170 m and 2.4 m at 250 m, and
+  the relief of clumps ended 126 m from the turbine. Now the dots go where fields still show, and the relief lies on all of the land (**measured** 2026-12-27: 595 KB, as many
+  triangles and draw calls as before, 2.36 → 2.33 ms with a graphics chip, 40.8 → 42.3 ms without).
 - **From above** a picture that stands upright is only a thin star. So up to 240 m from the turbine every tree also has its crown lying flat, which bends with it.
 - **Lit windows** leave the colours of film out. Those bleached their yellow, which the key explains.
 - **Not good enough yet:** from straight above, the edges of the crowns are ragged. The trees in the mist still stand still.

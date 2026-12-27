@@ -181,7 +181,7 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
 - **To rebuild them,** download the model from its address, check the checksum, and give Blender the file, as at the top of each script. Keep
   `--disable-autoexec`, because the file isn't ours.
 - **Land:** the valley has 7,832 triangles and 91 KB, the mountains 9,072 and 101 KB, the car's country 5,000 and 86 KB, the plane's
-  highland 6,336 and 108 KB, and the turbine's farmland 18,432 and 178 KB. The script raises hills, lets rain wear them down, digs a
+  highland 6,336 and 108 KB, and the turbine's farmland 18,432 and 185 KB. The script raises hills, lets rain wear them down, digs a
   lake, and decides where every tree stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
   places come in a small file beside the land.
 - **A new land** is one entry in `LANDS` in [`build_land.py`](../assets/land/build_land.py), one in
@@ -191,8 +191,8 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   lean all go round, and the script stops if the last column fits the first one worse than any two others. The page draws it three
   times in a row.
 - **A square is finest in its middle.** The turbine's land reaches 1.1 km to each side, past the mist. Its points lie 4.2 m apart round the turbine, and farther
-  and farther apart outside. The picture is stretched in the same way: 29 cm for each dot in the middle, and metres at the edge. The notes say where the lines of points are.
-  The page draws relief and shadows only near the middle. The script also writes down where the river runs, how wide it is and how high.
+  and farther apart outside. The picture is stretched too, but less: 37 cm for each dot by the turbine, about 1 m at 250 m, where one still sees fields, and more in the mist. `dots` in the script says how many each part gets. The notes say where the lines of points are.
+  So the page lays the relief out in metres, or it would be drawn out into streaks far away. It draws shadows only near the middle. The script also writes down where the river runs, how wide it is and how high.
   Compress this land with `node optimize.mjs … wide`, or its places are rounded to 13 cm.
 - **Mountains look big because their trees shrink.** The skater's peaks are 12 to 17 m high and 50 m away. The spruces get smaller with
   the distance, so the eye takes them for far away.

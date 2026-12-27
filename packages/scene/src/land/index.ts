@@ -467,16 +467,22 @@ export class Land extends Group {
     rough.repeat.set(along / wide, across / wide);
     if (form.round) map.wrapS = RepeatWrapping;
     const [near, far] = divide(model);
-    if (light) {
+    // Where the picture is stretched toward the horizon, the relief and the light are laid out in metres.
+    if (far) {
       const at = land.geometry.getAttribute('position');
       const uv = new Float32Array(at.count * 2);
       const place = new Vector3();
       for (let k = 0; k < at.count; k++) {
         place.fromBufferAttribute(at, k).applyMatrix4(land.matrixWorld);
-        uv.set([place.x / light.size[0], place.z / light.size[1]], k * 2);
+        uv.set([place.x, place.z], k * 2);
       }
       for (const part of [near, far]) part?.setAttribute('uv1', new BufferAttribute(uv, 2));
-      light.picture.channel = 1;
+      rough.channel = 1;
+      rough.repeat.set(1 / wide, 1 / wide);
+      if (light) {
+        light.picture.channel = 1;
+        light.picture.repeat.set(1 / light.size[0], 1 / light.size[1]);
+      }
     }
     const paint = new MeshLambertMaterial({
       map,
@@ -490,8 +496,10 @@ export class Land extends Group {
     this.grounds = [ground];
     if (light) showing(paint, light.picture);
     if (far) {
-      // No relief and no shadows out there. They would cost a lot, and hardly show.
-      const plain = new MeshLambertMaterial({ map, lightMap: paint.lightMap, color: paint.color });
+      // No shadows out there. They would cost a lot, and hardly show.
+      const plain = paint.clone();
+      // From far away the relief looks flatter, so it is stronger there.
+      plain.normalScale.multiplyScalar(1.5);
       this.grounds.push(new Mesh(far, plain));
     }
     for (const part of this.grounds) {
