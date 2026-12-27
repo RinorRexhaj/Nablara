@@ -18,6 +18,7 @@ import {
   type Finish,
   finish,
   grid,
+  type Heaven,
   island,
   type Lights,
   Lines,
@@ -305,7 +306,7 @@ export class Kit {
     map = 1024,
     /** Another sky than on a fine day: its colours at the horizon and straight up. */
     low = this.color('ground'),
-    high = token('--day-high'),
+    high = token('--day-high') as Color | Heaven,
     /** The light of the sun, and what comes from the whole sky and back from the ground. */
     shine = 2.7,
     sunlight = 0xfff0d8,
