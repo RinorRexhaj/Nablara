@@ -244,6 +244,8 @@ export default lab({
       { name: 'From above', from: [0.001, 1, 0], fit: [3, 1.7], flat: true },
     ],
     middle: [0.25, 0.06, 0],
+    // Not beyond the pitch: the ground of the valley is too coarse for close by.
+    farthest: 4.8,
     unseen:
       'A player runs up to a ball that lies 24 metres from a goal, with a wall of five training dummies in the way. One more stands in the goal. Behind the stand are wooded hills. With enough spin the ball curves round the wall and into the goal.',
     simplified: [

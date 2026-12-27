@@ -100,13 +100,8 @@ interface Look {
 }
 /** Made in Blender: assets/land/build_land.py. A lab downloads only its own. */
 const LANDS = {
+  /** Around the roller coaster and the pitch. */
   valley: {
-    land: new URL('../../../../assets/land/valley.glb', import.meta.url).href,
-    notes: new URL('../../../../assets/land/valley.json', import.meta.url).href,
-    look: { trees: TREES.broad, relief: [46, 1], light: 1.25, bush: 4.5, simple: 40 },
-  },
-  /** The same valley in the warmer light of the roller coaster, with the summer trees. */
-  park: {
     land: new URL('../../../../assets/land/valley.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/valley.json', import.meta.url).href,
     look: {
@@ -403,6 +398,11 @@ export interface LandWishes {
   simple?: number;
   /** Where a tree may stand. A lab says no where it puts something else. */
   free?: (x: number, z: number) => boolean;
+  /**
+   * Trees with leaves are drawn in groups, each in another direction from this place, so that those out of sight cost nothing.
+   * It is for a lab whose camera stands among the trees, and it takes more draw calls.
+   */
+  apart?: Spot;
   /** Light that lies on the ground and can move, such as what gusts do to grass. Its picture is so many metres wide and deep. */
   light?: { picture: Texture; size: [number, number] };
 }
@@ -429,6 +429,7 @@ export class Land extends Group {
       day = 1,
       simple = model.look.simple,
       free = () => true,
+      apart,
       light,
     }: LandWishes,
   ) {
@@ -492,7 +493,7 @@ export class Land extends Group {
       );
       this.add(water);
     }
-    this.plant(model, shadows, day, simple, free);
+    this.plant(model, shadows, day, simple, free, apart);
     if (!form.round) return;
     // Two more rounds, before and after.
     const parts = [...this.children];
@@ -661,6 +662,7 @@ export class Land extends Group {
     day: number,
     simple: number,
     free: (x: number, z: number) => boolean,
+    apart?: Spot,
   ): void {
     const isTree = ([, , tall]: Tree) => tall * this.unit > look.bush;
     const [close, middling, pictures] = look.trees.light.map((light) => dim(light, look.leaves ?? 1)) as Trees['light'];
@@ -691,17 +693,21 @@ export class Land extends Group {
     const stands = bushy ? () => true : isTree;
     for (const [{ leaves, stem }, list, hilly, light] of lists) {
       if (!list.length) continue;
-      const parts = [row(list, leaves, leafy(green(), leaves, light), this.height, stands)];
-      if (stem) {
-        const stems = row(list, stem, new MeshLambertMaterial({ vertexColors: true }), this.height, isTree);
-        stems.castShadow = shadows && !hilly;
-        parts.push(stems);
+      const [crowns, bark] = [leafy(green(), leaves, light), green()];
+      for (const some of directions(list, apart)) {
+        const parts = [row(some, leaves, crowns, this.height, stands)];
+        if (stem) {
+          const stems = row(some, stem, bark, this.height, isTree);
+          stems.castShadow = shadows && !hilly;
+          parts.push(stems);
+        }
+        this.add(...parts);
+        const feet = Float32Array.from(some, ([x, z]) => this.height(x, z));
+        for (const trees of parts)
+          this.leafy.push({ trees, still: Float32Array.from(trees.instanceMatrix.array), feet });
+        // Hills far away are lower in a flat view, and nothing may float above them.
+        if (hilly) this.onHills.push(...parts);
       }
-      this.add(...parts);
-      const feet = Float32Array.from(list, ([x, z]) => this.height(x, z));
-      for (const trees of parts) this.leafy.push({ trees, still: Float32Array.from(trees.instanceMatrix.array), feet });
-      // Hills far away are lower in a flat view, and nothing may float above them.
-      if (hilly) this.onHills.push(...parts);
     }
     for (const [i, picture] of woods.entries()) {
       const list = every(far, 3, i);
@@ -753,6 +759,7 @@ export function plants(
   height: (x: number, z: number) => number,
   bush: number,
   day = 1,
+  apart?: Spot,
 ): Group {
   const isTree = ([, , tall]: Tree) => tall > bush;
   const all = places.map(([x, z, tall], n): Tree => [x, z, tall, n]);
@@ -765,14 +772,29 @@ export function plants(
     const light = dim(look.trees.light[i < 2 ? 0 : 1], day);
     // A bush that sits on the ground is no tree with its stem in it.
     const stands = look.trees.whole ? () => true : isTree;
-    group.add(row(list, leaves, leafy(green(), leaves, light), height, stands));
-    if (i < 2 && stem) group.add(row(list, stem, new MeshLambertMaterial({ vertexColors: true }), height, isTree));
+    const [crowns, bark] = [leafy(green(), leaves, light), green()];
+    for (const some of directions(list, apart)) {
+      group.add(row(some, leaves, crowns, height, stands));
+      if (i < 2 && stem) group.add(row(some, stem, bark, height, isTree));
+    }
   }
   return group;
 }
 
 const dim = ([r, g, b]: Light, day: number): Light => [r * day, g * day, b * day];
 const green = () => new MeshLambertMaterial({ vertexColors: true });
+
+type Spot = readonly [x: number, z: number];
+/** The trees in eight directions from a place, or all of them together without one. */
+function directions(list: Tree[], from?: Spot): Tree[][] {
+  if (!from) return [list];
+  const groups = Array.from({ length: 8 }, (): Tree[] => []);
+  for (const tree of list) {
+    const turn = Math.atan2(tree[1] - from[1], tree[0] - from[0]) / (2 * Math.PI);
+    groups[Math.floor(turns(turn) * 8) % 8]?.push(tree);
+  }
+  return groups.filter(({ length }) => length);
+}
 
 /** Many trees of one kind in one draw. */
 function row(

@@ -7,7 +7,7 @@ import {
   InstancedMesh,
   Matrix4,
   type Mesh,
-  MeshLambertMaterial,
+  MeshPhongMaterial,
   Quaternion,
   SphereGeometry,
   Vector3,
@@ -57,11 +57,15 @@ const [spot, whole, tilt, looks] = [new Vector3(), new Vector3(1, 1, 1), new Qua
 const [place, back, up] = [new Matrix4(), new Vector3(0, 0, 1), new Euler()];
 
 /** Training dummies 1.8 m tall, in metres, on y = 0. All of them are drawn in one go. */
-export class Dummies extends InstancedMesh<BufferGeometry, MeshLambertMaterial> {
+export class Dummies extends InstancedMesh<BufferGeometry, MeshPhongMaterial> {
   private readonly places: readonly Place[];
 
   constructor(model: DummyModel | null, places: readonly Place[]) {
-    super(model ? painted(model.shape) : simple(), new MeshLambertMaterial({ vertexColors: true }), places.length);
+    super(
+      model ? painted(model.shape) : simple(),
+      new MeshPhongMaterial({ vertexColors: true, specular: 0x2a2a2a, shininess: 30 }),
+      places.length,
+    );
     this.places = places;
     this.castShadow = this.receiveShadow = true;
     this.frustumCulled = false;

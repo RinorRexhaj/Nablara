@@ -57,6 +57,8 @@ export class Net extends Mesh<BufferGeometry, MeshLambertMaterial> {
       color: 0x8c8c8c,
       emissive: 0xc4c4c4,
       map,
+      // Several layers of it cover the picture in the close-up, and white needs no film.
+      toneMapped: false,
       transparent: true,
       depthWrite: false,
       side: DoubleSide,

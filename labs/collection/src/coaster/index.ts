@@ -223,7 +223,7 @@ export default lab({
     scene: async () => {
       const [{ world }, valley] = await Promise.all([
         import('./world.ts'),
-        import('@nablara/scene/land').then(({ loadLand }) => loadLand('park')),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('valley')),
       ]);
       return { default: world(valley) };
     },

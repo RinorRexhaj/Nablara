@@ -213,6 +213,27 @@ is compared with the old flight.
 - **Not done on purpose:** darker corners and a new train. The tufts of the car's road would be too small to see here.
 - **Not good enough yet:** zoomed far out and low, one sees streaks on the ground in front. They are the relief of the land, and without it the hills are blurry. The train and its riders are still simple shapes.
 
+**Step 7, the free kick** (**measured** 2026-12-27, in turns with the old page, at the same moments of the same kick).
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download | 568 KB | 560 KB | 600 KB |
+| Draw calls | 34 | 34 | 80 |
+| Triangles, with shadows | 64,284 | 61,722 | 100,000 |
+| Pictures in memory | 13.9 MB | 14.5 MB | 32 MB |
+| With a chip: opening view | 1.85 ms | 1.93 ms (4% slower) | 10% slower |
+| With a chip: run-up, flight, close-up | 1.83, 1.83, 2.06 ms | 1.92, 1.90, 2.07 ms (at most 5% slower) | 10% slower |
+| Without a chip: flight, close-up | 48.5, 55.1 ms | 47.7, 54.2 ms (2% faster) | 10% slower |
+
+- **Light and trees:** the coaster's, with the same look of the valley. No crown reaches over the pitch or into the stand (calculated).
+- **Pitch:** short blades instead of the meadow's grass, mown bands with soft edges, small differences everywhere, and thin grass in front of the goal and at the penalty spot.
+- **Surfaces:** posts and dummies shine a little.
+- **Farthest zoom:** 38 m instead of 160 m. Beyond the pitch the camera came down on the ground of the valley, which is a blur from so near.
+- **What made room:** trees with leaves are drawn in eight groups by direction, so those out of sight cost nothing. Together they cost 27% of the time without a chip. A pitch of fewer, wider
+  triangles saved another 4% with a chip.
+- **A mistake in an earlier number:** the script that compared the close-up looked at the old page at other moments, from the time when it had no run-up. The free kick in step 3 was measured with it against a page without a run-up, so that number still stands.
+- **Not good enough yet:** the stand and its people are flat pictures, and show it from the side.
+
 ## How each item is checked
 
 Every item is looked at in the running scene, from the same places as the pictures from before. What moves is compared as a film. Then all checks run, and

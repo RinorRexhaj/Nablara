@@ -12,25 +12,24 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  MeshPhongMaterial,
   Color as Paint,
   RepeatWrapping,
   SRGBColorSpace,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PITCH } from './index.ts';
+import { grown, lay } from './turf.ts';
 
 const { goal } = PITCH;
 
 /** How wide the grass around the pitch is where the valley begins behind it, m. */
 const EDGE = 5;
 /** The mown pitch with its lines. All in metres, with the ball's place in the middle. `alone`, it goes on to the horizon. */
-export function lawn(alone: boolean): ReturnType<GroundMesh['mesh']> {
+export function lawn(alone: boolean): Mesh {
   const flat = new GroundMesh();
   const [side, far] = [34, goal - 105];
-  // Mown in bands, first one way and then the other, so every second one looks darker.
-  const band = 5.5;
-  for (let i = 0; i * band < 105; i++)
-    flat.box(Math.max(far, goal - (i + 1) * band), -side, goal - i * band, side, i % 2 ? GRASS_DARK : GRASS);
+  lay(flat, { goal, far, side, wide: 5.5 });
   const around = GRASS_DARK.clone().lerp(GRASS, 0.45);
   const [behind, beside, back] = alone ? [400, 400, 300] : [AROUND.end + 0.4, side + EDGE, EDGE];
   flat.box(goal, -side, goal + behind, side, around);
@@ -73,7 +72,7 @@ export function lawn(alone: boolean): ReturnType<GroundMesh['mesh']> {
   arc(goal - 11, 9.15, -0.925, 0.925, 28);
   arc(goal - 11, 0.06, 0, 2 * Math.PI, 10);
 
-  return flat.mesh();
+  return grown(flat.mesh());
 }
 
 /** The boards behind the goal, without words on them, and the stand with its people. */
@@ -180,8 +179,9 @@ function crowd(start: number, deep: number, rows: number, wide: number): Mesh {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(at, 3));
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-  const material = new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide });
-  material.color.setScalar(0.92);
+  const material = new MeshBasicMaterial({ map, alphaTest: 0.5, side: DoubleSide, toneMapped: false });
+  // Neither the sun nor the colours of the film reach it, so it gets the warm light here. It covers much of the picture.
+  material.color.setRGB(0.92, 0.89, 0.85);
   material.addEventListener('dispose', () => map.dispose());
   return new Mesh(geometry, material);
 }
@@ -202,7 +202,10 @@ export function frame(): Mesh {
     limb([back, 0.02, -half], [back, 0.02, half], thin),
     limb([back, bar, -half], [back, bar, half], thin),
   ];
-  const mesh = new Mesh(mergeGeometries(shapes), new MeshLambertMaterial({ color: 0xffffff }));
+  const mesh = new Mesh(
+    mergeGeometries(shapes),
+    new MeshPhongMaterial({ color: 0xffffff, specular: 0x3a3a3a, shininess: 40 }),
+  );
   for (const shape of shapes) shape.dispose();
   mesh.castShadow = true;
   return mesh;
@@ -219,12 +222,14 @@ export function valley(model: LandModel, unit: number): Land {
   };
   const free = (x: number, z: number) =>
     !pitch(x, z) && (Math.hypot(x, z) * unit > 130 || scatter(Math.round(x * 50), 24) > 0.3);
-  const land = new Land(model, { unit, simple: 24, free });
+  // Where the camera turns round.
+  const apart = [(goal / 2 - ALONG) / unit, 0] as const;
+  const land = new Land(model, { unit, simple: 16, free, apart });
   land.position.set(ALONG / unit, -land.height(0, 0) - 0.012, 0);
   // The valley has trees on the left of the pitch. These stand on the right.
   const right = wood().map(([x, z, tall]) => [(x - ALONG) / unit, z / unit, tall / unit] as const);
   const some = right.filter(([x, z], i) => z > 0 && i % 3 < 2 && !pitch(x, z));
-  land.add(plants(model, some, land.height, 0));
+  land.add(plants(model, some, land.height, 0, 1, apart));
   return land;
 }
 

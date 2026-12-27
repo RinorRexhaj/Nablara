@@ -1,7 +1,7 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { Dummies, type DummyModel } from '@nablara/scene/dummy';
 import type { FigureModel } from '@nablara/scene/figure';
-import { lawn as blades, type LandModel } from '@nablara/scene/land';
+import type { LandModel } from '@nablara/scene/land';
 import { trees } from '@nablara/scene/pieces';
 import { AROUND, BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
 import { Color, Group, Quaternion, Vector3 } from 'three';
@@ -28,7 +28,20 @@ export const world =
   ): SceneMaker<FlightParams, FlightState> =>
   (kit) => {
     const [clear, gone] = land ? [14, 80] : [10, 55];
-    kit.daylight({ sun: [-4, 5, 5], middle: [START + 1.6, 0, 0], reach: 2.3, clear, gone });
+    // A warm afternoon sun, and much light from the sky.
+    kit.daylight({
+      sun: [-4.4, 4.2, 4.6],
+      middle: [START + 1.6, 0, 0],
+      reach: 2.3,
+      clear,
+      gone,
+      exposure: 1.05,
+      shine: 4.1,
+      sunlight: 0xffeccb,
+      fill: 1.6,
+      above: 0xc9deff,
+      below: 0x8f8d6c,
+    });
     // Everything that is measured in metres.
     const pitch = kit.add(new Group());
     pitch.scale.setScalar(1 / UNIT);
@@ -42,7 +55,7 @@ export const world =
     const kicker = new Kicker(kit, model, RADIUS * UNIT);
     const behind = stand();
     const grass = lawn(!land);
-    pitch.add(land ? blades(grass, 0.3) : grass, behind, frame(), net, dummies, kicker);
+    pitch.add(grass, behind, frame(), net, dummies, kicker);
     if (land) {
       const hills = valley(land, UNIT);
       hills.position.x += START;
