@@ -1,0 +1,86 @@
+# Plan: the improvements, one after another
+
+**Status: approved by the owner on 2026-12-27.** It covers every open item in [IMPROVEMENTS.md](IMPROVEMENTS.md), and the turbine's gusts, ribbons
+and whirls in [PLAN-LANDSCAPES.md](PLAN-LANDSCAPES.md). The northern lights are left out.
+
+**The goal:** someone who opens a lab thinks that it looks real, and understands the physics faster than before. A note is met when the fault
+is gone. It is exceeded when the scene also holds up from every side, at the closest zoom and on a phone.
+
+## The order
+
+| Step | What | Then |
+| --- | --- | --- |
+| 1 | Quick fixes: the car's motor and front wheels, the plane's gaps and lightning, the free kick's net | go on |
+| 2 | The car as a trial: light, filmic colours, surfaces, darker corners, the detailed car. One picture after each | **stop for the owner** |
+| 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal | **stop for the owner** |
+| 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls | go on |
+| 5 | Space station: a detailed station, and its wheels inside it | go on |
+| 6 | Earth: terrain and city lights. The owner is asked before any download | go on |
+| 7 | The light and the surfaces in the other daylight labs, one at a time | needs a yes to step 2 |
+
+The list has more notes on the plane's shape than step 1 names: wings that blend into the body, round front edges, and windows that lie on the skin.
+They belong to the same shape, so they are done with the gaps.
+
+## Where we start
+
+All **measured** on 2026-12-27 on one desktop computer, on built pages, part 2 of each lab. The most calls and triangles are over all views and one full turn. Speed is one frame in
+the opening view: with the graphics chip at 1440 × 900 and pixel ratio 1.5, without it at 1280 × 720. The car drives at full pedal.
+
+| | Download | Draw calls | Triangles, with shadows | Pictures in memory | With a chip | Without a chip |
+| --- | --- | --- | --- | --- | --- | --- |
+| Car | 548 KB | 67 | 87,998 | 13 MB | 3.6 ms | 31.7 ms |
+| Plane | 567 KB | 78 | 88,264 | 20 MB | 2.9 ms | 38.1 ms |
+| Free kick | 563 KB | 34 | 64,324 | 13 MB | 2.6 ms | 44.1 ms |
+| Wind turbine | 509 KB | 32 | 70,830 | 17 MB | 2.3 ms | 29.9 ms |
+| Space station | 321 KB | 27 | 30,900 | 16 MB | 1.2 ms | 14.4 ms |
+| Skater | 558 KB | 38 | 54,950 | 22 MB | 3.1 ms | 34.4 ms |
+| Roller coaster | 519 KB | 57 | 90,744 | 25 MB | 3.1 ms | 50.0 ms |
+| Limit | 600 KB | 80 | 100,000 | 32 MB | 10% slower at most | 10% slower at most |
+
+Measured twice, the same page differs by at most 1% without a chip, and by up to 10% with one. So the numbers without a chip decide, and those with a chip are
+taken as the middle of three.
+
+**What is tight:** the car has room for 12,000 triangles, 13 calls and 3 ms. The plane has room for two calls. So new parts join shapes that are drawn anyway, and
+what nobody sees gets simpler first.
+
+## What we found while looking
+
+Looked at on 2026-12-27, from the opening view, the closest zoom, the far side and a phone.
+
+- **Car:** more floats than the front wheels. The seats, the dashboard, the mirrors and the box above the motor touch nothing, and the spokes don't reach the rim.
+- **Plane:** the tail ends in a hole, and nearly all of the cockpit glass is inside the body.
+- **Plane:** the time label is wrong during the flash. It says "Real time" while the lightning still stands. The page works the label out from a blend of two moments, and
+  only when the sentence below the scene changes.
+- **Free kick:** from the opening view the net bulges straight away from the viewer. So a deeper bulge alone wouldn't show. The net also has to move across the picture.
+
+## What came out
+
+All **measured** like the numbers above, in turns with the old page.
+
+| Item | Download | Draw calls | Triangles, with shadows | Without a chip | |
+| --- | --- | --- | --- | --- | --- |
+| Car: motor and front wheels | 549 KB | 68 | 95,742 | 33.1 ms (31.5 before) | *Built 2026-12-27* |
+
+- **Car:** its motor is always drawn 60 times slower, and the label says so. Each front wheel hangs from a frame by two arms, a damper and a spring, with a brake
+  behind it. The seats, the dashboard, the mirrors and the electronics box are joined as well.
+
+## How each item is checked
+
+Every item is looked at in the running scene, from the same places as the pictures from before. What moves is compared as a film. Then all checks run, and
+the numbers above are measured again, in turns with the old page.
+
+| Item | It is done when |
+| --- | --- |
+| Motor | It can be seen turning in every view at 20 and at 150 km/h, also on a phone, and the page says how much slower it is drawn |
+| Front wheels | Visible parts lead from the battery to each wheel, from low down and from close by, and nothing else floats |
+| Plane's shape | No gap at the closest zoom from six sides. The outline is still the solver's |
+| Lightning | About a third faster. The same seed gives the same lightning as before. The label fits at every moment, and a test checks it |
+| Net | More of the goal changes in the opening view than before, counted in pixels. No string gets more than a little longer |
+| The look of the car | One picture and one row of numbers after each part |
+| Kick | At the moment the flight starts, the foot is at the ball, for every setting. A test checks it |
+| Goal camera | Any key or press ends it. It never comes when motion is off |
+| Turbine | With no gusts the solver gives today's exact answer. The land has no visible edge from any side |
+| Station | No part ends in the air, from six sides |
+| Earth | City lights only on the night side, in every lab that shows Earth |
+
+**The Chromebook** needs a real one. The owner gets a list of what to open and what to look for, and it isn't done without a result.

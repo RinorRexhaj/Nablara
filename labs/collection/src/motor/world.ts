@@ -97,7 +97,7 @@ export const world =
         body.open(away);
         seats.visible = driver.visible = !close;
         wheels.roll(s.along / slower / CAR.wheel, s.speed / slower / CAR.wheel / 60, away);
-        motor.draw(s, slower, close);
+        motor.draw(s, close);
         driver.press(p.pedal);
         const strong = s.current / CAR.most;
         cables.material.color.copy(glow(Math.sqrt(Math.abs(strong))));

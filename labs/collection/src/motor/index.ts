@@ -2,7 +2,7 @@ import { lab, part } from '@nablara/lab/define';
 import { CAR, COIL, DriveSolver, type DriveState, LoopSolver } from '@nablara/sim/magnets';
 
 const TURN = 2 * Math.PI;
-/** From close by, everything is drawn this many times slower than it is. That is the second of the views. */
+/** The motor is always drawn this many times slower than it turns, or it would only be a grey blur. From close by, in the second of the views, everything is. */
 export const SLOWER = 60;
 export const CLOSE = 1;
 /** The coil of the small motor has a weak field, which is drawn this many times too strong. */
@@ -162,7 +162,8 @@ export default lab({
       },
     ],
     pace: 1,
-    timeLabel: (_, view) => (view === CLOSE ? `Drawn ${SLOWER} times slower` : 'Real time'),
+    timeLabel: (_, view) =>
+      view === CLOSE ? `Drawn ${SLOWER} times slower` : `Real time, motor ${SLOWER} times slower`,
     stepTime: 0.1,
     again: 'Start over',
     goals: [
@@ -219,6 +220,7 @@ export default lab({
     unseen:
       'A see-through electric car on a road between fields, with hills and a lake behind and a robot at the wheel whose foot follows the pedal. Cables lead from the battery in the floor to a motor at the back axle. In the motor the field of the still coils runs round, and a magnet in the middle follows it.',
     simplified: [
+      'The motor and its gears are drawn 60 times slower than they turn. At 100 km/h the magnet turns 117 times a second, and you would only see a grey blur. The wheels and the road have their real speed.',
       'The yellow dots only show which way the energy goes: to the motor, or back into the battery.',
       'The car has 1,800 kg and a motor of 330 newton metres. Its electronics and battery lose nothing here, only the wires get warm.',
       'The land behind the walls is drawn six times smaller, nearer and slower than it is. So it passes as it would far away.',

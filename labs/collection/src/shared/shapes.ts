@@ -6,7 +6,10 @@ import {
   type BufferGeometry,
   CatmullRomCurve3,
   Color,
+  CylinderGeometry,
   ExtrudeGeometry,
+  Path,
+  Quaternion,
   Shape,
   TubeGeometry,
   Vector2,
@@ -14,9 +17,12 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-/** A flat shape in the x-y plane, this deep, with its middle at z = 0. */
-export function plate(points: readonly (readonly [number, number])[], depth: number): BufferGeometry {
-  const shape = new Shape(points.map(([x, y]) => new Vector2(x, y)));
+type Outline = readonly (readonly [number, number])[];
+/** A flat shape in the x-y plane, this deep, with its middle at z = 0. It may have holes. */
+export function plate(points: Outline, depth: number, holes: readonly Outline[] = []): BufferGeometry {
+  const corners = (outline: Outline) => outline.map(([x, y]) => new Vector2(x, y));
+  const shape = new Shape(corners(points));
+  shape.holes.push(...holes.map((hole) => new Path(corners(hole))));
   return new ExtrudeGeometry(shape, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2);
 }
 
@@ -35,6 +41,17 @@ export function pipe(points: readonly Point[], radius: number, corner = 0.12, ro
   }
   const curve = new CatmullRomCurve3(all, false, 'catmullrom', 0.15);
   return new TubeGeometry(curve, all.length * 8, radius, round, false);
+}
+
+/** A straight bar from one point to another. */
+export function bar(from: Point, to: Point, radius: number, round = 8): BufferGeometry {
+  const [a, b] = [new Vector3(...from), new Vector3(...to)];
+  const way = b.clone().sub(a);
+  const turn = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), way.clone().normalize());
+  const middle = a.add(b).divideScalar(2);
+  return new CylinderGeometry(radius, radius, way.length(), round)
+    .applyQuaternion(turn)
+    .translate(middle.x, middle.y, middle.z);
 }
 
 /** The colour of something by its temperature in kelvin: like its surroundings at `middle`, blue below and red above. */

@@ -2,6 +2,7 @@ import type { Kit } from '@nablara/lab/kit';
 import { Arrows, COPPER } from '@nablara/scene/pieces';
 import { CAR, type DriveState } from '@nablara/sim/magnets';
 import {
+  BoxGeometry,
   BufferAttribute,
   Color,
   CylinderGeometry,
@@ -12,10 +13,11 @@ import {
   MeshLambertMaterial,
 } from 'three';
 import { painted, plate } from '../shared/shapes.ts';
-import { AXLE } from './car.ts';
+import { AXLE, MOTOR_AT } from './car.ts';
+import { SLOWER } from './index.ts';
 
 /** The middle of the motor. It lies crosswise in front of the back axle, m. */
-export const MOTOR = [-AXLE + 0.27, 0.41] as const;
+export const MOTOR = [MOTOR_AT, 0.41] as const;
 const COILS = 12;
 const TURN = (2 * Math.PI) / COILS;
 /** Its magnet, the gap around it, and the outside of its iron. */
@@ -36,14 +38,23 @@ const gear = (r: number, n: number, z: number) => {
       const [out, turn] = [i % 2 ? r - 0.004 : r + 0.004, ((i + d) * Math.PI) / n];
       points.push([out * Math.cos(turn), out * Math.sin(turn)]);
     }
-  return plate(points, 0.032).translate(0, 0, z);
+  // Holes, so that one can see it turn.
+  const holes = Array.from({ length: r > 0.06 ? 5 : 0 }, (_, i) => {
+    const turn = (i / 5) * 2 * Math.PI;
+    return arc(0.022, 0, 2 * Math.PI, 12).map(([x, y]): [number, number] => [
+      x + 0.62 * r * Math.cos(turn),
+      y + 0.62 * r * Math.sin(turn),
+    ]);
+  });
+  return plate(points, 0.032, holes).translate(0, 0, z);
 };
+/** A flat ring. */
+const ring = (inner: number, outer: number, deep: number) =>
+  plate(arc(outer, 0, 2 * Math.PI, 48), deep, [arc(inner, 0, 2 * Math.PI, 40)]);
 
 /** The motor of the car, open at its side, and the gears that hand its motion to the back axle. */
 export class Motor extends Group {
   private readonly rotor = new Group();
-  private readonly halves: Mesh;
-  private readonly blur: Mesh;
   private readonly coils: InstancedMesh;
   private readonly gears: { mesh: Mesh; share: number }[];
   private readonly field: Arrows;
@@ -67,7 +78,14 @@ export class Motor extends Group {
     const still = new Mesh(
       painted([
         ['#7d8991', iron],
-        ['#59646d', [plate([...arc(OUT + 0.014, 0, 2 * Math.PI, 48)], 0.012).translate(0, 0, -HALF - 0.02)]],
+        [
+          '#59646d',
+          [
+            ring(BORE, OUT + 0.014, 0.012).translate(0, 0, -HALF - 0.02),
+            // Feet for the box with the electronics.
+            ...[-0.09, 0.09].map((x) => new BoxGeometry(0.03, 0.09, 0.2).translate(x, 0.18, 0)),
+          ],
+        ],
       ]),
       lit(),
     );
@@ -76,22 +94,18 @@ export class Motor extends Group {
     this.glow = kit.range(COPPER, new Color('#ffdf7a'));
 
     const half = (from: number) => plate(arc(MAGNET, from, from + Math.PI, 20), 2 * HALF + 0.03);
-    this.halves = new Mesh(
+    const halves = new Mesh(
       painted([
         ['#2b343d', [half(-Math.PI / 2)]],
         ['#eef1f2', [half(Math.PI / 2)]],
       ]),
       lit(),
     );
-    this.blur = new Mesh(
-      new CylinderGeometry(MAGNET, MAGNET, 2 * HALF + 0.03, 32).rotateX(Math.PI / 2),
-      new MeshLambertMaterial({ color: 0x8d969d }),
-    );
     const shaft = new Mesh(
       new CylinderGeometry(0.016, 0.016, 0.42, 16).rotateX(Math.PI / 2).translate(0, 0, -0.03),
       new MeshLambertMaterial({ color: 0xc3ccd1 }),
     );
-    this.rotor.add(this.halves, this.blur, shaft);
+    this.rotor.add(halves, shaft);
 
     const steel = new MeshLambertMaterial({ vertexColors: true });
     const [ax, ay] = [-AXLE - MOTOR[0], CAR.wheel - MOTOR[1]];
@@ -121,24 +135,21 @@ export class Motor extends Group {
     this.axle.position.set(ax, ay, 0);
     this.field = new Arrows(24, kit.color('field'), 1.1);
     this.add(still, this.axle, this.rotor, this.field, ...this.gears.map(({ mesh }) => mesh), this.coils);
-    for (const part of [still, this.blur]) part.castShadow = true;
+    still.castShadow = true;
   }
 
-  /** `slower` is how many times slower than real it is drawn. In real time it turns too fast to see. */
-  draw(s: Readonly<DriveState>, slower: number, close: boolean): void {
-    const angle = s.angle / slower;
+  /** It is always drawn SLOWER times slower than it is. In real time it turns too fast to see. */
+  draw(s: Readonly<DriveState>, close: boolean): void {
+    const angle = s.angle / SLOWER;
     this.rotor.rotation.z = -angle;
     for (const { mesh, share } of this.gears) mesh.rotation.z = -angle * share;
     this.axle.visible = !close;
     const strong = s.current / CAR.most;
-    const blurred = slower === 1 && s.speed > 0.4;
-    this.blur.visible = blurred;
-    this.halves.visible = !blurred;
     // Pulling, the field runs a quarter turn ahead. Braking, a quarter turn behind.
     const ahead = -angle - Math.sign(s.current) * (Math.PI / 2);
     // Coils light up where the current is strongest: a quarter turn beside the field.
     for (let i = 0; i < COILS; i++)
-      this.coils.setColorAt(i, this.glow(Math.abs(strong) * (blurred ? 0.65 : Math.abs(Math.sin(TURN * i - ahead)))));
+      this.coils.setColorAt(i, this.glow(Math.abs(strong) * Math.abs(Math.sin(TURN * i - ahead))));
     if (this.coils.instanceColor) this.coils.instanceColor.needsUpdate = true;
     // The field of the coils is the same everywhere inside them.
     this.field.wipe();

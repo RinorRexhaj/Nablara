@@ -5,6 +5,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CatmullRomCurve3,
   CylinderGeometry,
   DoubleSide,
   Group,
@@ -18,14 +19,18 @@ import {
   MeshLambertMaterial,
   MeshPhongMaterial,
   SphereGeometry,
+  TubeGeometry,
   Vector2,
+  Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { painted, pipe, plate } from '../shared/shapes.ts';
+import { bar, painted, plate } from '../shared/shapes.ts';
 
 /** Our own car, in metres. It drives toward +x, and its middle is 0, 0. The axles are this far from the middle. */
 export const AXLE = 1.35;
+/** The motor lies this far along the car, in front of the back axle. */
+export const MOTOR_AT = -AXLE + 0.27;
 const { wheel: R } = CAR;
 const TRACK = 0.785;
 
@@ -235,7 +240,13 @@ export class Body extends Group {
       painted([
         ['#fbfdff', [new BoxGeometry(0.05, 0.035, 0.26).rotateY(side * 0.55).translate(2.13, 0.605, side * 0.53)]],
         ['#8c4a45', [new BoxGeometry(0.03, 0.03, 0.3).rotateY(side * -0.35).translate(-2.185, 0.845, side * 0.55)]],
-        ['#dfe7ea', [new SphereGeometry(0.075, 12, 8).scale(0.7, 0.75, 1.15).translate(0.7, 0.96, side * 0.99)]],
+        [
+          '#dfe7ea',
+          [
+            new SphereGeometry(0.075, 12, 8).scale(0.7, 0.75, 1.15).translate(0.7, 0.96, side * 0.99),
+            bar([0.74, 0.9, side * 0.86], [0.71, 0.945, side * 0.95], 0.016),
+          ],
+        ],
       ]);
     const lines = (side: 1 | -1) =>
       new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(edges(side)), 3));
@@ -293,6 +304,7 @@ export class Wheels extends Group {
   private readonly tyres: InstancedMesh;
   private readonly spokes: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
   private readonly blur: InstancedMesh<BufferGeometry, MeshLambertMaterial>;
+  private readonly hold: InstancedMesh;
   private readonly place = new Matrix4();
   private first = true;
 
@@ -316,7 +328,7 @@ export class Wheels extends Group {
     const rim = ring([0.215, -0.09], [0.232, -0.09], [0.232, 0.095], [0.215, 0.09]);
     const spokes = [0, 1, 2, 3, 4].flatMap((i) =>
       [-0.13, 0.13].map((off) =>
-        new BoxGeometry(0.026, 0.2, 0.03).translate(0, 0.125, 0).rotateZ((i * 2 * Math.PI) / 5 + off),
+        new BoxGeometry(0.026, 0.215, 0.03).translate(0, 0.1255, 0).rotateZ((i * 2 * Math.PI) / 5 + off),
       ),
     );
     const four = <T extends Material>(shape: BufferGeometry, material: T) =>
@@ -336,9 +348,10 @@ export class Wheels extends Group {
       new CylinderGeometry(0.22, 0.22, 0.02, 32).rotateX(Math.PI / 2),
       new MeshLambertMaterial({ color: 0x9aa5ac, transparent: true, depthWrite: false }),
     );
+    this.hold = four(corner(), new MeshLambertMaterial({ vertexColors: true }));
     this.tyres.castShadow = true;
-    for (const part of [this.tyres, this.spokes, this.blur]) part.frustumCulled = false;
-    this.add(this.tyres, this.spokes, this.blur);
+    for (const part of [this.tyres, this.spokes, this.blur, this.hold]) part.frustumCulled = false;
+    this.add(this.tyres, this.spokes, this.blur, this.hold);
   }
 
   /**
@@ -350,8 +363,10 @@ export class Wheels extends Group {
     for (const [i, [x, z]] of shown.entries()) {
       this.place.makeRotationZ(-turn).setPosition(x, R, z);
       for (const part of [this.tyres, this.spokes, this.blur]) part.setMatrixAt(i, this.place);
+      // What holds a wheel doesn't turn with it.
+      this.hold.setMatrixAt(i, this.place.makeRotationY(z > 0 ? 0 : Math.PI).setPosition(x, R, z));
     }
-    for (const part of [this.tyres, this.spokes, this.blur]) {
+    for (const part of [this.tyres, this.spokes, this.blur, this.hold]) {
       part.count = shown.length;
       part.instanceMatrix.needsUpdate = true;
     }
@@ -364,12 +379,86 @@ export class Wheels extends Group {
   }
 }
 
-/** What stands in the car: the floor with the battery, and the seats with the dashboard. */
+/** Where the frame of the car takes hold of the wheels: the rails beside the battery, and the tops of the springs. */
+const RAIL = { y: 0.24, z: 0.4 };
+const SPRING = { y: 0.8, z: 0.5 };
+/** What holds one wheel, seen from the middle of the wheel: the hub with its brake, two arms to the rail, and a spring. */
+function corner(): BufferGeometry {
+  const [low, top] = [RAIL.y - R, SPRING.y - R];
+  const [rail, tower] = [RAIL.z - TRACK, SPRING.z - TRACK];
+  const [foot, head] = [
+    [0, 0.07, -0.145],
+    [0, top, tower],
+  ] as const;
+  const along = (share: number): Point => [
+    0,
+    foot[1] + (head[1] - foot[1]) * share,
+    foot[2] + (head[2] - foot[2]) * share,
+  ];
+  // The spring is a pipe that winds around the upper half of its damper.
+  const turns = Array.from({ length: 41 }, (_, i): Point => {
+    const [, y, z] = along(0.4 + 0.56 * (i / 40));
+    const turn = (i / 40) * 5 * 2 * Math.PI;
+    return [0.043 * Math.cos(turn), y, z + 0.043 * Math.sin(turn)];
+  });
+  return painted([
+    ['#8d989f', [bar([0, 0, -0.075], [0, 0, -0.06], 0.165, 28), bar([0, 0, -0.16], [0, 0, -0.01], 0.045, 14)]],
+    [
+      '#59646d',
+      [
+        new RoundedBoxGeometry(0.06, 0.25, 0.05, 1, 0.012).translate(0, -0.01, -0.145),
+        new RoundedBoxGeometry(0.07, 0.13, 0.055, 1, 0.012).translate(-0.135, 0.02, -0.07),
+        bar([-0.135, 0.02, -0.1], [0, 0.02, -0.15], 0.018),
+        ...[-0.19, 0.19].map((x) => bar([x, low, rail], [0, -0.105, -0.145], 0.017)),
+        bar(foot, along(0.62), 0.026, 10),
+        bar(along(0.96), head, 0.055, 14),
+      ],
+    ],
+    [
+      '#c3ccd1',
+      [
+        bar(along(0.4), head, 0.014),
+        new TubeGeometry(new CatmullRomCurve3(turns.map((at) => new Vector3(...at))), 60, 0.0075, 5),
+      ],
+    ],
+  ]);
+}
+/** The frame that carries it all: rails in front of the battery and behind it, and bows over the wheels up to the springs. */
+function frame(): BufferGeometry[] {
+  const { y, z } = RAIL;
+  return [
+    ...[1, -1].flatMap((side) => {
+      const top: Point = [AXLE, SPRING.y, side * SPRING.z];
+      const back: Point = [-AXLE, SPRING.y, side * SPRING.z];
+      return [
+        bar([0.98, y, side * z], [1.98, y, side * z], 0.024),
+        bar([-0.94, y, side * z], [-1.8, y, side * z], 0.024),
+        // In front of the motor there is no bow, or it would hide it from close by.
+        ...bow([1.08, y, side * z], [1.12, 0.62, side * 0.48], top),
+        ...bow([1.62, y, side * z], [1.57, 0.62, side * 0.48], top),
+        ...bow([-1.72, y, side * z], [-1.62, 0.62, side * 0.48], back),
+        // The steering: a rod to each front wheel.
+        bar([1.22, 0.36, side * 0.3], [1.27, 0.345, side * (TRACK - 0.145)], 0.011),
+        bar([1.27, 0.345, side * (TRACK - 0.145)], [AXLE, 0.345, side * (TRACK - 0.145)], 0.014),
+      ];
+    }),
+    ...[1.16, 1.54, 1.98, -1.55, -1.8].map((x) => bar([x, y, -z], [x, y, z], 0.02)),
+    bar([MOTOR_AT, y - 0.008, -z], [MOTOR_AT, y - 0.008, z], 0.018), // the motor lies on it
+    ...[AXLE, -AXLE].map((x) => bar([x, SPRING.y, -SPRING.z], [x, SPRING.y, SPRING.z], 0.018)),
+    bar([1.22, 0.36, -0.32], [1.22, 0.36, 0.32], 0.022),
+    ...[0.2, -0.2].map((side) => bar([1.22, 0.36, side], [1.16, y, side], 0.014)),
+  ];
+}
+const bow = (...points: Point[]) => points.slice(1).map((to, i) => bar(points[i] as Point, to, 0.018));
+
+/** What stands in the car: the floor with the battery and the frame, and the seats with the dashboard. */
 export function inside(): { floor: Mesh; seats: Mesh } {
   const seat = (z: number) => [
     new RoundedBoxGeometry(0.52, 0.15, 0.5, 2, 0.06).rotateZ(0.14).translate(0, 0.46, z),
     new RoundedBoxGeometry(0.15, 0.64, 0.48, 2, 0.06).rotateZ(0.32).translate(-0.33, 0.78, z),
     new RoundedBoxGeometry(0.09, 0.17, 0.26, 2, 0.04).rotateZ(0.26).translate(-0.46, 1.18, z),
+    ...[-0.17, 0.17].map((aside) => new BoxGeometry(0.42, 0.09, 0.03).translate(0, 0.37, z + aside)),
+    ...[-0.07, 0.07].map((aside) => bar([-0.41, 1.02, z + aside], [-0.45, 1.16, z + aside], 0.009)),
   ];
   const modules = Array.from({ length: 14 }, (_, i) =>
     new BoxGeometry(0.235, 0.05, 0.56).translate(-0.8 + Math.floor(i / 2) * 0.27, 0.315, i % 2 ? 0.31 : -0.31),
@@ -377,6 +466,7 @@ export function inside(): { floor: Mesh; seats: Mesh } {
   const floor = new Mesh(
     painted([
       ['#4d5963', [new BoxGeometry(2, 0.12, 1.3).translate(0.02, 0.24, 0)]],
+      ['#6b7780', frame()],
       ['#8b98a1', modules],
     ]),
     new MeshLambertMaterial({ vertexColors: true }),
@@ -390,6 +480,8 @@ export function inside(): { floor: Mesh; seats: Mesh } {
           ...seat(0.37),
           new RoundedBoxGeometry(0.48, 0.14, 1.2, 2, 0.05).rotateZ(0.12).translate(-0.86, 0.72, 0),
           new RoundedBoxGeometry(0.14, 0.46, 1.2, 2, 0.05).rotateZ(0.42).translate(-1.17, 0.94, 0),
+          // Behind, the bench rests on the box with the electronics.
+          ...[-0.54, 0.54].map((z) => bar([-0.64, 0.3, z], [-0.64, 0.68, z], 0.018)),
         ],
       ],
       [
@@ -404,16 +496,12 @@ export function inside(): { floor: Mesh; seats: Mesh } {
               [1, 0.82],
               [0.72, 0.76],
             ],
-            1.36,
+            1.68,
           ),
           new RoundedBoxGeometry(0.02, 0.17, 0.3, 1, 0.008).rotateZ(-0.24).translate(0.61, 0.97, 0),
-          pipe(
-            [
-              [0.66, 0.83, -0.37],
-              [0.29, 0.93, -0.37],
-            ],
-            0.02,
-          ),
+          // From the steering wheel down to the front axle.
+          bar([0.29, 0.93, -0.37], [0.76, 0.8, -0.37], 0.02),
+          bar([0.76, 0.8, -0.37], [1.2, 0.37, -0.28], 0.014),
         ],
       ],
     ]),

@@ -18,6 +18,14 @@ test('no view opens closer to its middle, or further from it, than one can zoom 
     }
 });
 
+test('the car says in every view how much slower its motor is drawn', () => {
+  const { timeLabel, solver, start, views } = motor.world;
+  assert.ok(typeof timeLabel === 'function');
+  const car = solver();
+  car.reset({ ...start }, 1);
+  for (const view of views.keys()) assert.match(timeLabel(car.read({} as never), view), /60 times slower/);
+});
+
 test('the viewer never stands inside the car, except to look at its motor', () => {
   const { middle = [0, 0, 0], nearest = 1, views } = motor.world;
   const eye = new Vector3(...middle);
