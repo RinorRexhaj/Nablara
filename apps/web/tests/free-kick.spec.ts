@@ -16,7 +16,7 @@ async function score(page: Page) {
 }
 
 test('a goal is shown slowly and from close by, and Escape or the button end that', async ({ page }) => {
-  test.slow(); // two real kicks, and GitHub's processors draw this scene slowly
+  test.setTimeout(240_000); // two real kicks, and on GitHub they took all of 90 seconds: its processors draw this scene slowly
   await score(page);
   const [skip, slow] = [page.getByRole('button', { name: SKIP }), page.locator('.stage .slow')];
   await expect(skip).toBeVisible({ timeout: 40_000 });
