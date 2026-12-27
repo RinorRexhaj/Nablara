@@ -119,7 +119,7 @@ export class Country extends Group {
         return [x, 2.6 + 1.3 * scatter(i, 23), z, 2.6 + 2.2 * scatter(i, 24)] as const;
       }),
     );
-    this.add(clouds(drift, { top: '#dcdfde', base: '#b3bbbd', opacity: 0.85 }));
+    this.add(clouds(drift, { top: '#b9c1c5', base: '#8d989f', opacity: 0.85 }));
   }
 
   /** Lights the cloud up from inside, 0 to 1. */
