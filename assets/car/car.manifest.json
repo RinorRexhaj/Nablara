@@ -9,16 +9,16 @@
   },
   "glb": {
     "path": "car.glb",
-    "maxBytes": 27300
+    "maxBytes": 64400
   },
   "bounds": {
-    "min": [-1.819, -0.168, -0.395],
-    "max": [1.999, 1.324, 0.825],
+    "min": [-2.29, -0.168, -0.395],
+    "max": [2.31, 1.53, 1.07],
     "tolerance": 0.004
   },
   "budget": {
-    "triangles": 3100,
-    "primitives": 4,
+    "triangles": 6500,
+    "primitives": 11,
     "materials": 1,
     "textureVramBytes": 0
   },
@@ -44,6 +44,48 @@
     },
     {
       "node": "corner",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "paint",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "tail",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "panes",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "lamps",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "tyre",
+      "role": "moving",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "spokes",
+      "role": "moving",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "hull",
       "role": "static",
       "pivot": [0, 0, 0],
       "closed": false

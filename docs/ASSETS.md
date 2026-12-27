@@ -105,18 +105,21 @@ part its name, role, pivot, joint and collision shape.
 
 ## The car
 
-[`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the floor with the battery and the frame, the bench and the
-dashboard, a front seat, and what holds one wheel.
+[`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the painted skin, the clear panes, the lamps, the floor with the battery
+and the frame, the bench and the dashboard, a front seat, a fifth of a wheel, what holds one wheel, and a plain block that only throws the shadow. It has 6,484
+triangles in 61 KB, 32 KB as sent (**measured**).
 
 - **It is our own design.** [`build_car.py`](../assets/car/build_car.py) makes all of it, from no other file.
-- **Most parts are half of the car.** The page mirrors them, places the seat twice and the corner four times
-  ([`model.ts`](../labs/collection/src/motor/model.ts)). So the file stays small.
+- **Most parts are half of the car.** The page mirrors them, places the seat twice and the corner four times, and turns the fifth of a wheel five times
+  ([`car.ts`](../labs/collection/src/motor/car.ts)). So the file stays small.
+- **The skin is drawn flat first.** Doors, windows, gaps and lamps are outlines on a flat pattern, which the script then lays over the shape of the car. So a gap or
+  a lamp lies exactly on the skin, and to move one means to change a few numbers.
 - **Its shade is worked out for the whole car,** standing on the road. Each point knows how much sky it sees. So it is dark under the seats and
   between the battery's modules.
 - **Rebuild it** with the command at the top of the script, then run `node optimize.mjs … small` and the gate from `reference-kit/`. `small` keeps places
   to a millimetre, which nobody sees on a car, and the file is a fifth smaller.
 - **Traps:** Blender stores how a corner leans relative to its faces. So the script joins corners that are alike before it hands them over, or the file
-  holds nearly every point twice.
+  holds nearly every point twice. And a GLB counts the second texture coordinate from the other end than Blender does. The shade was upside down until a test checked it.
 
 ## Trees and land
 

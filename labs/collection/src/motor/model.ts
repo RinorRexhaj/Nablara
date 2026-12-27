@@ -6,18 +6,44 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const FILE = new URL('../../../../assets/car/car.glb', import.meta.url).href;
 /** The pieces in the order that the file counts in, and their colours. Yellow, orange, blue and red already have a meaning here. */
 const PIECES = {
-  seat: '#7d8891',
-  seam: '#3f484f',
-  battery: '#66727b',
-  module: '#bcc6cb',
-  frame: '#8b979f',
-  bright: '#e2e7ea',
-  disc: '#aab4ba',
-  dash: '#56616a',
-  caliper: '#465058',
+  seat: '#56616a',
+  seam: '#2c3338',
+  battery: '#525d65',
+  module: '#a3adb3',
+  frame: '#737e86',
+  bright: '#d5dbde',
+  disc: '#949ea4',
+  dash: '#3b444b',
+  caliper: '#3a434a',
+  paint: '#7b858b',
+  trim: '#1b2024',
+  gloss: '#0d1013',
+  gap: '#0b0d0f',
+  window: '#0f1417',
+  clear: '#cfdade',
+  white: '#ffffff',
+  lens: '#dfe9f2',
+  red: '#ff2a1c',
+  tyre: '#2c3033',
+  rimdark: '#394147',
+  edge: '#c6cfd2',
 };
-const COLORS = Object.values(PIECES).map((hex) => new Color(hex));
-const PARTS = ['floor', 'inside', 'seat', 'corner'] as const;
+/** How much of what is behind them these keep away. All others are solid. */
+const SHARES: Record<string, number> = { window: 0.42, clear: 0.12, edge: 0.7 };
+const COLORS = Object.entries(PIECES).map(([piece, hex]) => ({ color: new Color(hex), share: SHARES[piece] ?? 1 }));
+const PARTS = [
+  'floor',
+  'inside',
+  'seat',
+  'corner',
+  'paint',
+  'panes',
+  'lamps',
+  'tail',
+  'tyre',
+  'spokes',
+  'hull',
+] as const;
 export type CarModel = Record<(typeof PARTS)[number], BufferGeometry>;
 
 let load: Promise<CarModel | null> | null = null;
@@ -31,7 +57,7 @@ export function loadCar(): Promise<CarModel | null> {
       const shapes = PARTS.map((name) => {
         const mesh = scene.getObjectByName(name)?.getObjectByProperty('isMesh', true) as Mesh | undefined;
         if (!mesh?.geometry.hasAttribute('uv')) throw new Error(`The car has no whole ${name}`);
-        const shape = painted(mesh);
+        const shape = painted(mesh, name);
         mesh.geometry.dispose();
         return [name, shape] as const;
       });
@@ -46,13 +72,16 @@ export function loadCar(): Promise<CarModel | null> {
 }
 
 /** The shape in metres, each corner with the colour of its piece. It is darker where it sees little of the sky. */
-function painted({ geometry, matrixWorld }: Mesh): BufferGeometry {
+function painted({ geometry, matrixWorld }: Mesh, name: string): BufferGeometry {
+  const clear = name === 'panes';
+  const lit = name === 'lamps' || name === 'tail';
+  const size = clear ? 4 : 3;
   const [at, lean, uv] = ['position', 'normal', 'uv'].map((name) => geometry.getAttribute(name)) as [
     BufferAttribute,
     BufferAttribute,
     BufferAttribute,
   ];
-  const [places, leans, paint] = [0, 0, 0].map(() => new Float32Array(at.count * 3)) as [
+  const [places, leans, paint] = [3, 3, size].map((each) => new Float32Array(at.count * each)) as [
     Float32Array,
     Float32Array,
     Float32Array,
@@ -62,19 +91,23 @@ function painted({ geometry, matrixWorld }: Mesh): BufferGeometry {
     spot
       .fromBufferAttribute(at, i)
       .applyMatrix4(matrixWorld)
+      // The file rounds places. Two halves have to meet exactly in the middle.
+      .setZ(Math.abs(spot.z) < 0.002 ? 0 : spot.z)
       .toArray(places, 3 * i);
     spot
       .fromBufferAttribute(lean, i)
       .normalize()
       .toArray(leans, 3 * i);
     const sky = (uv.getY(i) - 0.05) / 0.9;
-    color.copy(COLORS[Math.floor(uv.getX(i) * 16)] ?? (COLORS[0] as Color));
-    color.multiplyScalar(0.26 + 0.74 * sky ** 0.8).toArray(paint, 3 * i);
+    const piece = COLORS[Math.floor(uv.getX(i) * 32)] ?? (COLORS[0] as (typeof COLORS)[number]);
+    color.copy(piece.color).multiplyScalar(piece.share * (lit ? 1 : 0.2 + 0.8 * sky));
+    color.toArray(paint, size * i);
+    if (clear) paint[size * i + 3] = piece.share;
   }
   return new BufferGeometry()
     .setAttribute('position', new BufferAttribute(places, 3))
     .setAttribute('normal', new BufferAttribute(leans, 3))
-    .setAttribute('color', new BufferAttribute(paint, 3))
+    .setAttribute('color', new BufferAttribute(paint, size))
     .setIndex(geometry.index);
 }
 

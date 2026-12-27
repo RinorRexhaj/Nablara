@@ -10,8 +10,8 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 
 | Step | What | Then |
 | --- | --- | --- |
-| 1 | Quick fixes: the car's motor and front wheels, the plane's gaps and lightning, the free kick's net | go on |
-| 2 | The car as a trial: light, filmic colours, surfaces, darker corners, the detailed car. One picture after each | **stop for the owner** |
+| 1 | Quick fixes: the car's motor and front wheels, the plane's gaps and lightning, the free kick's net. *Built 2026-12-27* | go on |
+| 2 | The car as a trial: light, filmic colours, surfaces, darker corners, the detailed car. One picture after each. *Built 2026-12-27* | **stop for the owner** |
 | 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal | **stop for the owner** |
 | 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls | go on |
 | 5 | Space station: a detailed station, and its wheels inside it | go on |
@@ -62,6 +62,27 @@ All **measured** like the numbers above, in turns with the old page.
 | Car: motor and front wheels | 549 KB | 68 | 95,742 | 33.1 ms (31.5 before) | *Built 2026-12-27* |
 | Plane: shape, lightning, label | 568 KB | 78 | 97,324 | 39.3 ms (38.2 before) | *Built 2026-12-27* |
 | Free kick: net | 564 KB | 34 | 64,324 | 44.2 ms (43.5 before) | *Built 2026-12-27* |
+
+**Step 2, the car as a trial.** Each row is the whole page after that part. The last column compares it with the page from before, in turns, with a graphics chip; the same page twice
+differs by up to 3%.
+
+| Part | Download | Draw calls | Triangles, with shadows | Pictures in memory | Without a chip | With a chip |
+| --- | --- | --- | --- | --- | --- | --- |
+| Before the trial (step 1) | 549 KB | 68 | 95,742 | 13 MB | 33.1 ms (31.5 before) | 1% slower |
+| 1. Light: one warm sun, 35° high, soft shadows | 549 KB | 66 | 94,520 | 13 MB | 30.2 ms (31.3) | 4% slower |
+| 2. Colours of film | 549 KB | 66 | 94,520 | 13 MB | 31.1 ms (31.5) | 6% slower |
+| 3. Surfaces: road, meadow, tracks | 550 KB | 67 | 93,082 | 24 MB | 32.2 ms (31.4) | 2% slower |
+| 4. Darker corners | 565 KB | 68 | 94,264 | 24 MB | 32.3 ms (31.3) | 5% slower |
+| 5. The detailed car | 589 KB | 65 | 85,284 | 24 MB | 31.2 ms (31.5) | 5% slower |
+
+- **What made room:** the land that lies behind the viewer is left out, the shadow is worked out only when it changes, the old body went, and the paint and the glass got a
+  small shader of their own instead of three.js's, which cost twice as much.
+- **A mistake on the way:** the shade in part 4 was stored upside down at first, light in the corners and dark in the open. It is corrected in part 5, and a test checks it.
+- **Not good enough yet:** the download is 11 KB below the limit. From close by, one can see that the outlines of the lamps have corners. The paint mirrors a sky and hills that are drawn, not the
+  trees that pass.
+- **Not checked:** a real Chromebook, and this car on a real phone.
+
+**Step 1.**
 
 - **Car:** its motor is always drawn 60 times slower, and the label says so. Each front wheel hangs from a frame by two arms, a damper and a spring, with a brake
   behind it. The seats, the dashboard, the mirrors and the electronics box are joined as well.

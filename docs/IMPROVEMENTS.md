@@ -20,19 +20,11 @@ How to use it:
 
 From a list by a 3D game expert that the owner passed on, sorted by what suits these labs. (2026-12-26)
 
-**Try it on the electric car first**, in the order below, because even a great model looks fake in flat light. Compare before and
-after, and measure the speed, before any other lab gets it.
+**Tried on the electric car on 2026-12-27:** light, colours of film, surfaces, darker corners and shiny paint. The numbers are in
+[PLAN-IMPROVEMENTS.md](PLAN-IMPROVEMENTS.md#what-came-out). The other labs by day get them one at a time, once the owner has said yes.
 
-- [ ] **1. Light:** one warm sun with soft shadows, about 30 to 40° above the horizon (proposed). The expert said 14°, but such long shadows
-  would cover what the lab explains.
-- [ ] **2. Filmic colours (ACES tone mapping):** a trial, in daylight scenes only. It shifts every colour, and ours carry meaning.
-  - *Now:* there is no tone mapping.
-- [ ] **3. Surfaces:** break up flat colours on roads, grass and walls with large soft patches and fine grain, with no repeats that show.
-  Give the road small cracks that catch the light (a normal map), and make each material as rough or smooth as the real one.
-  - *Now:* only the land has a fine relief.
-- [ ] **4. Darker corners:** shade in corners and wheel arches (ambient occlusion), baked into the models in Blender.
-- [ ] **5. Shiny paint:** a clear coat on the car's paint, together with the more detailed car under "3. Electric car".
-- [ ] **6. Glow:** only on things that really shine, such as lamps and lightning, and without redrawing the whole screen.
+- [ ] **Glow:** only on things that really shine, such as lamps and lightning, and without redrawing the whole screen.
+  - *Now:* the car's lamps and the lightning are bright, but have no soft light around them.
 
 **Left out for now:** reflections in the road, puddles, light rays, and shade or motion blur worked out over the whole screen. They cost too much:
 without a graphics chip, the labs with landscapes draw only about 20 to 35 frames a second (**measured**,
@@ -41,10 +33,6 @@ without a graphics chip, the labs with landscapes draw only about 20 to 35 frame
 ## Single labs
 
 The owner's notes, all from 2026-12-26. *Now* is what the code does today.
-
-### 3. Electric car
-
-- [ ] Make the car more realistic, above all the lights, windows and wheels.
 
 ### 4. Wind turbine
 

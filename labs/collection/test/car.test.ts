@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { CAR } from '@nablara/sim/magnets';
+import type { BufferGeometry } from 'three';
+import { AXLE, WHEELS } from '../src/motor/car.ts';
+import { carParts } from './car.ts';
+
+const parts = await carParts();
+const part = (name: string) => {
+  const shape = parts[name];
+  assert.ok(shape, `the car has no ${name}`);
+  return shape;
+};
+const box = (shape: BufferGeometry) => {
+  shape.computeBoundingBox();
+  const { min, max } = shape.boundingBox ?? assert.fail('no box');
+  return { min, max };
+};
+
+test('the wheels from Blender are as large as those of the physics', () => {
+  const { max } = box(part('tyre'));
+  assert.ok(Math.abs(max.x - CAR.wheel) < 0.002, `${max.x} m, and the physics has ${CAR.wheel} m`);
+});
+
+test('every wheel is held by parts that reach from the wheel into the car', () => {
+  // A corner is drawn around the middle of its wheel, with the outside at z > 0. The spokes stand 3 to 8 cm outside of that.
+  const { min, max } = box(part('corner'));
+  assert.ok(max.z > -0.03, 'the hub reaches the wheel');
+  const [, track] = WHEELS[0];
+  const { max: floor } = box(part('floor'));
+  assert.ok(
+    track + min.z < floor.z,
+    `the arms end ${(track + min.z).toFixed(2)} m from the middle, and the frame ${floor.z.toFixed(2)} m`,
+  );
+});
+
+test('what stands in the car stays inside its body, and the wheels turn free of it', () => {
+  const [body, floor, inside] = [box(part('paint')), box(part('floor')), box(part('inside'))];
+  for (const { min, max } of [floor, inside]) {
+    assert.ok(min.x > body.min.x && max.x < body.max.x && max.y < body.max.y);
+    assert.ok(max.z < 0.86, `${max.z.toFixed(2)} m to the side`);
+  }
+  // No corner of the skin comes nearer to an axle than the tyre does, at the places where the tyre is.
+  const places = part('paint').getAttribute('position');
+  for (let i = 0; i < places.count; i++) {
+    const [x, y, z] = [places.getX(i), places.getY(i), places.getZ(i)];
+    if (z < 0.66 || z > 0.9) continue;
+    const near = Math.min(Math.hypot(x - AXLE, y - CAR.wheel), Math.hypot(x + AXLE, y - CAR.wheel));
+    assert.ok(
+      near > CAR.wheel + 0.02,
+      `the skin comes ${(near * 100).toFixed(1)} cm near an axle at ${x.toFixed(2)}, ${y.toFixed(2)}`,
+    );
+  }
+});
+
+test('the two halves of the body meet in the middle', () => {
+  for (const name of ['paint', 'panes', 'tail']) {
+    const places = part(name).getAttribute('position');
+    let middle = 0;
+    for (let i = 0; i < places.count; i++) if (Math.abs(places.getZ(i)) < 0.002) middle++;
+    assert.ok(middle > 1, `${name} has ${middle} points in the middle`);
+  }
+});
+
+test('what sees the sky is light, and what is hidden is dark', () => {
+  const light = (name: string, from: number, to: number) => {
+    const [places, uv] = [part(name).getAttribute('position'), part(name).getAttribute('uv')];
+    const seen: number[] = [];
+    for (let i = 0; i < places.count; i++)
+      if (places.getY(i) >= from && places.getY(i) <= to) seen.push((uv.getY(i) - 0.05) / 0.9);
+    assert.ok(seen.length > 5, `${name} has points there`);
+    return seen.reduce((sum, share) => sum + share, 0) / seen.length;
+  };
+  const [roof, floor, below] = [light('paint', 1.42, 2), light('floor', 0.3, 0.36), light('floor', 0, 0.2)];
+  const words = `the roof sees ${roof.toFixed(2)} of the sky, the battery ${floor.toFixed(2)}, its underside ${below.toFixed(2)}`;
+  assert.ok(roof > 0.9 && floor < 0.75 && floor > 0.2 && below < 0.6, words);
+});

@@ -21,6 +21,48 @@
     "tris": 908,
     "points": 616,
     "degenerateFaces": 0,
-    "bounds": [[-0.2024, -0.168, -0.3948], [0.2024, 0.4736, -0.01]]
+    "bounds": [[-0.2023, -0.168, -0.3949], [0.2024, 0.4784, -0.01]]
+  },
+  "paint": {
+    "tris": 2045,
+    "points": 1767,
+    "degenerateFaces": 0,
+    "bounds": [[-2.29, 0.185, 0.0], [2.31, 1.4877, 1.07]]
+  },
+  "tail": {
+    "tris": 20,
+    "points": 22,
+    "degenerateFaces": 0,
+    "bounds": [[-2.201, 0.7837, 0.0], [-2.0546, 0.9519, 0.8086]]
+  },
+  "panes": {
+    "tris": 840,
+    "points": 687,
+    "degenerateFaces": 0,
+    "bounds": [[-1.92, 0.2774, 0.0], [1.76, 1.5302, 0.9132]]
+  },
+  "lamps": {
+    "tris": 34,
+    "points": 40,
+    "degenerateFaces": 0,
+    "bounds": [[1.8963, 0.6155, 0.5828], [2.1867, 0.7782, 0.8274]]
+  },
+  "tyre": {
+    "tris": 336,
+    "points": 288,
+    "degenerateFaces": 0,
+    "bounds": [[0.0633, 0.0, -0.112], [0.34, 0.3234, 0.114]]
+  },
+  "spokes": {
+    "tris": 84,
+    "points": 142,
+    "degenerateFaces": 0,
+    "bounds": [[0.0, -0.08, 0.022], [0.219, 0.08, 0.082]]
+  },
+  "hull": {
+    "tris": 60,
+    "points": 44,
+    "degenerateFaces": 0,
+    "bounds": [[-2.26, 0.1851, 0.0], [2.28, 1.5302, 0.8801]]
   }
 }

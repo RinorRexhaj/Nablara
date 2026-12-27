@@ -2,7 +2,9 @@ export { Arrow } from './arrow.ts';
 export { ArrowNames, type Turning } from './labels.ts';
 export {
   airMaterial,
+  type CoatLight,
   type CurtainSize,
+  coatMaterial,
   curtainMaterial,
   type Fade,
   type HoleTable,

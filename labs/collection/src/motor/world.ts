@@ -1,4 +1,5 @@
 import type { SceneMaker } from '@nablara/lab/kit';
+import { token } from '@nablara/scene';
 import type { FigureModel } from '@nablara/scene/figure';
 import type { LandModel } from '@nablara/scene/land';
 import type { Point } from '@nablara/scene/pieces';
@@ -6,18 +7,20 @@ import { CAR, type DriveParams, type DriveState } from '@nablara/sim/magnets';
 import { CatmullRomCurve3, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { painted, pipe } from '../shared/shapes.ts';
-import { AXLE, Body, inside, type Side, under, Wheels } from './car.ts';
+import { AXLE, type CarMaker, type Side, under } from './car.ts';
 import { Country } from './country.ts';
 import { MOTOR, Motor } from './drive.ts';
 import { Driver } from './driver.ts';
 import { CLOSE, SLOWER } from './index.ts';
-import type { CarModel } from './model.ts';
 import { Street } from './street.ts';
 
 /** The whole car has to be in the picture to be pressed, or no place would be left to turn the view. This far from it, it is. */
 const WHOLE = 3.6;
 /** One warm sun, 35° above the horizon, from the left and a little from behind the viewer. */
 const SUN: Point = [-3.1, 2.85, 2.6];
+/** Its light, and that of the sky and the ground. */
+const LIGHT = { shine: 4.1, sunlight: 0xffeccb, fill: 1.1, above: 0xc9deff, below: 0x8f8d6c };
+const lamp = (color: number, strength: number) => new Color(color).multiplyScalar(strength);
 const DOTS = 26;
 const CABLE = new Color('#3f4a53');
 /** The cables: from the battery along the floor to the box with the electronics, and down to the motor. */
@@ -34,32 +37,39 @@ const LEADS = [-0.06, 0, 0.06].map((z): Point[] => [
 
 /** One scene unit is one metre. */
 export const world =
-  (model: FigureModel | null, land: LandModel | null, car: CarModel | null): SceneMaker<DriveParams, DriveState> =>
+  (model: FigureModel | null, land: LandModel | null, make: CarMaker): SceneMaker<DriveParams, DriveState> =>
   (kit) => {
     kit.daylight({
       sun: SUN,
       middle: [0.35, 0.6, -0.3],
       reach: 3.4,
-      shine: 4.1,
-      sunlight: 0xffeccb,
-      fill: 1.1,
       soft: 3,
       exposure: 1.05,
-      above: 0xc9deff,
-      below: 0x8f8d6c,
+      ...LIGHT,
       ...(land ? { clear: 28, gone: 98 } : { clear: 45, gone: 230 }),
     });
     // Without the files from Blender it is a simple street.
     const road = kit.add(land ? new Country(land, SUN) : new Street());
-    const body = kit.add(new Body());
-    const { floor, seats } = inside(car);
+    const car = make({
+      sun: new Vector3(...SUN),
+      shine: lamp(LIGHT.sunlight, LIGHT.shine),
+      above: lamp(LIGHT.above, LIGHT.fill),
+      below: lamp(LIGHT.below, LIGHT.fill),
+      low: kit.color('ground'),
+      high: token('--day-high'),
+      hills: new Color(0.075, 0.1, 0.055),
+      ground: new Color(0.17, 0.175, 0.165),
+    });
+    const { body, floor, seats, solid } = car;
+    kit.add(body);
+    if (solid) kit.add(solid);
     const driver = new Driver(model);
     kit.add(floor, seats, driver, under());
-    const wheels = kit.add(new Wheels(car));
+    const wheels = kit.add(car.wheels);
     const motor = kit.add(new Motor(kit));
     const cables = new Mesh(
       painted([
-        ['#fff', [...CABLES.map((way) => pipe(way, 0.016, 0.08, 8)), ...LEADS.map((way) => pipe(way, 0.01, 0.02, 6))]],
+        ['#fff', [...CABLES.map((way) => pipe(way, 0.016, 0.08, 6)), ...LEADS.map((way) => pipe(way, 0.01, 0.02, 5))]],
       ]),
       new MeshLambertMaterial({ vertexColors: true }),
     );
@@ -80,14 +90,14 @@ export const world =
         ),
     );
     const energy = kit.dots(DOTS * 2, 0.06, new Color('#ffcf3f'));
-    // It shows through the cables and everything around them, as the car itself does.
-    Object.assign(energy.material, { depthTest: false, depthWrite: false });
+    // It is drawn after the clear doors, and in front of its cable.
+    energy.material.depthWrite = false;
     energy.renderOrder = 5;
     const push = kit.arrow('push', 0.09);
     let [flow, last] = [0, 0];
     // The car stands still and the road moves, and a turning wheel throws the same shadow. So a new one is only needed when this changes.
     let shown = '';
-    const at = new Vector3();
+    const [at, toEye] = [new Vector3(), new Vector3()];
     // The car is its own pedal: pressed it goes, pulled half a metre forward it gives all it has, and pulled back it brakes.
     kit.hold({
       shapes: [body, wheels],
@@ -114,6 +124,8 @@ export const world =
         seats.visible = driver.visible = !close;
         wheels.roll(s.along / slower / CAR.wheel, s.speed / slower / CAR.wheel / 60, away);
         motor.draw(s, close);
+        // Like a real car, it lights its lamps when it slows by more than 1.3 m/s², also without its brakes.
+        car.brake(s.speed > 0.3 && s.current < -0.27 * CAR.most);
         driver.press(p.pedal);
         const strong = s.current / CAR.most;
         cables.material.color.copy(glow(Math.sqrt(Math.abs(strong))));
@@ -122,6 +134,7 @@ export const world =
         for (let i = 0; i < DOTS * 2; i++) {
           const share = ((((i % DOTS) / DOTS + flow) % 1) + 1) % 1;
           (ways[i < DOTS ? 0 : 1] as CatmullRomCurve3).getPointAt(share, at);
+          at.addScaledVector(toEye.subVectors(kit.camera.position, at).normalize(), 0.035);
           energy.put(i, at.x, at.y, at.z);
         }
         energy.show(Math.abs(strong) > 0.01 ? DOTS * 2 : 0);

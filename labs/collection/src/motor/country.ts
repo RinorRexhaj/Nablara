@@ -145,7 +145,7 @@ function road(): Mesh {
 
 function field(): Mesh {
   const ground = new GroundMesh();
-  const across = 65;
+  const across = 45;
   const outs = [0.45, 0.9, 1.5, 2.1, 2.7, 4, 5.5, 7, 8.6, LAND + 0.4];
   for (const side of [1, -1]) {
     const rows = side > 0 ? outs : [...outs].reverse();
@@ -157,7 +157,7 @@ function field(): Mesh {
         return [(i / (across - 1) - 0.5) * ROUND, level(z), z];
       },
       (i, j) => {
-        const [x, out] = [(i % (across - 1)) * 1.5, rows[j] as number];
+        const [x, out] = [(i % (across - 1)) * (ROUND / (across - 1)), rows[j] as number];
         const color = SHADY.clone().lerp(GRASS, 1.25 * bumps(x / 2.6, out / 2.1 + 9 * side, 8));
         color.multiplyScalar(0.8 + 0.45 * bumps(x / 7, out / 5 + 5 * side, 4));
         // The edge is mown and dusty, and taller dry grass stands by the ditch.

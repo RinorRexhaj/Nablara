@@ -8,6 +8,7 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   OneFactor,
+  OneMinusSrcAlphaFactor,
   OneMinusSrcColorFactor,
   RepeatWrapping,
   ShaderMaterial,
@@ -17,7 +18,7 @@ import {
   ZeroFactor,
 } from 'three';
 
-/** Every custom shader lives in this file. Keep it to about six, so a later move to WebGPU stays small. */
+/** Every custom shader lives in this file. Keep it to about seven, so a later move to WebGPU stays small. */
 
 /** Makes a path fade away behind the thing that draws it. */
 export interface Fade {
@@ -323,6 +324,97 @@ export function skyLightMaterial({ kind, colors, heights, chance, ahead, right }
         color = 1.0 - exp(-color * 1.25);
         color *= mix(color, vec3(1.0), 0.45); // where it is dim its colour is deeper
         gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** The light of a place in the open, for `coatMaterial`. Give the same as the lamps of the scene have: colour times strength. */
+export interface CoatLight {
+  /** Where the sun stands, and its light. */
+  sun: Vector3;
+  shine: Color;
+  /** The light of the whole sky from above, and what comes back from the ground. */
+  above: Color;
+  below: Color;
+  /** What is mirrored: the sky low over the hills, the sky straight up, the hills and the ground. */
+  low: Color;
+  high: Color;
+  hills: Color;
+  ground: Color;
+}
+
+/**
+ * Paint under a clear coat, or a pane of glass, in the open. Seen from the front it shows its own colour, and at a slant it
+ * mirrors more and more of a sky and hills that are worked out here, as every smooth surface does. `flakes` is how much
+ * bits of metal in the paint mirror as well. For `glass`, each corner's colour has a fourth number: how much of what lies
+ * behind is kept away. What the glass mirrors is added to that.
+ */
+export function coatMaterial(light: CoatLight, { flakes = 0, glass = false } = {}): ShaderMaterial {
+  return new ShaderMaterial({
+    side: DoubleSide,
+    vertexColors: true,
+    defines: glass ? { GLASS: '' } : {},
+    ...(glass && {
+      transparent: true,
+      forceSinglePass: true,
+      depthWrite: false,
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
+    }),
+    uniforms: {
+      ...Object.fromEntries(Object.entries(light).map(([name, value]) => [name, { value }])),
+      sun: { value: light.sun.clone().normalize() },
+      flakes: { value: flakes },
+    },
+    vertexShader: `
+      varying vec3 lean, toEye;
+      varying vec4 paint;
+      void main() {
+        #ifdef GLASS
+          paint = color;
+        #else
+          paint = vec4(color, 1.0);
+        #endif
+        vec4 at = modelMatrix * vec4(position, 1.0);
+        lean = mat3(modelMatrix) * normal;
+        toEye = cameraPosition - at.xyz;
+        gl_Position = projectionMatrix * viewMatrix * at;
+      }`,
+    fragmentShader: `
+      uniform vec3 sun, shine, above, below, low, high, hills, ground;
+      uniform float flakes;
+      varying vec3 lean, toEye;
+      varying vec4 paint;
+      void main() {
+        vec3 eye = normalize(toEye);
+        // Both sides of the skin turn toward the viewer.
+        vec3 n = normalize(lean) * (dot(lean, eye) < 0.0 ? -1.0 : 1.0);
+        vec3 way = reflect(-eye, n);
+        // Around the place stand soft hills. Low over them the sky is bright with haze.
+        float turn = atan(way.z, way.x);
+        float hill = 0.07 + 0.045 * sin(3.0 * turn + 1.0) + 0.03 * sin(7.0 * turn);
+        vec3 sky = mix(low, high, pow(clamp(way.y * 1.7, 0.0, 1.0), 0.75)) * (1.15 + 0.75 * exp(-9.0 * max(0.0, way.y - hill)));
+        vec3 land = mix(ground, hills, smoothstep(-0.07, 0.01, way.y));
+        vec3 seen = mix(land, sky, smoothstep(hill - 0.035, hill + 0.035, way.y));
+        // Schlick's rule for how much a smooth clear surface mirrors. Glass has two such surfaces.
+        float slant = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
+        float own = slant * slant * slant * slant * slant;
+        #ifdef GLASS
+          float mirror = mix(0.08, 1.0, own), haze = 0.0;
+        #else
+          float mirror = mix(0.04, 1.0, own), haze = 0.025;
+        #endif
+        // The lamps light the paint as they light everything else in the scene.
+        vec3 lit = 0.31831 * (max(0.0, dot(n, sun)) * shine + mix(below, above, 0.5 + 0.5 * n.y));
+        float near = max(0.0, dot(way, sun));
+        vec3 glint = shine * (1.2 * pow(near, 7000.0) + haze * pow(near, 160.0)) * (1.0 + 9.0 * own);
+        // The flakes lie at all angles, so they mirror a blur of everything on that side, and a wide patch around the sun.
+        vec3 blur = mix(ground, 0.75 * sky + 0.1 * (sky.r + sky.g + sky.b), smoothstep(-0.45, 0.55, way.y)) + 0.35 * shine * pow(near, 14.0);
+        vec3 shown = paint.rgb * mix(lit, blur, flakes);
+        gl_FragColor = vec4(shown * (1.0 - mirror) + mirror * seen + glint, mix(paint.a, 1.0, mirror));
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
