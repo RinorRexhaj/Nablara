@@ -51,18 +51,6 @@ The owner's notes, all from 2026-12-26. *Now* is what the code does today.
 - [ ] Make the water of the river flow more realistically.
 - [ ] The single piece of land looks a bit off against the clouds and the sky. Make them belong together.
 
-### 5. Plane in a storm
-
-- [ ] **Fix the plane's model**, so that its parts join at every zoom. Limit the zoom only if something still looks wrong up close.
-  - [ ] Join the upright wing tips to the wings. *Now:* they float above them, with a gap of 0.75% of the plane's length (**measured**).
-  - [ ] Hang the engines from the wings with a visible mount. *Now:* there is none, and a thin gap shows between engine and wing.
-  - [ ] Blend the wings and the tail into the body. *Now:* they are flat plates pushed into it, with a hard line where they meet.
-  - [ ] Give the wings and the tail a rounded front edge and a thin back edge. *Now:* they are equally thick all over, with square edges.
-  - [ ] Check that the windows and the cockpit glass lie cleanly on the body when seen up close.
-  - *Watch out:* the solver has the same body and wings in pieces. If the outline changes, both have to match.
-- [ ] Make the lightning slightly faster.
-  - *Now:* the stroke is shown hundreds of times slower than real, and the lab says so. That label has to stay true.
-
 ### 10. Free kick
 
 - [ ] Make the ball more realistic.

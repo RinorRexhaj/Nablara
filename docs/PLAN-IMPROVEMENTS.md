@@ -60,9 +60,17 @@ All **measured** like the numbers above, in turns with the old page.
 | Item | Download | Draw calls | Triangles, with shadows | Without a chip | |
 | --- | --- | --- | --- | --- | --- |
 | Car: motor and front wheels | 549 KB | 68 | 95,742 | 33.1 ms (31.5 before) | *Built 2026-12-27* |
+| Plane: shape, lightning, label | 568 KB | 78 | 97,324 | 39.3 ms (38.2 before) | *Built 2026-12-27* |
 
 - **Car:** its motor is always drawn 60 times slower, and the label says so. Each front wheel hangs from a frame by two arms, a damper and a spring, with a brake
   behind it. The seats, the dashboard, the mirrors and the electronics box are joined as well.
+
+- **Plane:** each wing is one skin from the body to its upright tip, with a round front edge and a thin back edge, and it bends softly into the body. The engines hang
+  from mounts, the tail is closed, and all windows lie on the skin. A test checks that every part is joined, and that the outline is the solver's.
+- **Lightning:** a third faster. A middling stroke takes 2.6 seconds instead of 3.4, and it is the same lightning as before, square by square. Compared with the speed of real
+  lightning ([US National Weather Service](https://www.weather.gov/safety/lightning-science-initiation-stepped-leader)), most strokes are 100 to 400 times slower, so the
+  label says that instead of "hundreds of times".
+- **The time label** follows the physics at once, in every lab. Before, it said "Real time" during the whole flash.
 
 ## How each item is checked
 

@@ -31,6 +31,8 @@ export class LabModel<P extends object, S extends object> {
   /** Whether time passes at all. Where it doesn't, a change shows its result at once. */
   readonly moves: boolean;
   private status: Status<P>;
+  /** What the time label said in each view when the page last heard about a change. */
+  private labels = '';
   /** Goals count from the first run the learner starts, so the one that runs on arrival can't reach one. */
   private steered = false;
   private readonly dt: number;
@@ -103,6 +105,12 @@ export class LabModel<P extends object, S extends object> {
   /** What is happening, in words. With a view, it can say where things point from there. */
   say(view: ViewAxes | null): string {
     return this.part.say(this.now, this.status.params, this.time, view);
+  }
+
+  /** How time runs in this view right now, for a part that says it in its own words. */
+  timeLabel(view: number): string | undefined {
+    const { timeLabel } = this.part;
+    return typeof timeLabel === 'function' ? timeLabel(this.runner.curr, view) : timeLabel;
   }
 
   /** Starts again with the current settings, and plays. */
@@ -238,7 +246,7 @@ export class LabModel<P extends object, S extends object> {
     return this.part.ended?.(this.runner.curr, params, this.time) ?? false;
   }
 
-  /** Looks for what has changed in kind since the last look: the end, a goal or the words. */
+  /** Looks for what has changed in kind since the last look: the end, a goal, the words or the time label. */
   private check(): void {
     const { params, done, praise } = this.status;
     const ended = this.hasEnded(params);
@@ -250,7 +258,11 @@ export class LabModel<P extends object, S extends object> {
     const words = this.say(NO_VIEW);
     const goal = reached[0];
     if (goal === undefined) {
-      if (words !== this.status.words || ended !== this.status.ended) this.update({ ...this.status, ended, words });
+      const labels = this.part.views.map((_, view) => this.timeLabel(view)).join();
+      if (words !== this.status.words || ended !== this.status.ended || labels !== this.labels) {
+        this.labels = labels;
+        this.update({ ...this.status, ended, words });
+      }
       return;
     }
     const all = new Set([...done, ...reached]);

@@ -57,6 +57,22 @@ test('the run that starts on arrival reaches no goal, and the learner’s own ru
   assert.equal(model.getStatus().praise, 'Past 2 m.');
 });
 
+test('the page hears of every change of the time label, also when nothing else changes', () => {
+  const slowed = { ...walk(), timeLabel: ({ x }: State) => (x > 2 && x < 3 ? 'Slower' : 'Real time') };
+  const model = new LabModel({ ...slowed, views: [{ name: '3D', from: [0, 0, 1], fit: [1, 1] }] });
+  let shown = model.timeLabel(0);
+  model.subscribe(() => {
+    shown = model.timeLabel(0);
+  });
+  const seen = new Set<string | undefined>();
+  for (let i = 0; i < 5 * 60; i++) {
+    model.advance(1 / 60);
+    assert.equal(shown, slowed.timeLabel(model.runner.curr), `after ${i} frames`);
+    seen.add(shown);
+  }
+  assert.equal(seen.size, 2);
+});
+
 test('a slider starts it again, and a button acts at once and is unpressed at the next start', () => {
   const model = new LabModel(walk());
   run(model, 3);

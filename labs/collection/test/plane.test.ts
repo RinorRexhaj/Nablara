@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { FLIES, STORM, StormSolver, type StormState } from '@nablara/sim/lightning';
 import { airlinerSkin, fieldAround, skinCharges } from '@nablara/sim/skin';
 import { along, CELL, calm, inSlice, REACH, rows, STEP, UNIT } from '../src/plane/field.ts';
-import { UP } from '../src/plane/index.ts';
+import plane, { UP } from '../src/plane/index.ts';
+import { jet, middle, thick } from '../src/plane/jet.ts';
 
 const HEIGHT = UP * CELL;
 const row = (flown: number, aside = 0) => {
@@ -82,4 +83,101 @@ test('in the slice the arrows show the solver’s own field, between its squares
   const nose = (48 - (STORM.wide - 1) / 2) * CELL;
   for (let x = -0.5; x <= 0.5; x += 0.037)
     assert.ok(Math.hypot(...inSlice(metal.volts, nose + x, HEIGHT)) < 0.02, `${x}`);
+});
+
+type Shape = ReturnType<typeof jet>['skin'][number];
+const corners = (shape: Shape) => {
+  const at = shape.getAttribute('position');
+  return Array.from({ length: at.count }, (_, i) => [at.getX(i), at.getY(i), at.getZ(i)] as const);
+};
+/** How far a place is outside the body. Less than 0 is inside. */
+const outside = ([x, y, z]: readonly [number, number, number]) => Math.hypot(y - middle(x), z) - thick(x);
+/** The parts of a shape that hold together, each as the places of its corners. */
+function pieces(shape: Shape) {
+  const all = corners(shape);
+  const key = (i: number) => (all[i] ?? []).map((v) => Math.round(v * 1e6)).join();
+  const up = new Map<string, string>();
+  const top = (k: string): string => {
+    const next = up.get(k) ?? k;
+    return next === k ? k : top(next);
+  };
+  const index = shape.index;
+  const count = index?.count ?? all.length;
+  const corner = (i: number) => key(index ? index.getX(i) : i);
+  for (let i = 0; i < count; i += 3) for (const n of [1, 2]) up.set(top(corner(i + n)), top(corner(i)));
+  const found = new Set(Array.from({ length: count }, (_, i) => top(corner(i))));
+  return found.size;
+}
+
+test('every part of the plane is joined: wings with their upright tips, tail, engines and glass', () => {
+  const { skin, glass } = jet();
+  const [body, ...rest] = skin;
+  assert.ok(body);
+  // The body is closed at both ends.
+  const ends = corners(body).map(([x]) => x);
+  for (const x of [Math.min(...ends), Math.max(...ends)])
+    for (const [a, y, z] of corners(body)) if (a === x) assert.ok(Math.hypot(y - middle(x), z) < 1e-6, `${x}`);
+  for (const [n, shape] of rest.entries()) {
+    assert.equal(pieces(shape), 1, `part ${n} is in one piece`);
+    assert.ok(corners(shape).every((p) => p.every(Number.isFinite)));
+  }
+  // Two sides of a wing, a tail, and an engine in four parts. Then the fin.
+  const sides = [rest.slice(0, 6), rest.slice(6, 12)];
+  for (const [wing, tail, hull, nose, cone, mount] of sides as [Shape, Shape, Shape, Shape, Shape, Shape][]) {
+    for (const part of [wing, tail]) {
+      // The first row goes all the way round, and lies in the skin of the body.
+      for (const p of corners(part).slice(0, 21)) assert.ok(outside(p) < 0 && outside(p) > -0.01, `${outside(p)}`);
+    }
+    const tips = corners(wing);
+    assert.ok(Math.max(...tips.map(([, y]) => y)) > 0.15, 'the upright tip belongs to the wing');
+    // The mount starts inside the engine's wall and ends inside the wing.
+    const [low, high] = [(at: number[]) => Math.min(...at), (at: number[]) => Math.max(...at)];
+    const ups = corners(mount).map(([, y]) => y);
+    const z = Math.abs(corners(mount)[0]?.[2] ?? 0);
+    const above = tips.filter((p) => Math.abs(Math.abs(p[2]) - z) < 0.06).map(([, y]) => y);
+    assert.ok(high(ups) > low(above) && high(ups) < high(above), `${high(ups)} ${low(above)} ${high(above)}`);
+    assert.ok(low(ups) < high(corners(hull).map(([, y]) => y)));
+    assert.ok(nose && cone);
+  }
+  for (const p of corners(rest[12] as Shape).slice(0, 21)) assert.ok(outside(p) < 0 && outside(p) > -0.01);
+  // The glass lies on the skin: never under it, and never so far out that it floats.
+  for (const pane of glass) for (const p of corners(pane)) assert.ok(outside(p) > 0.0004 && outside(p) < 0.0012);
+});
+
+test('the drawn plane has the outline that the solver works with', () => {
+  const { skin } = jet();
+  const all = skin.flatMap(corners);
+  const [most, least] = [0, 1, 2].reduce<[number[], number[]]>(
+    ([a, b], k) => [
+      [...a, Math.max(...all.map((p) => p[k] ?? 0))],
+      [...b, Math.min(...all.map((p) => p[k] ?? 0))],
+    ],
+    [[], []],
+  ) as [[number, number, number], [number, number, number]];
+  const patches = airlinerSkin();
+  for (const { at, area } of patches) {
+    const slack = 0.6 * Math.sqrt(area);
+    for (const k of [0, 1, 2] as const) assert.ok(at[k] < most[k] + slack && at[k] > least[k] - slack, `${at}`);
+    // Every piece of the solver's skin lies on or in the drawn one.
+    const near = Math.min(...all.map((p) => Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2])));
+    assert.ok(near < 0.2, `${at.map((v) => v.toFixed(2))}: ${near}`);
+  }
+  const reach = (k: 0 | 2) => Math.max(...patches.map(({ at }) => at[k]));
+  assert.ok(Math.abs(reach(2) - most[2]) < 0.1 && Math.abs(reach(0) - most[0]) < 0.1);
+});
+
+test('the time label names the slow lightning at every moment of it, and real time before and after', () => {
+  const { timeLabel } = plane.world;
+  assert.ok(typeof timeLabel === 'function');
+  const solver = plane.world.solver();
+  solver.reset({ ...plane.world.start, strike: 1 }, 3);
+  const seen = new Set<string>();
+  for (let i = 0; i < 1500; i++) {
+    const state = solver.read({} as StormState);
+    const says: string = timeLabel(state, 0);
+    assert.equal(says, state.stage === 1 || state.stage === 2 ? '100 to 400 times slower' : 'Real time');
+    seen.add(says);
+    solver.step();
+  }
+  assert.equal(seen.size, 2);
 });

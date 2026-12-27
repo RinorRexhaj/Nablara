@@ -85,8 +85,7 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
   };
   const goals = part.goals.map(({ text }, i) => ({ id: `${i}`, text }));
   const reached = new Set([...done].map(String));
-  const { timeLabel: say = timeLabel(part.pace) } = part;
-  const slow = typeof say === 'string' ? say : say(model.now, chosen.current);
+  const slow = model.timeLabel(chosen.current) ?? timeLabel(part.pace);
   /** In the scene, or in the panel on screens too small for that. */
   const key = <Key items={part.key} />;
 

@@ -47,7 +47,10 @@ export const world =
     const body = kit.solid({ line: skin }, { edge: null });
     body.material.dispose();
     const finishes = [kit.finish('plastic'), kit.finish('metal')];
-    plane.add(body, kit.solid({ ink: [...glass, ...dark] }, { edge: null }));
+    // The glass lies on the skin, so the skin's shadow is enough.
+    const black = kit.solid({ ink: [...glass, ...dark] }, { edge: null });
+    black.castShadow = false;
+    plane.add(body, black);
 
     const lines = rows(UP * CELL);
     const field = kit.add(new Arrows(lines.length * Math.ceil((2 * REACH) / STEP), kit.color('field'), 0.72));

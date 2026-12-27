@@ -8,6 +8,7 @@ import {
   SHELL,
   ShellSolver,
   type ShellState,
+  STORM,
   StormSolver,
   type StormState,
 } from '../src/solvers/lightning.ts';
@@ -77,6 +78,35 @@ test('a metal plane has no field in its cabin, and lightning never goes through 
     assert.equal(state.stage, 2);
     assert.equal(state.cabin, 0);
   }
+});
+
+test('lightning is the same one however many squares it gains in a step, and as much slower than real as the page says', () => {
+  const seconds: number[] = [];
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+    const solver = new StormSolver();
+    solver.reset({ across: 48, up: 32, metal: 1, strike: 0 }, seed);
+    solver.setParams({ strike: 1 });
+    let state = solver.read({} as StormState);
+    let before = 1;
+    let steps = 0;
+    for (; state.stage < 2; steps++) {
+      solver.step();
+      state = solver.read(state);
+      const more = state.tree.length - before;
+      assert.ok(more >= 1 && more <= 2, `${more} squares in one step`);
+      // The voltage has followed each square: the newest one belongs to the stroke, or to the ground.
+      const newest = state.volts[state.tree.at(-1) as number] as number;
+      assert.ok(newest === 0 || (newest === 1 && state.stage === 2), `${newest}`);
+      before = state.tree.length;
+    }
+    assert.ok(Math.abs(before - 1 - steps * (80 / 60)) < 2, `${before} squares in ${steps} steps`);
+    seconds.push(steps / 60);
+  }
+  // Real lightning feels its way down at 200,000 miles an hour (sourced), and here it is 1.5 km to the ground.
+  const real = (STORM.high * STORM.cell) / 89_400;
+  const slower = seconds.sort((a, b) => a - b).map((s) => s / real);
+  assert.ok((slower[0] ?? 0) > 75 && (slower.at(-1) ?? 0) < 480, slower.join(' '));
+  assert.ok((slower[4] ?? 0) > 100 && (slower[4] ?? 0) < 400, slower.join(' '));
 });
 
 test('the plane flies on in real time, hangs still while lightning grows, and then the field is calm again', () => {

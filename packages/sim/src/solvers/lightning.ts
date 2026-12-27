@@ -178,6 +178,8 @@ export type StormState = {
   flown: number;
   time: number;
 };
+/** So many squares the stroke gains in one second of the page. That is 100 to 400 times slower than real lightning. */
+const GROWS = 80;
 /** How fast the plane flies, m/s. */
 export const FLIES = 150;
 
@@ -188,6 +190,8 @@ export class StormSolver extends StateSolver<StormParams, StormState> {
   private cabin: number[] = [];
   /** 0 air, 1 the stroke or the cloud, 2 the ground, 3 the plane's metal, 4 air in the cabin. */
   private kind = new Uint8Array(W * H);
+  /** The part of the next square that the stroke has already grown. */
+  private due = 0;
 
   protected begin(): StormState {
     const volts = new Float64Array(W * H);
@@ -211,6 +215,7 @@ export class StormSolver extends StateSolver<StormParams, StormState> {
       s.from = [start];
       s.stage = 1;
       s.flash = s.hit = s.cabin = 0;
+      this.due = 0;
     }
     s.strokes = p.strike;
     this.mark();
@@ -273,7 +278,7 @@ export class StormSolver extends StateSolver<StormParams, StormState> {
   }
 
   step(): void {
-    const { s, p, kind } = this;
+    const { s } = this;
     s.flash *= Math.exp(-this.dt / 0.45);
     if (s.stage === 2 && s.flash < 0.015) {
       s.stage = 3;
@@ -282,56 +287,71 @@ export class StormSolver extends StateSolver<StormParams, StormState> {
       s.from = [];
       this.mark();
     }
-    // A stroke takes a few thousandths of a second. So that it can be seen, time nearly stops for it.
+    // A stroke is down in about a sixtieth of a second. So that it can be seen, time nearly stops for it.
     const slow = s.stage === 1 || s.stage === 2;
     s.time += ((slow ? 0 : 1) - s.time) * (1 - Math.exp(-this.dt / 0.2));
     s.flown += FLIES * s.time * this.dt;
     if (s.stage === 1) {
-      const inTree = new Set(s.tree);
-      const metal = p.metal && s.hit ? new Set(this.skin) : null;
-      // Every free square beside the stroke may be next. A stronger field makes it likelier.
-      const next: number[] = [];
-      const come: number[] = [];
-      const odds: number[] = [];
-      let all = 0;
-      const look = (i: number, from: number) => {
-        for (const n of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1]) {
-          const x = n % W;
-          if (
-            Math.abs(x - (i % W)) > 1 ||
-            n < 0 ||
-            n >= W * (H - 1) ||
-            inTree.has(n) ||
-            metal?.has(n) ||
-            (metal && this.cabin.includes(n))
-          )
-            continue;
-          const chance = (s.volts[n] as number) ** 2.2 / (Math.abs(n - i) > 1 && n % W !== i % W ? 1.4 : 1);
-          next.push(n);
-          come.push(from);
-          odds.push(chance);
-          all += chance;
-        }
-      };
-      for (const i of s.tree) look(i, i);
-      if (metal) for (const i of this.skin) look(i, i);
-      let pick = this.dice.next() * all;
-      let n = 0;
-      while (n < next.length - 1 && pick > (odds[n] as number)) pick -= odds[n++] as number;
-      const cell = next[n];
-      if (cell !== undefined) {
-        s.tree.push(cell);
-        s.from.push(come[n] as number);
-        if (kind[cell] === 2) {
-          s.stage = 2;
-          s.flash = 1;
-        } else {
-          if (this.skin.includes(cell)) s.hit = 1;
-          if (this.cabin.includes(cell)) s.cabin = 1;
-          this.mark();
-        }
+      // Each square is one more turn of the same lightning, however fast they come.
+      this.due += GROWS * this.dt;
+      for (; this.due >= 1 && s.stage === 1; this.due--) {
+        this.grow();
+        this.follow();
+      }
+    } else this.follow();
+  }
+
+  /** The stroke reaches one more square. */
+  private grow(): void {
+    const { s, p, kind } = this;
+    const inTree = new Set(s.tree);
+    const metal = p.metal && s.hit ? new Set(this.skin) : null;
+    // Every free square beside the stroke may be next. A stronger field makes it likelier.
+    const next: number[] = [];
+    const come: number[] = [];
+    const odds: number[] = [];
+    let all = 0;
+    const look = (i: number, from: number) => {
+      for (const n of [i - 1, i + 1, i - W, i + W, i - W - 1, i - W + 1]) {
+        const x = n % W;
+        if (
+          Math.abs(x - (i % W)) > 1 ||
+          n < 0 ||
+          n >= W * (H - 1) ||
+          inTree.has(n) ||
+          metal?.has(n) ||
+          (metal && this.cabin.includes(n))
+        )
+          continue;
+        const chance = (s.volts[n] as number) ** 2.2 / (Math.abs(n - i) > 1 && n % W !== i % W ? 1.4 : 1);
+        next.push(n);
+        come.push(from);
+        odds.push(chance);
+        all += chance;
+      }
+    };
+    for (const i of s.tree) look(i, i);
+    if (metal) for (const i of this.skin) look(i, i);
+    let pick = this.dice.next() * all;
+    let n = 0;
+    while (n < next.length - 1 && pick > (odds[n] as number)) pick -= odds[n++] as number;
+    const cell = next[n];
+    if (cell !== undefined) {
+      s.tree.push(cell);
+      s.from.push(come[n] as number);
+      if (kind[cell] === 2) {
+        s.stage = 2;
+        s.flash = 1;
+      } else {
+        if (this.skin.includes(cell)) s.hit = 1;
+        if (this.cabin.includes(cell)) s.cabin = 1;
+        this.mark();
       }
     }
+  }
+
+  /** The voltage follows what the stroke has changed. */
+  private follow(): void {
     // In the last rounds the plane keeps its voltage, so that the air in its cabin can follow.
     for (let i = 0; i < 14; i++) this.relax(i < 7);
     this.measure();

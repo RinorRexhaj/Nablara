@@ -157,7 +157,7 @@ export default lab({
       },
     ],
     pace: 1,
-    timeLabel: (s) => (s.stage === 1 || s.stage === 2 ? 'Hundreds of times slower' : 'Real time'),
+    timeLabel: (s) => (s.stage === 1 || s.stage === 2 ? '100 to 400 times slower' : 'Real time'),
     stepTime: 0.1,
     again: 'Start over',
     goals: [
@@ -224,6 +224,7 @@ export default lab({
     simplified: [
       'The lightning grows in one flat slice through cloud, plane and ground. Beside it, the arrows show the calm field.',
       'The plane is ten times too big here, and the houses and trees more than twice.',
+      'Real lightning would be down in about a sixtieth of a second. Some strokes here take longer than others, because each finds its own way.',
       'Real lightning starts deep in the cloud, and planes often set it off themselves.',
       'The voltage between cloud and ground is taken as 60 million volts.',
     ],
@@ -232,7 +233,7 @@ export default lab({
       '= *E* = *voltage between two places* / *distance*',
       'With one voltage everywhere, there is no field inside, and so no current through the people.',
     ],
-    picture: { seconds: 3.4, set: { strike: 1 } },
+    picture: { seconds: 2.55, set: { strike: 1 } },
     scene: async () => {
       const [{ world }, land, storm] = await Promise.all([
         import('./world.ts'),
