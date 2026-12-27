@@ -175,7 +175,7 @@ test('the time label names the slow lightning at every moment of it, and real ti
   for (let i = 0; i < 1500; i++) {
     const state = solver.read({} as StormState);
     const says: string = timeLabel(state, 0);
-    assert.equal(says, state.stage === 1 || state.stage === 2 ? '100 to 400 times slower' : 'Real time');
+    assert.equal(says, state.stage === 1 || state.stage === 2 ? 'Over 70 times slower' : 'Real time');
     seen.add(says);
     solver.step();
   }

@@ -178,7 +178,7 @@ export type StormState = {
   flown: number;
   time: number;
 };
-/** So many squares the stroke gains in one second of the page. That is 100 to 400 times slower than real lightning. */
+/** So many squares the stroke gains in one second of the page. That is 70 to 800 times slower than real lightning. */
 const GROWS = 80;
 /** How fast the plane flies, m/s. */
 export const FLIES = 150;

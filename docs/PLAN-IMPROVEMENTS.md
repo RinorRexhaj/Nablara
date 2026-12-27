@@ -69,8 +69,8 @@ All **measured** like the numbers above, in turns with the old page.
 - **Plane:** each wing is one skin from the body to its upright tip, with a round front edge and a thin back edge, and it bends softly into the body. The engines hang
   from mounts, the tail is closed, and all windows lie on the skin. A test checks that every part is joined, and that the outline is the solver's.
 - **Lightning:** a third faster. A middling stroke takes 2.6 seconds instead of 3.4, and it is the same lightning as before, square by square. Compared with the speed of real
-  lightning ([US National Weather Service](https://www.weather.gov/safety/lightning-science-initiation-stepped-leader)), most strokes are 100 to 400 times slower, so the
-  label says that instead of "hundreds of times".
+  lightning ([US National Weather Service](https://www.weather.gov/safety/lightning-science-initiation-stepped-leader)), 150 strokes were 77 to 770 times slower, 143 in the
+  middle (**measured**). So the label says "Over 70 times slower" instead of "Hundreds of times slower", which wasn't true for the fast ones.
 - **The time label** follows the physics at once, in every lab. Before, it said "Real time" during the whole flash.
 - **Net:** the ball takes it along, the strings around the ball are drawn together, the lower edge lifts, and then all of it swings back for about two seconds. In the
   opening view about 20 times as many pixels change as with the old net (28,501 instead of 1,340 over 11 steps of the first goal's kick, **measured**). The strings swing
