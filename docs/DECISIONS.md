@@ -11,6 +11,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-27 | **The turbine keeps its open country, although it is slower than allowed**: 53% without a graphics chip and 34% with one (**measured**), where the limit is 10%. | The owner saw both and the numbers, and answered: "Keep it". |
 | 2026-12-27 | **The light and the surfaces of lab 3's car go to the other daylight labs, one at a time**, after the free kick, the turbine, the station and Earth. | The owner's answer to the trial: "Yes, one by one". |
 | 2026-12-27 | **The free kick has a run-up that changes with the settings, and a goal is shown slowly and from close by.** It can be skipped, and it is off for people who turn motion off. The ball looks real and is our own design. | The owner wanted it "as in a football game", with the foot at the ball at the moment the flight starts. |
 | 2026-12-27 | **Trees may come from free models by others**, for the road of the electric car and for the snow. The licence has to allow it, and nothing is downloaded before the owner agrees. | The owner's words on the car: "the only thing I have is the grass and the trees along the road". Then the owner chose the models: a honey locust and a spruce. How they are used is in [ASSETS.md](ASSETS.md#trees-and-land). |
