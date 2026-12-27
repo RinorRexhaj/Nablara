@@ -1,0 +1,26 @@
+{
+  "floor": {
+    "tris": 1086,
+    "points": 780,
+    "degenerateFaces": 0,
+    "bounds": [[-1.8193, 0.18, 0.0], [1.9993, 0.8174, 0.6595]]
+  },
+  "seat": {
+    "tris": 354,
+    "points": 221,
+    "degenerateFaces": 0,
+    "bounds": [[-0.5138, 0.3345, 0.0], [0.2687, 1.2602, 0.255]]
+  },
+  "inside": {
+    "tris": 717,
+    "points": 415,
+    "degenerateFaces": 0,
+    "bounds": [[-1.3713, 0.3, -0.05], [1.05, 1.3237, 0.825]]
+  },
+  "corner": {
+    "tris": 908,
+    "points": 616,
+    "degenerateFaces": 0,
+    "bounds": [[-0.2024, -0.168, -0.3948], [0.2024, 0.4736, -0.01]]
+  }
+}

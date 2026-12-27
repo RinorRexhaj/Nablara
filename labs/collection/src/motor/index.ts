@@ -233,12 +233,13 @@ export default lab({
     ],
     picture: { seconds: 3.2, set: { pedal: 0.8 } },
     scene: async () => {
-      const [{ world }, model, land] = await Promise.all([
+      const [{ world }, model, land, car] = await Promise.all([
         import('./world.ts'),
         import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure('robot')),
         import('@nablara/scene/land').then(({ loadLand }) => loadLand('country')),
+        import('./model.ts').then(({ loadCar }) => loadCar()),
       ]);
-      return { default: world(model, land) };
+      return { default: world(model, land, car) };
     },
   }),
 });

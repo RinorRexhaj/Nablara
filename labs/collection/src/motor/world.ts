@@ -6,11 +6,12 @@ import { CAR, type DriveParams, type DriveState } from '@nablara/sim/magnets';
 import { CatmullRomCurve3, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { painted, pipe } from '../shared/shapes.ts';
-import { AXLE, Body, inside, type Side, Wheels } from './car.ts';
+import { AXLE, Body, inside, type Side, under, Wheels } from './car.ts';
 import { Country } from './country.ts';
 import { MOTOR, Motor } from './drive.ts';
 import { Driver } from './driver.ts';
 import { CLOSE, SLOWER } from './index.ts';
+import type { CarModel } from './model.ts';
 import { Street } from './street.ts';
 
 /** The whole car has to be in the picture to be pressed, or no place would be left to turn the view. This far from it, it is. */
@@ -33,7 +34,7 @@ const LEADS = [-0.06, 0, 0.06].map((z): Point[] => [
 
 /** One scene unit is one metre. */
 export const world =
-  (model: FigureModel | null, land: LandModel | null): SceneMaker<DriveParams, DriveState> =>
+  (model: FigureModel | null, land: LandModel | null, car: CarModel | null): SceneMaker<DriveParams, DriveState> =>
   (kit) => {
     kit.daylight({
       sun: SUN,
@@ -51,10 +52,10 @@ export const world =
     // Without the files from Blender it is a simple street.
     const road = kit.add(land ? new Country(land, SUN) : new Street());
     const body = kit.add(new Body());
-    const { floor, seats } = inside();
+    const { floor, seats } = inside(car);
     const driver = new Driver(model);
-    kit.add(floor, seats, driver);
-    const wheels = kit.add(new Wheels());
+    kit.add(floor, seats, driver, under());
+    const wheels = kit.add(new Wheels(car));
     const motor = kit.add(new Motor(kit));
     const cables = new Mesh(
       painted([

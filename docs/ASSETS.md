@@ -103,6 +103,21 @@ part its name, role, pivot, joint and collision shape.
   [`dummy.ts`](../packages/scene/src/figure/dummy.ts) fetches the file, and `Dummies` gives each its place, its colour and how far it leans.
 - **No yellow, orange or blue on it either.**
 
+## The car
+
+[`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the floor with the battery and the frame, the bench and the
+dashboard, a front seat, and what holds one wheel.
+
+- **It is our own design.** [`build_car.py`](../assets/car/build_car.py) makes all of it, from no other file.
+- **Most parts are half of the car.** The page mirrors them, places the seat twice and the corner four times
+  ([`model.ts`](../labs/collection/src/motor/model.ts)). So the file stays small.
+- **Its shade is worked out for the whole car,** standing on the road. Each point knows how much sky it sees. So it is dark under the seats and
+  between the battery's modules.
+- **Rebuild it** with the command at the top of the script, then run `node optimize.mjs … small` and the gate from `reference-kit/`. `small` keeps places
+  to a millimetre, which nobody sees on a car, and the file is a fifth smaller.
+- **Traps:** Blender stores how a corner leans relative to its faces. So the script joins corners that are alike before it hands them over, or the file
+  holds nearly every point twice.
+
 ## Trees and land
 
 [`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free

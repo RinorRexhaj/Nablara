@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "car",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_car.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "car.glb",
+    "maxBytes": 27300
+  },
+  "bounds": {
+    "min": [-1.819, -0.168, -0.395],
+    "max": [1.999, 1.324, 0.825],
+    "tolerance": 0.004
+  },
+  "budget": {
+    "triangles": 3100,
+    "primitives": 4,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "floor",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "seat",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "inside",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "corner",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}

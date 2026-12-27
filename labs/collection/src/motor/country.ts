@@ -221,6 +221,14 @@ function walls(): Mesh {
         x += long;
       }
   }
+  if (pen) {
+    // Little light gets down between the stones and the grass.
+    const low = pen.createLinearGradient(0, high * 0.35, 0, high);
+    low.addColorStop(0, 'rgba(28,32,18,0)');
+    low.addColorStop(1, 'rgba(28,32,18,.72)');
+    pen.fillStyle = low;
+    pen.fillRect(0, 0, wide, high);
+  }
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
   map.wrapS = RepeatWrapping;

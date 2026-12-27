@@ -5,6 +5,7 @@ import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   CatmullRomCurve3,
   CylinderGeometry,
   DoubleSide,
@@ -16,8 +17,10 @@ import {
   type Material,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   MeshPhongMaterial,
+  PlaneGeometry,
   SphereGeometry,
   TubeGeometry,
   Vector2,
@@ -26,6 +29,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bar, painted, plate } from '../shared/shapes.ts';
+import { type CarModel, mirrored } from './model.ts';
 
 /** Our own car, in metres. It drives toward +x, and its middle is 0, 0. The axles are this far from the middle. */
 export const AXLE = 1.35;
@@ -308,7 +312,7 @@ export class Wheels extends Group {
   private readonly place = new Matrix4();
   private first = true;
 
-  constructor() {
+  constructor(model: CarModel | null) {
     super();
     const ring = (...points: readonly (readonly [number, number])[]) =>
       new LatheGeometry(
@@ -348,7 +352,7 @@ export class Wheels extends Group {
       new CylinderGeometry(0.22, 0.22, 0.02, 32).rotateX(Math.PI / 2),
       new MeshLambertMaterial({ color: 0x9aa5ac, transparent: true, depthWrite: false }),
     );
-    this.hold = four(corner(), new MeshLambertMaterial({ vertexColors: true }));
+    this.hold = four(model?.corner ?? corner(), new MeshLambertMaterial({ vertexColors: true }));
     this.tyres.castShadow = true;
     for (const part of [this.tyres, this.spokes, this.blur, this.hold]) part.frustumCulled = false;
     this.add(this.tyres, this.spokes, this.blur, this.hold);
@@ -452,7 +456,65 @@ function frame(): BufferGeometry[] {
 const bow = (...points: Point[]) => points.slice(1).map((to, i) => bar(points[i] as Point, to, 0.018));
 
 /** What stands in the car: the floor with the battery and the frame, and the seats with the dashboard. */
-export function inside(): { floor: Mesh; seats: Mesh } {
+export function inside(model: CarModel | null): { floor: Mesh; seats: Mesh } {
+  if (!model) return simple();
+  const look = new MeshLambertMaterial({ vertexColors: true });
+  const whole = (...halves: BufferGeometry[]) => {
+    const mesh = new Mesh(mergeGeometries(halves), look);
+    for (const half of halves) half.dispose();
+    mesh.castShadow = true;
+    return mesh;
+  };
+  const both = (half: BufferGeometry) => [half.clone(), mirrored(half)];
+  const seats = [-0.37, 0.37].flatMap((z) => both(model.seat).map((half) => half.translate(0, 0, z)));
+  return { floor: whole(...both(model.floor)), seats: whole(...both(model.inside), ...seats, column()) };
+}
+/** From the steering wheel down to the front axle, and the screen. */
+function column(): BufferGeometry {
+  const shape = painted([
+    [
+      '#2f363c',
+      [
+        new RoundedBoxGeometry(0.02, 0.17, 0.3, 1, 0.008).rotateZ(-0.24).translate(0.59, 1.0, 0),
+        bar([0.29, 0.93, -0.37], [0.76, 0.8, -0.37], 0.02),
+        bar([0.76, 0.8, -0.37], [1.2, 0.37, -0.28], 0.014),
+      ],
+    ],
+  ]);
+  return shape.setIndex(Array.from({ length: shape.getAttribute('position').count }, (_, i) => i));
+}
+/** The road is darkest right under the car, where hardly any light of the sky gets in. This lies on the road. */
+export function under(): Mesh {
+  const [wide, high] = [256, 128];
+  const canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
+  const pen = canvas.getContext('2d');
+  const [long, across] = [5.4, 2.7];
+  if (pen) {
+    const spot = (x: number, z: number, halfX: number, halfZ: number, dark: number) => {
+      pen.save();
+      pen.translate((x / long + 0.5) * wide, (z / across + 0.5) * high);
+      pen.scale((halfX / long) * wide, (halfZ / across) * high);
+      const soft = pen.createRadialGradient(0, 0, 0, 0, 0, 1);
+      for (let i = 0; i <= 8; i++) {
+        const far = i / 8;
+        soft.addColorStop(far, `rgba(8,10,14,${dark * (1 - far * far) ** 1.6})`);
+      }
+      pen.fillStyle = soft;
+      pen.fillRect(-1, -1, 2, 2);
+      pen.restore();
+    };
+    for (const x of [-1.5, -0.75, 0, 0.75, 1.5]) spot(x, 0, 1.15, 1.18, 0.36);
+    for (const [x, z] of WHEELS) spot(x, z, 0.36, 0.24, 0.85);
+  }
+  const map = new CanvasTexture(canvas);
+  const material = new MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  material.addEventListener('dispose', () => map.dispose());
+  const shade = new Mesh(new PlaneGeometry(long, across).rotateX(-Math.PI / 2).translate(0, 0.012, 0), material);
+  shade.renderOrder = 0.5; // after the road, and before the see-through body
+  return shade;
+}
+/** The same without the file from Blender. */
+function simple(): { floor: Mesh; seats: Mesh } {
   const seat = (z: number) => [
     new RoundedBoxGeometry(0.52, 0.15, 0.5, 2, 0.06).rotateZ(0.14).translate(0, 0.46, z),
     new RoundedBoxGeometry(0.15, 0.64, 0.48, 2, 0.06).rotateZ(0.32).translate(-0.33, 0.78, z),
