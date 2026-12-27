@@ -176,6 +176,7 @@ export default lab({
       { name: '3D', from: [0.78, 0.38, 1], fit: [2.05, 1.6] },
       { name: 'From the front', from: [0, 0, 1], fit: [2.05, 1.5], flat: true },
     ],
+    nearest: 1.7,
     fromBelow: true,
     unseen:
       'Earth cut in half, with rock outside, a liquid core and a small solid ball in the middle. From New Zealand at the top, two kinds of waves spread. The slower ones end at the liquid core. The faster ones cross it, and are bent toward the far side.',

@@ -170,6 +170,7 @@ export default lab({
       { name: '3D', from: [0.15, 0.4, 1.6], fit: [5.4, 4.5] },
       { name: 'From above', from: [0, 1, 0.001], fit: [5.4, 4.6], flat: true },
     ],
+    nearest: 1.7,
     unseen:
       'Earth with 24 satellites around it. A phone in Europe listens to some of them. With three it is wrong by many kilometres, because its clock is wrong. With four or more it finds its place within a few metres.',
     simplified: [

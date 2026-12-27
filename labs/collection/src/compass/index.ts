@@ -245,6 +245,7 @@ export default lab({
       { name: '3D', from: [0.75, 0.35, 1.7], fit: [2.2, 1.72] },
       { name: 'From the side', from: [0, 0, 1], fit: [2.2, 1.72], flat: true },
     ],
+    nearest: 1.7,
     fromBelow: true,
     unseen:
       'Earth with the lines of its magnetic field, which leave it in the south and return in the north. A needle at the equator lies level, and at the magnetic poles it stands upright.',

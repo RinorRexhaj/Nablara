@@ -19,6 +19,14 @@ test('no view opens closer to its middle, or further from it, than one can zoom 
     }
 });
 
+test('nobody can zoom into Earth where it fills the middle of the scene', () => {
+  const inside = ['compass, world', 'gps, world', 'orbit, idea', 'orbit, world', 'quake, world'];
+  const found = PARTS.filter(({ name }) => inside.includes(name));
+  assert.equal(found.length, inside.length, PARTS.map(({ name }) => name).join('; '));
+  // Earth is one unit in radius there. A little room is left for its mountains, its air and the camera itself.
+  for (const { name, part } of found) assert.ok((part.nearest ?? 1) >= 1.5, name);
+});
+
 test('the car says in every view how much slower its motor is drawn', () => {
   const { timeLabel, solver, start, views } = motor.world;
   assert.ok(typeof timeLabel === 'function');

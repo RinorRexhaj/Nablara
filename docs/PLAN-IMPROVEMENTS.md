@@ -14,7 +14,7 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 | 2 | The car as a trial: light, filmic colours, surfaces, darker corners, the detailed car. One picture after each. *Built 2026-12-27* | **stop for the owner** |
 | 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal. *Built 2026-12-27* | **stop for the owner** |
 | 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls. *Built 2026-12-27. Slower than allowed, and the owner keeps it* | done |
-| 5 | Space station: a detailed station, and its wheels inside it. *Built 2026-12-27, but slower than allowed* | the owner chooses |
+| 5 | Space station: a detailed station, and its wheels inside it. *Built 2026-12-27, slower than allowed. The owner keeps it* | go on |
 | 6 | Earth: terrain and city lights. The owner is asked before any download | go on |
 | 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"* | go on |
 

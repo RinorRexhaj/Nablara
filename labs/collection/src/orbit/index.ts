@@ -91,6 +91,7 @@ export default lab({
       { name: 'From the side', from: [0, 0, 1], fit: [2.6, 2.0], flat: true },
     ],
     middle: [0, -0.15, 0],
+    nearest: 1.7,
     farthest: 40,
     fromBelow: true,
     unseen:
@@ -164,6 +165,7 @@ export default lab({
       { name: '3D', from: [1.4, 1.1, 2.4], fit: [1.6, 1.32] },
       { name: 'From the side', from: [0, 0.62, 0.785], fit: [1.6, 1.4], flat: true },
     ],
+    nearest: 1.7,
     farthest: 40,
     fromBelow: true,
     unseen:
