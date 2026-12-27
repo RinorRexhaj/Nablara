@@ -255,6 +255,26 @@ is compared with the old flight.
 - **The northern lights use the same land,** and keep their own look.
 - **Not good enough yet:** the skater's clothes are smooth shapes without folds.
 
+**Step 7, the plane** (**measured** 2026-12-27, in turns with the old page).
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download | 572 KB | 567 KB | 600 KB |
+| Draw calls | 39 | 39 | 80 |
+| Triangles, with shadows | 83,358 | 83,358 | 100,000 |
+| Pictures in memory | 20.1 MB | 19.1 MB | 32 MB |
+| With a chip: opening view, from the side | 2.50, 2.50 ms | 2.39, 2.60 ms (4% faster, 4% slower) | 10% slower |
+| Without a chip: opening view | 41.5 ms | 40.9 ms (about the same) | 10% slower |
+
+- **Against the very first page** it is 5% slower with a chip in the opening view, and 3% from the side.
+- **Light:** low and pale, from under the edge of the cloud, with the colours of film. The arrows leave film out, or their blue would be nearly black.
+- **Fields:** tracks of tractors and uneven growth, along one side of each field.
+- **Mist:** the hills far away used to stand over the mist as flat, greenish bands. Now they fade into it.
+- **The metal skin** mirrors a dark cloud above and a bright gap at the horizon.
+- **Farthest zoom:** 9.5 units instead of 12. And at the height of the cloud, its torn edges are no longer drawn.
+- **The trees stay the old ones.** From so high up nobody could tell, and there is no room for the bigger new ones.
+- **Not good enough yet:** the fields near the plane have straight, hard edges, and no hedges as the land behind them has.
+
 ## How each item is checked
 
 Every item is looked at in the running scene, from the same places as the pictures from before. What moves is compared as a film. Then all checks run, and

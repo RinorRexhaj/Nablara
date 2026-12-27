@@ -1,4 +1,4 @@
-import { coarse, Land, type LandModel, lawn, plants } from '@nablara/scene/land';
+import { coarse, Land, type LandModel, plants } from '@nablara/scene/land';
 import { bumps, clouds, GroundMesh, Houses, LEAVES, scatter } from '@nablara/scene/pieces';
 import { Storm, type StormModel } from '@nablara/scene/sky';
 import {
@@ -14,6 +14,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three';
+import { crops } from './crops.ts';
 
 /** The land repeats after this many scene units. One unit is 300 m. */
 const ROUND = 26;
@@ -22,7 +23,9 @@ const [COLUMNS, ROWS, BACK, DEEP] = [22, 40, -26, 41];
 const BIGGER = 2.6;
 /** The storm reaches this far to both sides of the plane. */
 const STORM_ENDS = 36;
-const CROPS = ['#7f9c55', '#93aa5f', '#bba963', '#a48d61', '#6d8a4a', '#8a9f59', '#c5b776', '#75914f'].map(
+/** Nearer to the height of the cloud than this, it isn't drawn. */
+const GRAZING = 0.12;
+const CROPS = ['#77915a', '#8b9f62', '#bfae74', '#9c8a68', '#66804d', '#83965f', '#cbbd85', '#6f8854'].map(
   (hex) => new Color(hex),
 );
 const HEDGE = new Color('#4c6538');
@@ -46,7 +49,7 @@ const LAST = 18;
 /** On the other side of the plane the same land lies once more, turned round, and the fields end at this row. */
 const FIRST = 34;
 /** Trees and hills are this bright under the storm. */
-const DAY = 0.62;
+const DAY = 0.54;
 const JOINT = BACK + (LAST / ROWS) * DEEP;
 const OTHER_JOINT = BACK + (FIRST / ROWS) * DEEP;
 /**
@@ -65,7 +68,9 @@ export class Country extends Group {
   constructor(base: number, model: LandModel | null, storm: StormModel | null) {
     super();
     // Next to the land from Blender, plain colours would look too smooth.
-    const near = model ? [lawn(fields(LAST, FIRST), 20 / ROUND), greens(model)] : [fields(0, ROWS), woods()];
+    const near = model
+      ? [crops(fields(LAST, FIRST), (FIRST - LAST) * COLUMNS), greens(model)]
+      : [fields(0, ROWS), woods()];
     const one = new Group().add(...near, villages());
     if (model) {
       // Its round is as long as that of the fields. Everything is drawn when someone looks along the flight, so there is less of it
@@ -114,7 +119,7 @@ export class Country extends Group {
         return [x, 2.6 + 1.3 * scatter(i, 23), z, 2.6 + 2.2 * scatter(i, 24)] as const;
       }),
     );
-    this.add(clouds(drift, { top: '#c3cbd0', base: '#98a3ab', opacity: 0.8 }));
+    this.add(clouds(drift, { top: '#dcdfde', base: '#b3bbbd', opacity: 0.85 }));
   }
 
   /** Lights the cloud up from inside, 0 to 1. */
@@ -129,6 +134,8 @@ export class Country extends Group {
    */
   look(camera: Camera, flat: boolean): void {
     this.storm?.look(flat);
+    // From its own height one would see only torn edges of the cloud, and from above nothing.
+    if (this.storm) this.storm.visible = flat || camera.position.y < this.storm.position.y - GRAZING;
     if (!this.land) return;
     this.land.lie(flat);
     camera.updateMatrixWorld();
@@ -190,7 +197,7 @@ function fields(first: number, end: number): ReturnType<GroundMesh['mesh']> {
       () => color,
     );
   strip(river, 0.62, HEDGE, 0.006);
-  strip(river, 0.46, new Color('#8ea3b0'), 0.012);
+  strip(river, 0.46, new Color('#8db2cc'), 0.012);
   strip(road, 0.085, new Color('#d3cfc4'), 0.014);
   // A road across, from one end of the fields to the other.
   const cross = -6.4;

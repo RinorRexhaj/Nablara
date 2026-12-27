@@ -22,23 +22,27 @@ export const world =
   (land: LandModel | null, storm: StormModel | null): SceneMaker<StormParams, StormState> =>
   (kit) => {
     kit.daylight({
-      sun: [-3, 4, 3],
-      clear: 9,
-      gone: 44,
-      low: new Color('#b9c1c4'),
-      high: new Color('#5c6871'),
-      sunlight: 0xe8eef2,
-      shine: 1.5,
-      fill: 1.25,
-      above: 0xd5dde2,
-      below: 0x6f7566,
+      // Low light comes in under the edge of the cloud. Everything else is in its shade.
+      sun: [-4.6, 2.3, 3.6],
+      clear: 8,
+      gone: 46,
+      low: new Color('#c6cbc8'),
+      high: new Color('#4d5963'),
+      exposure: 1,
+      sunlight: 0xffe2b8,
+      shine: 3,
+      fill: 1.5,
+      above: 0xaebdca,
+      below: 0x74795f,
     });
+    // Above it is the dark cloud, and all around it the bright gap below that.
+    kit.surround([0.12, 1.25, 0.12, 1.25]);
     kit.add(
       ridges([
-        { out: 52, high: 7, color: new Color('#9fabb0') },
-        { out: 44, high: 4.6, color: new Color('#8c9c9b') },
+        { out: 52, high: 7, color: new Color('#bcc3c3') },
+        { out: 44, high: 4.6, color: new Color('#aeb8b7') },
       ]),
-      soil(0, 7),
+      soil(0, 7, 120, 0x5c594f),
     );
     const country = kit.add(new Country(TOP, land, storm));
 
@@ -54,6 +58,9 @@ export const world =
 
     const lines = rows(UP * CELL);
     const field = kit.add(new Arrows(lines.length * Math.ceil((2 * REACH) / STEP), kit.color('field'), 0.72));
+    // On film their blue would be nearly black.
+    field.material.toneMapped = false;
+    field.material.emissive.copy(kit.color('field')).multiplyScalar(0.12);
     const around = calm(lines, UP * CELL);
 
     const white = new Color('#ffffff');

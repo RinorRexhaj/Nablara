@@ -217,8 +217,8 @@ export default lab({
       { name: 'From the side', from: [0, 0, 1], fit: [3.9, 2.5], flat: true },
     ],
     middle: [0, 2.45, 0],
-    // Further out, the viewer would stand in the hills.
-    farthest: 12,
+    // Further out, the viewer would stand in the hills or in the cloud.
+    farthest: 9.5,
     unseen:
       'A plane flies over fields, lakes and hills, under a thundercloud. It passes arrows for the electric field, which stand still in the air. Lightning grows down in many branches, reaches the plane, runs along its metal skin and goes on to the ground. In the cabin there is no field.',
     simplified: [

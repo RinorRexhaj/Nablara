@@ -18,15 +18,19 @@ export const COPPER = new Color('#c77b4a');
 
 export type Finish = 'metal' | 'plastic' | 'glass';
 
+/** How bright what is around is: straight up, at the horizon, on the ground, and the lamps or windows. */
+export type Lights = readonly [top: number, edge: number, floor: number, lamp: number];
+
 /** What shiny things reflect: a bright sky or ceiling, a few lamps or windows, a horizon and a floor. Made by code. */
-export function surroundings(place: Ground): Texture {
+export function surroundings(place: Ground, light?: Lights): Texture {
   const [wide, high] = [128, 64];
   const data = new Uint16Array(wide * high * 4);
-  const [top, edge, floor, lamp] = {
+  const usual: Record<Ground, Lights> = {
     bench: [0.42, 0.95, 0.1, 5],
     world: [0.1, 0.55, 0.05, 3.4],
     day: [0.45, 0.95, 0.12, 4],
-  }[place] as [number, number, number, number];
+  };
+  const [top, edge, floor, lamp] = light ?? usual[place];
   for (let j = 0; j < high; j++)
     for (let i = 0; i < wide; i++) {
       // Row 0 looks straight down.

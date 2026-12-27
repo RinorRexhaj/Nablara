@@ -19,6 +19,7 @@ import {
   finish,
   grid,
   island,
+  type Lights,
   Lines,
   Mold,
   type Point,
@@ -152,6 +153,11 @@ export class Kit {
       for (const one of [material ?? []].flat()) one.toneMapped = false;
     });
     return thing;
+  }
+
+  /** Other light than usual around everything shiny. Ask for it before the first `finish`. */
+  surround(light: Lights): void {
+    this.around ??= surroundings(this.ground, light);
   }
 
   /** Shiny metal, matte plastic or glass. Everything shiny in a scene reflects the same made-up place. */
