@@ -409,7 +409,8 @@ export function coatMaterial(light: CoatLight, { flakes = 0, glass = false } = {
         // The lamps light the paint as they light everything else in the scene.
         vec3 lit = 0.31831 * (max(0.0, dot(n, sun)) * shine + mix(below, above, 0.5 + 0.5 * n.y));
         float near = max(0.0, dot(way, sun));
-        vec3 glint = shine * (1.2 * pow(near, 7000.0) + haze * pow(near, 160.0)) * (1.0 + 9.0 * own);
+        // The sun is a small bright spot with a soft edge of light, not a disc.
+        vec3 glint = shine * (0.8 * pow(near, 40000.0) + 0.07 * pow(near, 2200.0) + haze * pow(near, 160.0)) * (1.0 + 9.0 * own);
         // The flakes lie at all angles, so they mirror a blur of everything on that side, and a wide patch around the sun.
         vec3 blur = mix(ground, 0.75 * sky + 0.1 * (sky.r + sky.g + sky.b), smoothstep(-0.45, 0.55, way.y)) + 0.35 * shine * pow(near, 14.0);
         vec3 shown = paint.rgb * mix(lit, blur, flakes);

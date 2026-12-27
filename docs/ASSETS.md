@@ -120,6 +120,7 @@ triangles in 61 KB, 32 KB as sent (**measured**).
   to a millimetre, which nobody sees on a car, and the file is a fifth smaller.
 - **Traps:** Blender stores how a corner leans relative to its faces. So the script joins corners that are alike before it hands them over, or the file
   holds nearly every point twice. And a GLB counts the second texture coordinate from the other end than Blender does. The shade was upside down until a test checked it.
+  The block that throws the shadow has to be closed on every side, or the sun shines through it.
 
 ## Trees and land
 

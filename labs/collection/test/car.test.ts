@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CAR } from '@nablara/sim/magnets';
-import type { BufferGeometry } from 'three';
+import { type BufferGeometry, Vector3 } from 'three';
 import { AXLE, WHEELS } from '../src/motor/car.ts';
 import { carParts } from './car.ts';
 
@@ -51,6 +51,27 @@ test('what stands in the car stays inside its body, and the wheels turn free of 
       `the skin comes ${(near * 100).toFixed(1)} cm near an axle at ${x.toFixed(2)}, ${y.toFixed(2)}`,
     );
   }
+});
+
+test('the block that throws the shadow is closed, so no sun comes through', () => {
+  // On a closed shape, the areas that face one way are as large as those that face the other way. The middle of the car lies
+  // open here, because the page adds the other half, so only the two ways along the middle count.
+  const shape = part('hull').toNonIndexed();
+  const at = shape.getAttribute('position');
+  const sum = { x: 0, y: 0 };
+  let all = 0;
+  const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+  for (let i = 0; i < at.count; i += 3) {
+    for (const [k, corner] of [a, b, c].entries()) corner.fromBufferAttribute(at, i + k);
+    const area = b.sub(a).cross(c.sub(a)).multiplyScalar(0.5);
+    sum.x += area.x;
+    sum.y += area.y;
+    all += area.length();
+  }
+  assert.ok(
+    Math.hypot(sum.x, sum.y) < 0.002 * all,
+    `${sum.x.toFixed(3)} and ${sum.y.toFixed(3)} m² of ${all.toFixed(1)} are open`,
+  );
 });
 
 test('the two halves of the body meet in the middle', () => {

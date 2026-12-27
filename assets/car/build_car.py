@@ -617,9 +617,10 @@ add("spokes", "rimdark", [[V(0, 0, 0.05), hub[k], hub[k + 1]] for k in range(4)]
 add("spokes", "bright", bar(nut + V(0, 0, 0.04), nut + V(0, 0, 0.055), 0.008, 6, ends=True)[:-2] + bar(nut + V(0, 0, 0.04), nut + V(0, 0, 0.055), 0.008, 6, ends=True)[-1:])
 
 # ---------- a plain block of the car's outline, which only throws the shadow
+# It is closed below, in front and behind, or the sun would shine through it.
 places = [TAIL, -2.0, -1.5, -0.9, -0.2, 0.4, 0.85, 1.25, 1.9, 2.15, NOSE]
-rows_ = [[skin(x, sill(x) - high_(x)), skin(x, 0), skin(x, WINDOW), skin(x, ROOF)] for x in places]
-add("hull", "gap", [[a[i], b[i], b[i + 1], a[i + 1]] for a, b in zip(rows_, rows_[1:]) for i in range(3)])
+rows_ = [[V(x, sill(x), 0), skin(x, sill(x) - high_(x)), skin(x, 0), skin(x, WINDOW), skin(x, ROOF)] for x in places]
+add("hull", "gap", [[a[i], b[i], b[i + 1], a[i + 1]] for a, b in zip(rows_, rows_[1:]) for i in range(4)] + [rows_[0], rows_[-1][::-1]])
 
 # ---------- how the corners lean, and how much sky each of them sees
 MIRRORED = {"floor", "inside", "seat", "paint", "panes", "lamps", "tail", "hull"}

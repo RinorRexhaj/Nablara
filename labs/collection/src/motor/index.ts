@@ -212,7 +212,7 @@ export default lab({
     views: [
       { name: '3D', from: [0.62, 0.34, 1.5], fit: [2.75, 1.4] },
       { name: 'The motor', from: [0.16, 0.2, 1], fit: [0.5, 0.31], at: [-1.12, 0.4, 0], nearest: 0.6 },
-      { name: 'From the front', from: [1.5, 0.3, 0.62], fit: [2.5, 1.55] },
+      { name: 'From the front', from: [1.13, 0.2, 1], fit: [2.5, 1.55] },
     ],
     middle: [0, 0.78, 0],
     // Closer by, the viewer could stand inside the car.

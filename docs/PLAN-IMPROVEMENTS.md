@@ -64,7 +64,7 @@ All **measured** like the numbers above, in turns with the old page.
 | Free kick: net | 564 KB | 34 | 64,324 | 44.2 ms (43.5 before) | *Built 2026-12-27* |
 
 **Step 2, the car as a trial.** Each row is the whole page after that part. The last column compares it with the page from before, in turns, with a graphics chip; the same page twice
-differs by up to 3%.
+differs by up to 5%.
 
 | Part | Download | Draw calls | Triangles, with shadows | Pictures in memory | Without a chip | With a chip |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -73,11 +73,15 @@ differs by up to 3%.
 | 2. Colours of film | 549 KB | 66 | 94,520 | 13 MB | 31.1 ms (31.5) | 6% slower |
 | 3. Surfaces: road, meadow, tracks | 550 KB | 67 | 93,082 | 24 MB | 32.2 ms (31.4) | 2% slower |
 | 4. Darker corners | 565 KB | 68 | 94,264 | 24 MB | 32.3 ms (31.3) | 5% slower |
-| 5. The detailed car | 589 KB | 65 | 85,284 | 24 MB | 31.2 ms (31.5) | 5% slower |
+| 5. The detailed car | 589 KB | 65 | 85,336 | 24 MB | 31.3 ms (31.1) | 5% slower |
 
 - **What made room:** the land that lies behind the viewer is left out, the shadow is worked out only when it changes, the old body went, and the paint and the glass got a
-  small shader of their own instead of three.js's, which cost twice as much.
+  small shader of their own instead of three.js's, which cost almost three times as much.
 - **A mistake on the way:** the shade in part 4 was stored upside down at first, light in the corners and dark in the open. It is corrected in part 5, and a test checks it.
+- **Found by looking once more:** the solid hood hid the motor, the energy dots and the springs in the view "From the front", so that view now stands further to the side. The block
+  that throws the car's shadow was open in front, and its shadow had a hole. It is closed, and a test checks it. The sun on the glass was a white oval, and is now a small bright spot.
+- **For the other labs:** the surfaces cost 11 MB of pictures in memory. The skater has 10 MB left below the limit, and the coaster 7. So they need smaller pictures, or to share
+  the ones they have.
 - **Not good enough yet:** the download is 11 KB below the limit. From close by, one can see that the outlines of the lamps have corners. The paint mirrors a sky and hills that are drawn, not the
   trees that pass.
 - **Not checked:** a real Chromebook, and this car on a real phone.

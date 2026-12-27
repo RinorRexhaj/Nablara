@@ -24,7 +24,8 @@ export async function carParts(): Promise<Record<string, BufferGeometry>> {
       }
       parts[name] = new BufferGeometry()
         .setAttribute('position', metres)
-        .setAttribute('uv', thing.geometry.getAttribute('uv'));
+        .setAttribute('uv', thing.geometry.getAttribute('uv'))
+        .setIndex(thing.geometry.getIndex());
     }
   });
   return parts;
