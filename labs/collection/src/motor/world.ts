@@ -1,11 +1,11 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { token } from '@nablara/scene';
 import type { FigureModel } from '@nablara/scene/figure';
 import type { LandModel } from '@nablara/scene/land';
 import type { Point } from '@nablara/scene/pieces';
 import { CAR, type DriveParams, type DriveState } from '@nablara/sim/magnets';
 import { CatmullRomCurve3, Color, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { clearSky } from '../air.ts';
 import { painted, pipe } from '../shared/shapes.ts';
 import { AXLE, type CarMaker, type Side, under } from './car.ts';
 import { Country } from './country.ts';
@@ -39,8 +39,11 @@ const LEADS = [-0.06, 0, 0.06].map((z): Point[] => [
 export const world =
   (model: FigureModel | null, land: LandModel | null, make: CarMaker): SceneMaker<DriveParams, DriveState> =>
   (kit) => {
+    const haze = kit.color('ground');
+    const heaven = clearSky(SUN, haze);
     kit.daylight({
       sun: SUN,
+      high: heaven,
       middle: [0.35, 0.6, -0.3],
       reach: 3.4,
       soft: 3,
@@ -55,8 +58,8 @@ export const world =
       shine: lamp(LIGHT.sunlight, LIGHT.shine),
       above: lamp(LIGHT.above, LIGHT.fill),
       below: lamp(LIGHT.below, LIGHT.fill),
-      low: kit.color('ground'),
-      high: token('--day-high'),
+      low: haze,
+      high: heaven(Math.PI / 2, 0),
       hills: new Color(0.075, 0.1, 0.055),
       ground: new Color(0.17, 0.175, 0.165),
     });

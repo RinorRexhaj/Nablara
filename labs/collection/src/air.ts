@@ -6,8 +6,9 @@ import { Color } from 'three';
 const OPEN = 5;
 /** Film makes colours stronger than they are, and people are used to that. 1 would be the bare result. */
 const FILM = 1.1;
-/** What the ozone high up leaves of red and green light. That lab counts no ozone, and without it the sky gets a little violet. By eye. */
-const [RED, GREEN] = [0.68, 0.96];
+/** What the ozone high up leaves of red and green light. That lab counts no ozone, and without it the sky gets a little violet high up. Low
+ * over the horizon that doesn't show, so there all the red stays. By eye. */
+const [RED, GREEN] = [0.68, 0.93];
 /** Haze that lies low over the land: it halves about this high up, as a sine. Dust and drops make it, so it isn't blue. */
 const LOW_HAZE = 0.05;
 /** The bright veil around the sun, and how wide it is, in radians. It comes from the same dust and drops. */
@@ -18,8 +19,9 @@ const WARM = new Color(1, 0.97, 0.9);
  * The sky on a clear day, as the lab about the blue sky works it out: sunlight that the air has scattered, blue light the most.
  * That is brighter near the sun and deepest at a right angle to it. It counts only light that was scattered once, so near the
  * horizon it gets too yellow. There the drawn `haze` covers it.
+ * `mist` says how high it reaches, as a sine.
  */
-export function clearSky([x, y, z]: Point, haze: Color): Heaven {
+export function clearSky([x, y, z]: Point, haze: Color, mist = LOW_HAZE): Heaven {
   const sun = Math.atan2(y, Math.hypot(x, z));
   const solver = new SkySolver();
   solver.reset({ sun, air: 1 }, 1);
@@ -43,10 +45,11 @@ export function clearSky([x, y, z]: Point, haze: Color): Heaven {
     const [much, share] = [1 - Math.exp(-OPEN * most), (v: number) => (v / most) ** FILM];
     const cosine = Math.sin(high) * Math.sin(sun) + Math.cos(high) * Math.cos(sun) * Math.cos(round - toward);
     const veil = VEIL * Math.exp(-Math.acos(Math.min(1, Math.max(-1, cosine))) / WIDE);
-    return new Color(RED * share(red), GREEN * share(green), share(blue))
+    const ozone = Math.min(1, 2 * Math.sin(high));
+    return new Color((1 - (1 - RED) * ozone) * share(red), GREEN * share(green), share(blue))
       .multiplyScalar(much)
       .lerp(WARM, veil)
-      .lerp(haze, 0.5 ** (Math.sin(high) / LOW_HAZE));
+      .lerp(haze, 0.5 ** (Math.sin(high) / mist));
   };
 }
 

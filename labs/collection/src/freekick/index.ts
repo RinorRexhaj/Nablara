@@ -251,6 +251,7 @@ export default lab({
     simplified: [
       'The dummies only rock when they are hit. In a match the wall would jump, and a keeper would dive.',
       'The ball bounces and rolls as on good grass. How much dummies, posts and boards give back is an estimate, and so is how the dummies rock.',
+      'The blue of the sky follows how air really scatters sunlight. Haze and clouds are only drawn.',
       'There is no wind on the ball, and the waves on the lake are only drawn. The net is worked out as strings that hold when they are pulled and never push. How far it gives way is an estimate, and its strings are drawn thicker than real ones.',
       'The run-up and the kick are drawn, not calculated. They change with your settings, and the foot meets the ball where it has to. The ball then gets exactly the speed, direction and spin that you chose.',
       'The ball is drawn half as big again as it is, and turns four times slower in the air, so that you can follow it.',
