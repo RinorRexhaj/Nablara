@@ -225,6 +225,7 @@ export default lab({
       'The car has 1,800 kg and a motor of 330 newton metres. Its electronics and battery lose nothing here, only the wires get warm.',
       'Real cars have no such clear panels in their sides. Here they do, so that you see the battery, the motor and what holds the wheels. What the paint and the windows mirror is painted: it stays the same wherever the car is. The soft light around the lamps is painted, too.',
       'The land behind the walls is drawn six times smaller, nearer and slower than it is. So it passes as it would far away. The waves on its lake are only drawn.',
+      'The blue of the sky follows how air really scatters sunlight. Haze and clouds are only drawn.',
       'Real motors have more magnets and many more coils. Then the field needs fewer turns for one turn of the wheel.',
     ],
     rule: [

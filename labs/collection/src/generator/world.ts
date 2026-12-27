@@ -1,8 +1,9 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { LandModel } from '@nablara/scene/land';
-import { PAINT, person } from '@nablara/scene/pieces';
+import { PAINT, type Point, person } from '@nablara/scene/pieces';
 import { GUSTS_AGAIN, gust, type TurbineParams, type TurbineState } from '@nablara/sim/magnets';
 import { Color, CylinderGeometry, Group, Mesh, MeshPhongMaterial, Vector3 } from 'three';
+import { clearSky } from '../air.ts';
 import { WINDOW } from './index.ts';
 import { around, country, MIST } from './land.ts';
 import { blades, house, nose } from './machine.ts';
@@ -11,20 +12,22 @@ import { PIECES_OF_AIR, Wind } from './wind.ts';
 /** One scene unit is 40 m. The wind blows from the right, toward −x. */
 const UNIT = 40;
 const SPARKS = 26;
+/** From the side, so that hills, woods and houses have a dark side. */
+const SUN: Point = [4.6, 3.9, 1.1];
+const HAZE = new Color('#c6dbe7');
 
 /** Without `model` a simpler land is drawn. */
 export const world =
   (model: LandModel | null): SceneMaker<TurbineParams, TurbineState> =>
   (kit) => {
     const sun = kit.daylight({
-      // From the side, so that hills, woods and houses have a dark side.
-      sun: [4.6, 3.9, 1.1],
+      sun: SUN,
       middle: [-0.5, 1.6, -0.4],
       reach: 4.2,
       clear: 9,
       gone: MIST,
-      low: new Color('#c0d6e0'),
-      high: new Color('#4a8bc6'),
+      low: HAZE,
+      high: clearSky(SUN, HAZE, 0.09),
       exposure: 1.05,
       shine: 4.1,
       sunlight: 0xffeccb,

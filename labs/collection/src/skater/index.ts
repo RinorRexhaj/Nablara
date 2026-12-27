@@ -182,6 +182,7 @@ export default lab({
       'The body is a plain post, and each arm with half of the leg is a rod of 5 kg. A real body is close to that, but everyone is a little different.',
       'The ice doesn’t rub. In truth it slows a spin a little.',
       'It is slowed down, so that you can follow the turns.',
+      'The blue of the sky follows how air really scatters sunlight. Haze and clouds are only drawn.',
     ],
     rule: [
       'Ice can’t twist a skater much, so their spin stays the same. How hard a body is to turn depends on how far out its parts are.',

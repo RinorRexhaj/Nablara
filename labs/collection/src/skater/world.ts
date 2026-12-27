@@ -1,9 +1,10 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { FigureModel } from '@nablara/scene/figure';
 import type { LandModel } from '@nablara/scene/land';
-import { person } from '@nablara/scene/pieces';
+import { type Point, person } from '@nablara/scene/pieces';
 import type { SpinParams, SpinState } from '@nablara/sim/spin';
 import { Color, Group, MeshPhongMaterial, Vector3 } from 'three';
+import { clearSky } from '../air.ts';
 import { lake } from './lake.ts';
 import { rink } from './rink.ts';
 import { Skater } from './skater.ts';
@@ -11,18 +12,22 @@ import { Skater } from './skater.ts';
 /** The blades are too small for real metal, which would need a picture of its own light and start the scene later. */
 const steel = () => new MeshPhongMaterial({ color: 0x9aa7b2, specular: 0x8a8f94, shininess: 60 });
 
+/** Low, so that the shade on the snow is long and blue. */
+const SUN: Point = [-4.2, 3.7, 4.8];
+const HAZE = new Color('#bcd9ec');
+
 /** One scene unit is one metre. */
 export const world =
   (model: FigureModel | null, land: LandModel | null): SceneMaker<SpinParams, SpinState> =>
   (kit) => {
     kit.daylight({
-      sun: [-4.2, 3.7, 4.8],
+      sun: SUN,
       middle: [0, 0.8, 0],
       reach: 2.6,
       clear: 30,
       gone: 190,
-      low: new Color('#bcd9ec'),
-      high: new Color('#4686c6'),
+      low: HAZE,
+      high: clearSky(SUN, HAZE),
       // Low and warm, so that the shade on the snow is blue.
       exposure: 1.05,
       shine: 3.9,

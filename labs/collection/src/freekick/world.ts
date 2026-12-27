@@ -2,9 +2,10 @@ import type { SceneMaker } from '@nablara/lab/kit';
 import { Dummies, type DummyModel } from '@nablara/scene/dummy';
 import type { FigureModel } from '@nablara/scene/figure';
 import type { Land, LandModel } from '@nablara/scene/land';
-import { trees } from '@nablara/scene/pieces';
+import { type Point, trees } from '@nablara/scene/pieces';
 import { AROUND, BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
 import { Color, Group, Quaternion, Vector3 } from 'three';
+import { clearSky } from '../air.ts';
 import { matchBall } from './ball.ts';
 import { frame, lawn, stand, valley, wood } from './ground.ts';
 import { MOMENT, PITCH } from './index.ts';
@@ -17,6 +18,8 @@ const UNIT = 8;
 const START = -1.2;
 /** Drawn larger than it is, or it would be a dot by the time it reaches the goal. */
 const RADIUS = (1.5 * BALL.radius) / UNIT;
+/** Where the sun is, seen from the ball. */
+const SUN: Point = [-4.4, 4.2, 4.6];
 /** Easy to tell apart, and none is a colour of the arrows: the wall, and the dummy in the goal. */
 const [WALL, GUARD] = [new Color('#9382c0'), new Color('#e2e2dc')];
 
@@ -30,7 +33,8 @@ export const world =
     const [clear, gone] = land ? [14, 80] : [10, 55];
     // A warm afternoon sun, and much light from the sky.
     kit.daylight({
-      sun: [-4.4, 4.2, 4.6],
+      sun: SUN,
+      high: clearSky(SUN, kit.color('ground')),
       middle: [START + 1.6, 0, 0],
       reach: 2.3,
       clear,

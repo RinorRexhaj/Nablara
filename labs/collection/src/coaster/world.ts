@@ -1,8 +1,20 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { Land, type LandModel } from '@nablara/scene/land';
-import { bumps, clouds, GroundMesh, meadow, ridges, scatter, soil, terrain, trees } from '@nablara/scene/pieces';
+import {
+  bumps,
+  clouds,
+  GroundMesh,
+  meadow,
+  type Point,
+  ridges,
+  scatter,
+  soil,
+  terrain,
+  trees,
+} from '@nablara/scene/pieces';
 import { type LoopParams, type LoopState, layTrack, onTrack, type Track } from '@nablara/sim/loop';
 import { Color, Group, type OrthographicCamera, Vector3 } from 'three';
+import { clearSky, throughAir } from '../air.ts';
 import { MEADOW, path, worn } from './ground.ts';
 import { LINKS, links } from './rails.ts';
 import { BigWheel, GROUND, Steel, station, Train } from './ride.ts';
@@ -12,6 +24,10 @@ const UNIT = 9;
 
 /** Level where the ride stands. If the valley from Blender doesn't load, there are low hills around it. */
 const FLOOR = GROUND / UNIT;
+/** Where the sun is, seen from the ride. */
+const SUN: Point = [-3.9, 4, 4.2];
+/** Far hills without the air in front of them. */
+const WOODS = new Color('#5c7f45');
 /** The big wheel stands behind the ride, beside the lake. */
 const WHEEL = [7.5, -14] as const;
 const SAND = new Color('#d8c9a2');
@@ -24,8 +40,10 @@ type Maker = SceneMaker<LoopParams, LoopState>;
 export const world =
   (valley: LandModel | null): Maker =>
   (kit) => {
+    const haze = kit.color('ground');
     kit.daylight({
-      sun: [-3.9, 4, 4.2],
+      sun: SUN,
+      high: clearSky(SUN, haze),
       middle: [-2.6, 1.8, -0.8],
       reach: 9,
       clear: 16,
@@ -42,9 +60,9 @@ export const world =
     kit.add(
       ridges(
         [
-          { out: 58, high: 9, color: new Color('#a9c4d3') },
-          { out: 48, high: 6.4, color: new Color('#8fb0ae') },
-          { out: 40, high: 4, color: new Color('#7c9f7d') },
+          { out: 58, high: 9, color: throughAir(WOODS, haze, 1.5) },
+          { out: 48, high: 6.4, color: throughAir(WOODS, haze, 0.95) },
+          { out: 40, high: 4, color: throughAir(WOODS, haze, 0.5) },
         ],
         FLOOR,
       ),

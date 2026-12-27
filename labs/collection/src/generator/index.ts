@@ -236,6 +236,7 @@ export default lab({
       'It takes 45% of the wind’s energy at best. That is what good real ones reach.',
       'Its blades always face the wind, and the wind is as strong near the ground as high up. Its gusts come again after 1.2 km of air.',
       'Where the air goes, and how it turns behind the blades, is worked out. The whirls from their tips, the river, and how grass and trees move are only drawn.',
+      'The blue of the sky follows how air really scatters sunlight. Mist and clouds are only drawn.',
       'The houses are drawn larger than they are. One lit window stands for the power that about 240 homes use on average in Europe.',
     ],
     rule: [

@@ -26,12 +26,26 @@ export const BARK = new Color('#6b5341');
 export const PAINT = new Color('#f4f6f4');
 export const CONCRETE = new Color('#b9bdbf');
 
-/** The sky: `low` is its colour at the horizon, and `high` straight up. */
-export function sky(low: Color, high: Color, radius = 70): Mesh {
-  const geometry = new SphereGeometry(radius, 32, 24);
+/** The colour of the sky in a direction: how high, and how far round from the x axis toward the z axis, in radians. */
+export type Heaven = (high: number, round: number) => Color;
+
+/** The sky: `low` is its colour at the horizon, and `high` straight up, or a `Heaven` that gives the colour of every direction. */
+export function sky(low: Color, high: Color | Heaven, radius = 70): Mesh {
+  const painted = typeof high === 'function';
+  const geometry = painted ? new SphereGeometry(radius, 48, 40) : new SphereGeometry(radius, 32, 24);
   const at = geometry.attributes.position as BufferAttribute;
   const paint = new Float32Array(at.count * 3);
   for (let i = 0; i < at.count; i++) {
+    if (painted) {
+      // The colours change fastest low over the horizon, so most of the rows are there.
+      const row = 1 - 2 * (geometry.attributes.uv as BufferAttribute).getY(i);
+      const rise = -Math.sign(row) * Math.abs(row) ** 1.8 * (Math.PI / 2);
+      const round = Math.atan2(at.getZ(i), at.getX(i));
+      const flat = radius * Math.cos(rise);
+      at.setXYZ(i, flat * Math.cos(round), radius * Math.sin(rise), flat * Math.sin(round));
+      (rise > 0 ? high(rise, round) : low).toArray(paint, i * 3);
+      continue;
+    }
     const up = Math.max(0, at.getY(i) / radius);
     low
       .clone()
@@ -51,6 +65,8 @@ export function sky(low: Color, high: Color, radius = 70): Mesh {
   dome.onBeforeRender = (_, __, camera) => {
     const { isOrthographicCamera: flat, top, position } = camera as OrthographicCamera;
     dome.matrixWorld.makeScale(1, flat ? Math.max(0.12, (1.1 * (position.y + top)) / radius) : 1, 1);
+    // The horizon is as high as the eye.
+    if (painted && !flat) dome.matrixWorld.setPosition(position);
   };
   return dome;
 }
