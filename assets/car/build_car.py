@@ -420,6 +420,7 @@ def drop(less):
     return [(ends[0], ROOF + 0.02)] + [on(x, base(x, less)) for x in ends] + [(ends[-1], ROOF + 0.02)]
 
 
+draw("paint", "paint", drop(-0.02))  # an even row of corners round the frame, or its shade on the paint would have teeth
 draw("paint", "trim", drop(0))
 draw("panes", "window", drop(0.032))
 bar_ = [(1.05, base(1.05) - 0.02), (0.86, 0.6), (0.6, 0.53), (0.3, 0.49), (-0.1, 0.475), (-0.5, 0.47), (-0.9, 0.46), (-1.25, 0.45), (-1.5, base(-1.5) - 0.02)]

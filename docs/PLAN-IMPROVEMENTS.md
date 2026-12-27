@@ -328,9 +328,11 @@ is compared with the old flight.
 | --- | --- | --- | --- |
 | Download | 592 KB | 591 KB | 600 KB |
 | Draw calls | 68 | 68 | 80 |
-| Triangles, with shadows | 81,594 | 82,312 | 100,000 |
+| Triangles, with shadows | 81,594 | 82,380 | 100,000 |
 | With a chip | 2.43 ms | 2.41 ms | 10% slower |
 | Without a chip | 32.8 ms | 32.3 ms | 10% slower |
+| From the front, with a chip | 2.47 ms | 2.51 ms | 10% slower |
+| From the front, without | 35.3 ms | 35.4 ms | 10% slower |
 
 ## How each item is checked
 
