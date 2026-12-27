@@ -196,19 +196,22 @@ is compared with the old flight.
 
 | | Before | Now | Limit |
 | --- | --- | --- | --- |
-| Download | 522 KB | 521 KB | 600 KB |
-| Draw calls | 57 | 54 | 80 |
-| Triangles, with shadows | 90,744 | 96,922 | 100,000 |
+| Download | 522 KB | 526 KB | 600 KB |
+| Draw calls | 57 | 51 | 80 |
+| Triangles with shadows, hill of 30 m as at the start | 90,744 | 84,822 | 100,000 |
+| The same at the most: hill of 60 m, teardrop loop | **101,008** | 98,702 | 100,000 |
 | Pictures in memory | 25.0 MB | 27.6 MB | 32 MB |
-| Without a chip | 48.8 ms | 51.2 ms (5% slower) | 10% slower |
-| With a chip | 2.7 ms | 2.7 ms (3% slower) | 10% slower |
+| Without a chip | 49.2 ms | 48.7 ms (the same) | 10% slower |
+| With a chip | 2.7 ms | 2.7 ms (the same) | 10% slower |
 
 - **Light:** the car's warm sun, 35 degrees high, and the colours of film. The sky gives more light than at the car, or the rails would be nearly black.
 - **Surfaces:** the meadow has dry and lush patches, and short grass along the path. The path is gravel with a ragged edge. The steel shines a little.
-- **Trees:** the honey locusts of the car's road. All in the first version had leaves up to the hills, which was 8,074 triangles too many. Now 12 on the hills have leaves, and the rest are pictures.
+- **Trees:** the honey locusts of the car's road. With 40 hill trees that have leaves, the page had 108,074 triangles. Now 6 have leaves, and the rest are pictures.
+- **What made room:** the ties under the rails throw no shadow, because they are thinner than one dot of it. The round crowns that throw the trees' shadows are no longer drawn
+  in the picture itself, where nobody saw them.
 - **An old fault, corrected:** with a tall hill, the last legs had no shadow, because the sun of the lab didn't reach that far.
 - **Not done on purpose:** darker corners and a new train. The tufts of the car's road would be too small to see here.
-- **Not good enough yet:** the pattern of the drawn grass is visible when one looks along the ground, and the train and its riders are still simple shapes.
+- **Not good enough yet:** zoomed far out and low, one sees streaks on the ground in front. They are the relief of the land, and without it the hills are blurry. The train and its riders are still simple shapes.
 
 ## How each item is checked
 

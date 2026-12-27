@@ -71,6 +71,8 @@ export class Steel extends Group {
     for (const part of [this.pipes, this.ties, this.legs, this.feet]) {
       part.castShadow = part.receiveShadow = true;
       part.frustumCulled = false;
+      // The ties are thinner than a dot of the shadow, and with a long track there are over 400.
+      if (part === this.ties) part.castShadow = false;
       if (part instanceof InstancedMesh) part.instanceMatrix.setUsage(DynamicDrawUsage);
     }
     this.add(this.pipes, this.ties, this.legs, this.feet);

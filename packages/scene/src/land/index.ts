@@ -89,6 +89,8 @@ interface Look {
   light: number;
   /** What is lower than this is a bush: its stem is in the ground. */
   bush: number;
+  /** What the colours of the ground are multiplied by, if its green is too strong in the light of the lab. */
+  tint?: Light;
   /** How strong the relief is on the drawn grass near the lab, if not as usual. */
   turf?: number;
   /** How bright all leaves are, near and in the pictures, if the sun of the lab is stronger than usual. */
@@ -107,7 +109,16 @@ const LANDS = {
   park: {
     land: new URL('../../../../assets/land/valley.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/valley.json', import.meta.url).href,
-    look: { trees: TREES.summer, relief: [46, 0.45], turf: 0.16, light: 1.05, leaves: 0.8, bush: 4.5, simple: 12 },
+    look: {
+      trees: TREES.summer,
+      relief: [46, 0.45],
+      tint: [1.04, 0.94, 0.86],
+      turf: 0.16,
+      light: 1.05,
+      leaves: 0.8,
+      bush: 4.5,
+      simple: 6,
+    },
   },
   alps: {
     land: new URL('../../../../assets/land/alps.glb', import.meta.url).href,
@@ -450,7 +461,7 @@ export class Land extends Group {
     const paint = new MeshLambertMaterial({
       map,
       lightMap: light?.picture ?? null,
-      color: new Color().setScalar(look.light * (0.5 + day / 2)),
+      color: new Color(...(look.tint ?? [1, 1, 1])).multiplyScalar(look.light * (0.5 + day / 2)),
       normalMap: rough,
       normalScale: new Vector2(strong, strong),
     });
@@ -468,7 +479,7 @@ export class Land extends Group {
       part.renderOrder = GROUND;
       this.add(part);
     }
-    if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass, look.turf ?? 0.28, worn));
+    if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass, look, worn));
     const wet = new MeshLambertMaterial({ vertexColors: true });
     for (const lake of notes.lakes) {
       const [x, y, z, halfLong, halfWide] = lake.map((v) => v / 10 / unit) as Notes['lakes'][number];
@@ -562,7 +573,7 @@ export class Land extends Group {
     often: number,
     reach: number,
     far: number,
-    strong: number,
+    { turf = 0.28, tint = [1, 1, 1] }: Look,
     worn?: Texture,
   ): [Mesh, Mesh] {
     const size = 256;
@@ -615,12 +626,12 @@ export class Land extends Group {
     gentle.repeat.setScalar(often / BLADES);
     const whole = new MeshLambertMaterial({
       map: blades,
-      color: new Color().setScalar(worn ? 1.5 : 1.75),
+      color: new Color(...tint).multiplyScalar(worn ? 1.55 : 1.75),
       lightMap: worn ?? null,
-      lightMapIntensity: 5,
+      lightMapIntensity: 4,
       vertexColors: true,
       normalMap: gentle,
-      normalScale: new Vector2(strong, strong),
+      normalScale: new Vector2(turf, turf),
     });
     if (worn) showing(whole, worn);
     const fading = whole.clone();
@@ -721,6 +732,13 @@ export class Land extends Group {
       crowns.setMatrixAt(k, at.multiply(turn.makeRotationY(6.3 * scatter(n, 6))));
     }
     crowns.castShadow = true;
+    // They are only there for the shadow, so in the picture itself none of them is drawn.
+    crowns.onBeforeShadow = () => {
+      crowns.count = near.length;
+    };
+    crowns.onBeforeRender = () => {
+      crowns.count = 0;
+    };
     this.add(crowns);
   }
 }
