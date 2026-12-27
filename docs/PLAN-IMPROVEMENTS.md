@@ -294,6 +294,8 @@ is compared with the old flight.
 - **The fields were blurry from some sides**, as the owner saw on a phone. One dot of the ground's picture was 1.3 m wide at 170 m and 2.4 m at 250 m, and
   the relief of clumps ended 126 m from the turbine. Now the dots go where fields still show, and the relief lies on all of the land (**measured** 2026-12-27: 595 KB, as many
   triangles and draw calls as before, 2.36 → 2.33 ms with a graphics chip, 40.8 → 42.3 ms without).
+- **The river** began in a dark gully among trees, and the owner saw only patches of it. Now it runs from mist to mist through an open valley. With fewer trees beside it the page is lighter:
+  580 KB instead of 595, 73,284 triangles instead of 78,140, 2.34 to 2.20 ms with a chip and 41.7 to 40.5 ms without (**measured**, in turns).
 - **From above** a picture that stands upright is only a thin star. So up to 240 m from the turbine every tree also has its crown lying flat, which bends with it.
 - **Lit windows** leave the colours of film out. Those bleached their yellow, which the key explains.
 - **Not good enough yet:** from straight above, the edges of the crowns are ragged. The trees in the mist still stand still.
@@ -318,21 +320,23 @@ is compared with the old flight.
 
 *Built 2026-12-27.* The owner wanted the car's structure to look futuristic, after a picture, and to keep its hollow spots. The design is our own.
 
-- **Body:** one smooth skin with a crest over each wheel, a dome of dark glass, one long clear panel in each side, and hardly any gaps. No mirrors, handles or separate lamps.
+- **Body:** one smooth skin with a crest over each wheel, a dome of dark glass, one long clear panel in each side, and hardly any gaps. No mirrors or handles.
 - **Wheels:** closed discs with five dark slots, so that one sees them turn. At speed the slots melt into a ring.
-- **Light:** one white line round the front, one red line behind, and a thin white one along each side. The picture had teal and yellow lines. Here those colours mean something else.
+- **Light:** one white line round the front, one red line behind, and a thin white one along each side. The picture had teal and yellow lines. Here those colours mean something else. The first lines were flat, and the owner saw them as paper glued on. Now each is a round bar in a channel that is pressed into the body.
 - **Glass:** only the side toward the viewer is drawn. With both, the far glass lay over or under the near one, and hard edges showed in the roof.
 - **Not like the picture:** the car is taller, because the driver, four seats and the springs have to fit.
 
 | **Measured**, in turns with the old page | Before | Now | Limit |
 | --- | --- | --- | --- |
-| Download | 592 KB | 591 KB | 600 KB |
+| Download | 592 KB | 594 KB | 600 KB |
 | Draw calls | 68 | 68 | 80 |
-| Triangles, with shadows | 81,594 | 82,380 | 100,000 |
+| Triangles, with shadows | 81,594 | 84,196 | 100,000 |
 | With a chip | 2.43 ms | 2.41 ms | 10% slower |
 | Without a chip | 32.8 ms | 32.3 ms | 10% slower |
 | From the front, with a chip | 2.47 ms | 2.51 ms | 10% slower |
 | From the front, without | 35.3 ms | 35.4 ms | 10% slower |
+
+The times are from before the round lamps. In turns with that page, the new one takes 2.43 to 2.48 ms with a chip, and 32.3 to 32.4 ms without (**measured**, opening view).
 
 ## How each item is checked
 

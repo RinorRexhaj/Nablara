@@ -9,7 +9,7 @@
   },
   "glb": {
     "path": "car.glb",
-    "maxBytes": 60000
+    "maxBytes": 66000
   },
   "bounds": {
     "min": [-2.29, -0.168, -0.395],
@@ -17,7 +17,7 @@
     "tolerance": 0.004
   },
   "budget": {
-    "triangles": 6500,
+    "triangles": 7600,
     "primitives": 11,
     "materials": 1,
     "textureVramBytes": 0

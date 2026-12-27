@@ -7,7 +7,8 @@ type Piece = { color: Color; share: number };
 
 /**
  * Loads a thing from our own Blender scripts. Each part of it is one shape, and each corner knows its piece, by its number in
- * `pieces`, and how much of the sky it sees. `clear` parts let some of what is behind them through, and `lit` ones shine by themselves.
+ * `pieces`, and how much of the sky it sees. `clear` parts let some of what is behind them through, and `lit` ones shine by themselves,
+ * where the file says how bright each corner is instead.
  */
 export async function loadPieces<Part extends string>(
   file: string,
@@ -60,7 +61,7 @@ function painted(
       .toArray(leans, 3 * i);
     const sky = (uv.getY(i) - 0.05) / 0.9;
     const piece = colors[Math.floor(uv.getX(i) * 32)] ?? (colors[0] as Piece);
-    color.copy(piece.color).multiplyScalar(piece.share * (lit ? 1 : 0.2 + 0.8 * sky));
+    color.copy(piece.color).multiplyScalar(piece.share * (lit ? sky : 0.2 + 0.8 * sky));
     color.toArray(paint, size * i);
     if (clear) paint[size * i + 3] = piece.share;
   }

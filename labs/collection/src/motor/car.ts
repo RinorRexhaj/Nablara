@@ -98,7 +98,7 @@ class Body extends Group {
 }
 
 /** The light around the lamps: the width of each dot in metres, how many follow half of each strip, and how strong they are. */
-const HAZE = { wide: 0.36, along: 8, front: new Color(0.1, 0.115, 0.13), behind: new Color(0.17, 0.012, 0.007) };
+const HAZE = { wide: 0.36, along: 8, front: new Color(0.055, 0.064, 0.073), behind: new Color(0.17, 0.012, 0.007) };
 
 /**
  * The soft light around the lamps, as a camera sees it: a row of dots along the white strip in front and the red one behind. It

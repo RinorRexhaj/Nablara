@@ -109,15 +109,17 @@ part its name, role, pivot, joint and collision shape.
 ## The car
 
 [`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the painted skin, the glass and the clear panels, the lines of light, the floor with the battery
-and the frame, the bench and the dashboard, a front seat, a fifth of a wheel, what holds one wheel, and a plain block that only throws the shadow. It has 6,337
-triangles in 58 KB (**measured**).
+and the frame, the bench and the dashboard, a front seat, a fifth of a wheel, what holds one wheel, and a plain block that only throws the shadow. It has 7,241
+triangles in 62 KB (**measured**).
 
 - **It is our own design.** [`build_car.py`](../assets/car/build_car.py) makes all of it, from no other file.
 - **Most parts are half of the car.** The page mirrors them, places the seat twice and the corner four times, and turns the fifth of a wheel five times
   ([`car.ts`](../labs/collection/src/motor/car.ts)). So the file stays small.
-- **The skin is drawn flat first.** The glass, the clear panels, the gaps of the doors and the lines of light are outlines on a flat pattern, which the script then lays over the shape of the car. So each
+- **The skin is drawn flat first.** The glass, the clear panels, the gaps of the doors and the lamps are outlines on a flat pattern, which the script then lays over the shape of the car. So each
   lies exactly on the skin, and to move one means to change a few numbers. One height for each place makes the top: a hollow in the middle, a crest over the
   wheels on each side, and the dome of glass, whose edge is a drop seen from above.
+- **The lamps are part of the skin.** The script presses a channel with rolled edges and round ends into the body, and lets a round bar of light rise in it. Lamps shine by themselves,
+  so nothing shades them. The file says how bright each corner is instead: less at the edges of a bar, or it would look flat.
 - **It is taller than a sports car**, because a driver of normal size, four seats and the springs have to fit. A test drops a ray on every point inside and
   stops if one sticks out. The driver comes from another file, and has 3.5 cm to spare (**measured**).
 - **Its shade is worked out for the whole car,** standing on the road. Each point knows how much sky it sees. So it is dark under the seats and
@@ -196,6 +198,7 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
 - **A square is finest in its middle.** The turbine's land reaches 1.1 km to each side, past the mist. Its points lie 4.2 m apart round the turbine, and farther
   and farther apart outside. The picture is stretched too, but less: 37 cm for each dot by the turbine, about 1 m at 250 m, where one still sees fields, and more in the mist. `dots` in the script says how many each part gets. The notes say where the lines of points are.
   So the page lays the relief out in metres, or it would be drawn out into streaks far away. It draws shadows only near the middle. The script also writes down where the river runs, how wide it is and how high.
+  The river comes out of the mist and runs off into it, always at least 8 m wide. The hills open toward it, and no trees stand in front of it at the opening view, or one would see only patches of water.
   Compress this land with `node optimize.mjs … wide`, or its places are rounded to 13 cm.
 - **Mountains look big because their trees shrink.** The skater's peaks are 12 to 17 m high and 50 m away. The spruces get smaller with
   the distance, so the eye takes them for far away.

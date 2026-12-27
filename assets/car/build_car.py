@@ -434,33 +434,84 @@ clear(smooth([(0.93, -0.36), (0.93, -0.05), (1.02, 0.14), (1.25, 0.23), (1.52, 0
 # Few gaps: only the door.
 for points in ([(0.885, -0.75), (0.885, -0.3), (0.87, -0.05), on(0.85, base(0.85))], [at(-0.93, 0.6), (-0.95, -0.12), (-0.86, 0.02), on(-0.78, base(-0.78))]):
     draw("paint", "gap", strip(points, 0.003))
-# One line of light goes round the whole front, in a dark groove, and a thin one runs along each side below.
-FRONT_LIGHT, TAIL_LIGHT = 0.44, 0.775
-
-
 def band(places, height, half):
     """A band along the side at a height, on past the end of the car."""
     return [at(x, height(x) - half) for x in places] + [at(x, height(x) + half) for x in reversed(places)]
 
 
+# Two bars of light: a white one round the whole front, and a red one from side to side behind. Each lies in a channel that is pressed
+# into the body. Its edges are rolled, its ends are round, and it is widest at the corners of the car.
+FRONT_LIGHT, TAIL_LIGHT = 0.44, 0.775
 bow = line((1.66, 0.62), (1.9, 0.55), (2.1, 0.475), (2.2, 0.445), (NOSE, FRONT_LIGHT), (NOSE + 0.02, FRONT_LIGHT))
-front = [1.72, 1.8, 1.88, 1.95, 2.02, 2.08, 2.13, 2.18, 2.22, 2.25, NOSE]
-over_ = lambda part, piece, places, height, half, past, end_: draw(part, piece, band(places, height, half)[:len(places)]
-    + [(past, at(places[-1], end_ - half)[1]), (past, at(places[-1], end_ + half)[1])] + band(places, height, half)[len(places):])
-over_("paint", "gloss", [1.68, *front], bow, 0.028, NOSE + 0.02, FRONT_LIGHT)
-over_("lamps", "white", front, bow, 0.0095, NOSE + 0.02, FRONT_LIGHT)
+wing = line((TAIL, TAIL_LIGHT), (-2.15, 0.782), (-1.95, 0.82), (-1.85, 0.85))
+# The height of its middle, half its width, where its round end has its middle, how deep it is, and its places along the car.
+BARS = {
+    1: (bow, line((1.8, 0.036), (1.98, 0.046), (2.12, 0.042), (NOSE, 0.031), (NOSE + 0.02, 0.031)), 1.87, 0.02, [1.94, 2.0, 2.06, 2.11, 2.155, 2.19, 2.218, 2.24, 2.256, 2.267, NOSE]),
+    -1: (wing, line((TAIL, 0.031), (-2.18, 0.04), (-2.08, 0.043), (-1.9, 0.036)), -2.0, 0.018, [-2.05, -2.1, -2.14, -2.175, -2.2, -2.22, -2.236, -2.249, TAIL]),
+}
+ROLL, RIM, BED, BAR = 1.25, 0.94, 0.74, 0.52  # shares of half its width: where the edge starts to roll in, where it gets dark, the bed, and the bar of light
+
+
+def in_channel(x, y):
+    """How far a place is from the middle of the channel, as a share of half its width, and how deep the channel is."""
+    middle, wide, end_, deep, _ = BARS[1 if x > 0 else -1]
+    past = max(0, abs(end_) - abs(x))
+    here = end_ if past else x
+    return math.hypot(past, y - middle(here)) / wide(here), deep
+
+
+def depth(x, y, bar_too=True):
+    share, deep = in_channel(x, y)
+    if share < BAR and bar_too:
+        return deep * (1 - 1.05 * math.sqrt(1 - (share / BAR) ** 2))
+    t = min(1, max(0, (ROLL - share) / (ROLL - BED)))
+    return deep * t * t * (3 - 2 * t)
+
+
+def pressed(c, n, x, y):
+    """The place `c` on the smooth skin that faces `n`, and how it faces, once the channel is pressed in."""
+    h = 0.001
+    if in_channel(x, y)[0] > ROLL + 0.1:
+        return c, n
+    slope = V((depth(x + h, y, False) - depth(x - h, y, False)) / (2 * h), (depth(x, y + h, False) - depth(x, y - h, False)) / (2 * h), 0)
+    return c - n * depth(x, y), (n + slope - n * slope.dot(n)).normalized()
+
+
+ROWS = []
+GLOW = {}  # how bright the light is at a corner: less at the edges of a bar, so that it looks round
+
+
+def glows(c, x, y):
+    GLOW[tuple(round(v, 4) for v in c)] = 0.14 + 0.86 * max(0, 1 - (in_channel(x, y)[0] / BAR) ** 2) ** 0.8
+
+
+def around_bar(way, share):
+    """The line round the channel at a share of half its width."""
+    middle, wide, end_, _, places = BARS[way]
+    r, past = share * wide(end_), (NOSE + 0.02) if way > 0 else (TAIL - 0.02)
+    edge_ = lambda side: [at(x, middle(x) + side * share * wide(x)) for x in places]
+    last = [(past, edge_(side)[-1][1]) for side in (-1, 1)]
+    turn = [at(end_ - way * r * math.cos(t), middle(end_) + r * math.sin(t)) for t in [math.pi / 2 - math.pi * i / 6 for i in range(7)]]
+    return turn + edge_(-1) + last + edge_(1)[::-1]
+
+
+for way, part, piece in ((1, "lamps", "white"), (-1, "tail", "red")):
+    for share in (ROLL, 1.08):
+        draw("paint", "paint", around_bar(way, share))
+    draw("paint", "gloss", around_bar(way, RIM))
+    for share in (BAR, 0.43, 0.28, 0.07):
+        draw(part, piece, around_bar(way, share))
+    # Even rows of corners above and below, or the shade on the paint there would have teeth.
+    middle, places = BARS[way][0], BARS[way][4]
+    for off in (0.085, -0.085):
+        ROWS.append(band(places, lambda x: middle(x) + off, 0.013))
+ROWS.append(band(BARS[1][4][1:7], lambda x: 0.325, 0.012))
 draw("lamps", "white", band([-0.88 + 0.16 * i for i in range(12)], lambda x: 0.235, 0.004))
 # The dark lower edges.
-lip = [2.06, 2.13, 2.2, 2.25, NOSE]
-draw("paint", "trim", [at(1.9, 0.1), at(1.9, 0.235), *[at(x, 0.285) for x in lip], (NOSE + 0.02, at(NOSE, 0.285)[1]), (NOSE + 0.02, -1)])
+lip = BARS[1][4][2:]
+draw("paint", "trim", [at(1.9, 0.1), at(1.9, 0.235), at(1.94, 0.248), at(2.0, 0.268), *[at(x, 0.285) for x in lip], (NOSE + 0.02, at(NOSE, 0.285)[1]), (NOSE + 0.02, -1)])
 draw("paint", "trim", [(x, bottom(x, 0.026)) for x, _ in along(-0.93, 0.93, 0, 14)] + box(-0.93, 0.93, -1, -1)[1::-1])
 draw("paint", "trim", [(TAIL - 0.02, at(TAIL, 0.52)[1]), at(TAIL, 0.52), at(-2.19, 0.5), at(-2.05, 0.36), at(-1.93, 0.27), (-1.93, -1), (TAIL - 0.02, -1)])
-# Behind, one red line of light from side to side, in a dark band.
-wing = line((TAIL, TAIL_LIGHT), (-2.15, 0.782), (-1.95, 0.82), (-1.85, 0.85))
-back_ = [-1.95, -2.02, -2.08, -2.13, -2.17, -2.2, -2.225, -2.242, -2.253, TAIL]
-over_("paint", "gloss", [-1.9, *back_], wing, 0.032, TAIL - 0.02, TAIL_LIGHT)
-over_("tail", "red", back_, wing, 0.012, TAIL - 0.02, TAIL_LIGHT)
-
 # The outer edge of the drawing, with a corner wherever an arch begins.
 E = 1e-4
 xs = sorted({*(round(TAIL + (NOSE - TAIL) * i / 34, 5) for i in range(35)), -2.24, -2.2})
@@ -469,7 +520,7 @@ for m in (AXLE, -AXLE):
     xs += [m - ARCH - E, m + ARCH + E] + [m - (ARCH - E) * math.cos(math.pi * i / 16) for i in range(17)]
 xs = [x for x in sorted(xs) if TAIL <= x <= NOSE]
 rim = [(x, bottom(x)) for x in xs]
-sides = [-0.12, 0.0, 0.03, 0.08, 0.16, 0.25, 0.38, MIDDLE, 0.7, 0.9]
+sides = [-0.12, 0.0, 0.03, 0.07, 0.12, 0.18, 0.25, 0.33, 0.41, MIDDLE, 0.61, 0.73, 0.86]  # like the rows inside
 edge = rim + [(NOSE, q) for q in sides if q > bottom(NOSE)] + [(x, ROOF) for x in sorted({*(TAIL + (NOSE - TAIL) * i / 24 for i in range(24)), NOSE, 2.05, 2.11, 2.16, 2.2, 2.235, 2.262, -2.16, -2.21, -2.24}, reverse=True)] \
     + [(TAIL, q) for q in reversed(sides) if q > bottom(TAIL)]
 
@@ -504,6 +555,8 @@ def outline_in(points):
 outline_in(edge)
 for _, _, outline in REGIONS[1:]:
     outline_in(cut([(min(NOSE + 0.02, max(TAIL - 0.02, x)), min(ROOF + 0.02, q)) for x, q in outline], 0.16))
+for row in ROWS:
+    outline_in(row)
 segments = [(flat[a], flat[b]) for a, b in lines]
 
 
@@ -534,8 +587,11 @@ for tri in triangles:
     face = []
     for i in tri:
         x, q = points[i]
-        c = skin(min(NOSE, max(TAIL, x)), min(ROOF, q))
-        leans[tuple(round(v, 5) for v in c)] = lean(min(NOSE, max(TAIL, x)), min(ROOF, q))
+        x, q = min(NOSE, max(TAIL, x)), min(ROOF, q)
+        c, n = pressed(skin(x, q), lean(x, q), x, high_(x) + q)
+        leans[tuple(round(v, 5) for v in c)] = n
+        if part in ("lamps", "tail") and high_(x) + q > 0.4:
+            glows(c, x, high_(x) + q)
         face.append(c)
     if (face[1] - face[0]).cross(face[2] - face[0]).dot(leans[tuple(round(v, 5) for v in face[0])]) < 0:
         face.reverse()
@@ -547,27 +603,32 @@ def end(x, way, pieces):
     """The flat end of the car, a little round toward the middle."""
     column = sorted({(round(p[1], 5)) for t in triangles for p in (points[i] for i in t) if abs(p[0] - x) < 1e-4 and bottom(x) - 1e-4 <= p[1] <= ROOF + 1e-4})
     for a, b in zip(column, column[1:]):
-        p, r = skin(x, a), skin(x, b)
-        side = [lean(x, q) for q in (a, b)]
+        rows_ = [(skin(x, q), lean(x, q), high_(x) + q) for q in (a, b)]
         for f, g in ((1, 0.62), (0.62, 0.3), (0.3, 0)):
-            put = lambda c, k: V(c.x + 0.03 * way * (1 - k * k), c.y, c.z * k)
-            face = [put(p, f), put(p, g), put(r, g), put(r, f)]
-            # Toward the middle it faces ahead more, and up as much as at its sides.
-            turns = [V(side[i].x + way * (1 - k) * abs(side[i].z), side[i].y, side[i].z * k).normalized() for i, k in ((0, f), (0, g), (1, g), (1, f))]
+            face, turns, piece = [], [], pieces((rows_[0][2] + rows_[1][2]) / 2)
+            for i, k in ((0, f), (0, g), (1, g), (1, f)):
+                c, n, y = rows_[i]
+                # Toward the middle it faces ahead more, and up as much as at its sides.
+                c, n = pressed(V(c.x + 0.03 * way * (1 - k * k), c.y, c.z * k), V(n.x + way * (1 - k) * abs(n.z), n.y, n.z * k).normalized(), x, y)
+                if piece[0] != "paint":
+                    glows(c, x, y)
+                face.append(c)
+                turns.append(n)
             if way < 0:
                 face, turns = face[::-1], turns[::-1]
-            add(*pieces((p.y + r.y) / 2), [face], leans=[turns])
+            add(*piece, [face], leans=[turns])
 
 
 
 
-def kinds(light, part, piece, half, groove, dark):
-    """What lies at which height on a flat end: a line of light in its groove, and a dark lower edge."""
-    return lambda y: (part, piece) if abs(y - light) < half else ("paint", "gloss" if abs(y - light) < groove else "trim" if y < dark else "paint")
+def kinds(x, part, piece, dark):
+    """What lies at which height on a flat end: a bar of light in its dark bed, and a dark lower edge."""
+    share = lambda y: in_channel(x, y)[0]
+    return lambda y: (part, piece) if share(y) < BAR else ("paint", "gloss" if share(y) < RIM else "trim" if y < dark else "paint")
 
 
-end(NOSE, 1, kinds(FRONT_LIGHT, "lamps", "white", 0.0095, 0.028, 0.285))
-end(TAIL, -1, kinds(TAIL_LIGHT, "tail", "red", 0.012, 0.032, 0.52))
+end(NOSE, 1, kinds(NOSE, "lamps", "white", 0.285))
+end(TAIL, -1, kinds(TAIL, "tail", "red", 0.52))
 rows = [skin(x, bottom(x)) for x in xs]
 # In an arch the edge goes in by 5 cm. Elsewhere it goes farther in, under the car.
 inner_ = [p - V(0, 0, 0.05 if near_wheel(p.x) < ARCH + 0.001 else min(0.1, p.z)) for p in rows]
@@ -720,7 +781,7 @@ for name, faces in parts.items():
                 known[same] = len(points)
                 points.append(V(c.x, -c.z, c.y))
                 normals.append(V(n.x, -n.z, n.y))
-                uvs.append(((PIECES.index(piece) + 0.5) / 32, 0.95 - 0.9 * sky(c + place, n, name in WHEEL)))  # the file counts from the other end
+                uvs.append(((PIECES.index(piece) + 0.5) / 32, 0.95 - 0.9 * (GLOW.get(tuple(round(v, 4) for v in c), 1) if name in ("lamps", "tail") else sky(c + place, n, name in WHEEL))))  # the file counts from the other end
             ids.append(known[same])
         index += [(ids[0], ids[k], ids[k + 1]) for k in range(1, len(ids) - 1) if len({ids[0], ids[k], ids[k + 1]}) == 3]
     mesh = bpy.data.meshes.new(name)
