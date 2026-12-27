@@ -130,7 +130,7 @@ export class Handles {
     const { handle, off, beside } = held;
     if ('path' in handle.track) {
       const pointer = new Vector2(event.clientX, event.clientY).add(beside);
-      this.change(handle.set(this.nearest(handle.track.path, handle.at, pointer)));
+      this.change(handle.set(nearest(handle.track.path, handle.at, pointer, (place) => this.pixels(place))));
       return;
     }
     const at = this.along(handle, event);
@@ -217,36 +217,6 @@ export class Handles {
     return best;
   }
 
-  /**
-   * The place on a path that looks nearest to the pointer. So the pointer can leave the path, and past an end of it the thing
-   * stays at that end. It is looked for from where the thing is, because seen from its side a path can lie over itself.
-   */
-  private nearest(path: readonly Point[], at: Vector3, pointer: Vector2): Vector3 {
-    const point = (i: number) => new Vector3(...(path[i] as Point));
-    const far = (place: Vector3) => this.pixels(place.clone()).distanceTo(pointer);
-    let i = 0;
-    for (let k = 1; k < path.length; k++) if (point(k).distanceTo(at) < point(i).distanceTo(at)) i = k;
-    let least = far(point(i));
-    for (const way of [1, -1])
-      for (let k = i + way; k >= 0 && k < path.length; k += way) {
-        const next = far(point(k));
-        if (next >= least) break;
-        [i, least] = [k, next];
-      }
-    // Between the points, on the piece before it or after it.
-    let best = point(i);
-    for (const k of [i - 1, i + 1]) {
-      if (k < 0 || k >= path.length) continue;
-      const [from, to] = [this.pixels(point(i)), this.pixels(point(k))];
-      const piece = to.sub(from);
-      const share = Math.min(1, Math.max(0, pointer.clone().sub(from).dot(piece) / Math.max(1e-6, piece.lengthSq())));
-      const place = point(i).lerp(point(k), share);
-      const away = far(place);
-      if (away < least) [best, least] = [place, away];
-    }
-    return best;
-  }
-
   /** The place on the handle's track that lies under the pointer. */
   private along({ at, track }: Handle, event: PointerEvent): Vector3 | null {
     const { ray } = this.ray;
@@ -262,4 +232,43 @@ export class Handles {
     const hit = ray.intersectPlane(plane.setFromNormalAndCoplanarPoint(facing.normalize(), at), new Vector3());
     return hit && line.multiplyScalar(hit.sub(at).dot(line)).add(at);
   }
+}
+
+/** Two places on a path that look about as near to the pointer, in CSS pixels. The thing goes to the one closer to where it is. */
+const ALIKE = 4;
+
+/**
+ * The place on a path that looks nearest to the pointer. So the pointer can leave the path, and past an end of it the thing stays
+ * at that end. `at` is where the thing is: seen from its side, a path can lie over itself. `pixels` says where on the page a
+ * place is seen, and may change what it is given.
+ */
+export function nearest(
+  path: readonly Point[],
+  at: Vector3,
+  pointer: Vector2,
+  pixels: (place: Vector3) => Vector2,
+): Vector3 {
+  const point = (i: number) => new Vector3(...(path[i] as Point));
+  const far = (place: Vector3) => pixels(place.clone()).distanceTo(pointer);
+  const away = path.map((_, k) => far(point(k)));
+  const enough = Math.min(...away) + ALIKE;
+  let i = -1;
+  for (const [k, one] of away.entries())
+    if (one <= enough && (i < 0 || point(k).distanceTo(at) < point(i).distanceTo(at))) i = k;
+  // From there on to the nearest place around it.
+  let least = away[i] as number;
+  for (const way of [1, -1])
+    for (let k = i + way; (away[k] ?? least) < least; k += way) [i, least] = [k, away[k] as number];
+  // Between the points, on the piece before it or after it.
+  let best = point(i);
+  for (const k of [i - 1, i + 1]) {
+    if (k < 0 || k >= path.length) continue;
+    const from = pixels(point(i));
+    const piece = pixels(point(k)).sub(from);
+    const share = Math.min(1, Math.max(0, pointer.clone().sub(from).dot(piece) / Math.max(1e-6, piece.lengthSq())));
+    const place = point(i).lerp(point(k), share);
+    const next = far(place);
+    if (next < least) [best, least] = [place, next];
+  }
+  return best;
 }

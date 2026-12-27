@@ -200,7 +200,8 @@ These run on the built site. Any console error also fails a test.
 - The magnet beside the compass, its north end, the compass above Earth, a magnet of the motor and the charged ball can be
   taken. The pointer shows a hand, only the right sliders follow, and the scene doesn't turn. A press beside them turns the
   scene and changes no slider.
-- On a phone, the compass above Earth can be pulled past both poles and stays there, also in a turned view.
+- On a phone, the compass above Earth can be pulled past both poles and stays there, also in a turned view. [handles.test.ts](../packages/lab/test/handles.test.ts) carries it between seven places,
+  seen from 144 sides, so that it never gets stuck.
 - The electric car goes while it is held down, more or less as it is pulled, and rolls when it is let go or the browser takes the pointer
   away. A press beside it, on its motor close by, or on a car that fills the picture turns the view and leaves the pedal alone. A second
   finger lets go of the car, and the two then zoom. With the scene paused, holding the car starts it. The praise for a goal stays when

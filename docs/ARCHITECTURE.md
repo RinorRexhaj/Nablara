@@ -134,8 +134,8 @@ what there is to see at the model's time, so nothing has to be stepped or blende
 **What takes long to paint is painted ahead.** The snow and the clouds are pictures of up to a million dots. They used to be painted in the moment
 that they were needed, and everything stood still meanwhile. Now [`Ahead`](../packages/scene/src/pieces/ahead.ts) paints them in pieces of 6 ms,
 from the first landing on. The air up close is made 3 seconds after the learner has come down, and its programs and pictures go to the graphics chip then.
-With a processor slowed 4 times, the longest stop went from 0.55 to 0.34 s on the way to the ground, and from 0.99 s to none over 50 ms on the way up close
-(**measured** 2026-12-27 in Chromium). The rest of the way takes as long as the camera's flight does, and a second press skips it.
+With a processor slowed 4 times, the longest gap between two frames went from 0.55 to 0.33 s on the way to the ground, and from 1.2 to 0.03 s on the way up close
+(**measured** 2026-12-27 in Chromium). Whoever stays on the ground now has the pictures of the air in memory too: 31.9 MB in all, the same as the most before. The rest of the way takes as long as the camera's flight does, and a second press skips it.
 
 ### All labs after the first
 
