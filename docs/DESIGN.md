@@ -88,12 +88,13 @@ This is part of done, not a later pass.
   button, a tick or an arrow. In lab 1, every light marks one computed landing. From the ground
   it is the learner's own, so nobody gets down there before a particle has landed.
 - **The camera moves by itself only in one place:** the first way down to the northern lights in lab 1. It says so before, any key or press
-  stops it, and it never does it for people who turn motion off.
+  stops it, and it never does it for people who turn motion off. Between "From the ground" and "Up close" it moves too, but only when asked.
 - **By day, paths and arrows have the bench's colours with a white edge**, so that they stand out from grass, sky and people
   alike. The words over the scene stand on pale plates.
 - **The light has the shape of the real aurora:** folded curtains along the magnet's lines, sharp and green at the lower
   edge, with rays that fade to red. The folds and rays are drawn, not computed, and the page says so. From the ground, the colour at
   each height is computed. There each gas also has a shape: a dot for oxygen, and a square on its corner for nitrogen.
+  Up close they look as they are: one ball for an atom of oxygen, two for nitrogen.
 - **Sign** is carried by hue and a glyph (+, −, arrowhead), never hue alone.
 - **Magnitude** is carried by lightness and length.
 - **A field may move.** Needles swing into place as real ones do, and lines bend while something turns, because the solver works

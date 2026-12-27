@@ -13,7 +13,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const overlaps = (page: Page) =>
   page.evaluate(() => {
     const stage = document.querySelector('.stage:not([hidden])')?.getBoundingClientRect();
-    const boxes = [...document.querySelectorAll('.stage :is(.key, .readouts, .chart, .slow, .views, .gas)')]
+    const boxes = [...document.querySelectorAll('.stage :is(.key, .readouts, .chart, .slow, .views, .gas, .mark)')]
       .filter((element) => element.checkVisibility())
       .map((element) => ({ name: element.className, box: element.getBoundingClientRect() }));
     const problems: string[] = [];
@@ -135,7 +135,7 @@ for (const { name, labs } of CATEGORIES)
       });
   });
 
-test('the northern lights from the ground', async ({ page }) => {
+test('the northern lights from the ground and up close', async ({ page }) => {
   test.slow();
   await page.addInitScript(countDrawing);
   await page.goto('/labs/charged-particle/real-world/');
@@ -144,17 +144,28 @@ test('the northern lights from the ground', async ({ page }) => {
   await page.getByRole('link', { name: 'From the ground' }).click({ timeout: 20_000 });
   await check(page, 'The same light, from the ground');
   await expect(page.locator('.stage .gas:visible')).not.toHaveCount(0);
-  for (const [width, height] of [
+  const sizes = [
     [1280, 720],
+    [1010, 700],
     [640, 400],
     [375, 812],
     [320, 568],
-  ] as const)
+  ] as const;
+  for (const [width, height] of sizes)
     for (const speed of ['3', '13', '26', '33']) {
       await page.setViewportSize({ width, height });
       await page.getByRole('slider').fill(speed);
       await expect.poll(() => overlaps(page), `at ${speed}% and ${width} × ${height}`).toEqual([]);
     }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await button(page, 'Reset values').click();
+  await button(page, 'Up close').click();
+  await check(page, 'Inside the lights');
+  await expect(page.locator('.stage .mark:visible')).not.toHaveCount(0);
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => overlaps(page), `up close at ${width} × ${height}`).toEqual([]);
+  }
 });
 
 // Without its model the lab still runs, so nobody would notice if the file was missing from the site.

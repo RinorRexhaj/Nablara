@@ -322,6 +322,40 @@ test.describe('from the ground', () => {
     await expect(view).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('up close is another view of the same light, with words of its own', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await slider(page, 'Electron speed').fill('30');
+    const close = button(page, 'Up close');
+    await close.press('Enter');
+    await expect(title(page)).toHaveText('Inside the lights'); // with motion off it is there at once
+    await expect(close).toBeFocused();
+    await expect(close).toHaveAttribute('aria-pressed', 'true');
+    await expect(button(page, 'From the ground')).toHaveAttribute('aria-pressed', 'false');
+    await expect(slider(page, 'Electron speed')).toHaveValue('30');
+    await expect(page.locator('.slow:visible')).toHaveText('Electrons slowed 200 times, atoms speeded up 10 times');
+    // Step moves the electrons, and a turned view is no view until its button is pressed again.
+    const scene = page.locator('.scene canvas:visible');
+    const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
+    const before = await picture();
+    await step(page, 2);
+    expect(await difference(page, before, await picture())).toBeGreaterThan(0.002);
+    const box = await scene.boundingBox();
+    await page.mouse.move((box?.x ?? 0) + 500, (box?.y ?? 0) + 200);
+    await page.mouse.down();
+    await page.mouse.move((box?.x ?? 0) + 300, (box?.y ?? 0) + 200, { steps: 4 });
+    await page.mouse.up();
+    await expect(close).toHaveAttribute('aria-pressed', 'false');
+    await close.click();
+    await expect(close).toHaveAttribute('aria-pressed', 'true');
+    // Up to space and down again: that leads to the ground, with the ground's words.
+    await button(page, 'Back to space').click();
+    await expect(title(page)).toHaveText('Now the magnet is Earth');
+    await down(page).click();
+    await expect(title(page)).toHaveText('The same light, from the ground');
+    await expect(button(page, 'From the ground')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('when its graphics memory is taken, it starts again with the same speed', async ({ page }) => {
     await land(page);
     await down(page).click();
@@ -342,6 +376,15 @@ test.describe('from the ground', () => {
     await expect(page.getByRole('link', { name: 'See all labs' })).toBeVisible();
     await expect(down(page)).toHaveCount(0);
     expect(errors.splice(0).join()).toContain('ERR_FAILED');
+  });
+
+  test('looks right up close', async ({ page }) => {
+    await land(page);
+    await down(page).click();
+    await button(page, 'Up close').click();
+    await expect(page.locator('.scene canvas:visible')).toHaveScreenshot('northern-lights-up-close.png', {
+      stylePath: 'tests/only-the-scene.css',
+    });
   });
 
   for (const speed of [4, 13, 30])
@@ -489,6 +532,26 @@ test.describe('the way down to the lights', () => {
     });
     await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 15_000 });
     expect(await flights(page)).toBe(1);
+  });
+
+  test('from the ground into the light and back, and pressed twice it is there at once', async ({ page }) => {
+    test.slow();
+    await aimed(page);
+    await page.getByRole('link', { name: 'From the ground' }).click({ timeout: 30_000 });
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 30_000 });
+    await button(page, 'Up close').click();
+    await expect(page.locator('.veil')).toBeVisible(); // the light that hides the change
+    await expect(title(page)).toHaveText('Inside the lights', { timeout: 15_000 });
+    await expect(page.locator('.veil')).toBeHidden({ timeout: 15_000 });
+    const halfway = await button(page, 'From the ground').evaluate((view: HTMLElement) => {
+      view.click();
+      const title = document.querySelector('.panel:not([hidden]) .title')?.textContent;
+      view.click();
+      return title;
+    });
+    expect(halfway).toBe('Inside the lights');
+    await expect(title(page)).toHaveText('The same light, from the ground', { timeout: 1000 });
+    await expect(page.locator('.veil')).toBeHidden();
   });
 
   test('whoever does something while the lights come up stays in space', async ({ page }) => {

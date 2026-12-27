@@ -1,5 +1,6 @@
 import { between, FLOOR, follow, type Glow, glowAt, noGlow } from '@nablara/sim/aurora';
 import type { Goal, Status } from '../part-model.ts';
+import { Column } from './column.ts';
 
 export interface GroundParams {
   /** How fast the electrons are on average, m/s. */
@@ -18,6 +19,8 @@ export interface GroundStatus extends Status<GroundParams> {
   afterglow: boolean;
   /** The colours that are bright enough to have a name in the picture. */
   named: readonly Kind[];
+  /** The learner looks at the air inside the lights, and not at the sky from the ground. */
+  close: boolean;
 }
 
 const LIGHT_SPEED = 299_792_458;
@@ -26,8 +29,8 @@ export const PERCENT = LIGHT_SPEED / 100;
 const START: GroundParams = { speed: 13 * PERCENT };
 /** The sky runs this many times faster than a real one, which moves so slowly that it looks still. The page says so. */
 export const FASTER = 10;
-/** Seconds of watching in one press of Step: long enough to see the folds move. */
-const STEP = 3;
+/** Seconds of watching in one press of Step: long enough to see the folds move, and up close an electron. */
+const STEP = { far: 3, close: 0.2 };
 /** A longer frame drops time, as in the runner. */
 const LONGEST_FRAME = 0.1;
 /** The light is worked out this often, in seconds of watching, so that it builds up in the same way on every computer. */
@@ -108,6 +111,8 @@ export class GroundModel {
   /** The light of the sky now, and a number that goes up whenever it changes. */
   readonly sky = noGlow();
   changes = 0;
+  /** The air inside the lights. It goes on while nobody looks, so it is never empty when someone comes. */
+  readonly column = new Column(2026, FASTER);
   /** Of the light that the sky comes to. */
   heights: Heights;
   /** What the sky comes to if the electrons stay as they are. */
@@ -131,7 +136,17 @@ export class GroundModel {
     this.heights = looks;
     if (paused) this.settle();
     const sky = { kind: kindOf(looks), ...this.seen(kindOf(looks)) };
-    this.status = { params: START, paused, ended: false, launches: 1, praise: null, done: new Set(), ...sky };
+    this.status = {
+      params: START,
+      paused,
+      ended: false,
+      launches: 1,
+      praise: null,
+      done: new Set(),
+      close: false,
+      ...sky,
+    };
+    if (paused) this.column.fill(0, START.speed);
   }
 
   readonly getStatus = (): GroundStatus => this.status;
@@ -152,8 +167,10 @@ export class GroundModel {
     const looks = lookAt(this.steady);
     const kind = kindOf(looks);
     this.heights = looks;
-    if (this.status.paused) this.settle();
-    else {
+    if (this.status.paused) {
+      this.settle();
+      this.column.fill(this.time, all.speed);
+    } else {
       between(this.rain, this.rain, 0, this.before);
       Object.assign(this, { since: 0, takes: CHANGES, settled: false });
     }
@@ -166,6 +183,11 @@ export class GroundModel {
     if (this.time === 0 && !this.status.paused) this.run(1);
   }
 
+  /** Whether the learner looks at the air inside the lights now. */
+  look(close: boolean): void {
+    if (close !== this.status.close) this.update({ ...this.status, close });
+  }
+
   /** Nothing waits here. */
   letGo(): void {}
 
@@ -173,6 +195,7 @@ export class GroundModel {
   launch(): void {
     for (const glow of [this.sky, this.rain, this.before]) between(noGlow(), noGlow(), 0, glow);
     Object.assign(this, { time: 0, ticks: 0, since: 0, takes: BEGINS, settled: false });
+    this.column.empty(0);
     this.changes++;
     this.notice({ ...this.status, paused: false, launches: this.status.launches + 1 });
   }
@@ -183,12 +206,13 @@ export class GroundModel {
 
   /** Pauses, then moves on by a visible amount. */
   stepForward(): void {
-    this.run(STEP);
+    this.run(this.status.close ? STEP.close : STEP.far);
     this.update({ ...this.status, paused: true });
   }
 
   private run(seconds: number): void {
     this.time += seconds;
+    this.column.run(this.time, this.status.params.speed);
     const { changes } = this;
     for (; this.ticks < Math.floor(this.time / TICK + 1e-6); this.ticks++) if (!this.settled) this.tick();
     if (this.changes !== changes) this.notice(this.status);
@@ -253,7 +277,13 @@ const about = (km: number) => `about ${Math.round(km / 5) * 5} km`;
 
 /** What there is to see, in everyday words. */
 export function describe({ heights: { edge, green, red }, getStatus }: GroundModel): string {
-  const { kind, there, afterglow } = getStatus();
+  const { kind, there, afterglow, close } = getStatus();
+  if (close && kind === 'red')
+    return 'Slow electrons stop high up. It is so empty there that an atom of oxygen has time to wait, and shines red.';
+  if (close && kind === 'purple')
+    return `Fast electrons get down to ${about(edge)}, into the crowd. Nitrogen shines purple there as soon as it is hit.`;
+  if (close)
+    return `Most of these electrons stop between 100 and 150 km up. The nitrogen that they hit hands its energy to oxygen, which shines green.`;
   if (kind === 'red' && !there)
     return 'Slow electrons stop higher up. The red there comes slowly, because that oxygen waits long before it shines.';
   if (kind === 'red') return `Most of this light is red. It comes from oxygen, ${about(red)} up.`;

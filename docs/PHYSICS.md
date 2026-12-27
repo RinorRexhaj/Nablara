@@ -75,6 +75,10 @@ Where a number was fitted so that the lab matches a measurement, the solver's ow
 electrons stays the same it is exact, so any number of steps gives the same sky. In the lab the rain takes a moment to begin and
 to change. So the model takes even steps of 1/30 s, whatever the screen does, and each is 1/3 s in the sky.
 
+`fall` follows one electron of that rain. Its energy, its slant and every atom that it stirs up are random, from the same chances as the
+glow, and it makes as many flashes as a real one: about 16 at the speed that the lab starts with, 4 for slow ones and 50 for fast ones (computed, on average).
+All energies and slants together give the glow of the sky exactly, and 6,000 random electrons come as close to it as counting allows.
+
 What it gets right and where it is off, all **measured** by its tests or while it was built:
 
 - The brightest height is within 6 km of a published formula, for electrons of 0.5 to 30 keV. It is mostly 2 to 5 km too low, because

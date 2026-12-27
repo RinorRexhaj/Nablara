@@ -124,6 +124,11 @@ drawn its first picture. A scene that is scrolled out of view isn't drawn, so a 
 **The still only lines up because the camera keeps its distance.** On a stage too narrow for a view, the camera sees a wider
 angle instead of moving back. So the perspective, and the picture, is the same at every size.
 
+**"From the ground" and "Up close" are two scenes on one canvas.** [`ground/scene.ts`](../labs/charged-particle/src/ground/scene.ts) draws one of
+them, and hides the change behind a green layer of its own. Both read the same model. The air up close is a list of electrons with times
+([`column.ts`](../labs/charged-particle/src/ground/column.ts)): when each sets off, which atoms it hits, and when each of those shines. The scene looks up
+what there is to see at the model's time, so nothing has to be stepped or blended.
+
 ### All labs after the first
 
 They share one frame, [`packages/lab`](../packages/lab/src/). A lab is an object of plain data and small functions
@@ -364,6 +369,8 @@ table. The downloads of lab 1 were measured once more that evening.
 that page, once a particle has landed: 189 KB, 19 draw calls, up to 36,000 triangles and 12 MB of pictures. While the light changes, our work
 per frame is 0.4 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.7 ms and 5.5 ms, and one notch of the slider takes
 27 ms. Without a graphics chip a frame takes 50 ms during the flight and 40 ms on the ground, where the view of space takes 29 ms.
+"Up close" adds 6 KB and 5 MB of pictures to that (**measured** the same day), and has at most 14 draw calls and 18,000 triangles. Our work per frame is 0.7 ms, and
+1.9 ms in the slowest 1%. Slowed 6 times it is 3.3 ms and 6.7 ms. Without a graphics chip a frame takes 17 ms.
 
 **The other 54 labs** (**measured** 2026-12-26 on a fast Windows desktop; both parts of each, 1440 × 900):
 

@@ -158,6 +158,11 @@ export class Viewpoint {
     this.changed();
   }
 
+  /** Whether the learner can turn the scene. Not while something else is on the same canvas. */
+  set awake(awake: boolean) {
+    this.orbit.enabled = awake;
+  }
+
   /** Puts the camera back to where it set off. */
   comeBack(): void {
     if (!this.departure) return;

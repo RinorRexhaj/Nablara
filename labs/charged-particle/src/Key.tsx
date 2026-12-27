@@ -56,6 +56,48 @@ export function LineKey({ before, light }: KeyProps) {
   );
 }
 
+/** What there is in the air inside the lights, drawn as in the scene. */
+export function AirKey() {
+  return (
+    <ul className="key" aria-label="What the balls and lines mean">
+      <li>
+        <svg viewBox="0 0 30 12" aria-hidden="true">
+          <path d="M2 6h20" stroke="var(--minus)" strokeWidth="2" opacity=".6" />
+          <circle cx="23" cy="6" r="4" fill="var(--minus)" />
+        </svg>
+        Electron
+      </li>
+      <li>
+        <svg viewBox="0 0 30 12" aria-hidden="true">
+          <path d="M0 6h30" stroke="var(--field)" strokeWidth="1.5" />
+        </svg>
+        The magnet’s lines
+      </li>
+      <li>
+        <svg viewBox="0 0 30 12" aria-hidden="true">
+          <circle cx="8" cy="6" r="5" fill="var(--phys-glow-high)" />
+          <circle cx="22" cy="6" r="5" fill="var(--phys-glow)" />
+        </svg>
+        Oxygen
+      </li>
+      <li>
+        <svg viewBox="0 0 30 12" aria-hidden="true">
+          <circle cx="11" cy="6" r="5" fill="var(--phys-glow-low)" />
+          <circle cx="19" cy="6" r="5" fill="var(--phys-glow-low)" />
+        </svg>
+        Nitrogen
+      </li>
+      <li>
+        <svg viewBox="0 0 30 12" aria-hidden="true">
+          <circle cx="15" cy="6" r="2.5" fill="var(--on-ground)" />
+          <circle cx="15" cy="6" r="5.2" fill="none" stroke="var(--on-ground)" strokeWidth="1.2" />
+        </svg>
+        Waits to shine
+      </li>
+    </ul>
+  );
+}
+
 /** The gases that glow in the sky. Each has a shape of its own, as in the scene. */
 export function GasKey() {
   return (

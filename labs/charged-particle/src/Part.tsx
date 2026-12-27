@@ -38,6 +38,8 @@ export interface PartWords<P, M> {
   key: (model: M, before: 1 | -1 | null) => ReactNode;
   /** Its name where it is a fold in the panel. */
   keyName: string;
+  /** What it says instead of some of that, while the model shows something else. */
+  instead?: (model: M) => Partial<Pick<PartWords<P, M>, 'title' | 'intro' | 'simplified' | 'unseen'>> | null;
 }
 
 export interface PartProps<P, M> {
@@ -116,6 +118,7 @@ export function Part<P extends object, S extends Status<P>, M extends Playable<P
   }, [focus]);
 
   const { params, paused, ended, praise, done } = status;
+  const { title, intro, simplified, unseen } = { ...words, ...words.instead?.(model) };
   const { start, goals } = model.rules;
   const numberIn = (from: Readonly<P>, key: string) => (from as Record<string, number>)[key] ?? 0;
   const sign = numberIn(params, 'sign') as 1 | -1 | 0;
@@ -200,12 +203,12 @@ export function Part<P extends object, S extends Status<P>, M extends Playable<P
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling area must be reachable from the keyboard */}
       <section className="panel" aria-label="Controls and goals" tabIndex={0} ref={panel} hidden={away}>
         <h1>{question}</h1>
-        <h2 className="title">{words.title}</h2>
-        <p>{words.intro}</p>
+        <h2 className="title">{title}</h2>
+        <p>{intro}</p>
         {trouble ? (
           <>
             <h2>What you would see</h2>
-            <p>{words.unseen}</p>
+            <p>{unseen}</p>
           </>
         ) : (
           <>
@@ -244,7 +247,7 @@ export function Part<P extends object, S extends Status<P>, M extends Playable<P
         <details>
           <summary>What’s simplified here?</summary>
           <ul>
-            {words.simplified.map((text) => (
+            {simplified.map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>

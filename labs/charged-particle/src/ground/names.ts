@@ -68,6 +68,60 @@ export class GasNames {
     }
   }
 
+  set hidden(hidden: boolean) {
+    this.host.hidden = hidden;
+  }
+
+  dispose(): void {
+    this.host.remove();
+  }
+}
+
+/** How high up it is, along the left side of the picture: a ruler beside the column of air. */
+export class HeightMarks {
+  private readonly host = document.createElement('div');
+  private readonly marks: { element: HTMLElement; at: Vector3 }[];
+  private readonly stage: HTMLElement | null;
+  /** What is written along the top of the picture ends here, px. */
+  private top = 0;
+  private readonly point = new Vector3();
+
+  /** `heights` in km, and where each of them is in the scene. */
+  constructor(host: HTMLElement, heights: readonly (readonly [km: number, at: Vector3])[]) {
+    this.host.className = 'names';
+    this.host.setAttribute('aria-hidden', 'true');
+    this.marks = heights.map(([km, at]) => {
+      const element = document.createElement('span');
+      element.className = 'mark';
+      element.textContent = `${km} km up`;
+      this.host.append(element);
+      return { element, at };
+    });
+    host.append(this.host);
+    this.stage = host.closest('.stage');
+  }
+
+  set hidden(hidden: boolean) {
+    this.host.hidden = hidden;
+  }
+
+  /** Looks how much room the key and the pace of time leave, after either of them or the picture has changed. */
+  fit(): void {
+    const { top = 0, height = 0 } = this.stage?.getBoundingClientRect() ?? {};
+    const ends = [...(this.stage?.querySelectorAll('.key, .slow') ?? [])].map(
+      (one) => one.getBoundingClientRect().bottom - top,
+    );
+    this.top = Math.max(0, ...ends.filter((end) => end < height / 2));
+  }
+
+  draw(camera: Camera, height: number): void {
+    for (const { element, at } of this.marks) {
+      const top = ((1 - this.point.copy(at).project(camera).y) / 2) * height - TALL / 2;
+      element.hidden = top < this.top || top > height - BOTTOM - TALL;
+      element.style.transform = `translate(0, ${top.toFixed(1)}px)`;
+    }
+  }
+
   dispose(): void {
     this.host.remove();
   }

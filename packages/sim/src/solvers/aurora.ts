@@ -80,6 +80,8 @@ const REST = 510.999;
 const LIGHT = 299_792_458;
 /** The kinetic energy of an electron at a speed in m/s, in keV. */
 export const energyAt = (speed: number): number => REST * (1 / Math.sqrt(1 - (speed / LIGHT) ** 2) - 1);
+/** And the other way round: its speed in m/s. */
+export const speedOf = (energy: number): number => LIGHT * Math.sqrt(1 - 1 / (1 + energy / REST) ** 2);
 
 /** What it takes to stir up an electron of air on average, keV. */
 const STIR = 0.0857;
@@ -284,4 +286,100 @@ export function follow(sky: Glow, steady: Glow, seconds: number): void {
       sky[color][i] = end + (now - end) * Math.exp(-seconds / lag[color]);
     }
   }
+}
+
+/**
+ * How many times a gas gives off light for each keV that goes the way of `MAKES`: a kilorayleigh is 10¹³ of them a second from
+ * above one square metre, and 1 mW/m² is 6.24 × 10¹² keV a second.
+ */
+const TIMES = 1e13 / 6.2415e12;
+
+/** What happens to one atom that an electron has hit, or that got its energy from nitrogen that was hit. */
+export interface Bump {
+  /** km */
+  height: number;
+  gas: 'oxygen' | 'nitrogen';
+  /** Seconds from the hit until its wait is over. */
+  wait: number;
+  /** The light that ends the wait, or null if another bump came first. */
+  shines: 'red' | 'green' | 'purple' | null;
+}
+
+/** One electron on its way down. */
+export interface Fall {
+  /** keV, before it meets any air. */
+  energy: number;
+  /** How steeply it crosses level ground. 1 is straight down. */
+  slant: number;
+  /** Where it stops, km. An electron that gets through has FLOOR here. */
+  end: number;
+  /** From the highest to the lowest. */
+  bumps: Bump[];
+}
+
+/** The energy, in keV, that an electron of this energy and slant still has at a height in km. */
+export function energyAtHeight({ energy, slant }: Pick<Fall, 'energy' | 'slant'>, height: number): number {
+  const at = Math.min(HEIGHTS, Math.max(0, height - FLOOR));
+  const i = Math.min(HEIGHTS - 1, Math.floor(at));
+  // Between two kilometres the air thins out evenly. The very top has no air above it.
+  const [below, above] = [ABOVE[i] as number, Math.max(ABOVE[i + 1] as number, 1e-3 * (ABOVE[i] as number))];
+  return energyLeft(range(energy) - (below * (above / below) ** (at - i)) / slant);
+}
+
+/** How many atoms an electron stirs up in each kilometre on average, whatever becomes of them. */
+export function stirs(energy: number, slant: number): Record<'nitrogen' | 'green' | 'red', Float64Array> {
+  const taken = new Float64Array(HEIGHTS);
+  stop(energy, slant, 1, taken);
+  const all = (made: (fates: (typeof FATES)[number]) => number) =>
+    taken.map((share, i) => TIMES * energy * share * made(FATES[i] as (typeof FATES)[number]));
+  return {
+    nitrogen: all(({ toNitrogen }) => MAKES.nitrogen * toNitrogen),
+    green: all(({ toNitrogen, handed }) => MAKES.green * toNitrogen * handed),
+    red: all(({ toAtoms }) => MAKES.red * toAtoms),
+  };
+}
+
+/**
+ * One electron from the rain that `glowAt` describes, with every atom that it makes shine or wait. Many of them together give
+ * that glow. `random` gives numbers from 0 up to 1.
+ */
+export function fall(speed: number, random: () => number): Fall {
+  const chance = () => 1 - random(); // never 0
+  // Maxwell's spread by number. Its energies are each the sum of two waits, and slants come as often as they cross the ground.
+  const energy = -spreadAt(speed) * Math.log(chance() * chance());
+  const slant = Math.sqrt(chance());
+  const { nitrogen, green, red } = stirs(energy, slant);
+  const bumps: Bump[] = [];
+  const hit = (
+    mean: Float64Array,
+    gas: Bump['gas'],
+    light: Exclude<Bump['shines'], null>,
+    fateAt: (i: number) => { wait: number; share: number },
+  ) => {
+    // The atoms are stirred up one after another, each after a random stretch of the way. All stretches together are the exact chances.
+    let next = -Math.log(chance());
+    for (let i = HEIGHTS - 1; i >= 0; i--) {
+      const here = mean[i] as number;
+      while (next < here) {
+        const { wait, share } = fateAt(i);
+        const height = FLOOR + i + 1 - next / here;
+        bumps.push({ height, gas, wait: -wait * Math.log(chance()), shines: random() < share ? light : null });
+        next -= Math.log(chance());
+      }
+      next -= here;
+    }
+  };
+  const lag = (i: number) => LAGS[i] as (typeof LAGS)[number];
+  const share = (i: number, light: 'green' | 'red') => (FATES[i] as Fate)[light];
+  hit(nitrogen, 'nitrogen', 'purple', () => ({ wait: 0, share: 1 }));
+  hit(green, 'oxygen', 'green', (i) => ({ wait: lag(i).green, share: share(i, 'green') }));
+  hit(red, 'oxygen', 'red', (i) => ({ wait: lag(i).red, share: share(i, 'red') }));
+  bumps.sort((a, b) => b.height - a.height);
+  let [low, high] = [FLOOR, CEILING];
+  for (let i = 0; i < 40; i++) {
+    const middle = (low + high) / 2;
+    if (energyAtHeight({ energy, slant }, middle) > 0) high = middle;
+    else low = middle;
+  }
+  return { energy, slant, end: high, bumps };
 }

@@ -108,7 +108,7 @@ as it is in the list.
   inside-out base looked fine when lit and showed up only in the normals pass.
 - **Screenshot diffs:** fixed seed, fixed tick, device pixel ratio 1, one pinned headless Chromium with software
   rendering. Lab 1 has one saved picture per view, except that the pole view is saved with the northern lights, one more
-  of the lights in 3D, three of them from the ground, and one of a flat view turned by hand. The opening page has one, and two of Earth alone, at the end of
+  of the lights in 3D, three of them from the ground and one up close, and one of a flat view turned by hand. The opening page has one, and two of Earth alone, at the end of
   the movement on a wide and on a narrow page. All are taken with the words hidden, because each system has its own font.
   On the narrow page the words also decide where the picture is, so that test gives its rows a fixed height.
   At most 50 pixels may differ. GitHub's Linux machine and a Windows PC both stay under that with the same pictures (**measured**
@@ -218,6 +218,8 @@ button and every view of all 108 parts while they ran, 1,581 presses in all. No 
   the flight, and the camera is back where it was. So does anything they do while the lights come up. The button flies there, and at once if it
   is pressed again or the scene is scrolled out of view. "See all labs" doesn't come up under a finger that presses twice. With motion off
   nobody is ever taken along, and the button changes the picture at once.
+- Up close: the view has its own title and words, keeps the speed that was set, and "Back to space" and down again leads to the ground. A second press on
+  a view ends the camera's way there. The ruler, the key and the time label never cover each other, at five sizes.
 - The names of the arrows stand still while the arrows make a whole turn.
 - Nothing is drawn while paused, or once the last light is up.
 - The flat view is to scale: the circle on screen has the exact radius, within half a pixel.

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { seeded } from '../src/random.ts';
 import {
   type Air,
   airAbove,
@@ -7,14 +8,18 @@ import {
   CEILING,
   density,
   energyAt,
+  energyAtHeight,
   energyLeft,
   FLOOR,
+  fall,
   fate,
   follow,
   glowAt,
   noGlow,
   range,
+  speedOf,
   spreadAt,
+  stirs,
   stop,
   WAITS,
 } from '../src/solvers/aurora.ts';
@@ -211,4 +216,102 @@ test('aurora: after the rain begins, green is there at once and red builds up ov
   assert.ok(sum(after(4).green) > 0.85 * sum(steady.green), 'nearly all the green after four seconds');
   assert.ok(sum(after(4).red) < 0.2 * sum(steady.red), 'and hardly any red');
   assert.ok(sum(after(600).red) > 0.99 * sum(steady.red), 'all of it after ten minutes');
+});
+
+/** Light in kR for every mW/m², made by so many keV of electrons that shone so many times. */
+const kilorayleighs = (times: number, energy: number) => (times / energy) * (6.2415e12 / 1e13);
+
+test('aurora: electrons one by one, of every energy and slant, add up to exactly the glow of the sky', () => {
+  const typical = 2;
+  const whole = glowAt(speedFor(typical));
+  const sky = noGlow();
+  // The same energies and slants as in the solver, with the share of the energy that each of them brings.
+  const energies = Array.from({ length: 44 }, (_, i) => 0.06 * 1.13 ** i);
+  const shares = energies.map((x) => x ** 3 * Math.exp(-x));
+  for (const [k, x] of energies.entries())
+    for (let s = 0; s < 14; s++) {
+      const made = stirs(x * typical, Math.sqrt((s + 0.5) / 14));
+      const share = (shares[k] as number) / sum(shares) / 14;
+      for (let i = 0; i < CEILING - FLOOR; i++) {
+        const { green, red } = fate(airAt(FLOOR + i + 0.5));
+        const add = (light: Float64Array, times: number) => {
+          light[i] = (light[i] as number) + share * kilorayleighs(times, x * typical);
+        };
+        add(sky.nitrogen, made.nitrogen[i] as number);
+        add(sky.green, (made.green[i] as number) * green);
+        add(sky.red, (made.red[i] as number) * red);
+      }
+    }
+  for (const color of ['nitrogen', 'green', 'red'] as const)
+    for (const [i, light] of whole[color].entries())
+      assert.ok(Math.abs((sky[color][i] as number) - light) <= 1e-9 * light, `${color} at ${FLOOR + i} km`);
+});
+
+test('aurora: many random electrons come close to that glow, in every colour and at every height', () => {
+  for (const typical of [0.2, 2, 10]) {
+    const speed = speedFor(typical);
+    const whole = glowAt(speed);
+    const random = seeded(7);
+    let energy = 0;
+    const counted = { purple: new Float64Array(CEILING - FLOOR), green: noGlow().green, red: noGlow().red };
+    for (let n = 0; n < 6000; n++) {
+      const one = fall(speed, random);
+      energy += one.energy;
+      for (const { height, shines, gas } of one.bumps) {
+        assert.ok(height >= one.end - 1, 'nothing is hit below the place where it stops');
+        assert.equal(gas === 'nitrogen', shines === 'purple');
+        if (shines)
+          counted[shines][Math.floor(height - FLOOR)] = (counted[shines][Math.floor(height - FLOOR)] ?? 0) + 1;
+      }
+    }
+    assert.ok(Math.abs(energy / 6000 / (2 * typical) - 1) < 0.04, `${energy / 6000} keV each, not ${2 * typical}`);
+    for (const [color, light] of [
+      ['purple', whole.nitrogen],
+      ['green', whole.green],
+      ['red', whole.red],
+    ] as const) {
+      // In ten layers with a tenth of the light in each. Five times the spread of a count is hardly ever passed by chance.
+      const total = sum(light);
+      let [layer, times] = [0, 0];
+      for (const [i, one] of light.entries()) {
+        layer += one;
+        times += counted[color][i] as number;
+        if (layer < total / 10) continue;
+        const expected = (layer * energy) / kilorayleighs(1, 1);
+        const off = Math.abs(times - expected) / Math.sqrt(expected);
+        // The energies differ from one electron to the next, which moves the count of a layer by some percent more.
+        assert.ok(
+          off < 5 + 0.05 * Math.sqrt(expected),
+          `${color}, ${typical} keV, ${FLOOR + i} km: ${times} for ${expected}`,
+        );
+        [layer, times] = [0, 0];
+      }
+    }
+  }
+});
+
+test('aurora: an electron has less and less energy on its way, and none where it stops', () => {
+  const random = seeded(3);
+  for (let n = 0; n < 40; n++) {
+    const one = fall(4e7, random);
+    let before = energyAtHeight(one, CEILING);
+    assert.ok(Math.abs(before / one.energy - 1) < 1e-3, 'all of it is there before it meets any air');
+    for (let height = CEILING; height > one.end; height -= 0.5) {
+      const left = energyAtHeight(one, height);
+      assert.ok(left <= before * (1 + 1e-9) && left >= 0, `${left} keV at ${height} km after ${before}`);
+      before = left;
+    }
+    assert.ok(energyAtHeight(one, one.end + 0.01) < 0.35 * one.energy);
+  }
+  for (const speed of [1e6, 4e7, 1e8]) assert.ok(Math.abs(speedOf(energyAt(speed)) / speed - 1) < 1e-6);
+});
+
+test('aurora: the waits of single atoms are as long as in the sky', () => {
+  const [random, waits] = [seeded(11), [] as number[]];
+  for (let n = 0; n < 9000; n++)
+    for (const { height, wait, gas } of fall(speedFor(0.3), random).bumps)
+      if (gas === 'oxygen' && height > 298 && height < 302 && wait > 5) waits.push(wait - 5); // green's are far shorter
+  const mean = sum(waits) / waits.length;
+  const theirs = WAITS.red * fate(airAt(300)).red;
+  assert.ok(waits.length > 100 && Math.abs(mean / theirs - 1) < 4 / Math.sqrt(waits.length), `${mean} s for ${theirs}`);
 });

@@ -127,7 +127,7 @@ a gentle stop, and only "In the real world". Look from where the turning ends, t
 - Play, Step, Reset and leaving the page must not lose a value that is still waiting.
 
 **From space down to the ground (L). The view from the ground is built** (2026-12-26), after the owner agreed to its look. The way down
-and the view up close come next. The owner's idea: once the particle hits the air, the scene goes down to a northern
+and the view up close are built too (2026-12-27). The owner's idea: once the particle hits the air, the scene goes down to a northern
 landscape, and the lights wave over the horizon. It gives the lab the ending it lacks. Today the lights are only seen from space, and
 the lab says neither which gases glow nor that it starts with the Sun. It joins with the view of the gas that was already in this plan.
 
@@ -139,8 +139,8 @@ What happens, step by step:
    It can't fly all the way, because the map of Earth is only outlines and looks empty from close by.
 3. **"From the ground", a new view. Built.** For now a button leads there, once a particle has landed. Night, snow, a frozen lake, stars, and the curtain over the horizon, slowly waving. The snow and
    the ice take on its colour. The lights have their true height here. From space they are drawn about twice as tall.
-4. **"Up close", a new view.** A column of air inside the curtain. Electrons come down along a line of the magnet and bump into gas, and the atom
-   they hit lights up for a moment.
+4. **"Up close", a new view. Built.** The air inside the curtain, high above Earth. Electrons come down along the magnet's lines and bump into gas. Oxygen that is
+   hit high up waits and shines red. Lower down it gets its energy from nitrogen that was hit, and shines green. Nitrogen shines purple at once.
 
 **Something to do on the ground.** One slider: how fast the electrons are. Faster ones get deeper into the air, so the lower edge comes down
 and turns purple. Slow ones stop high up, where the glow is red. So the colours come from the physics and not from a painter. **Built**, with two goals: "Turn the sky
@@ -192,7 +192,7 @@ the limit is 600 KB. It loads only after a particle has landed, so the lab opens
 (all **measured**). If it looks too much like the skater's place, the lights get a land of their own from the same script.
 
 **In this order:** one still picture from the ground for the owner to look at, then the solver with its tests, the view from the ground, the way down (all
-built), and last the view up close. After each step there is something to look at.
+built), and last the view up close, also built. After each step there is something to look at.
 
 ### 3. Electric car
 

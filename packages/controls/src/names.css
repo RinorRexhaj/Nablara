@@ -48,6 +48,26 @@
 .names .push::before {
   clip-path: polygon(0 32%, 50% 32%, 50% 0, 100% 50%, 50% 100%, 50% 68%, 0 68%);
 }
+/* A ruler along the left side of the picture. */
+.names .mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 0;
+  color: var(--on-ground-soft);
+  text-shadow:
+    0 0 4px var(--ground),
+    0 0 4px var(--ground);
+  pointer-events: none;
+}
+.names .mark::before {
+  content: "";
+  width: 14px;
+  border-top: 1px solid currentColor;
+}
 /* What glows in the sky, and how high up it is. Each gas has a shape of its own, so colour alone doesn't say which it is. */
 .names .gas {
   position: absolute;

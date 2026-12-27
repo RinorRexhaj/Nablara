@@ -169,6 +169,14 @@
   font-size: var(--t-small);
   pointer-events: none;
 }
+/* A long one takes two lines before it runs into the views beside it. */
+@media (min-width: 1000px) and (min-height: 521px) {
+  .stage:has(.views button:nth-of-type(3)) > .slow {
+    max-width: calc(100% - 370px);
+    text-align: right;
+    text-wrap: balance;
+  }
+}
 /* On the way from space down to the lights of lab 1: what comes next, and the light that fills the picture meanwhile. */
 .notice {
   grid-area: stage;
@@ -199,6 +207,18 @@
     color-mix(in srgb, var(--phys-glow), black 68%) 70%,
     color-mix(in srgb, var(--phys-glow), black 86%)
   );
+}
+/* The same light, on the way from the ground into the lights. It lies under what is written on the scene. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--phys-glow), black 40%),
+    color-mix(in srgb, var(--phys-glow), black 60%)
+  );
+  opacity: 0;
+  pointer-events: none;
 }
 .cover[data-phase="by-itself"],
 .cover[data-phase="asked"] {

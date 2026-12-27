@@ -4,6 +4,8 @@ import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 const [LOWEST, HIGHEST] = [-25, 80];
 /** Who comes down out of the light looks up into it at first, in degrees from the horizon. */
 const INTO_THE_LIGHT = 34;
+/** From top to bottom when one looks into the light from close by, in degrees. */
+const CLOSEST = 7;
 
 export interface LookOptions {
   /** Where the viewer stands. */
@@ -20,6 +22,8 @@ export class LookAround {
   readonly camera: PerspectiveCamera;
   /** Whether the viewer has turned away from where they looked at first. */
   turned = false;
+  /** Another picture is on the canvas, so a press there isn't for this one. */
+  asleep = false;
   private heading = 0;
   private tilt = 0;
   private readonly options: LookOptions;
@@ -61,6 +65,20 @@ export class LookAround {
     this.aim();
   }
 
+  /** Looks into the light at `heading` and `tilt`, in degrees, and closer and closer: 0 is as it was, 1 is all the way. */
+  peer(share: number, heading: number, tilt: number): void {
+    const { at: _, field, ...first } = this.options;
+    const near = share * share * (3 - 2 * share);
+    const [fromHeading, fromTilt] = this.turned ? [this.heading, this.tilt] : [first.heading, first.tilt];
+    const around = ((((heading - fromHeading) % 360) + 540) % 360) - 180;
+    const [own, up] = [this.heading, this.tilt];
+    Object.assign(this, { heading: fromHeading + around * near, tilt: fromTilt + (tilt - fromTilt) * near });
+    this.camera.fov = field * (CLOSEST / field) ** share;
+    this.camera.updateProjectionMatrix();
+    this.aim();
+    Object.assign(this, { heading: own, tilt: up });
+  }
+
   resize(width: number, height: number): void {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
@@ -81,7 +99,7 @@ export class LookAround {
   }
 
   private readonly hold = (event: PointerEvent): void => {
-    if (this.held || event.button) return;
+    if (this.asleep || this.held || event.button) return;
     this.held = { id: event.pointerId, x: event.clientX, y: event.clientY };
     this.canvas.setPointerCapture(event.pointerId);
   };
