@@ -5,6 +5,7 @@ import {
   ClampToEdgeWrapping,
   Color,
   DoubleSide,
+  Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   InstancedMesh,
@@ -95,6 +96,8 @@ interface Look {
   turf?: number;
   /** How bright all leaves are, near and in the pictures, if the sun of the lab is stronger than usual. */
   leaves?: number;
+  /** Up to so far from the lab trees also have leaves that lie flat, m, if one often looks down on them. */
+  fromAbove?: number;
   /** How many of the nearest trees on the hills are simple ones with leaves. All others are pictures. */
   simple: number;
 }
@@ -139,7 +142,17 @@ const LANDS = {
   farmland: {
     land: new URL('../../../../assets/land/farmland.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/farmland.json', import.meta.url).href,
-    look: { trees: TREES.broad, relief: [40, 0.5], light: 1.25, bush: 4.5, simple: 110 },
+    look: {
+      trees: TREES.summer,
+      relief: [40, 0.6],
+      tint: [1.02, 0.92, 0.9],
+      turf: 0.12,
+      light: 1,
+      leaves: 0.85,
+      bush: 4.5,
+      simple: 0,
+      fromAbove: 240,
+    },
   },
 } satisfies Record<string, { land: string; notes: string; look: Look }>;
 
@@ -658,6 +671,12 @@ export class Land extends Group {
     return parts;
   }
 
+  /** From now on `bend` moves these trees. */
+  private sway(trees: InstancedMesh, list: readonly Tree[]): void {
+    const feet = Float32Array.from(list, ([x, z]) => this.height(x, z));
+    this.leafy.push({ trees, still: Float32Array.from(trees.instanceMatrix.array), feet });
+  }
+
   /**
    * Trees near the lab have leaves on cards, the first ones on the hills are simpler, and the rest are crossed pictures. The
    * shade of all of them is in the picture of the land. Only the near ones throw a shadow in the sun of the lab.
@@ -708,9 +727,7 @@ export class Land extends Group {
           parts.push(stems);
         }
         this.add(...parts);
-        const feet = Float32Array.from(some, ([x, z]) => this.height(x, z));
-        for (const trees of parts)
-          this.leafy.push({ trees, still: Float32Array.from(trees.instanceMatrix.array), feet });
+        for (const trees of parts) this.sway(trees, some);
         // Hills far away are lower in a flat view, and nothing may float above them.
         if (hilly) this.onHills.push(...parts);
       }
@@ -722,6 +739,17 @@ export class Land extends Group {
       const wood = row(list, picture, material, this.height, isTree);
       this.add(wood);
       this.onHills.push(wood);
+      const { fromAbove = 0 } = look;
+      if (!fromAbove) continue;
+      const seen = list.filter(([x, z]) => Math.hypot(x, z) * this.unit < fromAbove);
+      const flat = flatCrown(picture);
+      const bending = [...every(near, 3, i), ...every(middle, 3, i)];
+      for (const some of [seen, bending]) {
+        const crowns = row(some, flat, material, this.height, isTree);
+        this.add(crowns);
+        this.onHills.push(crowns);
+        if (some === bending) this.sway(crowns, some);
+      }
     }
     if (!shadows) return;
     // Shadows of single leaves cost a lot and flicker. An uneven crown that nobody sees throws one instead.
@@ -785,6 +813,29 @@ export function plants(
     }
   }
   return group;
+}
+
+/** The crown in a picture of a whole tree, lying flat like a low tent. From above, the upright pictures are only thin stars. */
+function flatCrown({ geometry, matrixWorld }: Shape): Shape {
+  const [at, uv] = [geometry.getAttribute('position'), geometry.getAttribute('uv')];
+  // The first upright picture: where its corners are, and what they show.
+  const corners = [0, 1, 2, 3].map((k) => ({
+    y: new Vector3().fromBufferAttribute(at, k).applyMatrix4(matrixWorld).y,
+    u: uv.getX(k),
+    v: uv.getY(k),
+  }));
+  const [low, high] = [corners.reduce((a, b) => (b.y < a.y ? b : a)), corners.reduce((a, b) => (b.y > a.y ? b : a))];
+  const [left, right] = [Math.min(...corners.map(({ u }) => u)), Math.max(...corners.map(({ u }) => u))];
+  // The lowest part of the picture shows the stem.
+  const v = (share: number) => low.v + (high.v - low.v) * (0.22 + 0.78 * share);
+  const [wide, middle] = [0.4, (left + right) / 2];
+  const flat = new BufferGeometry();
+  const places = [0, 0.7, 0, -wide, 0.56, -wide, wide, 0.56, -wide, wide, 0.56, wide, -wide, 0.56, wide];
+  const shown = [middle, v(0.5), left, v(0), right, v(0), right, v(1), left, v(1)];
+  flat.setAttribute('position', new Float32BufferAttribute(places, 3));
+  flat.setAttribute('uv', new Float32BufferAttribute(shown, 2));
+  flat.setIndex([0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4]);
+  return new Mesh(flat);
 }
 
 const dim = ([r, g, b]: Light, day: number): Light => [r * day, g * day, b * day];

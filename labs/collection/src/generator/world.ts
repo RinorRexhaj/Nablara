@@ -2,20 +2,10 @@ import type { SceneMaker } from '@nablara/lab/kit';
 import type { LandModel } from '@nablara/scene/land';
 import { PAINT, person } from '@nablara/scene/pieces';
 import { GUSTS_AGAIN, gust, type TurbineParams, type TurbineState } from '@nablara/sim/magnets';
-import {
-  CapsuleGeometry,
-  Color,
-  CylinderGeometry,
-  Group,
-  Mesh,
-  MeshLambertMaterial,
-  SphereGeometry,
-  Vector3,
-} from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { plate } from '../shared/shapes.ts';
+import { Color, CylinderGeometry, Group, Mesh, MeshPhongMaterial, Vector3 } from 'three';
 import { WINDOW } from './index.ts';
 import { around, country, MIST } from './land.ts';
+import { blades, house, nose } from './machine.ts';
 import { PIECES_OF_AIR, Wind } from './wind.ts';
 
 /** One scene unit is 40 m. The wind blows from the right, toward −x. */
@@ -27,13 +17,21 @@ export const world =
   (model: LandModel | null): SceneMaker<TurbineParams, TurbineState> =>
   (kit) => {
     const sun = kit.daylight({
-      sun: [3, 5, 4],
+      // From the side, so that hills, woods and houses have a dark side.
+      sun: [4.6, 3.9, 1.1],
       middle: [-0.5, 1.6, -0.4],
       reach: 4.2,
       clear: 9,
       gone: MIST,
-      low: new Color('#9fcbe4'),
-      high: new Color('#3d82c4'),
+      low: new Color('#c0d6e0'),
+      high: new Color('#4a8bc6'),
+      exposure: 1.05,
+      shine: 4.1,
+      sunlight: 0xffeccb,
+      fill: 1.6,
+      soft: 3,
+      above: 0xc9deff,
+      below: 0x8f8d6c,
     });
     // Only the blades move, and nobody sees that their shadow does so in every second picture.
     sun.shadow.autoUpdate = false;
@@ -52,36 +50,17 @@ export const world =
     const sparks = kit.dots(SPARKS, 0.08, new Color('#ffd257'));
     const spot = new Vector3();
 
-    const white = new MeshLambertMaterial({ color: PAINT });
-    const grey = new MeshLambertMaterial({ color: 0xcfd6da });
+    const white = new MeshPhongMaterial({ color: PAINT, specular: 0x3a3a3a, shininess: 40 });
     const tower = kit.add(new Mesh(new CylinderGeometry(0.036, 0.064, 1, 28).translate(0, 0.5, 0), white));
     const head = kit.add(new Group());
-    head.add(new Mesh(new CapsuleGeometry(0.055, 0.2, 6, 18).rotateZ(Math.PI / 2).translate(-0.04, 0, 0), grey));
+    head.add(new Mesh(house(), white));
     const wheel = new Group();
     wheel.position.x = 0.16;
     head.add(wheel);
-    // One blade, one unit long: thick at its root and slim at its tip.
-    const blade = (turn: number) =>
-      plate(
-        [
-          [-0.018, 0],
-          [-0.03, 0.12],
-          [-0.02, 0.5],
-          [-0.004, 1],
-          [0.006, 1],
-          [0.02, 0.5],
-          [0.045, 0.16],
-          [0.018, 0],
-        ],
-        0.012,
-      )
-        .rotateY(Math.PI / 2 - 0.25)
-        .rotateX(turn);
-    const three = [0, 1, 2].map((i) => blade((i * 2 * Math.PI) / 3));
-    const blades = new Mesh(mergeGeometries(three), white);
-    for (const shape of three) shape.dispose();
-    wheel.add(blades, new Mesh(new SphereGeometry(0.05, 20, 14), grey));
-    for (const part of [tower, ...head.children, ...wheel.children]) part.castShadow = part.receiveShadow = true;
+    const wings = new Mesh(blades(), white);
+    wheel.add(wings, new Mesh(nose(), white));
+    // It throws a shadow on the land, but not on itself: it is so slim that only dots would come of it.
+    for (const part of [tower, ...head.children, ...wheel.children]) part.castShadow = true;
 
     const wind = new Wind(kit.strokes(PIECES_OF_AIR, new Color(0xffffff), 2.8, false, true), UNIT);
     let [last, run] = [0, 0];
@@ -96,7 +75,7 @@ export const world =
         tower.scale.y = high;
         head.position.y = high;
         wheel.rotation.x = -s.angle;
-        blades.scale.set(1, long, long);
+        wings.scale.set(1, long, long);
         odd = !odd;
         if (odd) sun.shadow.needsUpdate = true;
         const passed = Math.max(0, time - last);

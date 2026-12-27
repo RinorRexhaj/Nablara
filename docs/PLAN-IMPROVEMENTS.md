@@ -16,7 +16,7 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 | 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls. *Built 2026-12-27. Slower than allowed, and the owner keeps it* | done |
 | 5 | Space station: a detailed station, and its wheels inside it. *Built 2026-12-27, slower than allowed. The owner keeps it* | go on |
 | 6 | Earth: terrain and city lights. *Built 2026-12-27, with three maps that the owner allowed to download* | go on |
-| 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"*. *The roller coaster is built* | go on |
+| 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"*. *Built, all of them* | go on |
 
 The list has more notes on the plane's shape than step 1 names: wings that blend into the body, round front edges, and windows that lie on the skin.
 They belong to the same shape, so they are done with the gaps.
@@ -259,9 +259,9 @@ is compared with the old flight.
 
 | | Before | Now | Limit |
 | --- | --- | --- | --- |
-| Download | 572 KB | 567 KB | 600 KB |
-| Draw calls: opening view, most found on a turn around it with strokes | 39, not measured | 39, 43 | 80 |
-| Triangles with shadows, in the same views | 83,358, not measured | 83,358, 89,170 | 100,000 |
+| Download | 572 KB | 566 KB | 600 KB |
+| Draw calls: opening view, most found on a turn around it with strokes | 39, 43 | 39, 43 | 80 |
+| Triangles with shadows, in the same views | 83,358, 93,102 | 83,358, 89,170 | 100,000 |
 | Pictures in memory | 20.1 MB | 19.1 MB | 32 MB |
 | With a chip: opening view, from the side | 2.50, 2.50 ms | 2.39, 2.60 ms (about the same) | 10% slower |
 | Without a chip: opening view | 41.5 ms | 40.9 ms (about the same) | 10% slower |
@@ -274,6 +274,24 @@ is compared with the old flight.
 - **Farthest zoom:** 9.5 units instead of 12. From the height of the cloud up, the cloud isn't drawn, because one saw only its torn edges. A stroke then comes from the top of the picture.
 - **The trees stay the old ones.** From so high up nobody could tell, and there is little room for the bigger new ones.
 - **Not good enough yet:** the fields near the plane have straight, hard edges, and no hedges as the land behind them has.
+
+**Step 7, the wind turbine** (**measured** 2026-12-27, in turns with the old page, while no other tests ran).
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download | 585 KB | 583 KB | 600 KB |
+| Draw calls | 35 | 36 | 80 |
+| Triangles, with shadows | 78,348 | 78,140 | 100,000 |
+| Pictures in memory | 19.7 MB | 20.3 MB | 32 MB |
+| With a chip | 2.08 ms | 2.32 ms (**11% slower**) | 10% slower |
+| Without a chip | 42.0 ms | 40.6 ms (3% faster) | 10% slower |
+
+- **Against the very first page**, whose picture was half empty sky, it is 45% slower with a chip and 44% without.
+- **Light:** a low, warm sun from the side, with the colours of film. Hills, woods and houses have a dark side now, and the mist is pale instead of blue.
+- **The turbine:** its blades have a round root and turn from steep to flat on their way out, as real ones do. The house of the machine and the nose are smooth.
+- **Trees:** the free ones from the car's road, as the owner chose. All on the hills are pictures now, which saves more time than the finer near trees cost.
+- **From above** a picture that stands upright is only a thin star. So up to 240 m from the turbine every tree also has its crown lying flat. Near ones bend with it in the wind.
+- **Not good enough yet:** from straight above, the edges of the crowns are ragged. The trees in the mist still stand still.
 
 ## How each item is checked
 
