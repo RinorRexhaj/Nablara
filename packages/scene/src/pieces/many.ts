@@ -140,16 +140,17 @@ export class Strokes extends Ribbon {
   private readonly most: number;
   private used = 0;
 
-  constructor(most: number, color: Color, width: number) {
-    super(most, color, width);
+  /** With `soft`, each line has a strength of its own. */
+  constructor(most: number, color: Color, width: number, soft = false) {
+    super(most, color, width, soft ? { life: 1, opacity: 1 } : null);
     this.most = most;
   }
 
   wipe(): void {
     this.used = 0;
   }
-  line(ax: number, ay: number, az: number, bx: number, by: number, bz: number): void {
-    if (this.used <= this.most) this.put(this.used++, ax, ay, az, bx, by, bz);
+  line(ax: number, ay: number, az: number, bx: number, by: number, bz: number, strength = 1): void {
+    if (this.used <= this.most) this.put(this.used++, ax, ay, az, bx, by, bz, strength);
   }
   done(): void {
     this.show(this.used);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  AIR,
   BETZ,
   CAR,
   COIL,
@@ -9,7 +10,9 @@ import {
   type CrankState,
   DriveSolver,
   type DriveState,
+  GUSTS_AGAIN,
   groundField,
+  gust,
   LoopSolver,
   type LoopState,
   NeedleSolver,
@@ -18,6 +21,7 @@ import {
   type TableParams,
   TableSolver,
   type TableState,
+  type TurbineParams,
   TurbineSolver,
   type TurbineState,
   tableField,
@@ -224,7 +228,7 @@ test('a generator makes the exact voltage, and every joule in the lamp comes fro
 test('twice the wind gives eight times the power, and never more than nature allows', () => {
   const power = (wind: number) => {
     const solver = new TurbineSolver();
-    solver.reset({ wind, blade: 50 }, 1);
+    solver.reset({ wind, blade: 50, gusts: 0 }, 1);
     wait(solver, 400);
     const { power, share } = solver.read({} as TurbineState);
     assert.ok(
@@ -234,4 +238,103 @@ test('twice the wind gives eight times the power, and never more than nature all
     return power;
   };
   assert.ok(Math.abs(power(10) / power(5) - 8) < 0.1);
+});
+
+/** Angle, turning, power, energy and share after so many seconds, from the solver as it was before it knew gusts. */
+const EVEN = [
+  [6, 30, 60, 72.21069325173525, 1.399636341159564, 168199.97926759903, 7594010.543672624, 0.44999996954921195],
+  [6, 30, 300, 408.20817586633075, 1.3999999999999233, 168331.24676829381, 47992600.965942815, 0.45],
+  [13, 70, 60, 59.918102601457626, 1.1672993397508904, 6465447.350055703, 294706771.98360837, 0.3183562000130048],
+  [13, 70, 300, 364.49593059367726, 1.365662792838578, 6465433.968906502, 1846412362.7290165, 0.3183562000130048],
+  [20, 80, 60, 53.27006578702077, 1.0172368685551407, 8444658.281393465, 388626135.3494097, 0.08742857142857141],
+  [20, 80, 300, 316.2984114964665, 1.1710555269079985, 8444644.234621473, 2415342279.3758044, 0.08742857142857141],
+  [2, 40, 60, 0, 0, 0, 0, 0],
+  [2, 40, 300, 0, 0, 0, 0, 0],
+  [3, 20, 60, 51.22764206724437, 1.0476214648350826, 9288.281474988316, 375991.1623675026, 0.44999768584408834],
+  [3, 20, 300, 303.20567327615805, 1.0499999999998977, 9351.735931570684, 2619821.0379342195, 0.45],
+  [11, 60, 60, 65.21247676928523, 1.2826470227965705, 4142394.6138508352, 181587460.59515178, 0.44999987096009514],
+  [11, 60, 300, 373.20729310301294, 1.2833333333332495, 4149053.5083072595, 1177309994.8433144, 0.45],
+] as const;
+test('without gusts a turbine runs as it did before there were any, number for number', () => {
+  for (const [wind, blade, seconds, ...known] of EVEN) {
+    const solver = new TurbineSolver();
+    solver.reset({ wind, blade, gusts: 0 }, 1);
+    wait(solver, seconds);
+    const { angle, turning, power, made, share } = solver.read({} as TurbineState);
+    assert.deepEqual([angle, turning, power, made, share], known);
+  }
+});
+
+test('blades catch up with a stronger wind exactly as the law of their turning says', () => {
+  const solver = new TurbineSolver();
+  const [blade, from, to] = [50, 6, 7];
+  solver.reset({ wind: from, blade, gusts: 0 }, 1);
+  wait(solver, 600);
+  solver.setParams({ wind: to });
+  // With y = speed over the best speed: y' = k (1 − y)(2 + y), which has an exact answer.
+  const heavy = 0.06 * AIR * blade ** 5;
+  const k = (0.5 * AIR * Math.PI * blade ** 4 * 0.45 * to) / (49 * heavy);
+  const best = (7 * to) / blade;
+  const [start, state] = [from / to, {} as TurbineState];
+  for (let t = 5; t <= 60; t += 5) {
+    wait(solver, 5);
+    const grown = ((2 + start) / (1 - start)) * Math.exp(3 * k * t);
+    const exact = (grown - 2) / (grown + 1);
+    assert.ok(Math.abs(solver.read(state).turning / best - exact) < 2e-4, `${state.turning / best} ${exact} at ${t}`);
+  }
+});
+
+test('gusts rise and fall around the wind that is set, and are seen before they arrive', () => {
+  let [sum, high, low] = [0, 0, 0];
+  for (let i = 0; i < GUSTS_AGAIN; i++) {
+    sum += gust(i);
+    high = Math.max(high, gust(i));
+    low = Math.min(low, gust(i));
+  }
+  assert.ok(Math.abs(sum / GUSTS_AGAIN) < 1e-9 && high <= 1 && low >= -1 && high > 0.6 && low < -0.6, `${high} ${low}`);
+  const solver = new TurbineSolver();
+  const params: TurbineParams = { wind: 8, blade: 30, gusts: 1 };
+  solver.reset(params, 1);
+  const state = solver.read({} as TurbineState);
+  const coming = gust(state.passed + 80);
+  wait(solver, 10 + solver.dt);
+  assert.ok(Math.abs(solver.read(state).wind - 8 * (1 + 0.25 * coming)) < 1e-6);
+  // Another wind doesn't jump into another gust.
+  const before = state.wind;
+  solver.setParams({ wind: 9 });
+  assert.ok(Math.abs(solver.read(state).wind / 9 - before / 8) < 2e-3);
+});
+
+test('no energy is lost in the gusts, and heavy blades even them out', () => {
+  const swing = (blade: number) => {
+    const solver = new TurbineSolver();
+    solver.reset({ wind: 8, blade, gusts: 1 }, 1);
+    wait(solver, 300);
+    let [most, least] = [0, Number.POSITIVE_INFINITY];
+    const state = {} as TurbineState;
+    for (let i = 0; i < 300; i++) {
+      wait(solver, 1);
+      const { turning, share } = solver.read(state);
+      assert.ok(share < BETZ);
+      [most, least] = [Math.max(most, turning), Math.min(least, turning)];
+    }
+    assert.ok(Math.abs((solver.invariants().energy as number) / state.made) < 1e-3, `${solver.invariants().energy}`);
+    return most / least;
+  };
+  assert.ok(swing(20) > 1.25 && swing(80) < swing(20) - 0.05, `${swing(20)} ${swing(80)}`);
+});
+
+test('in very long gusts the mean power is that of a wind whose third power is the mean', () => {
+  // So long that the blades keep up: the answer is then exact.
+  let cube = 0;
+  for (let i = 0; i < GUSTS_AGAIN; i++) cube += (1 + 0.25 * gust(i)) ** 3 / GUSTS_AGAIN;
+  const solver = new TurbineSolver();
+  const params = { wind: 8, blade: 5, gusts: 1 };
+  solver.reset(params, 1);
+  wait(solver, GUSTS_AGAIN / 8);
+  const { made } = solver.read({} as TurbineState);
+  wait(solver, GUSTS_AGAIN / 8);
+  const mean = (solver.read({} as TurbineState).made - made) / (GUSTS_AGAIN / 8);
+  const ratio = mean / (0.45 * TurbineSolver.wind(params) * cube);
+  assert.ok(Math.abs(ratio - 1) < 0.01, `${ratio}`);
 });

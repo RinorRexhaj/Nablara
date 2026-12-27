@@ -87,8 +87,11 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     this.buffer.needsUpdate = true;
   }
 
-  /** Puts a piece at a place of its own, for many short lines that all move. Call `show` after the last one. */
-  put(slot: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number): void {
+  /**
+   * Puts a piece at a place of its own, for many short lines that all move. Call `show` after the last one. In a path that fades,
+   * `strength` says how solid the piece is, from 0 to 1.
+   */
+  put(slot: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, strength = 1): void {
     const { data } = this;
     const at = slot * SIZE;
     data[at] = ax;
@@ -97,6 +100,7 @@ export class Ribbon extends Mesh<InstancedBufferGeometry, ShaderMaterial> {
     data[at + 3] = bx;
     data[at + 4] = by;
     data[at + 5] = bz;
+    data[at + 6] = strength - 1; // as old as that, with a life of 1
   }
   show(count: number): void {
     this.geometry.instanceCount = count;

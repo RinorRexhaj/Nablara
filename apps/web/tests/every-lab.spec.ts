@@ -250,7 +250,7 @@ test('the land under the plane reaches the mist on every side, and stays within 
   await page.mouse.move(x, y);
   for (let k = 0; k < 10; k++) await page.mouse.wheel(0, 300);
   for (let turn = 0; turn < 360; turn += 45) {
-    const share = await land((await scene.screenshot({ style: ONLY_THE_SCENE })).toString('base64'));
+    const share = await landIn(page, (await scene.screenshot({ style: ONLY_THE_SCENE })).toString('base64'));
     expect(share, `land under the horizon, turned by ${turn}°`).toBeGreaterThan(0.75);
     // Dragging by the height of the scene turns it once around.
     await page.mouse.move(x, y);
@@ -270,9 +270,12 @@ test('the land under the plane reaches the mist on every side, and stays within 
     await button(page, name).click();
     return drawn(page);
   }
-  /** How much of the row just under the horizon is greener than the sky and the mist. */
-  function land(picture: string): Promise<number> {
-    return page.evaluate(async (data) => {
+});
+
+/** How much of a row, `down` the picture and at first just under the horizon, is greener than the sky and the mist. */
+function landIn(page: Page, picture: string, down = 0.42): Promise<number> {
+  return page.evaluate(
+    async ([data, down]) => {
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
       await image.decode();
@@ -280,12 +283,38 @@ test('the land under the plane reaches the mist on every side, and stays within 
       const paper = new OffscreenCanvas(width, height).getContext('2d');
       if (!paper) throw new Error('No place to draw');
       paper.drawImage(image, 0, 0);
-      const row = paper.getImageData(0, Math.round(height * 0.42), width, 1).data;
+      const row = paper.getImageData(0, Math.round(height * down), width, 1).data;
       let green = 0;
       for (let k = 0; k < row.length; k += 4) if ((row[k + 1] ?? 0) > (row[k + 2] ?? 0) + 3) green++;
       return green / width;
-    }, picture);
+    },
+    [picture, down] as const,
+  );
+}
+
+// The turbine used to stand on a piece of land with edges.
+test('the country round the turbine reaches the mist on every side, and stays within the budget', async ({ page }) => {
+  test.slow();
+  await page.addInitScript(countDrawing);
+  await page.goto('/labs/generator/real-world/');
+  const scene = page.locator('.scene canvas');
+  await expect(scene).toBeVisible({ timeout: 20_000 });
+  const box = await scene.boundingBox();
+  if (!box) throw new Error('The scene has no place');
+  const [x, y] = [box.x + box.width * 0.75, box.y + box.height * 0.6];
+  await page.mouse.move(x, y);
+  for (let k = 0; k < 10; k++) await page.mouse.wheel(0, 300);
+  for (let turn = 0; turn < 360; turn += 45) {
+    const share = await landIn(page, (await scene.screenshot({ style: ONLY_THE_SCENE })).toString('base64'), 0.55); // nearer than the mist
+    expect(share, `land under the horizon, turned by ${turn}°`).toBeGreaterThan(0.75);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - box.height / 8, y, { steps: 3 });
+    await page.mouse.up();
   }
+  const { calls, triangles } = await drawn(page);
+  expect(calls).toBeLessThanOrEqual(BUDGET.calls);
+  expect(triangles).toBeLessThanOrEqual(BUDGET.triangles);
 });
 
 test('a new run waits while a slider is dragged or a key is held, and begins when it settles', async ({ page }) => {

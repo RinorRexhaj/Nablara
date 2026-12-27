@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { layTrack, onTrack } from '@nablara/sim/loop';
 import coaster from '../src/coaster/index.ts';
-import { EDGE, village } from '../src/generator/land.ts';
+import turbine from '../src/generator/index.ts';
+import { MIST, POLES, REACH, village } from '../src/generator/land.ts';
 
 /** What the script in assets/land wrote about a land. */
-function notesOf(land: string): { trees: number[]; river?: number[]; block?: number[] } {
+function notesOf(land: string): { trees: number[]; river?: number[]; across?: number[]; down?: number[] } {
   return JSON.parse(readFileSync(new URL(`../../../assets/land/${land}.json`, import.meta.url), 'utf8'));
 }
 /** The trees of a land: x, z and how tall, m. */
@@ -47,13 +48,12 @@ test('the pines leave the ice free on which the skater turns', () => {
   assert.ok(nearest > 10, `${nearest.toFixed(1)} m between the skater and a pine`);
 });
 
-test('the turbine stands on a block that fits its cut sides, and its stream never runs up or through a tree', () => {
-  const { block = [], river = [] } = notesOf('farmland');
-  const { left, right, front, back } = EDGE;
-  assert.deepEqual(
-    block.slice(2).map((side) => Math.round(side)),
-    [left, right, front, back],
-  );
+test('the land round the turbine reaches past the mist, and its river never runs up or through a tree', () => {
+  const { across = [], down = [], river = [] } = notesOf('farmland');
+  for (const lines of [across, down]) {
+    assert.deepEqual([lines[0], lines.at(-1)], [-REACH * 10, REACH * 10]);
+    assert.ok(lines.every((v, i) => !i || v > (lines[i - 1] as number)));
+  }
   const trees = treesOf('farmland');
   let above = Number.POSITIVE_INFINITY;
   for (let k = 0; k < river.length; k += 4) {
@@ -64,9 +64,27 @@ test('the turbine stands on a block that fits its cut sides, and its stream neve
     assert.ok(nearest > half, `a tree stands in the water at ${x}, ${z}`);
   }
   assert.ok(river.length > 400);
-  for (const [x, z] of village)
-    assert.ok(
-      Math.min(...trees.map(([a, b]) => Math.hypot(a - x, b - z))) > 5,
-      `a tree stands in the house at ${x}, ${z}`,
-    );
+  // It ends in the mist, and not in the middle of the country.
+  const [endX = 0, , endZ = 0] = river.slice(-4).map((v) => v / 10);
+  assert.ok(Math.max(Math.abs(endX), Math.abs(endZ)) > REACH, `the river ends at ${endX}, ${endZ}`);
+  const near = ([x, z]: readonly [number, number]) => Math.min(...trees.map(([a, b]) => Math.hypot(a - x, b - z)));
+  for (const [x, z] of village) assert.ok(near([x, z]) > 5, `a tree stands in the house at ${x}, ${z}`);
+  for (const [x, z] of POLES) {
+    assert.ok(near([x, z]) > 2, `a tree stands in the pole at ${x}, ${z}`);
+    const house = Math.min(...village.map(([a, b]) => Math.hypot(a - x, b - z)));
+    assert.ok(house > 9, `the pole at ${x}, ${z} stands in a house`);
+  }
+});
+
+test('no hill or tree round the turbine is as high as the lowest place of the camera', () => {
+  const { views, middle = [0, 0, 0], farthest = 20 } = turbine.world;
+  assert.ok(views.every(({ flat }) => !flat));
+  const lowest = middle[1] * 40;
+  const { bounds } = JSON.parse(
+    readFileSync(new URL('../../../assets/land/farmland.manifest.json', import.meta.url), 'utf8'),
+  );
+  assert.ok(bounds.max[1] + 5 < lowest, `the highest hill is ${bounds.max[1]} m`);
+  // From as far away as it goes, the mist is thick before the land ends, also from straight above.
+  const [high, side] = [lowest + farthest * 40, REACH];
+  assert.ok(Math.hypot(high, side) > MIST * 40 && side > MIST * 40);
 });

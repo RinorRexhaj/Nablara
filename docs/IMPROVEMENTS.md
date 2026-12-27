@@ -34,11 +34,6 @@ without a graphics chip, the labs with landscapes draw only about 20 to 35 frame
 
 The owner's notes, all from 2026-12-26. *Now* is what the code does today.
 
-### 4. Wind turbine
-
-- [ ] Make the water of the river flow more realistically.
-- [ ] The single piece of land looks a bit off against the clouds and the sky. Make them belong together.
-
 ### Gyroscope, "In the real world": the space station
 
 - [ ] The station is too simple. Add details, and join its pieces together.
@@ -53,4 +48,3 @@ Nothing yet.
 
 Their details are in [PLAN-LANDSCAPES.md](PLAN-LANDSCAPES.md). Don't repeat them here.
 
-- **Lab 4, wind turbine:** gusts, softer ribbons of wind, and whirls behind the blades.

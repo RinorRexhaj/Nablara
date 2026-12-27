@@ -114,7 +114,7 @@ const LANDS = {
   farmland: {
     land: new URL('../../../../assets/land/farmland.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/farmland.json', import.meta.url).href,
-    look: { trees: TREES.broad, relief: [40, 0.7], light: 1.25, bush: 4.5, simple: 400 },
+    look: { trees: TREES.broad, relief: [40, 0.5], light: 1.25, bush: 4.5, simple: 110 },
   },
 } satisfies Record<string, { land: string; notes: string; look: Look }>;
 
@@ -132,8 +132,11 @@ interface Notes {
    * then the round, and where the strip begins and ends, m.
    */
   strip?: [rows: number, along: number, closer: number, round: number, front: number, back: number];
-  /** Or a block with edges: how many rows, how many points in each, and where its four sides are, m. */
-  block?: [rows: number, along: number, left: number, right: number, front: number, back: number];
+  /** Or a square. In tenths of a metre: where the lines of its points are, from left to right and from back to front. */
+  across?: number[];
+  down?: number[];
+  /** So many of those lines on each side of the middle are as close together as they get. */
+  even?: number;
   /** In tenths of a metre: the middle, the level of the water, and how far it may reach. */
   lakes: [x: number, y: number, z: number, halfLong: number, halfWide: number][];
   /** In tenths of a metre: x, the level of the water, z, and half its width, one place after the other, downstream. */
@@ -160,6 +163,8 @@ interface Form {
   size: [number, number];
   /** Where it starts again, m. */
   round?: number;
+  /** Whether a place is where the points and the picture are finest. Elsewhere the ground is drawn more simply. */
+  fine?(x: number, z: number): boolean;
 }
 
 /** What has come and is whole. */
@@ -226,16 +231,23 @@ function whole(land: Group, wood: Group, notes: Notes, look: Look): LandModel {
   };
 }
 
-function formOf({ rings, edge = 0, strip, block }: Notes): Form {
+function formOf({ rings, edge = 0, strip, across, down, even = 0 }: Notes): Form {
   const share = (v: number, from: number, to: number) => Math.min(1, Math.max(0, (v - from) / (to - from)));
-  if (block) {
-    const [rows, along, left, right, front, back] = block;
+  if (across && down) {
+    const [columns, rows] = [across, down].map((lines) => lines.map((v) => v / 10)) as [number[], number[]];
+    // The picture is as much coarser as the points are farther apart, so its size is what it would be if they were all close.
+    const sizeOf = (lines: number[]) => {
+      const middle = (lines.length - 1) / 2;
+      return ((lines[middle + 1] as number) - (lines[middle] as number)) * (lines.length - 1);
+    };
+    const inside = (lines: number[], v: number) => Math.abs(lineAt(lines, v) - (lines.length - 1) / 2) <= even + 6;
     return {
-      rows,
-      along,
-      find: (x, z) => [share(x, left, right) * (along - 1), share(z, front, back) * (rows - 1)],
+      rows: rows.length,
+      along: columns.length,
+      find: (x, z) => [lineAt(columns, x), lineAt(rows, z)],
       narrow: 0,
-      size: [right - left, front - back],
+      size: [sizeOf(columns), sizeOf(rows)],
+      fine: (x, z) => inside(columns, x) && inside(rows, z),
     };
   }
   if (strip) {
@@ -262,6 +274,18 @@ function formOf({ rings, edge = 0, strip, block }: Notes): Form {
     narrow: first === undefined ? 4 : 1,
     size: [2 * edge, 2 * edge],
   };
+}
+
+/** Between which of some lines a place is, as a number of its own: 2.5 is halfway between the third and the fourth. */
+function lineAt(lines: readonly number[], v: number): number {
+  let [low, high] = [0, lines.length - 1];
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if ((lines[middle] as number) <= v) low = middle;
+    else high = middle;
+  }
+  const [a, b] = [lines[low] as number, lines[high] as number];
+  return low + Math.min(1, Math.max(0, (v - a) / (b - a)));
 }
 
 /** The height of every point. Compression has mixed up their order, so each is found by its place. */
@@ -310,6 +334,28 @@ export function coarse({ land, form: { rows, along, find } }: LandModel, from: n
   return simpler;
 }
 
+/** The faces near the lab, and all others. Both use the same points. */
+function divide({ land, form: { fine } }: LandModel): [near: BufferGeometry, far: BufferGeometry | null] {
+  const { index, attributes } = land.geometry;
+  if (!fine || !index) return [land.geometry, null];
+  const at = new Vector3();
+  const isNear = Array.from({ length: attributes.position?.count ?? 0 }, (_, k) => {
+    at.fromBufferAttribute(attributes.position as BufferAttribute, k).applyMatrix4(land.matrixWorld);
+    return fine(at.x, at.z);
+  });
+  const faces: [number[], number[]] = [[], []];
+  for (let k = 0; k < index.count; k += 3) {
+    const corners = [index.getX(k), index.getX(k + 1), index.getX(k + 2)];
+    faces[corners.every((corner) => isNear[corner]) ? 0 : 1].push(...corners);
+  }
+  return faces.map((some) => {
+    const part = new BufferGeometry();
+    for (const [name, values] of Object.entries(attributes)) part.setAttribute(name, values);
+    part.setIndex(some);
+    return part;
+  }) as [BufferGeometry, BufferGeometry];
+}
+
 /** A picture leaves the graphics card with the material that shows it. */
 function showing<M extends Material>(material: M, picture: Texture): M {
   material.addEventListener('dispose', () => picture.dispose());
@@ -330,6 +376,8 @@ export interface LandWishes {
   simple?: number;
   /** Where a tree may stand. A lab says no where it puts something else. */
   free?: (x: number, z: number) => boolean;
+  /** Light that lies on the ground and can move, such as what gusts do to grass. Its picture is so many metres wide and deep. */
+  light?: { picture: Texture; size: [number, number] };
 }
 
 /** Land from Blender with its lakes and trees. Its colours and the shade of its trees are one picture. */
@@ -338,13 +386,15 @@ export class Land extends Group {
   /** One for each round of a strip. */
   private readonly grounds: Object3D[];
   private onHills: Object3D[] = [];
+  /** Trees with leaves, which bend in the wind, and how they stand without it. */
+  private readonly leafy: { trees: InstancedMesh; still: Float32Array; feet: Float32Array }[] = [];
   private flat = false;
   private readonly heights: Float32Array;
   private readonly form: Form;
 
   constructor(
     model: LandModel,
-    { unit, grass = 0, shadows = false, day = 1, simple = model.look.simple, free = () => true }: LandWishes,
+    { unit, grass = 0, shadows = false, day = 1, simple = model.look.simple, free = () => true, light }: LandWishes,
   ) {
     super();
     const { land, heights, form, notes, look } = model;
@@ -360,18 +410,39 @@ export class Land extends Group {
     const [along, across] = form.size;
     rough.repeat.set(along / wide, across / wide);
     if (form.round) map.wrapS = RepeatWrapping;
+    const [near, far] = divide(model);
+    if (light) {
+      const at = land.geometry.getAttribute('position');
+      const uv = new Float32Array(at.count * 2);
+      const place = new Vector3();
+      for (let k = 0; k < at.count; k++) {
+        place.fromBufferAttribute(at, k).applyMatrix4(land.matrixWorld);
+        uv.set([place.x / light.size[0], place.z / light.size[1]], k * 2);
+      }
+      for (const part of [near, far]) part?.setAttribute('uv1', new BufferAttribute(uv, 2));
+      light.picture.channel = 1;
+    }
     const paint = new MeshLambertMaterial({
       map,
+      lightMap: light?.picture ?? null,
       color: new Color().setScalar(look.light * (0.5 + day / 2)),
       normalMap: rough,
       normalScale: new Vector2(strong, strong),
     });
-    const ground = new Mesh(land.geometry, showing(showing(paint, map), rough));
-    this.grounds = [ground];
-    ground.applyMatrix4(land.matrixWorld.clone().premultiply(new Matrix4().makeScale(1 / unit, 1 / unit, 1 / unit)));
+    const ground = new Mesh(near, showing(showing(paint, map), rough));
     ground.receiveShadow = true;
-    ground.renderOrder = GROUND;
-    this.add(ground);
+    this.grounds = [ground];
+    if (light) showing(paint, light.picture);
+    if (far) {
+      // No relief and no shadows out there. They would cost a lot, and hardly show.
+      const plain = new MeshLambertMaterial({ map, lightMap: paint.lightMap, color: paint.color });
+      this.grounds.push(new Mesh(far, plain));
+    }
+    for (const part of this.grounds) {
+      part.applyMatrix4(land.matrixWorld.clone().premultiply(new Matrix4().makeScale(1 / unit, 1 / unit, 1 / unit)));
+      part.renderOrder = GROUND;
+      this.add(part);
+    }
     if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass));
     const wet = new MeshLambertMaterial({ vertexColors: true });
     for (const lake of notes.lakes) {
@@ -422,6 +493,28 @@ export class Land extends Group {
       position.y = floor + (position.y - floor) * low;
     }
     for (const trees of this.onHills) trees.visible = !flat;
+  }
+
+  /** How strong the light on the ground is, and by which share of its picture it has moved to the left. */
+  shine(strength: number, moved: number): void {
+    for (const { material } of this.grounds as Mesh<BufferGeometry, MeshLambertMaterial>[]) {
+      material.lightMapIntensity = strength;
+      if (material.lightMap) material.lightMap.offset.x = moved % 1;
+    }
+  }
+
+  /** Bends the trees that have leaves. `how` says for a place how far a tree leans to the right for each metre of its height. */
+  bend(how: (x: number, z: number) => number): void {
+    for (const { trees, still, feet } of this.leafy) {
+      const now = trees.instanceMatrix.array;
+      for (let k = 0; k < trees.count; k++) {
+        const at = k * 16;
+        const lean = how(still[at + 12] as number, still[at + 14] as number);
+        for (const c of [0, 4, 8]) now[at + c] = (still[at + c] as number) + lean * (still[at + c + 1] as number);
+        now[at + 12] = (still[at + 12] as number) + lean * ((still[at + 13] as number) - (feet[k] as number));
+      }
+      trees.instanceMatrix.needsUpdate = true;
+    }
   }
 
   /** How high the land is at a place, in scene units. */
@@ -542,6 +635,8 @@ export class Land extends Group {
         parts.push(stems);
       }
       this.add(...parts);
+      const feet = Float32Array.from(list, ([x, z]) => this.height(x, z));
+      for (const trees of parts) this.leafy.push({ trees, still: Float32Array.from(trees.instanceMatrix.array), feet });
       // Hills far away are lower in a flat view, and nothing may float above them.
       if (i === 2) this.onHills.push(...parts);
     }

@@ -330,13 +330,23 @@ export type TurbineParams = {
   wind: number;
   /** Length of a blade, m. */
   blade: number;
+  /** 1 when the wind rises and falls around `wind`, 0 when it blows evenly. */
+  gusts: number;
 };
 export type TurbineState = {
   angle: number;
   turning: number;
+  /** The wind at the blades now, m/s, and how much air has gone by, m. */
+  wind: number;
+  passed: number;
   /** Electric power, W, and energy made, J. */
   power: number;
   made: number;
+  /** The power as a mean over about one gust, W. */
+  mean: number;
+  /** Energy that the blades took out of the wind, and what was lost to rubbing while they ran down, J. */
+  caught: number;
+  lost: number;
   /** Share of the wind's power that it takes, and by which share the wind is slower in its wheel. */
   share: number;
   slowed: number;
@@ -344,24 +354,66 @@ export type TurbineState = {
 /** The share of the wind's power for a speed of the blades' tips, in winds. */
 const shareAt = (tips: number) => Math.max(0, BEST.share * ((2 * tips) / BEST.tips - (tips / BEST.tips) ** 2));
 
+/** How much stronger and weaker the wind gets at most, as a share. */
+const GUST = 0.25;
+/** The same gusts come again after so much air, m. */
+export const GUSTS_AGAIN = 1200;
+/** The gusts lie in the air one behind the other: how many to a round, how strong, and where each kind begins. */
+const LAYERS = [
+  [3, 0.45, 0.4],
+  [4, 0.35, 2.3],
+  [7, 0.2, 5.1],
+] as const;
+/**
+ * How strong the air is that lies `along` metres into the stream, from −1 to 1. The wind carries it past unchanged. So where
+ * the turbine will be in a moment, the gust can already be seen on its way.
+ */
+export function gust(along: number): number {
+  let sum = 0;
+  for (const [many, strong, from] of LAYERS)
+    sum += strong * Math.sin((2 * Math.PI * many * along) / GUSTS_AGAIN + from);
+  return sum;
+}
+
 /** A wind turbine. The wind turns its blades, and a generator holds them back. */
 export class TurbineSolver extends StateSolver<TurbineParams, TurbineState> {
   readonly dt = 1 / 100;
 
   protected begin(): TurbineState {
-    return { angle: 0, turning: 0, power: 0, made: 0, share: 0, slowed: 0 };
+    const wind = this.blowing(0);
+    return {
+      angle: 0,
+      turning: 0,
+      wind,
+      passed: 0,
+      power: 0,
+      made: 0,
+      mean: 0,
+      caught: 0,
+      lost: 0,
+      share: 0,
+      slowed: 0,
+    };
+  }
+  protected override changed(): void {
+    this.s.wind = this.blowing(this.s.passed);
+  }
+  private blowing(passed: number): number {
+    const { wind, gusts } = this.p;
+    return gusts ? wind * (1 + GUST * gust(passed)) : wind;
   }
 
   /** Power of the wind that blows through its wheel, W. */
-  static wind({ wind, blade }: Readonly<TurbineParams>): number {
+  static wind({ wind, blade }: Readonly<Pick<TurbineParams, 'wind' | 'blade'>>): number {
     return 0.5 * AIR * Math.PI * blade ** 2 * wind ** 3;
   }
 
   step(): void {
     const { s, p, dt } = this;
+    const wind = this.blowing(s.passed);
     const area = Math.PI * p.blade ** 2;
-    const all = TurbineSolver.wind(p);
-    const tips = p.wind > 0.1 ? (s.turning * p.blade) / p.wind : 0;
+    const all = TurbineSolver.wind({ wind, blade: p.blade });
+    const tips = wind > 0.1 ? (s.turning * p.blade) / wind : 0;
     const full = FULL * area;
     // Taking power slows the air down: share = 4 a (1 − a)², solved for a with a few steps of Newton.
     const share = all > 0 ? Math.min(shareAt(tips), (full * 1.02) / all) : 0;
@@ -371,18 +423,28 @@ export class TurbineSolver extends StateSolver<TurbineParams, TurbineState> {
     s.slowed = a;
     // Near standstill the wind pushes on the blades, although they take no power yet.
     const twist =
-      s.turning > 0.02
-        ? (share * all) / s.turning
-        : p.wind > 2.5
-          ? (0.45 * (2 / BEST.tips) * all * p.blade) / p.wind
-          : 0;
+      s.turning > 0.02 ? (share * all) / s.turning : wind > 2.5 ? (0.45 * (2 / BEST.tips) * all * p.blade) / wind : 0;
     // The generator takes what keeps the blades at their best speed.
     const best = (0.5 * AIR * area * p.blade ** 3 * BEST.share) / BEST.tips ** 3;
     const hold = Math.min(best * s.turning ** 2, s.turning > 0.01 ? full / s.turning : 0);
     const heavy = 0.06 * AIR * p.blade ** 5;
-    s.turning = Math.max(0, s.turning + ((twist - hold) / heavy) * dt) * (p.wind < 2.5 ? 1 - 0.1 * dt : 1);
+    const before = s.turning;
+    const free = Math.max(0, before + ((twist - hold) / heavy) * dt);
+    s.turning = free * (wind < 2.5 ? 1 - 0.1 * dt : 1);
     s.power = hold * s.turning;
     s.made += s.power * dt;
+    // Work is the push times the way, and on the way the blades turned at a speed between the two.
+    s.caught += twist * ((before + free) / 2) * dt;
+    s.lost += (heavy / 2) * (free ** 2 - s.turning ** 2);
+    s.mean += (s.power - s.mean) * (1 - Math.exp((-p.wind * dt) / 300));
+    s.wind = wind;
+    // The air goes by at the speed that is set. A gust is a part of it that is a little faster.
+    s.passed += p.wind * dt;
     s.angle += s.turning * dt;
+  }
+  /** What was caught and is neither made into power, nor lost, nor in the turning of the blades. */
+  override invariants(): Record<string, number> {
+    const { caught, made, lost, turning } = this.s;
+    return { energy: caught - made - lost - 0.03 * AIR * this.p.blade ** 5 * turning ** 2 };
   }
 }

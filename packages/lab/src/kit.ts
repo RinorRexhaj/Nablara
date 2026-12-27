@@ -208,8 +208,8 @@ export class Kit {
     return this.add(new Lines(most, this.color(role), opacity));
   }
   /** Many thick lines that change. By day they have a white edge, unless they are white. */
-  strokes(most: number, role: Role | Color, width = 2, edge = true): Strokes {
-    const strokes = new Strokes(most, typeof role === 'string' ? this.color(role) : role, width);
+  strokes(most: number, role: Role | Color, width = 2, edge = true, soft = false): Strokes {
+    const strokes = new Strokes(most, typeof role === 'string' ? this.color(role) : role, width, soft);
     this.add(strokes);
     if (edge && this.ground === 'day') this.add(strokes.outline(WHITE, width + 2));
     return strokes;

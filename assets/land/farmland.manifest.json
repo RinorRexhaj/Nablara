@@ -9,18 +9,18 @@
   },
   "glb": {
     "path": "farmland.glb",
-    "maxBytes": 150000
+    "maxBytes": 200000
   },
   "bounds": {
-    "min": [-150, -0.3652, -149.9972],
-    "max": [86, 46.0757, 29.9972],
+    "min": [-1100, -0.9166, -1100],
+    "max": [1100, 60.3669, 1100],
     "tolerance": 0.02
   },
   "budget": {
-    "triangles": 13632,
+    "triangles": 18432,
     "primitives": 1,
     "materials": 1,
-    "textureVramBytes": 9437184
+    "textureVramBytes": 9633792
   },
   "parts": [
     {

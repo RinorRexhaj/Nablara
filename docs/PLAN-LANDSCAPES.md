@@ -1,6 +1,6 @@
 # Plan: landscapes and the second round of notes
 
-**Status: steps 1 to 4 are built, all but the turbine's gusts. The rest is proposed (2026-12-26).** The coaster's valley was the pilot:
+**Status: steps 1 to 4 are built. The rest is proposed (2026-12-26).** The coaster's valley was the pilot:
 the owner looked at it before any other lab got the new land. The plan answers the owner's seven notes of that day. They follow the order
 of the labs' cards, so they are about labs 1, 3, 4, 5, 8, 9 and 10. Lab 2, the compass, got no note.
 
@@ -213,7 +213,7 @@ built), and last the view up close, also built. After each step there is somethi
 
 - **The lamp (S). Built.** The spikes were a drawn star with 16 rays. Instead there is an even glow, brightest at the glass and
   the same in every direction. The lamp already lit the coils and the magnet, and still does.
-- **Wind (M).** Today 260 straight white lines all move alike.
+- **Wind (M). Built 2026-12-27.** Before, 260 straight white lines all moved alike.
   - Long, soft ribbons that swing a little, spread out in front of the blades and turn slowly behind them.
   - **Gusts that count:** the solver lets the wind rise and fall around the value you set, so the blades and the power follow. With
     no gusts it must give the same exact answer as today.
@@ -222,7 +222,7 @@ built), and last the view up close, also built. After each step there is somethi
     ([Nature Communications, 2014](https://www.nature.com/articles/ncomms5216); known from its summary, the paper still has to be
     read). These are only drawn, and the page says so. Two
     sentences there now say "evenly" and "without any whirls", and they change.
-- **The land around it (M). Built.** From Blender too, as the owner asked: the piece of land that the turbine stands on, with worn
+- **The land around it (M). Built, and replaced on 2026-12-27** by open country without cut sides ([PLAN-IMPROVEMENTS.md](PLAN-IMPROVEMENTS.md)). The first one: From Blender too, as the owner asked: the piece of land that the turbine stands on, with worn
   hills, woods, fields, and a stream that widens into a small lake. Before: 304 KB, 26 calls and 56,000 triangles. Now: 507 KB, 32 calls
   and 70,830 triangles, also when it is turned all round (**measured**).
 

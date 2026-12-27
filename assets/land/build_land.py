@@ -18,8 +18,8 @@ WHICH, OUT = sys.argv[sys.argv.index("--") + 1 :][:2]
 OUT = os.path.abspath(OUT)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
-# The land is a disc of `radius`, a strip that starts again after `round`, so that a lab can move it past forever, or a block
-# that is `wide` and has edges.
+# The land is a disc of `radius`, a strip that starts again after `round`, so that a lab can move it past forever, or a
+# square that reaches into the mist, with its points and its picture finest around its `middle`.
 LANDS = {
     # The roller coaster's park. `flat` is the level ground on which it stands: x and z, from and to.
     "valley": {
@@ -85,23 +85,28 @@ LANDS = {
         "level": [],
         "sky": 5,
     },
-    # The piece of land on which the wind turbine stands, at 0, 0. Its lab draws the cut sides, the water and the houses.
+    # The country round the wind turbine, which stands at 0, 0. Its lab draws the water and the houses.
     "farmland": {
         "unit": 2.4,
-        "wide": 236 / 2.4,
-        "left": -150 / 2.4,
-        "from": 30 / 2.4,
-        "to": -150 / 2.4,
-        "strip": (96, 72, 1.0),
-        "picture": (1536, 1152),
-        "quality": 60,
+        "reach": 1100 / 2.4,  # to each side, farther than anyone can see through the mist
+        # Around this middle, points and picture are even and fine for `even` to each side. From there on they get coarser.
+        "middle": (-20 / 2.4, -20 / 2.4),
+        "even": 126 / 2.4,
+        "cells": (96, 30),  # to each side together, and how many of them are even
+        "grid": 1280,
+        "picture": (1344, 1344),
+        "quality": 36,
         "floor": 0.0,
-        # In metres: x, z and half its width. It widens into a small lake, and falls over the right edge.
+        # In metres: x, z and half its width. It comes out of the woods, widens into a small lake, and runs off into the mist.
         "river": [
-            (-66, -160, 3.4), (-60, -146, 3.4), (-46, -124, 3.6), (-18, -108, 3.8), (4, -88, 4.2), (20, -72, 9),
-            (36, -60, 14), (52, -50, 9), (66, -43, 4.4), (86, -41, 4.2), (98, -41, 4.2),
+            (-112, -262, 0.2), (-100, -236, 1.4), (-84, -204, 2.6), (-66, -160, 3.4), (-46, -124, 3.6), (-18, -108, 3.8),
+            (4, -88, 4.2), (20, -72, 9), (36, -60, 14), (52, -50, 9), (68, -42, 4.6), (92, -30, 4.6), (116, -6, 4.8),
+            (126, 28, 5), (142, 64, 5.4), (184, 92, 5.6), (240, 104, 6), (310, 138, 6), (390, 200, 7), (500, 270, 8),
+            (650, 330, 9), (830, 430, 10), (1010, 520, 12), (1120, 560, 12),
         ],
-        "track": [(-150, -2), (-108, 0), (-84, -4), (-60, 5), (-30, 11), (-4, 5)],
+        "track": [
+            (-1110, -80), (-700, -30), (-420, -50), (-250, -16), (-150, -2), (-108, 0), (-84, -4), (-60, 5), (-30, 11), (-4, 5),
+        ],
         "village": (-98, -10, 50, 32),  # middle x and z, half its length and width, all in metres
         "deep": 0.0,
         "water": 0.0,
@@ -111,15 +116,16 @@ LANDS = {
 }
 PLACE = LANDS[WHICH]
 UNIT, FLOOR, ROUND = PLACE["unit"], PLACE["floor"], PLACE.get("round")
-WIDE = ROUND or PLACE.get("wide")
+REACH = PLACE.get("reach")
+WIDE = ROUND or (2 * REACH if REACH else None)
 if WIDE:
     # Everything on a strip is worked out for one round. The column after the last one is the first one again.
-    FRONT, BACK = PLACE["from"], PLACE["to"]
-    COLUMNS, PICTURE = 384, PLACE.get("picture", (1024, 512))
+    FRONT, BACK = (REACH, -REACH) if REACH else (PLACE["from"], PLACE["to"])
+    COLUMNS, PICTURE = PLACE.get("grid", 384), PLACE.get("picture", (1024, 512))
     CELL = WIDE / (COLUMNS if ROUND else COLUMNS - 1)
     LINES = round((FRONT - BACK) / CELL) + 1
     LINE = (FRONT - BACK) / (LINES - 1)  # how far apart the lines are, which is nearly a cell
-    LEFT, TOP = PLACE.get("left", -WIDE / 2), BACK
+    LEFT, TOP = -WIDE / 2, BACK
 else:
     RADIUS = PLACE["radius"]
     EDGE = RADIUS + PLACE["margin"]  # the square that everything is worked out on reaches a little farther
@@ -221,6 +227,32 @@ def rain(height, where, turns=28):
     return height, steep, np.log1p(water) / np.log1p(water).max()
 
 
+def axis(middle):
+    """Where the lines of a square are: evenly near the middle, and each a little farther than the last from there on."""
+    many, even = PLACE["cells"]
+    step, sides = PLACE["even"] / even, []
+    for far in (REACH + middle, REACH - middle):
+        low, high = 1.0, 2.0
+        for _ in range(60):
+            grow = (low + high) / 2
+            low, high = (low, grow) if PLACE["even"] + step * sum(grow**k for k in range(1, many // 2 - even + 1)) > far else (grow, high)
+        steps = [step] * even + [step * grow**k for k in range(1, many // 2 - even + 1)]
+        sides.append(np.cumsum(steps))
+    return np.concatenate((middle - sides[0][::-1], [middle], middle + sides[1]))
+
+
+if REACH:
+    # Rounded like the notes, so that the page finds every point where it is.
+    ACROSS, DOWN = (np.round(axis(middle) * UNIT, 1) / UNIT for middle in PLACE["middle"])
+    ACROSS[[0, -1]] = DOWN[[0, -1]] = -REACH, REACH
+
+
+def places(line, many, middle=False):
+    """`many` places along one side of the picture of a square, or the middles of as many dots."""
+    share = (np.arange(many) + 0.5) / many if middle else np.arange(many) / (many - 1)
+    return np.interp(share * (len(line) - 1), np.arange(len(line)), line)
+
+
 LAKES = [*([PLACE["lake"]] if "lake" in PLACE else []), *PLACE.get("more_lakes", [])]
 mx, mz, long, wide = LAKES[0] if LAKES else (0, 0, 1, 1)
 DEEP, WATER = PLACE["deep"], PLACE["water"]
@@ -305,7 +337,18 @@ def along(points, many=160):
 
 def to_line(x, z, line):
     """How far a place is from a line of points, all in units."""
-    return np.min([np.hypot(x - a, z - b) for a, b in line[:, :2]], axis=0)
+    far = np.inf
+    for a, b in line[:, :2]:
+        far = np.minimum(far, np.hypot(x - a, z - b))
+    return far
+
+
+def to_river(x, z):
+    """How far a place is from the water, in units, and less than 0 in it."""
+    off = np.inf
+    for a, _, b, half in river:
+        off = np.minimum(off, np.hypot(x - a, z - b) - half)
+    return off
 
 
 def in_village(x, z):
@@ -318,7 +361,7 @@ river = []  # x, the level of the water, z, and half its width
 
 
 def raise_farmland():
-    """Level by the turbine, the village and the cable in front, and hills behind that a stream has cut."""
+    """Level by the turbine and the village, hills behind that a stream has cut, and rolling land all round."""
     x, z = X * UNIT, Z * UNIT
     crest = 1 - np.abs(2 * waves(X / 30 + 3, Z / 30 + 8, 265, 4) - 1)
     back, right = smooth((-z - 34) / 100), smooth((x - 34) / 50) * smooth((-z - 52) / 50)
@@ -326,29 +369,31 @@ def raise_farmland():
     raw = calm * (5 * waves(X / 15, Z / 15, 275, 3) - 1.6 + 3 * smooth((x - 20) / 60))
     raw += back * (5 + 31 * crest**1.7 * (0.45 + waves(X / 19, Z / 19, 285, 3))) + 9 * right
     raw += 9 * smooth((-x - 118) / 34) * smooth((-z - 20) / 50)
+    # No hill far away reaches as high as the lowest place of the camera, which is 78 m up.
+    raw += smooth((np.hypot(x, z) - 260) / 420) * 34 * crest**1.4 * waves(X / 60, Z / 60, 291, 3) * (1 - 0.6 * back)
     level = smooth((1.5 - in_village(X, Z)) / 0.6)
     raw = raw + (1.2 - 0.02 * z - raw) * level
     ground, steep, wet = rain(raw / UNIT, calm * (1 - level) * smooth((back * 3 + right) * 2), 24)
     # The water never runs up, and in the lake it stands level.
-    line = along(PLACE["river"]) / UNIT
+    line = along(PLACE["river"], 210) / UNIT
     high = read(ground, line[:, 0], line[:, 1])
     high = np.convolve(np.pad(high, 8, "edge"), np.ones(17) / 17, "valid")
     high = np.minimum.accumulate(high) - 0.9 / UNIT
-    pool = np.flatnonzero(line[:, 2] * UNIT > 6)
+    pool = np.flatnonzero((line[:, 2] * UNIT > 6) & (line[:, 0] * UNIT < 66))
     high[pool[0] : pool[-1] + 1] = high[pool].min()
     # Above the lake it runs down steeply, but it never falls.
     steps = np.hypot(np.diff(line[:, 0]), np.diff(line[:, 1]))
     for k in range(pool[0] - 1, -1, -1):
-        high[k] = np.clip(high[k], high[k + 1], high[k + 1] + 0.26 * steps[k])
+        high[k] = np.clip(high[k], high[k + 1], high[k + 1] + (0.1 if REACH else 0.26) * steps[k])
     # How far each place is from the edge of the water, and the level of the water there. It has a bed, and banks.
-    shore = np.array([np.hypot(X - a, Z - b) - half for a, b, half in line])
-    off = shore.min(0)
-    near = np.exp((off - shore) / 1.2)
-    level_there = (near * high[:, None, None]).sum(0) / near.sum(0)
-    off = off * UNIT
+    river.extend(np.column_stack((line[:, 0], high, line[:, 1], line[:, 2])).tolist())
+    off, total, level_there = to_river(X, Z), 0, 0
+    for a, y, b, half in river:
+        near = np.exp((off - np.hypot(X - a, Z - b) + half) / 1.2)
+        total, level_there = total + near, level_there + near * y
+    level_there, off = level_there / total, off * UNIT
     bank = level_there + np.clip(0.42 * off, -2.4, 9) / UNIT
     ground = ground + (bank - ground) * smooth((17 - off) / 15)
-    river.extend(np.column_stack((line[:, 0], high, line[:, 1], line[:, 2])).tolist())
     return ground, steep, wet
 
 
@@ -474,33 +519,40 @@ def tilled(x, z):
     ]
     share = np.clip((np.max(inside, axis=0) + 7 * noise(x, z, 9, 321, 2) - 3) / 1.2, 0, 1)
     share = share * np.clip((read(off_river, x, z) - 9) / 1.5, 0, 1) * np.clip((in_village(x, z) - 1.02) * 20, 0, 1)
+    # And here and there in all the country around them.
+    around = smooth((np.hypot(x, z) * UNIT - 120) / 40) * np.clip((noise(x, z, 60, 331, 2) - 0.44) * 12, 0, 1)
+    share = np.maximum(share, around * np.clip((0.3 - read(steep, x, z)) * 8, 0, 1) * np.clip((read(off_river, x, z) - 9) / 1.5, 0, 1))
     share = share * np.clip((np.hypot(x, z) * UNIT - 24) / 2, 0, 1) * np.clip((to_line(x, z, track) * UNIT - 4) / 1.5, 0, 1)
     return share, *plots(u / UNIT, v / UNIT, 7.0, 11.0)
 
 
 if WHICH == "farmland":
-    line = np.array(river)
-    off_river = np.min([np.hypot(X - a, Z - b) - half for a, _, b, half in river], axis=0) * UNIT
-    track = along(PLACE["track"]) / UNIT
+    off_river = to_river(X, Z) * UNIT
+    track = along(PLACE["track"], 300) / UNIT
 
 
 def plant_farmland():
     """Trees with leaves by the water and the houses, bushes between the fields, and woods on the hills."""
-    many = np.arange(7000)
-    x, z = LEFT + 2 + (WIDE - 4) * scatter(many, 601), BACK + 2 + (FRONT - BACK - 3.4) * scatter(many, 602)
+    many = np.arange(24000)
+    # The first ones stand near the turbine, and the others all over the country.
+    near = many < 11000
+    size = np.where(near, 290, 1300) / UNIT  # what stands farther away is hidden by the mist
+    x, z = (np.where(near, -10 / UNIT, 0) + size * (scatter(many, 601) - 0.5), size * (scatter(many, 602) - 0.5))
     off, share = read(off_river, x, z), scatter(many, 603)
     fields, _, border = tilled(x, z)
-    houses, wood = in_village(x, z), noise(x, z, 13, 611, 3)
+    houses, wood = in_village(x, z), np.where(near, noise(x, z, 13, 611, 3), noise(x, z, 34, 621, 4))
     lakeside = (off < 22) & (x * UNIT > 2) & (x * UNIT < 64) & (z * UNIT > -86 + 0.75 * x * UNIT)  # nothing hides the lake
     free = (off > 3.4) & ~lakeside & (np.hypot(x, z) * UNIT > 22) & (to_line(x, z, track) * UNIT > 5) & (houses > 1.2)
     hedges = free & (fields > 0.9) & (border < 0.3)
     free = free & (fields < 0.05)
-    river_side = free & (off < 11) & (scatter(many, 604) > 0.7)
-    garden = free & (houses < 1.6) & (scatter(many, 605) > 0.8)
-    woods = free & (off > 7) & (z * UNIT < -34) & (wood > 0.47) & (read(steep, x, z) < 1.1)
-    alone = free & (scatter(many, 606) > 0.992)
+    river_side = free & near & (off < 11) & (scatter(many, 604) > 0.8)
+    garden = free & near & (houses < 1.6) & (scatter(many, 605) > 0.8)
+    woods = free & near & (off > 7) & (z * UNIT < -34) & (wood > 0.47) & (read(steep, x, z) < 1.1)
+    far = free & ~near & (np.hypot(x, z) * UNIT > 140) & (off > 9) & (wood > 0.61) & (read(steep, x, z) < 1.1)
+    alone = free & near & (scatter(many, 606) > 0.9945)
     grove = 0
-    for some, apart, low, more in ((river_side | garden | alone, 9, 8.5, 5), (woods, 6.6, 8, 5.5), (hedges, 3.4, 1.8, 1.9)):
+    kinds = ((river_side | garden | alone, 9, 8.5, 5), (woods, 6.6, 8, 5.5), (hedges & near, 3.4, 1.8, 1.9), (far, 11, 10, 6))
+    for some, apart, low, more in kinds:
         for i in np.flatnonzero(some).tolist():
             if not any(math.hypot(a - x[i], b - z[i]) * UNIT < apart for a, b, _ in trees):
                 trees.append((float(x[i]), float(z[i]), (low + more * float(share[i])) / UNIT))
@@ -536,17 +588,22 @@ def shade():
     """How much sky each place sees, with the woods standing on the land."""
     # A strip has its first column again at the end, and a copy of itself on each side that throws shade on it.
     many = COLUMNS + 1 if ROUND else COLUMNS
-    points = [
+    points = [] if REACH else [
         (float(LEFT + CELL * i if ROUND else X[j, i]), float(-Z[j, i % COLUMNS]), float(land[j, i % COLUMNS]))
         for j in range(LINES)
         for i in range(many)
     ]
+    lines = LINES
+    if REACH:
+        many = lines = PICTURE[0] // 3
+        x, z = np.meshgrid(places(ACROSS, many), places(DOWN, lines))
+        points = np.column_stack((x.ravel(), -z.ravel(), read(land, x, z).ravel())).tolist()
     faces = [
         (j * many + i, (j + 1) * many + i, (j + 1) * many + i + 1, j * many + i + 1)
-        for j in range(LINES - 1)
+        for j in range(lines - 1)
         for i in range(many - 1)
     ]
-    uvs = [(i / (many - 1), 1 - j / (LINES - 1)) for j in range(LINES) for i in range(many)]
+    uvs = [(i / (many - 1), 1 - j / (lines - 1)) for j in range(lines) for i in range(many)]
     fine = add("fine", points, faces, uvs)
     copies = (0, -ROUND, ROUND) if ROUND else (0,)
     for off in copies[1:]:
@@ -632,7 +689,9 @@ def tended(x, z, high, slope, wetness, shore, broad, rough, fine):
     share, crop, border = tilled(x, z)
     crops = np.array([color(code) for code in CROPS])[np.minimum((crop * len(CROPS)).astype(int), len(CROPS) - 1)]
     across = np.where(crop * 57 % 1 > 0.5, 0.94 * x - 0.34 * z, 0.94 * z + 0.34 * x)
-    rows = 0.94 + 0.12 * (np.sin(2 * np.pi * across / 0.75) > 0)
+    # The furrows end where the picture gets too coarse for them.
+    furrows = np.clip((180 - np.hypot(x, z) * UNIT) / 40, 0, 1)
+    rows = 1 + 0.12 * furrows * ((np.sin(2 * np.pi * across / 0.75) > 0) - 0.5)
     out = mix(out, crops * rows[..., None] * (0.92 + 0.16 * rough)[..., None], share)
     out = mix(out, color("#46692f"), share * np.clip((0.3 - border) * 8, 0, 1))
     out = mix(out, color("#456f30"), np.clip((8 + 5 * rough - off) / 4, 0, 1) * 0.75)
@@ -648,15 +707,16 @@ def paint(sky, path):
     if WIDE:
         # Twice as fine as it ships. The middle of each dot is a place, so the last column goes on into the first.
         many, lines = 2 * PICTURE[0], 2 * PICTURE[1]
-        x, z = np.meshgrid(
-            LEFT + (np.arange(many) + 0.5) * WIDE / many, BACK + (np.arange(lines) + 0.5) * (FRONT - BACK) / lines
-        )
+        across, below = LEFT + (np.arange(many) + 0.5) * WIDE / many, BACK + (np.arange(lines) + 0.5) * (FRONT - BACK) / lines
+        if REACH:
+            across, below = places(ACROSS, many, True), places(DOWN, lines, True)
+        x, z = np.meshgrid(across, below)
         high = read(land, x, z) - FLOOR
-        down = np.gradient(high, (FRONT - BACK) / lines, axis=0)
+        down = np.gradient(high, below if REACH else (FRONT - BACK) / lines, axis=0)
         if ROUND:
             right = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / (2 * ROUND / many)
         else:
-            right = np.gradient(high, WIDE / many, axis=1)
+            right = np.gradient(high, across, axis=1)
         sky = sky.repeat(2, 0).repeat(2, 1)
     else:
         fine = np.linspace(-EDGE, EDGE, PICTURE[0])
@@ -665,6 +725,10 @@ def paint(sky, path):
         down, right = np.gradient(high, 2 * EDGE / PICTURE[0])
     slope, wetness, shore = np.hypot(down, right), read(wet, x, z), read(lake, x, z)
     broad, rough, fine_ = noise(x, z, 5, 41), noise(x, z, 0.8, 47, 3), noise(x, z, 0.25, 53, 2)
+    if REACH:
+        # Where a dot of the picture is wider than the smallest patches, it would only show random dots.
+        dot = 2 * np.maximum(np.gradient(x, axis=1), np.gradient(z, axis=0))
+        rough, fine_ = (0.5 + (some - 0.5) * np.clip(1.6 - dot / size, 0, 1) for some, size in ((rough, 0.5), (fine_, 0.2)))
     out = {"valley": green, "alps": white, "country": farmed, "highland": farmed, "farmland": tended}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
     light = np.clip(1 - (right * 0.22 - down * 0.12), 0.7, 1.25)
     sky = np.clip(sky, 0, 1)[..., None]
@@ -702,7 +766,17 @@ for made in list(bpy.context.scene.collection.all_objects):
 
 # The land as it ships. A disc has rings around the middle, and a strip has rows. They are close together where people look.
 points, faces, uvs = [], [], []
-if WIDE:
+if REACH:
+    ALONG, ROWS = len(ACROSS) - 1, len(DOWN)
+    for j, z in enumerate(DOWN.tolist()):
+        for i, x in enumerate(ACROSS.tolist()):
+            points.append((x * UNIT, -z * UNIT, float(read(land, x, z)) * UNIT))
+            uvs.append((i / ALONG, 1 - j / (ROWS - 1)))
+    for j in range(ROWS - 1):
+        for i in range(ALONG):
+            k = j * (ALONG + 1) + i
+            faces.append((k, k + ALONG + 1, k + ALONG + 2, k + 1))
+elif WIDE:
     ALONG, ROWS, CLOSER = PLACE["strip"]
     for j in range(ROWS):
         z = FRONT + (BACK - FRONT) * (j / (ROWS - 1)) ** CLOSER
@@ -763,7 +837,8 @@ with open(OUT.replace(".glb", ".source.json"), "w", encoding="utf-8") as file:
     file.write("\n")
 tenths = lambda *values: [round(value * UNIT * 10) for value in values]
 if WHICH == "farmland":
-    form = {"block": [ROWS, ALONG + 1, LEFT * UNIT, (LEFT + WIDE) * UNIT, FRONT * UNIT, BACK * UNIT]}
+    # Where the lines of its points are, in tenths of a metre, and how many of them on each side are close together.
+    form = {"across": tenths(*ACROSS), "down": tenths(*DOWN), "even": PLACE["cells"][1]}
 elif WIDE:
     form = {"strip": [ROWS, ALONG, CLOSER, ROUND * UNIT, FRONT * UNIT, BACK * UNIT]}
 else:

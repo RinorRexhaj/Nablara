@@ -1,5 +1,8 @@
 import { lab, part } from '@nablara/lab/define';
-import { AIR, CRANK, CrankSolver, TurbineSolver } from '@nablara/sim/magnets';
+import { AIR, CRANK, CrankSolver, type TurbineParams, TurbineSolver, type TurbineState } from '@nablara/sim/magnets';
+
+/** The power that counts for a goal: in gusts the mean, so that a single one isn't enough. */
+const steady = (s: TurbineState, p: TurbineParams) => (p.gusts ? s.mean : s.power);
 
 const watts = (power: number) =>
   power < 1e6 ? `${Math.round(power / 1e4) * 10} kW` : `${(power / 1e6).toFixed(1)} MW`;
@@ -129,7 +132,7 @@ export default lab({
     place: 'A wind turbine',
     day: true,
     solver: () => new TurbineSolver(),
-    start: { wind: 6, blade: 30 },
+    start: { wind: 6, blade: 30, gusts: 1 },
     controls: [
       {
         kind: 'slider',
@@ -152,6 +155,16 @@ export default lab({
         ends: ['Short', 'Long'],
         unit: 'm',
       },
+      {
+        kind: 'choice',
+        key: 'gusts',
+        label: 'The wind blows',
+        options: [
+          { value: 1, text: 'In gusts' },
+          { value: 0, text: 'Evenly' },
+        ],
+        live: true,
+      },
     ],
     pace: 4,
     stepTime: 1,
@@ -161,36 +174,49 @@ export default lab({
         text: 'Make 5 megawatts',
         praise:
           'Twice the wind gives eight times the power, and twice the blade gives four times. So turbines grow, and go out to sea.',
-        reached: (s) => s.power > 5e6,
+        reached: (s, p) => steady(s, p) > 5e6,
         by: [{ wind: 13, blade: 70 }],
       },
       {
         text: 'Make half a megawatt out of a weak wind of 6 metres a second',
         praise: 'Long blades catch the wind of a huge circle. That is worth more than any trick with their shape.',
-        reached: (s, p) => p.wind <= 6 && s.power > 0.5e6,
+        reached: (s, p) => p.wind <= 6 && steady(s, p) > 0.5e6,
         by: [{ wind: 6, blade: 60 }],
       },
     ],
     say: (s, p) => {
       if (p.wind < 3) return 'There is too little wind. The turbine stands and waits.';
-      const caught = s.power / (Math.PI * p.blade ** 2);
+      const caught = steady(s, p) / (Math.PI * p.blade ** 2);
+      // In gusts the sentence stays the same while they come and go.
+      if (p.gusts && caught <= 380) {
+        if ((s.turning * p.blade) / p.wind < 4.5) return 'The wind sets the heavy blades turning. That takes a while.';
+        return p.blade < 50
+          ? 'Watch a gust come over the grass. When it gets to the blades, the power rises.'
+          : 'Gusts come and go. Blades this long and heavy hardly turn faster, but the power still changes.';
+      }
       if (caught < 380 && s.share < 0.4) return 'The wind sets the heavy blades turning. That takes a while.';
       if (caught > 380)
         return 'The wind is stronger than it needs. It turns its blades a little out of the wind, or it would break.';
       return 'The blades slow the wind down, and take almost half of its energy.';
     },
     readouts: [
+      { label: 'Wind now', value: (s) => `${s.wind.toFixed(1)} m/s` },
       { label: 'Power', value: (s) => watts(s.power) },
       { label: 'Tips of the blades', value: (s, p) => `${Math.round((s.turning * p.blade * 3.6) / 10) * 10} km/h` },
-      { label: 'It takes', value: (s) => `${Math.round(s.share * 100)}% of the wind’s energy` },
     ],
     formula: {
       line: '{power} = ½ · {air} · {circle} · {wind}³ · {share}',
       terms: {
-        power: { word: 'power', sign: 'P', value: (s, p) => s.share * TurbineSolver.wind(p), unit: 'MW', size: 1e6 },
+        power: {
+          word: 'power',
+          sign: 'P',
+          value: (s, p) => s.share * TurbineSolver.wind({ wind: s.wind, blade: p.blade }),
+          unit: 'MW',
+          size: 1e6,
+        },
         air: { word: 'air', sign: 'ρ', value: () => AIR, unit: 'kg/m³' },
         circle: { word: 'circle', sign: 'A', value: (_, p) => Math.PI * p.blade ** 2, unit: 'm²' },
-        wind: { word: 'wind', sign: 'v', value: (_, p) => p.wind, unit: 'm/s' },
+        wind: { word: 'wind', sign: 'v', value: (s) => s.wind, unit: 'm/s' },
         share: { word: 'share', sign: 'C', value: (s) => s.share },
       },
     },
@@ -199,16 +225,17 @@ export default lab({
       { mark: 'pane', color: '#ffd257', text: 'Power for about 240 homes' },
     ],
     views: [
-      { name: '3D', from: [1.15, 0.5, 1.75], fit: [3.7, 2.85] },
-      { name: 'From the front', from: [1, 0, 0.001], fit: [3.1, 2.8], flat: true },
+      { name: '3D', from: [1.15, 0.5, 1.75], fit: [3.2, 2.85] },
+      { name: 'From the front', from: [1, 0.12, 0.001], fit: [3.1, 2.8] },
     ],
     middle: [-0.4, 1.95, 0],
+    farthest: 13,
     unseen:
-      'A wind turbine on a piece of green land, with wooded hills, fields, a stream with a small lake, and a village. The air behind its blades is slower than in front, because the blades have taken energy out of it. The more power it makes, the more windows light up.',
+      'A wind turbine in green country, with wooded hills, fields, a river with a small lake, and a village. Gusts run over the grass and bend the trees. The air behind its blades is slower than in front, because the blades have taken energy out of it. The more power it makes, the more windows light up.',
     simplified: [
       'It takes 45% of the wind’s energy at best. That is what good real ones reach.',
-      'Its blades always face the wind, and the wind blows evenly from the ground up.',
-      'The air spreads out behind the blades here, as it does in truth, but without any whirls.',
+      'Its blades always face the wind, and the wind is as strong near the ground as high up. Its gusts come again after 1.2 km of air.',
+      'Where the air goes, and how it turns behind the blades, is worked out. The whirls from their tips, the river, and how grass and trees move are only drawn.',
       'The houses are drawn larger than they are. One lit window stands for the power that about 240 homes use on average in Europe.',
     ],
     rule: [
@@ -216,7 +243,7 @@ export default lab({
       '= *P* = ½ ρ *A* *v*³ · *share*',
       'Nobody can take all of it: then the air would stand still behind the blades, and no new air could come. The limit is 59%.',
     ],
-    picture: { seconds: 11, set: { wind: 11, blade: 60 } },
+    picture: { seconds: 45, set: { wind: 11, blade: 60 } },
     scene: async () => {
       const [{ world }, land] = await Promise.all([
         import('./world.ts'),

@@ -13,7 +13,7 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 | 1 | Quick fixes: the car's motor and front wheels, the plane's gaps and lightning, the free kick's net. *Built 2026-12-27* | go on |
 | 2 | The car as a trial: light, filmic colours, surfaces, darker corners, the detailed car. One picture after each. *Built 2026-12-27* | **stop for the owner** |
 | 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal. *Built 2026-12-27* | **stop for the owner** |
-| 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls | go on |
+| 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls. *Built 2026-12-27, but slower than allowed* | the owner chooses |
 | 5 | Space station: a detailed station, and its wheels inside it | go on |
 | 6 | Earth: terrain and city lights. The owner is asked before any download | go on |
 | 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"* | go on |
@@ -130,6 +130,24 @@ is compared with the old flight.
 - **Kick:** it changes with aim, height, speed and spin. The skin under the hems of the clothes is tucked in further, because it came through the cloth when the hips
   and knees bent that far. The skater wears the same clothes.
 - **Not good enough yet:** the face doesn't move, and the kicker shows nothing when the ball misses. The close-up is more than 10% slower with a graphics chip.
+
+**Step 4, the wind turbine** (**measured** 2026-12-27, in turns with the old page).
+
+| | Before | Now |
+| --- | --- | --- |
+| Download | 511 KB | 580 KB |
+| Draw calls | 32 | 36 |
+| Triangles, with shadows | 70,830 | 84,972 |
+| Pictures in memory | 16.7 MB | 18.8 MB |
+| Without a chip | 28.2 ms | 43.1 ms (**53% slower**) |
+| With a chip | 1.6 ms | 2.1 ms (**35% slower**) |
+
+- **Why it is slower:** before, half of the picture was empty sky. Now it is land, trees and mist. Without a chip, the first version took 49 ms. Of these, the leaves took 8,
+  the far trees 6, the ribbons and whirls 6, and the shadows 4. All of them got simpler since. The free kick (47 ms) and the coaster (50 ms) are slower still.
+- **River:** it runs fast where it is narrow and slowly where it is wide, because as much water passes everywhere. Threads of light run with the current, and waves a
+  little slower.
+- **Wind:** a ribbon is the way that its air goes in six seconds, so it is shorter behind the blades. How far the air turns there is worked out from what the blades take.
+- **Not good enough yet:** the trees in the mist stand still, and the shadows of trees don't sway with them.
 
 ## How each item is checked
 

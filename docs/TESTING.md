@@ -107,6 +107,11 @@ as it is in the list.
   moves along the aim. Until 1.4 seconds after it no shoe slides, none sinks more than 12 mm into the grass, and no leg is torn from its foot.
 - A moment that is shown slowly ends by itself or when it is skipped, comes back in the next run, and never comes with motion turned off.
 
+- Without gusts the wind turbine gives the numbers from before there were any, bit for bit. After a change of the wind its blades catch up as the exact
+  answer says, within 0.02%. In long gusts the mean power is that of the mean third power of the wind, within 1%. No energy is lost.
+- In `generator` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the limits. No hill reaches the
+  lowest place of the camera.
+
 ## Visual gates
 
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An

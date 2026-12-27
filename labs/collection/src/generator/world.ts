@@ -1,7 +1,7 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { LandModel } from '@nablara/scene/land';
-import { PAINT, person, scatter } from '@nablara/scene/pieces';
-import type { TurbineParams, TurbineState } from '@nablara/sim/magnets';
+import { PAINT, person } from '@nablara/scene/pieces';
+import { GUSTS_AGAIN, gust, type TurbineParams, type TurbineState } from '@nablara/sim/magnets';
 import {
   CapsuleGeometry,
   Color,
@@ -15,36 +15,41 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { plate } from '../shared/shapes.ts';
 import { WINDOW } from './index.ts';
-import { around, land } from './land.ts';
+import { around, country, MIST } from './land.ts';
+import { PIECES_OF_AIR, Wind } from './wind.ts';
 
 /** One scene unit is 40 m. The wind blows from the right, toward −x. */
 const UNIT = 40;
-const AIR = 260;
 const SPARKS = 26;
 
 /** Without `model` a simpler land is drawn. */
 export const world =
   (model: LandModel | null): SceneMaker<TurbineParams, TurbineState> =>
   (kit) => {
-    kit.daylight({
+    const sun = kit.daylight({
       sun: [3, 5, 4],
       middle: [-0.5, 1.6, -0.4],
       reach: 4.2,
-      clear: 60,
-      gone: 90,
+      clear: 9,
+      gone: MIST,
       low: new Color('#9fcbe4'),
       high: new Color('#3d82c4'),
     });
+    // Only the blades move, and nobody sees that their shadow does so in every second picture.
+    sun.shadow.autoUpdate = false;
+    let odd = false;
     kit.add(around());
     // Everything that is measured in metres.
     const place = kit.add(new Group());
     place.scale.setScalar(1 / UNIT);
-    const { all, houses, height, way } = land(model);
+    const { all, land, river, houses, height, way } = country(model);
     const figure = kit.solid({ ink: person() }, { edge: null });
     figure.position.set(11, height(11, 14), 14);
     place.add(all, figure);
-    // Where the power runs under the ground.
-    const sparks = kit.dots(SPARKS, 0.1, new Color('#ffd257'));
+    const wire = kit.curve(48, new Color('#33393f'), 1.5);
+    const points = way.getSpacedPoints(48).flatMap((p) => p.divideScalar(UNIT).toArray());
+    wire.through(points);
+    const sparks = kit.dots(SPARKS, 0.08, new Color('#ffd257'));
     const spot = new Vector3();
 
     const white = new MeshLambertMaterial({ color: PAINT });
@@ -78,17 +83,12 @@ export const world =
     wheel.add(blades, new Mesh(new SphereGeometry(0.05, 20, 14), grey));
     for (const part of [tower, ...head.children, ...wheel.children]) part.castShadow = part.receiveShadow = true;
 
-    const air = kit.strokes(AIR, new Color(0xffffff), 1.5, false);
-    /** For each puff of air: how far along it is, as time at the speed of the wind, and where in the stream. */
-    const puffs = Array.from({ length: AIR }, (_, i) => ({
-      from: scatter(i, 1) * 9,
-      r: Math.sqrt(scatter(i, 2)),
-      turn: scatter(i, 5) * 2 * Math.PI,
-    }));
-    let [gone, last, run] = [0, 0, 0];
+    const wind = new Wind(kit.strokes(PIECES_OF_AIR, new Color(0xffffff), 2.8, false, true), UNIT);
+    let [last, run] = [0, 0];
     return {
       begin() {
-        gone = last = run = 0;
+        last = run = 0;
+        wind.begin();
       },
       draw(s, p, time) {
         const long = p.blade / UNIT;
@@ -97,28 +97,26 @@ export const world =
         head.position.y = high;
         wheel.rotation.x = -s.angle;
         blades.scale.set(1, long, long);
+        odd = !odd;
+        if (odd) sun.shadow.needsUpdate = true;
         const passed = Math.max(0, time - last);
         last = time;
-        gone += (passed * p.wind) / UNIT / 3;
-        // The stream gets slower and wider as it passes the wheel: speed 1, 1 − a, 1 − 2a, and always as much air.
-        air.wipe();
-        for (const { from, r, turn } of puffs) {
-          const x = 4.2 - ((from + gone) % 9);
-          const near = 0.5 * (1 - Math.tanh((x - 0.16) / (0.9 * long)));
-          const speed = 1 - 2 * s.slowed * near;
-          const wide = long * Math.sqrt((1 - s.slowed) / speed) * r;
-          const [y, z] = [high + wide * Math.cos(turn), wide * Math.sin(turn)];
-          const streak = p.wind * speed * 0.03;
-          if (streak > 0 && y > 0.12) air.line(x, y, z, x - streak, y, z);
-        }
-        air.done();
+        wind.draw(s, p, high);
+        river.flow(time);
+        // The gust that the grass and the trees show is the one that the blades will feel.
+        land?.shine(p.gusts ? 2.6 * Math.min(1, p.wind / 8) : 0, s.passed / GUSTS_AGAIN);
+        const push = Math.min(1, p.wind / 16);
+        land?.bend((x, z) => {
+          const strong = p.gusts ? 1 + 0.9 * gust(s.passed + x) : 1;
+          return -push * strong * (0.13 + 0.035 * Math.sin(1.4 * time + 0.09 * x + 0.23 * z));
+        });
         houses.light(s.power / WINDOW);
         // The more power, the more of it is on its way.
         const many = Math.min(SPARKS, Math.ceil((s.power / 8e6) * SPARKS));
         run += passed * 0.018;
         for (let i = 0; i < many; i++) {
           way.getPointAt((i / many + run) % 1, spot).divideScalar(UNIT);
-          sparks.put(i, spot.x, spot.y, spot.z + 0.05);
+          sparks.put(i, spot.x, spot.y, spot.z);
         }
         sparks.show(many);
       },
