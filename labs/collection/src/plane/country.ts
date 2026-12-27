@@ -1,7 +1,8 @@
-import { coarse, Land, type LandModel, plants } from '@nablara/scene/land';
+import { coarse, Land, type LandModel, plants, STORM, Water } from '@nablara/scene/land';
 import { bumps, clouds, GroundMesh, Houses, LEAVES, scatter } from '@nablara/scene/pieces';
 import { Storm, type StormModel } from '@nablara/scene/sky';
 import {
+  type BufferAttribute,
   type Camera,
   Color,
   Group,
@@ -62,6 +63,8 @@ export class Country extends Group {
   /** The same land on the viewer's side. */
   private readonly other = new Group();
   private readonly storm: Storm | null = null;
+  /** The river between the fields. */
+  private readonly water = new Water(STORM);
   /** The cloud without its file: a grey ceiling. */
   private readonly plain = new MeshLambertMaterial({ color: 0x8f989e, emissive: DARK });
 
@@ -72,6 +75,7 @@ export class Country extends Group {
       ? [crops(fields(LAST, FIRST), (FIRST - LAST) * COLUMNS), greens(model)]
       : [fields(0, ROWS), woods()];
     const one = new Group().add(...near, villages());
+    this.add(stream(this.water));
     if (model) {
       // Its round is as long as that of the fields. Everything is drawn when someone looks along the flight, so there is less of it
       // where the mist is thick: no trees, and only every other row of the hills.
@@ -147,6 +151,12 @@ export class Country extends Group {
     this.other.visible = !flat && Math.max(...ends) > OTHER_JOINT - 1;
   }
 
+  /** Where the waves on the lakes and the river are after so many seconds. They are drawn, not computed. */
+  flow(time: number): void {
+    this.land?.flow(time);
+    this.water.flow(time);
+  }
+
   /** Moves it all back by so many units. */
   pass(units: number): void {
     this.position.x = -((((units + ROUND / 2) % ROUND) + ROUND) % ROUND) + ROUND / 2;
@@ -197,7 +207,6 @@ function fields(first: number, end: number): ReturnType<GroundMesh['mesh']> {
       () => color,
     );
   strip(river, 0.62, HEDGE, 0.006);
-  strip(river, 0.46, new Color('#8db2cc'), 0.012);
   strip(road, 0.085, new Color('#d3cfc4'), 0.014);
   // A road across, from one end of the fields to the other.
   const cross = -6.4;
@@ -214,6 +223,26 @@ function fields(first: number, end: number): ReturnType<GroundMesh['mesh']> {
     () => new Color('#d3cfc4'),
   );
   return ground.mesh();
+}
+
+/** The river through all three rounds, in one piece. */
+function stream(water: Water): Mesh {
+  const shape = new PlaneGeometry(3, 1, 390, 1);
+  const [at, uv, lean] = ['position', 'uv', 'normal'].map((name) => shape.getAttribute(name)) as [
+    BufferAttribute,
+    BufferAttribute,
+    BufferAttribute,
+  ];
+  // The picture of its waves fits a whole number of times into a round.
+  const often = Math.round(ROUND / 2.4);
+  for (let k = 0; k < at.count; k++) {
+    const x = at.getX(k) * ROUND;
+    const z = river(x) - 0.46 * at.getY(k);
+    at.setXYZ(k, x, height(x, z) + 0.012, z);
+    uv.setXY(k, 3 * uv.getX(k) * often, (0.46 * uv.getY(k)) / 2.4);
+    lean.setXYZ(k, 0, 1, 0);
+  }
+  return new Mesh(shape, water);
 }
 
 /** Woods on the hills, hedges between fields and trees along the river: x, z and how large. */

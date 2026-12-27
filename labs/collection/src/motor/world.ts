@@ -116,6 +116,7 @@ export const world =
         const slower = close ? SLOWER : 1;
         road.pass(s.along / slower);
         road.look(kit.camera);
+        if (road instanceof Country) road.flow(time);
         // Close by, what stands between the motor and the viewer is put away, from whichever side they look.
         const away: Side = !close ? 0 : kit.camera.position.z > 0 ? 1 : -1;
         const now = `${away} ${p.pedal}`;

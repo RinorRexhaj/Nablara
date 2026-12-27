@@ -213,6 +213,7 @@ export default lab({
       'After the loop, brakes and a chain take over. They decide how fast the train goes on the way back.',
       'It is worked out for the car in the middle. In front and at the back it feels a little different.',
       'If it is too slow, it falls here. Real trains also have wheels under the rail that hold them on.',
+      'The waves on the lake are only drawn.',
     ],
     rule: [
       'The tighter the bend and the faster the train, the harder the push. At the bottom it is fastest, so there the bend has to be wide.',

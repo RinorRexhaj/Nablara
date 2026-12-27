@@ -94,6 +94,7 @@ export const world =
         wheel.turn(time * 0.12);
         const flat = (kit.camera as OrthographicCamera).isOrthographicCamera === true;
         land?.lie(flat);
+        land?.flow(time);
         wheel.position.y = flat ? FLOOR + 2.95 : stands;
         const off = s.stage === 3;
         const middle = onTrack(track, s.along).at;

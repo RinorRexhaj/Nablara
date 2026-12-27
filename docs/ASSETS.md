@@ -189,6 +189,8 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   highland 6,336 and 108 KB, and the turbine's farmland 18,432 and 185 KB. The script raises hills, lets rain wear them down, digs a
   lake, and decides where every tree stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
   places come in a small file beside the land.
+- **Water on the land** is made by code, in [`water.ts`](../packages/scene/src/land/water.ts), as [DECISIONS.md](DECISIONS.md) says. The wind turbine's
+  river has its own, because it flows.
 - **A new land** is one entry in `LANDS` in [`build_land.py`](../assets/land/build_land.py), one in
   [`land/index.ts`](../packages/scene/src/land/index.ts) with its trees and its relief, a manifest, and a line in the `gate` script of
   [`reference-kit/package.json`](../reference-kit/package.json).
