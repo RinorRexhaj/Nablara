@@ -163,7 +163,7 @@ function difference(page: Page, a: string, b: string): Promise<number> {
 }
 
 test('from the opening page to the northern lights, with the keyboard only', async ({ page }) => {
-  test.slow(); // it waits for real flights, one after another
+  test.setTimeout(240_000); // it waits for real flights, one after another, and on GitHub they took all of 90 seconds
   const press = async (...keys: string[]) => {
     for (const key of keys) await page.keyboard.press(key);
   };
