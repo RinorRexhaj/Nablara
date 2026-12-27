@@ -191,7 +191,7 @@ export default lab({
       if (p.gusts && caught <= 380) {
         if ((s.turning * p.blade) / p.wind < 4.5) return 'The wind sets the heavy blades turning. That takes a while.';
         return p.blade < 50
-          ? 'Watch a gust come over the grass. When it gets to the blades, the power rises.'
+          ? 'Watch a gust come over the grass. The blades catch more power, speed up, and only then make more.'
           : 'Gusts come and go. Blades this long and heavy hardly turn faster, but the power still changes.';
       }
       if (caught < 380 && s.share < 0.4) return 'The wind sets the heavy blades turning. That takes a while.';
@@ -201,14 +201,14 @@ export default lab({
     },
     readouts: [
       { label: 'Wind now', value: (s) => `${s.wind.toFixed(1)} m/s` },
-      { label: 'Power', value: (s) => watts(s.power) },
+      { label: 'Power made', value: (s) => watts(s.power) },
       { label: 'Tips of the blades', value: (s, p) => `${Math.round((s.turning * p.blade * 3.6) / 10) * 10} km/h` },
     ],
     formula: {
       line: '{power} = ½ · {air} · {circle} · {wind}³ · {share}',
       terms: {
         power: {
-          word: 'power',
+          word: 'power caught',
           sign: 'P',
           value: (s, p) => s.share * TurbineSolver.wind({ wind: s.wind, blade: p.blade }),
           unit: 'MW',

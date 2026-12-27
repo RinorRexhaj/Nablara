@@ -135,12 +135,12 @@ is compared with the old flight.
 
 | | Before | Now |
 | --- | --- | --- |
-| Download | 511 KB | 580 KB |
+| Download | 511 KB | 583 KB |
 | Draw calls | 32 | 36 |
-| Triangles, with shadows | 70,830 | 84,972 |
-| Pictures in memory | 16.7 MB | 18.8 MB |
-| Without a chip | 28.2 ms | 43.1 ms (**53% slower**) |
-| With a chip | 1.6 ms | 2.1 ms (**35% slower**) |
+| Triangles, with shadows | 70,830 | 85,068 |
+| Pictures in memory | 16.7 MB | 19.7 MB |
+| Without a chip | 28.0 ms | 42.8 ms (**53% slower**) |
+| With a chip | 1.6 ms | 2.1 ms (**34% slower**) |
 
 - **Why it is slower:** before, half of the picture was empty sky. Now it is land, trees and mist. Without a chip, the first version took 49 ms. Of these, the leaves took 8,
   the far trees 6, the ribbons and whirls 6, and the shadows 4. All of them got simpler since. The free kick takes as long (43 ms), and the coaster longer (49 ms).

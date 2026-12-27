@@ -94,8 +94,8 @@ LANDS = {
         "even": 126 / 2.4,
         "cells": (96, 30),  # to each side together, and how many of them are even
         "grid": 1280,
-        "picture": (1344, 1344),
-        "quality": 36,
+        "picture": (1408, 1408),
+        "quality": 40,
         "floor": 0.0,
         # In metres: x, z and half its width. It comes out of the woods, widens into a small lake, and runs off into the mist.
         "river": [
@@ -357,6 +357,17 @@ def in_village(x, z):
     return np.hypot((x * UNIT - a) / half_long, (z * UNIT - b) / half_wide)
 
 
+def rounded(high, wide=9):
+    """Hills without points: each place is the mean of those round it, three times over."""
+    for _ in range(3):
+        for axis in (0, 1):
+            edge = [(wide // 2, wide // 2) if k == axis else (0, 0) for k in (0, 1)]
+            sums = np.cumsum(np.insert(np.pad(high, edge, "edge"), 0, 0, axis), axis)
+            many = high.shape[axis]
+            high = (np.take(sums, np.arange(many) + wide, axis) - np.take(sums, np.arange(many), axis)) / wide
+    return high
+
+
 river = []  # x, the level of the water, z, and half its width
 
 
@@ -374,6 +385,7 @@ def raise_farmland():
     level = smooth((1.5 - in_village(X, Z)) / 0.6)
     raw = raw + (1.2 - 0.02 * z - raw) * level
     ground, steep, wet = rain(raw / UNIT, calm * (1 - level) * smooth((back * 3 + right) * 2), 24)
+    ground = rounded(ground)
     # The water never runs up, and in the lake it stands level.
     line = along(PLACE["river"], 210) / UNIT
     high = read(ground, line[:, 0], line[:, 1])
@@ -551,6 +563,8 @@ def plant_farmland():
     far = free & ~near & (np.hypot(x, z) * UNIT > 140) & (off > 9) & (wood > 0.61) & (read(steep, x, z) < 1.1)
     alone = free & near & (scatter(many, 606) > 0.9945)
     grove = 0
+    spring = np.hypot(x * UNIT - PLACE["river"][0][0], z * UNIT - PLACE["river"][0][1])
+    far = far | (free & ~near & (spring < 48) & (off > 4.5))
     kinds = ((river_side | garden | alone, 9, 8.5, 5), (woods, 6.6, 8, 5.5), (hedges & near, 3.4, 1.8, 1.9), (far, 11, 10, 6))
     for some, apart, low, more in kinds:
         for i in np.flatnonzero(some).tolist():
@@ -695,8 +709,10 @@ def tended(x, z, high, slope, wetness, shore, broad, rough, fine):
     out = mix(out, crops * rows[..., None] * (0.92 + 0.16 * rough)[..., None], share)
     out = mix(out, color("#46692f"), share * np.clip((0.3 - border) * 8, 0, 1))
     out = mix(out, color("#456f30"), np.clip((8 + 5 * rough - off) / 4, 0, 1) * 0.75)
-    out = mix(out, color("#c6b88e"), np.clip((1.2 + 2.4 * rough - off) / 0.7, 0, 1))
-    out = mix(out, color("#5f7466"), np.clip((-0.2 - off) / 1.5, 0, 1))
+    # The spring in the woods has no beach yet.
+    beach = smooth((np.hypot(x * UNIT - PLACE["river"][0][0], z * UNIT - PLACE["river"][0][1]) - 25) / 50)
+    out = mix(out, color("#c6b88e"), np.clip((1.2 + 2.4 * rough - off) / 0.7, 0, 1) * beach)
+    out = mix(out, color("#5f7466"), np.clip((-0.2 - off) / 1.5, 0, 1) * beach)
     far = np.minimum(to_line(x[::4, ::4], z[::4, ::4], track) * UNIT - 1.5, np.hypot(x, z)[::4, ::4] * UNIT - 7.5)
     far = far.repeat(4, 0).repeat(4, 1) + 1.1 * (rough - 0.5)
     out = mix(out, color("#55752f"), np.clip((1.6 - far) / 0.8, 0, 1) * 0.7)

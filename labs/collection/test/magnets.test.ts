@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Contours } from '@nablara/scene/pieces';
 import { magnetWires, potential } from '@nablara/sim/wires';
+import turbine from '../src/generator/index.ts';
 import { SlidingMagnets } from '../src/motor/magnets.ts';
+import { model, run } from './play.ts';
 
 test('the field of two sliding magnets is the one that all their currents give together', () => {
   const soft = 0.09;
@@ -48,4 +50,27 @@ test('the field of two sliding magnets is the one that all their currents give t
       }
     assert.ok(worst < moved, `${away}: ${worst}`);
   }
+});
+
+test('the turbine makes what its blades catch in an even wind. In gusts it lags behind, and the page names the two apart', () => {
+  const { world } = turbine;
+  const { formula, readouts = [] } = world;
+  const caught = formula?.terms.power;
+  assert.ok(caught);
+  /** How far the two powers get from each other in 15 seconds, as a share, once the blades have caught up. */
+  const apart = (gusts: number) => {
+    const wheel = model(world);
+    wheel.change({ gusts });
+    run(wheel, 60);
+    let most = 0;
+    for (let i = 0; i < 30; i++) {
+      run(wheel, 0.5);
+      most = Math.max(most, Math.abs(caught.value(wheel.now, { ...world.start, gusts }, 0) / wheel.now.power - 1));
+    }
+    return most;
+  };
+  assert.ok(apart(0) < 0.005, `${apart(0)}`);
+  assert.ok(apart(1) > 0.1, `${apart(1)}`);
+  assert.equal(caught.word, 'power caught');
+  assert.ok(readouts.some(({ label }) => label === 'Power made'));
 });
