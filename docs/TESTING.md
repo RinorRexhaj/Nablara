@@ -164,7 +164,13 @@ These run on the built site. Any console error also fails a test.
   browser has three screens for this. The same is tested in lab 1.
 - The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
 - Every lab in the list has a card in its subject, with both pictures. The whole card is a link, no words run out of it, and
-  the links on top lead to the subjects.
+  links lead to the subjects.
+- The search leaves the cards that fit, and the field stays in view above them. When nothing fits, a subject brings all cards back.
+  Enter goes to the best card, and Back finds what was typed.
+- In a lab, every lab is under its subject in the sidebar, also without JavaScript. A subject opens over the scene, which keeps
+  its size. Find gives the same labs as the page of labs, and when it can't be fetched it says so.
+- Every lab has words for the search, and words that people use find the lab they mean. This runs without a browser
+  ([search.test.ts](../tools/search.test.ts)).
 - Turning a tablet closes an open menu, on the page of labs and in a lab.
 
 **The way between them** ([way-in.spec.ts](../apps/web/tests/way-in.spec.ts)), at 1440 × 900 and 375 × 812 where size matters:

@@ -101,6 +101,8 @@ no DOM types, and Biome rejects the imports and clocks by name. All three were t
 1. **The words and a still picture are plain HTML.** The question, the sidebar and the frame of the lab show before any script
    runs. The build writes the sidebar, the page of labs and each lab's words from one list: lab 1 in
    [`labs.ts`](../apps/web/src/labs.ts), and all others from [`catalogue.ts`](../labs/collection/src/catalogue.ts).
+   The sidebar's columns are popovers of the browser, so they open without a script. Its search is fetched when someone opens
+   Find, with the words of all labs, so it adds nothing to the start of a lab.
 2. **The lab's code loads at once and takes over.** The still has the same layout as the running lab, so nothing jumps. A
    browser test compares the two.
 3. **If the download fails**, the page says so and offers "Try again".

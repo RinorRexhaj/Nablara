@@ -77,7 +77,7 @@
   padding: 0;
 }
 [data-arriving] .side .wordmark {
-  margin: var(--s-3) var(--s-2) var(--s-4);
+  height: fit-content;
 }
 [data-arriving] .topbar .wordmark {
   margin: var(--s-3) var(--s-1);
@@ -103,6 +103,9 @@
 [data-arriving] .labs > p {
   view-transition-name: intro;
 }
+[data-arriving] .search {
+  view-transition-name: search;
+}
 [data-arriving] .jumps {
   view-transition-name: jumps;
 }
@@ -121,6 +124,7 @@
 [data-arriving]::view-transition-new(intro) {
   animation: rise 400ms 166ms cubic-bezier(0.2, 0, 0, 1) both;
 }
+[data-arriving]::view-transition-new(search),
 [data-arriving]::view-transition-new(jumps) {
   animation: rise 400ms 202ms cubic-bezier(0.2, 0, 0, 1) both;
 }

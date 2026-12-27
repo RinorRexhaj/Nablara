@@ -1,8 +1,9 @@
 import type { Plugin } from 'vite';
 import { type Subject, subjects } from './pages.ts';
+import { anchor, field, sidebar } from './sidebar.ts';
 import { arrive } from './src/arrive.ts';
 import { EARTH_IN_PICTURE } from './src/card-picture.ts';
-import { ALL_LABS, addressOf, type Card, CHARGED_PARTICLE, REAL_WORLD } from './src/labs.ts';
+import { addressOf, type Card, CHARGED_PARTICLE, REAL_WORLD } from './src/labs.ts';
 
 /**
  * Fills in the parts of a page that come from the list of labs, so they are there before any script runs:
@@ -21,7 +22,7 @@ export function markup(): Plugin {
         const card = all.flatMap(({ cards }) => cards).find(({ id }) => addressOf(id) === lab);
         const question = card?.question;
         return html
-          .replace('<!-- sidebar -->', () => sidebar(all, lab, question, /<body[^>]*side-open/.test(html)))
+          .replace('<!-- sidebar -->', () => sidebar(all, lab))
           .replace('<!-- parts -->', () => parts(lab, here, card?.day))
           .replace('<!-- labs -->', () => labs(all))
           .replace('<!-- arrive -->', arrival)
@@ -29,56 +30,6 @@ export function markup(): Plugin {
       },
     },
   };
-}
-
-/** Subjects have names like "Heat and engines", and addresses like "heat-and-engines". */
-const anchor = (subject: string): string => subject.toLowerCase().replaceAll(/[^a-z]+/g, '-');
-
-/**
- * The same on every page. On small screens the browser's own popover turns it into a menu, which also needs no script.
- * There a lab's question stands in the top bar. Its page has the same words as a heading, so screen readers skip these.
- * Each subject folds open, and the one with this page's lab is open from the start.
- */
-function sidebar(all: readonly Subject[], here: string, question: string | undefined, open: boolean): string {
-  const link = (page: string, inside: string, title = '') =>
-    `<li><a href="${page}"${page === here ? ' aria-current="page"' : ''}${title && ` title="${title}"`}>${inside}</a></li>`;
-  const names = all.map(({ name, cards }) => {
-    const isHere = cards.some(({ id }) => addressOf(id) === here);
-    const links = cards.map(({ id, name }) => link(addressOf(id), `<span class="name">${name}</span>`));
-    return `
-          <details${isHere ? ' open' : ''}>
-            <summary><span>${name}</span><span class="sub">${cards.length}<span class="sr"> labs</span></span></summary>
-            <ul aria-label="${name}">${links.join('')}</ul>
-          </details>`;
-  });
-  const fold = open ? 'Hide the list of labs' : 'Show the list of labs';
-  return `
-    <header class="topbar">
-      <button type="button" class="menu" popovertarget="side">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1.5 4h13M1.5 8h13M1.5 12h13"/></svg><span${question ? ' class="sr"' : ''}>Menu</span>
-      </button>
-      ${question ? `<p class="question" aria-hidden="true">${question}</p>` : '<a class="wordmark" href="/">Nablara</a>'}
-    </header>
-    <div class="side" id="side" popover>
-      <nav aria-label="Nablara">
-        <a class="wordmark" href="/" title="Nablara, home"><span class="words">Nablara</span><span class="initial" aria-hidden="true">N</span></a>
-        <ul>${link(ALL_LABS, `${GRID}${words('All labs')}`, 'All labs')}</ul>
-        <div class="names-of-labs">
-          <h2>Labs by subject</h2>${names.join('')}
-        </div>
-      </nav>
-      <button type="button" class="btn close" popovertarget="side" popovertargetaction="hide">Close menu</button>
-      <button type="button" class="fold" aria-controls="side" aria-expanded="${open}" aria-label="${fold}" title="${fold}">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 2.5h12v11H2zM6 2.5v11"/></svg>
-      </button>
-    </div>`;
-}
-
-const GRID =
-  '<b class="icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></b>';
-
-function words(name: string, about?: string): string {
-  return `<span class="words"><span class="name">${name}</span>${about ? ` <span class="sub">${about}</span>` : ''}</span>`;
 }
 
 /** The two tabs of a lab, the same as the running lab draws them. */
@@ -96,7 +47,10 @@ function arrival(): string {
     <script>(${arrive})(${JSON.stringify(addressOf(CHARGED_PARTICLE.id))}, ${JSON.stringify(EARTH_IN_PICTURE)})</script>`;
 }
 
-/** All labs, subject by subject. The links on top are the quick way down a long page. */
+/**
+ * All labs, subject by subject. The field on top narrows them down (src/page-of-labs.ts). The links are the quick way down a long
+ * page on small screens. With more room the strip has the same links, always in view.
+ */
 function labs(all: readonly Subject[]): string {
   const jumps = all.map(({ name }) => `<li><a href="#${anchor(name)}">${name}</a></li>`);
   const lists = all.map(
@@ -104,7 +58,8 @@ function labs(all: readonly Subject[]): string {
       <h2 id="${anchor(name)}">${name}</h2>
       <ul class="cards" aria-labelledby="${anchor(name)}">${cards.map(card).join('')}</ul>`,
   );
-  return `<nav class="jumps" aria-label="Subjects"><ul>${jumps.join('')}</ul></nav>${lists.join('')}`;
+  return `<div class="search with-script">${field('find-field', 'Find a lab', 'Find a lab: magnet, car, sky')}</div>
+    <nav class="jumps" aria-label="Subjects"><ul>${jumps.join('')}</ul></nav>${lists.join('')}`;
 }
 
 /** The pictures show both parts: the drawing on the left, the real place on the right. Those far down load when they are needed. */
