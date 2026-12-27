@@ -279,18 +279,20 @@ is compared with the old flight.
 
 | | Before | Now | Limit |
 | --- | --- | --- | --- |
-| Download | 585 KB | 583 KB | 600 KB |
+| Download | 585 KB | 588 KB | 600 KB |
 | Draw calls | 35 | 36 | 80 |
 | Triangles, with shadows | 78,348 | 78,140 | 100,000 |
 | Pictures in memory | 19.7 MB | 20.3 MB | 32 MB |
-| With a chip | 2.08 ms | 2.32 ms (**11% slower**) | 10% slower |
-| Without a chip | 42.0 ms | 40.6 ms (3% faster) | 10% slower |
+| With a chip | 2.07 ms | 2.34 ms (**13% slower**) | 10% slower |
+| Without a chip | 41.7 ms | 40.3 ms (about the same) | 10% slower |
 
-- **Against the very first page**, whose picture was half empty sky, it is 45% slower with a chip and 44% without.
+- **Against the very first page**, whose picture was half empty sky, it is 47% slower with a chip and 43% without.
+- **What the trees cost:** with our own trees instead of the free ones it is 4% slower with a chip, and the same without.
 - **Light:** a low, warm sun from the side, with the colours of film. Hills, woods and houses have a dark side now, and the mist is pale instead of blue.
 - **The turbine:** its blades have a round root and turn from steep to flat on their way out, as real ones do. The house of the machine and the nose are smooth.
-- **Trees:** the free ones from the car's road, as the owner chose. All on the hills are pictures now, which saves more time than the finer near trees cost.
-- **From above** a picture that stands upright is only a thin star. So up to 240 m from the turbine every tree also has its crown lying flat. Near ones bend with it in the wind.
+- **Trees:** the free ones from the car's road, as the owner chose. All on the hills are pictures now, and up to 240 m away they bend in the gusts, as far as the simpler trees there did before.
+- **From above** a picture that stands upright is only a thin star. So up to 240 m from the turbine every tree also has its crown lying flat, which bends with it.
+- **Lit windows** leave the colours of film out. Those bleached their yellow, which the key explains.
 - **Not good enough yet:** from straight above, the edges of the crowns are ragged. The trees in the mist still stand still.
 
 ## How each item is checked

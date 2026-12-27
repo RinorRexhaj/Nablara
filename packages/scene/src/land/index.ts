@@ -96,7 +96,7 @@ interface Look {
   turf?: number;
   /** How bright all leaves are, near and in the pictures, if the sun of the lab is stronger than usual. */
   leaves?: number;
-  /** Up to so far from the lab trees also have leaves that lie flat, m, if one often looks down on them. */
+  /** Up to so far from the lab, m, pictures of trees bend in the wind, and all trees have a crown that lies flat, for a view from above. */
   fromAbove?: number;
   /** How many of the nearest trees on the hills are simple ones with leaves. All others are pictures. */
   simple: number;
@@ -732,23 +732,25 @@ export class Land extends Group {
         if (hilly) this.onHills.push(...parts);
       }
     }
+    const { fromAbove = 0 } = look;
+    const isClose = ([x, z]: Tree) => Math.hypot(x, z) * this.unit < fromAbove;
     for (const [i, picture] of woods.entries()) {
       const list = every(far, 3, i);
       if (!list.length) continue;
       const material = leafy(new MeshBasicMaterial({ side: DoubleSide }), picture, dim(pictures, day));
-      const wood = row(list, picture, material, this.height, isTree);
-      this.add(wood);
-      this.onHills.push(wood);
-      const { fromAbove = 0 } = look;
-      if (!fromAbove) continue;
-      const seen = list.filter(([x, z]) => Math.hypot(x, z) * this.unit < fromAbove);
-      const flat = flatCrown(picture);
-      const bending = [...every(near, 3, i), ...every(middle, 3, i)];
-      for (const some of [seen, bending]) {
-        const crowns = row(some, flat, material, this.height, isTree);
-        this.add(crowns);
-        this.onHills.push(crowns);
-        if (some === bending) this.sway(crowns, some);
+      const close = list.filter(isClose);
+      const crowned = fromAbove ? [...every(near, 3, i), ...every(middle, 3, i), ...close] : [];
+      // The close ones bend in the wind, and their crowns with them.
+      for (const [some, shape, bends] of [
+        [list.filter((one) => !isClose(one)), picture, false],
+        [close, picture, true],
+        [crowned, flatCrown(picture), true],
+      ] as const) {
+        if (!some.length) continue;
+        const wood = row(some, shape, material, this.height, isTree);
+        this.add(wood);
+        this.onHills.push(wood);
+        if (bends) this.sway(wood, some);
       }
     }
     if (!shadows) return;

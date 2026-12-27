@@ -425,7 +425,9 @@ export class Houses extends Group {
     const walls = new Mesh(mergeGeometries(shapes), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
     for (const shape of shapes) shape.dispose();
     walls.castShadow = walls.receiveShadow = true;
-    this.panes = new InstancedMesh(new PlaneGeometry(1.25, 1.35), new MeshBasicMaterial(), panes.length);
+    // A lit window means something, so film may not bleach its yellow.
+    const glass = new MeshBasicMaterial({ toneMapped: false });
+    this.panes = new InstancedMesh(new PlaneGeometry(1.25, 1.35), glass, panes.length);
     for (const [i, at] of panes.entries()) this.panes.setMatrixAt(i, at);
     this.windows = panes.length;
     this.order = panes.map((_, i) => i).sort((a, b) => scatter(a, 81) - scatter(b, 81));
