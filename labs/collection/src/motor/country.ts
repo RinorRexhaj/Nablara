@@ -101,7 +101,7 @@ export class Country extends Group {
     const grown = plants(model, [...trees, ...bushes], height, 3).children as InstancedMesh[];
     for (const many of grown) this.passing.plant(many, ROUND, MIST);
     for (const many of tufts((side, out) => [level(beside(side, out)), beside(side, out)]))
-      this.passing.plant(many, PATCH, BLADES);
+      this.passing.plant(many, PATCH, BLADES, true);
     this.land = new Land(model, { unit: SMALLER });
     // No shadow of the car gets that far, so nothing has to be worked out for it.
     this.land.traverse((part) => {
@@ -130,8 +130,10 @@ export class Country extends Group {
       const across = this.edge.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize().z;
       [most, least] = [Math.max(most, across), Math.min(least, across)];
     }
-    this.land.visible = least < 0;
-    this.behind.visible = most > 0;
+    // Behind a wall the camera stands on that land, and sees the ground at its own feet.
+    const { z } = camera.position;
+    this.land.visible = least < 0 || z < FAR - LAND;
+    this.behind.visible = most > 0 || z > NEAR + LAND;
   }
 }
 

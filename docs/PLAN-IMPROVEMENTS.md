@@ -74,13 +74,16 @@ differs by up to 5%.
 | 3. Surfaces: road, meadow, tracks | 550 KB | 67 | 93,082 | 24 MB | 32.2 ms (31.4) | 2% slower |
 | 4. Darker corners | 565 KB | 68 | 94,264 | 24 MB | 32.3 ms (31.3) | 5% slower |
 | 5. The detailed car | 589 KB | 65 | 85,336 | 24 MB | 31.3 ms (31.1) | 5% slower |
-| 6. Trees and grass by the road | 587 KB | 67 | 81,598 | 25 MB | 35.5 ms (32.7), 7% slower | 6% slower |
+| 6. Trees and grass by the road | 587 KB | 67 | 81,554 | 25 MB | 36.0 ms (33.9), 6% slower | 2 to 6% slower |
 
 - **Part 6 came after the stop.** The owner liked the car, but not the grass and the trees along the road, and wanted new trees in the snow too. For the road they are
   made from a free honey locust, and for the skater and the northern lights from a free spruce with our own snow ([ASSETS.md](ASSETS.md#trees-and-land)). The meadow has four kinds of tufts, drawn by code.
-  The skater's page went from 558 to 567 KB and from 54,950 to 43,230 triangles. It is 3% slower with a chip and 7% faster without one, compared in turns.
+  The skater's page went from 558 to 571 KB and from 54,950 to 52,358 triangles. It is 1% slower with a chip and 4% faster without one. The northern lights
+  from the ground are 4% faster without a chip. With one, the page runs steadily, but the comparison didn't work: without a frame limit the old page crashes, too.
 - **How speed is compared now:** the chip changes its own speed when it has little to do, so single times jump by half. Both pages now run without a limit and in
-  16 short turns, each alone. Part 6 is compared with the page from before the whole task.
+  16 short turns, each alone. A turn in which something else held the chip, at more than twice the shortest time, is left out. Part 6 is compared with the page from before the whole task.
+- **A fault of part 1, found and corrected in part 6:** far out behind a wall, the ground at the camera's feet was missing, because it belongs to the land that is left out
+  behind the viewer.
 - **What made room:** the land that lies behind the viewer is left out, the shadow is worked out only when it changes, the old body went, and the paint and the glass got a
   small shader of their own instead of three.js's, which cost almost three times as much.
 - **A mistake on the way:** the shade in part 4 was stored upside down at first, light in the corners and dark in the open. It is corrected in part 5, and a test checks it.
@@ -89,7 +92,8 @@ differs by up to 5%.
 - **For the other labs:** the surfaces cost 11 MB of pictures in memory. The skater has 10 MB left below the limit, and the coaster 7. So they need smaller pictures, or to share
   the ones they have.
 - **Not good enough yet:** the download is 11 KB below the limit. From close by, one can see that the outlines of the lamps have corners. The paint mirrors a sky and hills that are drawn, not the
-  trees that pass. Right beside a tree one sees that its leaves lie on flat cards. From high above, a tuft of grass looks like a small cross.
+  trees that pass. Right beside a tree or straight above it, one sees that its leaves lie on flat cards. Zoomed far out, a tree that
+  passes in front of the car is gone for a moment, all at once.
 - **Not checked:** a real Chromebook, and this car on a real phone.
 
 **Step 1.**

@@ -26,6 +26,8 @@ HIGH, VIEW, BOUGH = 384, 232, (184, 128)
 WIDE = 3 * VIEW + BOUGH[0]
 # One picture of a whole tree, in dots.
 EACH = (120, 200)
+# So many pieces high is each picture of a tree close by.
+LEVELS = 3
 # The models, and how much slimmer each is made.
 MODELS = (("Spruce model 1", 1), ("Spruce model 2", 0.86))
 
@@ -223,31 +225,37 @@ def grow(name, look, seed, sheets, rounds, views):
 
     outward = lambda p: (Vector((p.x, p.y, 0)) * 2.0 + Vector((0, 0, 0.75))).normalized()
     half, wide = VIEW / HIGH / 2, VIEW / WIDE / 2
+    # The pictures bend on their way out, and turn round the trunk on their way up. Seen from its edge, a flat one would be a straight
+    # bright line from top to bottom. All turn the same way, so the tree is as wide from every side.
+    bend, twist = (random.choice((-1, 1)) * much for much in (0.55, 0.9))
     for k in range(2 * sheets):
         # Every half of a picture has its own direction, so no two sheets are quite flat.
         turn = (k + random.uniform(-0.2, 0.2)) / sheets * math.pi
         which, right = views[k % sheets], k >= sheets
         size, middle = random.uniform(0.94, 1.04), which * VIEW / WIDE + wide
         way = 1 if right else -1
-        # It bends on its way out and leans. Seen from its edge, a flat one would be a straight bright line.
-        bend = random.choice((-1, 1)) * random.uniform(0.45, 0.65)
-        lean = Vector((-math.sin(turn), math.cos(turn), 0)) * random.choice((-1, 1)) * random.uniform(0.008, 0.016)
-        inner = Vector((math.cos(turn - bend / 2), math.sin(turn - bend / 2), 0)) * half * size * 0.42
-        outer = inner + Vector((math.cos(turn + bend / 2), math.sin(turn + bend / 2), 0)) * half * size * 0.62
-        at = [Vector((0, 0, 0)), inner, outer]
-        us = [middle, middle + way * wide * 0.42, middle + way * (wide - 0.0015)]
-        light = [(0.62, 0.72), (0.84, 0.9), (0.94, 1)]
-        for j in range(2):
-            corners = [at[j], at[j + 1], at[j + 1] + lean + Vector((0, 0, 1)), at[j] + lean + Vector((0, 0, 1))]
-            uv = [(us[j], 0.002), (us[j + 1], 0.002), (us[j + 1], 0.998), (us[j], 0.998)]
-            card(corners, uv, (light[j][0], light[j + 1][0], light[j + 1][1], light[j][1]), outward, True)
+
+        def at(j, z):
+            along = turn + twist * (z - 0.35)
+            inner = Vector((math.cos(along - bend / 2), math.sin(along - bend / 2), 0)) * half * size * 0.42
+            outer = inner + Vector((math.cos(along + bend / 2), math.sin(along + bend / 2), 0)) * half * size * 0.62
+            return (Vector((0, 0, 0)), inner, outer)[j] + Vector((0, 0, z))
+
+        us = [middle, middle + way * wide * 0.42, middle + way * (wide - 0.006)]
+        light = lambda j, z: (0.62, 0.84, 0.94)[j] + (0.1, 0.06, 0.06)[j] * z  # dark near the trunk
+        for i in range(LEVELS):
+            low, high = i / LEVELS, (i + 1) / LEVELS
+            for j in range(2):
+                four = ((j, low), (j + 1, low), (j + 1, high), (j, high))
+                uv = [(us[n], 0.002 + 0.996 * z) for n, z in four]
+                card([at(n, z) for n, z in four], uv, [light(n, z) for n, z in four], outward, True)
     for ring in range(rounds):
-        share = 0.07 + 0.72 * ring / max(1, rounds - 1)
+        share = 0.07 + 0.64 * ring / max(1, rounds - 1)
         count = max(3, round(6 * (1 - share)))
         for i in range(count):
             turn = ring * 1.7 + (i + random.uniform(-0.25, 0.25)) / count * 2 * math.pi
             out, side = Vector((math.cos(turn), math.sin(turn), 0)), Vector((-math.sin(turn), math.cos(turn), 0))
-            size = random.uniform(0.2, 0.27) * (1.05 - 0.55 * share)
+            size = random.uniform(0.2, 0.27) * (1.05 - 0.75 * share)
             far = 0.27 * (1 - share) ** 0.9 * random.uniform(0.5, 0.78)
             # It leans back, as snow makes a bough hang down in front.
             up = (Vector((0, 0, 1)) - out * 0.75).normalized()
@@ -270,9 +278,15 @@ def main():
     grow("small", look, 6, 2, 3, (0, 2))
     half = EACH[0] / EACH[1] / 2
     for i in range(3):
-        points = [(-half, 0, 0), (half, 0, 0), (half, 0, 1), (-half, 0, 1), (0, -half, 0), (0, half, 0), (0, half, 1), (0, -half, 1)]
-        uvs = [(i / 3, 0), ((i + 1) / 3, 0), ((i + 1) / 3, 1), (i / 3, 1)] * 2
-        add(f"wood_{i + 1}", points, [(0, 1, 2, 3), (4, 5, 6, 7)], uvs, look=wood)
+        points, uvs = [], []
+        # Two pictures cross each other, and turn on their way up like those close by.
+        for turn in (0, math.pi / 2):
+            for low in (0, 0.5):
+                for x, z in ((-1, low), (1, low), (1, low + 0.5), (-1, low + 0.5)):
+                    along = turn + 0.8 * z
+                    points.append((x * half * math.cos(along), x * half * math.sin(along), z))
+                    uvs.append(((i + 0.5 + 0.5 * x) / 3, z))
+        add(f"wood_{i + 1}", points, [tuple(range(n, n + 4)) for n in range(0, 16, 4)], uvs, look=wood)
     finish(36, NEAR, WHOLE)
 
 

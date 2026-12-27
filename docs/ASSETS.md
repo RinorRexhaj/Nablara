@@ -128,7 +128,7 @@ triangles in 61 KB, 32 KB as sent (**measured**).
 kick, `alps` for the skater, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
 
 - **Trees:** `trees` are broadleaf trees that our own script draws: 500 triangles and 86 KB for all kinds together. `summer` stands by the
-  electric car's road: 840 triangles and 80 KB. `winter` stands in the snow: 260 triangles and 91 KB. In each file two trees are for close by. A
+  electric car's road: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
   smaller one, or a bush, is for the first hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree
   is 1 m tall, and the page makes it as tall as it needs. Each land names its file.
 - **`summer` and `winter` come from free models by others**, a
@@ -141,6 +141,7 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   [`build_summer.py`](../assets/trees/build_summer.py) finds the 27 or 28 clumps that the leaves form, takes pictures of six of them, and puts them where the
   model has its clumps, round a trunk of our own. For the winter, [`build_winter.py`](../assets/trees/build_winter.py) lets 26,000 bits of snow fall on
   the spruce from all sides and melts them into one cover. Then whole pictures cross each other in the trunk, with boughs in front of them.
+  The pictures turn a little on their way up. A flat one, seen from its edge, is a bright line from top to bottom.
 - **To rebuild them,** download the model from its address, check the checksum, and give Blender the file, as at the top of each script. Keep
   `--disable-autoexec`, because the file isn't ours.
 - **Land:** the valley has 7,832 triangles and 91 KB, the mountains 9,072 and 101 KB, the car's country 5,000 and 86 KB, the plane's
