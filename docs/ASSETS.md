@@ -166,7 +166,8 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   the processor. The shape is the height at which the mist gets thick, and only half as uneven, or its folds would look like cloth. The
   noise filter is worse at the edges of a picture, so the script renders a little more and blends the ends. It stops if a seam shows.
 - **Rebuild them** with the command at the top of each script, then run `optimize.mjs` and the gate from `reference-kit/`. The same
-  script gives the same file, byte for byte.
+  script gives the same file, byte for byte. The spruces are an exception: one build in seven gave a slightly different picture, which
+  looks the same by eye (**measured** 2026-12-27, cause not found). So build them twice, and keep the file that comes out twice.
 
 ## Export checklist
 
