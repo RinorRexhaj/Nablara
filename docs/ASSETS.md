@@ -125,6 +125,20 @@ triangles in 61 KB, 32 KB as sent (**measured**).
   holds nearly every point twice. And a GLB counts the second texture coordinate from the other end than Blender does. The shade was upside down until a test checked it.
   The block that throws the shadow has to be closed on every side, or the sun shines through it.
 
+## The space station
+
+[`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame
+that holds a wheel, and a wheel. It has 16,156 triangles in 153 KB (**measured**).
+
+- **It is our own design.** [`build_station.py`](../assets/station/build_station.py) makes all of it, from no other file. It follows the size and the order of
+  the real one, and shows no flags or names.
+- **It is one piece.** The script checks which shapes cut into each other, and stops if one of them hangs loose. Shapes that only touch count as loose.
+- **The file has the beam and the wing once.** The page turns the beam round for its other half, and places the wing eight times
+  ([`station.ts`](../labs/collection/src/gyroscope/station.ts)).
+- **The housing has the same numbers in the script and in [`wheels.ts`](../labs/collection/src/gyroscope/wheels.ts).** A test compares them.
+- **Rebuild it** like the car, with `small`.
+- **Trap:** a corner that lies inside a hinge sees no sky, and made whole plates dark. So each corner looks out from a little nearer to the middle of its face.
+
 ## Trees and land
 
 [`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free

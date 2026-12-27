@@ -112,6 +112,8 @@ as it is in the list.
 - In `generator` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the limits. No hill reaches the
   lowest place of the camera.
 
+- The space station's wheels stand where its bearings are, and no arrow of a wheel runs into the housing or the next wheel. If its file is lost, a plain station is drawn.
+
 ## Visual gates
 
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An

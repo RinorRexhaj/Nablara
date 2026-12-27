@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "station",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_station.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "station.glb",
+    "maxBytes": 160000
+  },
+  "bounds": {
+    "min": [-28.6986, -10.25, -37.0],
+    "max": [55.65, 12.7108, 37.825],
+    "tolerance": 0.05
+  },
+  "budget": {
+    "triangles": 16156,
+    "primitives": 7,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "body",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "cells",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "beam",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "wing",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "wingcells",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "ring",
+      "role": "moving",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "wheel",
+      "role": "moving",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}

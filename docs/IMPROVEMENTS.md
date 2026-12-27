@@ -34,12 +34,6 @@ without a graphics chip, the labs with landscapes draw only about 20 to 35 frame
 
 The owner's notes, all from 2026-12-26. *Now* is what the code does today.
 
-### Gyroscope, "In the real world": the space station
-
-- [ ] The station is too simple. Add details, and join its pieces together.
-- [ ] The spinning wheels look disconnected, as if they float.
-  - *Now:* they are drawn enlarged on a tray above the station, with two lines to where they really are.
-
 ## The site: opening page, page of labs
 
 Nothing yet.

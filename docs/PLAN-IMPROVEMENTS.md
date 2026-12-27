@@ -14,7 +14,7 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 | 2 | The car as a trial: light, filmic colours, surfaces, darker corners, the detailed car. One picture after each. *Built 2026-12-27* | **stop for the owner** |
 | 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal. *Built 2026-12-27* | **stop for the owner** |
 | 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls. *Built 2026-12-27. Slower than allowed, and the owner keeps it* | done |
-| 5 | Space station: a detailed station, and its wheels inside it | go on |
+| 5 | Space station: a detailed station, and its wheels inside it. *Built 2026-12-27, but slower than allowed* | the owner chooses |
 | 6 | Earth: terrain and city lights. The owner is asked before any download | go on |
 | 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"* | go on |
 
@@ -148,6 +148,22 @@ is compared with the old flight.
   little slower.
 - **Wind:** a ribbon is the way that its air goes in six seconds, so it is shorter behind the blades. How far the air turns there is worked out from what the blades take.
 - **Not good enough yet:** the trees in the mist stand still, and the shadows of trees don't sway with them.
+
+**Step 5, the space station** (**measured** 2026-12-27, in turns with the old page).
+
+| | Before | Now |
+| --- | --- | --- |
+| Download | 323 KB | 412 KB |
+| Draw calls | 27 | 25 |
+| Triangles | 30,900 | 56,560 |
+| Pictures in memory | 16.4 MB | 16.4 MB |
+| Without a chip | 14.6 ms | 19.5 ms (**34% slower**) |
+| With a chip | 0.7 ms | 1.1 ms (**53% slower**) |
+
+- **Why it is slower:** without a chip, Earth takes half of the time, and it did so before. The station takes about 8 ms. Step 6 changes Earth, and may win some of it back.
+- **Wheels:** they stand in the middle of the beam, which is cut open. Each one spins in a frame that tips over on two bearings. The tray above the station and its lines are gone.
+- **Left out:** shadows that the Sun throws from one part on another. They would cost still more time.
+- **Not good enough yet:** on a phone the thin bars of the beam look grainy.
 
 ## How each item is checked
 
