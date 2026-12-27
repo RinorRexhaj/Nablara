@@ -62,11 +62,14 @@ test('the land round the turbine reaches past the mist, and its river never runs
     above = level;
     const nearest = Math.min(...trees.map(([a, b]) => Math.hypot(a - x, b - z)));
     assert.ok(nearest > half, `a tree stands in the water at ${x}, ${z}`);
+    assert.ok(half > 4, `the river is only ${2 * half} m wide at ${x}, ${z}`);
   }
   assert.ok(river.length > 400);
-  // It ends in the mist, and not in the middle of the country.
-  const [endX = 0, , endZ = 0] = river.slice(-4).map((v) => v / 10);
-  assert.ok(Math.max(Math.abs(endX), Math.abs(endZ)) > REACH, `the river ends at ${endX}, ${endZ}`);
+  // It begins and ends in the mist, and not in the middle of the country.
+  for (const end of [river.slice(0, 4), river.slice(-4)]) {
+    const [x = 0, , z = 0] = end.map((v) => v / 10);
+    assert.ok(Math.max(Math.abs(x), Math.abs(z)) > REACH, `the river begins or ends at ${x}, ${z}`);
+  }
   const near = ([x, z]: readonly [number, number]) => Math.min(...trees.map(([a, b]) => Math.hypot(a - x, b - z)));
   for (const [x, z] of village) assert.ok(near([x, z]) > 5, `a tree stands in the house at ${x}, ${z}`);
   for (const [x, z] of POLES) {

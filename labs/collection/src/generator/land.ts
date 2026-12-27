@@ -14,6 +14,8 @@ type Height = (x: number, z: number) => number;
 /** The river where the land from Blender is missing. */
 const COURSE = new CatmullRomCurve3(
   [
+    [-230, -REACH],
+    [-190, -640],
     [-128, -345],
     [-66, -160],
     [4, -88],
@@ -24,7 +26,7 @@ const COURSE = new CatmullRomCurve3(
     [REACH, 550],
   ].map(([x, z]) => new Vector3(x, 0, z)),
 );
-const STREAM = COURSE.getPoints(160);
+const STREAM = COURSE.getPoints(206);
 const toStream = (x: number, z: number) => Math.sqrt(Math.min(...STREAM.map((p) => (p.x - x) ** 2 + (p.z - z) ** 2)));
 /** The height of the grass there, m. It is level by the water, which has no bed: the points are too far apart for one. */
 function plain(x: number, z: number): number {
@@ -88,7 +90,7 @@ function meadow(): Group {
   );
   const top = sheet.mesh();
   top.receiveShadow = true;
-  const wood = STREAM.slice(8, 60).map(
+  const wood = STREAM.slice(54, 106).map(
     ({ x, z }, i) => [x - 14 - 9 * bumps(i, 0, 4), z - 16, 9 + 5 * bumps(i, 0, 5)] as const,
   );
   return new Group().add(top, trees(wood, 0, plain));
@@ -96,7 +98,7 @@ function meadow(): Group {
 
 const stream = (): Place[] => STREAM.map(({ x, z }) => ({ at: new Vector3(x, plain(x, z) + 1.2, z), wide: 4.2 }));
 
-/** The river that Blender cut into its land, from the woods into the mist. */
+/** The river that Blender cut into its land. It comes out of the mist and runs off into it. */
 function placesIn({ notes: { river = [] } }: LandModel): Place[] {
   const places: Place[] = [];
   for (let k = 0; k < river.length; k += 4) {

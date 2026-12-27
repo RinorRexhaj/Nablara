@@ -100,10 +100,10 @@ LANDS = {
         "dots": (8, 9, 11, 13, 15, 18, 21, 24, 27, 30, 32, 34, 34, 30, 22, 16, 10, 6),
         "quality": 40,
         "floor": 0.0,
-        # In metres: x, z and half its width. It comes out of the woods, widens into a small lake, and runs off into the mist.
+        # In metres: x, z and half its width. It comes out of the mist between the hills, widens into a small lake, and runs off into the mist.
         "river": [
-            (-112, -262, 0.2), (-100, -236, 1.4), (-84, -204, 2.6), (-66, -160, 3.4), (-46, -124, 3.6), (-18, -108, 3.8),
-            (4, -88, 4.2), (20, -72, 9), (36, -60, 14), (52, -50, 9), (68, -42, 4.6), (92, -30, 4.6), (116, -6, 4.8),
+            (-300, -1120, 9), (-215, -960, 8), (-265, -800, 7), (-170, -660, 6.5), (-205, -530, 6), (-120, -430, 5.8), (-130, -340, 5.6),
+            (-82, -270, 5.4), (-92, -210, 5.2), (-58, -160, 5), (-44, -126, 4.8), (-18, -106, 4.8), (4, -88, 4.8), (20, -72, 9), (36, -60, 14), (52, -50, 9), (68, -42, 4.6), (92, -30, 4.6), (116, -6, 4.8),
             (126, 28, 5), (142, 64, 5.4), (184, 92, 5.6), (240, 104, 6), (310, 138, 6), (390, 200, 7), (500, 270, 8),
             (650, 330, 9), (830, 430, 10), (1010, 520, 12), (1120, 560, 12),
         ],
@@ -398,16 +398,16 @@ def raise_farmland():
     ground, steep, wet = rain(raw / UNIT, calm * (1 - level) * smooth((back * 3 + right) * 2), 24)
     ground = rounded(ground)
     # The water never runs up, and in the lake it stands level.
-    line = along(PLACE["river"], 210) / UNIT
+    line = along(PLACE["river"], 270) / UNIT
     high = read(ground, line[:, 0], line[:, 1])
     high = np.convolve(np.pad(high, 8, "edge"), np.ones(17) / 17, "valid")
     high = np.minimum.accumulate(high) - 0.9 / UNIT
     pool = np.flatnonzero((line[:, 2] * UNIT > 6) & (line[:, 0] * UNIT < 66))
     high[pool[0] : pool[-1] + 1] = high[pool].min()
-    # Above the lake it runs down steeply, but it never falls.
+    # Above the lake it runs down gently, so its valley lies open and one sees the water all the way.
     steps = np.hypot(np.diff(line[:, 0]), np.diff(line[:, 1]))
     for k in range(pool[0] - 1, -1, -1):
-        high[k] = np.clip(high[k], high[k + 1], high[k + 1] + (0.1 if REACH else 0.26) * steps[k])
+        high[k] = np.clip(high[k], high[k + 1], high[k + 1] + 0.022 * steps[k])
     # How far each place is from the edge of the water, and the level of the water there. It has a bed, and banks.
     river.extend(np.column_stack((line[:, 0], high, line[:, 1], line[:, 2])).tolist())
     off, total, level_there = to_river(X, Z), 0, 0
@@ -415,8 +415,17 @@ def raise_farmland():
         near = np.exp((off - np.hypot(X - a, Z - b) + half) / 1.2)
         total, level_there = total + near, level_there + near * y
     level_there, off = level_there / total, off * UNIT
-    bank = level_there + np.clip(0.42 * off, -2.4, 9) / UNIT
-    ground = ground + (bank - ground) * smooth((17 - off) / 15)
+    # The hills open toward it: the farther from the water, the higher they may be.
+    room = (off + 14 * np.logaddexp(0, (off - 60) / 14)).clip(0)
+    limit = level_there + (1.4 + 0.11 * room + 0.0005 * room**2) / UNIT
+    soft = 1.6 / UNIT
+    ground = rounded(-soft * np.logaddexp(-ground / soft, -rounded(limit) / soft))
+    # Far out the points of the land lie farther apart than the river is wide. There the ground beside it lies a little lower than the
+    # water, or it would cut through the water between two points.
+    apart = np.maximum(np.interp(X, (ACROSS[1:] + ACROSS[:-1]) / 2, np.diff(ACROSS)), np.interp(Z, (DOWN[1:] + DOWN[:-1]) / 2, np.diff(DOWN))) * UNIT
+    beside = 1.5 * (apart - apart.min())
+    bank = level_there + np.clip(0.42 * (off - beside), np.where(beside > 1, -0.6, -2.4), 9) / UNIT
+    ground = ground + (bank - ground) * smooth((17 + beside - off) / 15)
     return ground, steep, wet
 
 
@@ -564,18 +573,16 @@ def plant_farmland():
     off, share = read(off_river, x, z), scatter(many, 603)
     fields, _, border = tilled(x, z)
     houses, wood = in_village(x, z), np.where(near, noise(x, z, 13, 611, 3), noise(x, z, 34, 621, 4))
-    lakeside = (off < 22) & (x * UNIT > 2) & (x * UNIT < 64) & (z * UNIT > -86 + 0.75 * x * UNIT)  # nothing hides the lake
+    lakeside = (off < 22) & (x * UNIT > 2) & (x * UNIT < 150) & (z * UNIT > -86 + 0.75 * x * UNIT)  # nothing hides the lake, or the river below it
     free = (off > 3.4) & ~lakeside & (np.hypot(x, z) * UNIT > 22) & (to_line(x, z, track) * UNIT > 5) & (houses > 1.2)
     hedges = free & (fields > 0.9) & (border < 0.3)
     free = free & (fields < 0.05)
-    river_side = free & near & (off < 11) & (scatter(many, 604) > 0.8)
+    river_side = free & near & (off > 5) & (off < 14) & (scatter(many, 604) > 0.9)
     garden = free & near & (houses < 1.6) & (scatter(many, 605) > 0.8)
-    woods = free & near & (off > 7) & (z * UNIT < -34) & (wood > 0.47) & (read(steep, x, z) < 1.1)
-    far = free & ~near & (np.hypot(x, z) * UNIT > 140) & (off > 9) & (wood > 0.61) & (read(steep, x, z) < 1.1)
+    woods = free & near & (off > 17) & (z * UNIT < -34) & (wood > 0.47) & (read(steep, x, z) < 1.1)
+    far = free & ~near & (np.hypot(x, z) * UNIT > 140) & (off > 24) & (wood > 0.61) & (read(steep, x, z) < 1.1)
     alone = free & near & (scatter(many, 606) > 0.9945)
     grove = 0
-    spring = np.hypot(x * UNIT - PLACE["river"][0][0], z * UNIT - PLACE["river"][0][1])
-    far = far | (free & ~near & (spring < 48) & (off > 4.5))
     kinds = ((river_side | garden | alone, 9, 8.5, 5), (woods, 6.6, 8, 5.5), (hedges & near, 3.4, 1.8, 1.9), (far, 11, 10, 6))
     for some, apart, low, more in kinds:
         for i in np.flatnonzero(some).tolist():
@@ -720,10 +727,8 @@ def tended(x, z, high, slope, wetness, shore, broad, rough, fine):
     out = mix(out, crops * rows[..., None] * (0.92 + 0.16 * rough)[..., None], share)
     out = mix(out, color("#46692f"), share * np.clip((0.3 - border) * 8, 0, 1))
     out = mix(out, color("#456f30"), np.clip((8 + 5 * rough - off) / 4, 0, 1) * 0.75)
-    # The spring in the woods has no beach yet.
-    beach = smooth((np.hypot(x * UNIT - PLACE["river"][0][0], z * UNIT - PLACE["river"][0][1]) - 25) / 50)
-    out = mix(out, color("#c6b88e"), np.clip((1.2 + 2.4 * rough - off) / 0.7, 0, 1) * beach)
-    out = mix(out, color("#5f7466"), np.clip((-0.2 - off) / 1.5, 0, 1) * beach)
+    out = mix(out, color("#c6b88e"), np.clip((1.2 + 2.4 * rough - off) / 0.7, 0, 1))
+    out = mix(out, color("#5f7466"), np.clip((-0.2 - off) / 1.5, 0, 1))
     far = np.minimum(to_line(x[::4, ::4], z[::4, ::4], track) * UNIT - 1.5, np.hypot(x, z)[::4, ::4] * UNIT - 7.5)
     far = far.repeat(4, 0).repeat(4, 1) + 1.1 * (rough - 0.5)
     out = mix(out, color("#55752f"), np.clip((1.6 - far) / 0.8, 0, 1) * 0.7)
