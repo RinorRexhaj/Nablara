@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import { LAKES } from './lakes.ts';
 import { LAND } from './land.ts';
 
 export type Point = [longitude: number, latitude: number];
@@ -29,15 +30,18 @@ export function mapTurn(facing: number, up: 'magnet' | 'pole' = 'magnet'): Quate
 }
 
 /** The land as closed outlines, in degrees. */
-export function outlines(): Point[][] {
-  return LAND.map((steps) => {
-    const out: Point[] = [];
-    let [x, y] = [0, 0];
-    for (let i = 0; i < steps.length; i += 2) {
-      x += steps[i] ?? 0;
-      y += steps[i + 1] ?? 0;
-      out.push([x / 10, y / 10]);
-    }
-    return out;
-  });
+export const outlines = (): Point[][] => LAND.map(unfold);
+
+/** The large lakes, in the same way. */
+export const lakes = (): Point[][] => LAKES.map(unfold);
+
+function unfold(steps: readonly number[]): Point[] {
+  const out: Point[] = [];
+  let [x, y] = [0, 0];
+  for (let i = 0; i < steps.length; i += 2) {
+    x += steps[i] ?? 0;
+    y += steps[i + 1] ?? 0;
+    out.push([x / 10, y / 10]);
+  }
+  return out;
 }

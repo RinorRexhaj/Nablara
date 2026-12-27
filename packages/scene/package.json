@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./earth": "./src/earth/index.ts",
+    "./earth/pictures": "./src/earth/pictures.ts",
     "./earth/map": "./src/earth/map.ts",
     "./earth/land-below": "./src/earth/land-below.ts",
     "./dummy": "./src/figure/dummy.ts",

@@ -114,6 +114,8 @@ as it is in the list.
 
 - The space station's wheels stand where its bearings are, and no arrow of a wheel runs into the housing or the next wheel. If its file is lost, a plain station is drawn.
 
+- No city shines where the sun is up, for four suns and three turns of Earth. Without its pictures, Earth is drawn from its outlines.
+
 ## Visual gates
 
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An

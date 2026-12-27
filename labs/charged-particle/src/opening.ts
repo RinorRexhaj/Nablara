@@ -1,3 +1,5 @@
+export { withEarth } from '@nablara/scene/earth/pictures';
+
 import { Arrow, ArrowNames, disposeOf, Ribbon, Stage, token } from '@nablara/scene';
 import { globe } from '@nablara/scene/earth';
 import { EARTH_RADIUS, magneticAcceleration, middleOfTurn, START_RADIUS } from '@nablara/sim/charged-particle';

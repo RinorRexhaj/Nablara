@@ -114,6 +114,7 @@ function giveUp(why: string): void {
 async function start(): Promise<void> {
   const live = await import('@nablara/lab-charged-particle/opening').catch(() => null);
   if (!live) return giveUp(NOT_LOADED);
+  await live.withEarth(Promise.resolve());
   try {
     scene = new live.OpeningScene(picture, {
       place,

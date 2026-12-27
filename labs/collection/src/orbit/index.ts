@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { CITIES_ARE, EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import { EARTH_GM, EARTH_RADIUS, OrbitSolver } from '@nablara/sim/orbit';
 
 const KM = 1000;
@@ -175,6 +176,7 @@ export default lab({
       'The engine works in one instant. A real capsule brakes for several minutes.',
       'The thin air up there slows the station a little. It gets a push now and then. That is left out.',
       'The end is where the air begins to matter, at about 100 km.',
+      `${EARTH_IS} ${CITIES_ARE}`,
     ],
     rule: [
       'In orbit you can’t steer like a car. A push forward changes the height on the other side of Earth, and a push back lowers it.',
@@ -182,6 +184,6 @@ export default lab({
       '= *a* = *GM* / *r*^2^',
     ],
     picture: { seconds: 5 },
-    scene: () => import('./world.ts'),
+    scene: () => withEarth(import('./world.ts')),
   }),
 });

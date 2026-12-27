@@ -168,6 +168,23 @@ test('the northern lights from the ground and up close', async ({ page }) => {
   }
 });
 
+test('Earth has city lights by night, and without its pictures the lab still runs', async ({ page, errors }) => {
+  await page.addInitScript(countDrawing);
+  const { triangles: full } = await open();
+  await page.route(/\/(relief|lights)-.*\.webp$/, (route) => route.abort());
+  const { triangles: plain } = await open();
+  expect(plain).toBeGreaterThan(5000);
+  expect(plain).toBeLessThan(full - 200); // the shell with the lights is only there with its picture
+  expect(errors.splice(0)).toEqual(Array(2).fill(expect.stringContaining('ERR_FAILED')));
+
+  async function open() {
+    await page.goto('/labs/orbit/real-world/');
+    await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+    await button(page, 'Step').click();
+    return drawn(page);
+  }
+});
+
 // Without its model the lab still runs, so nobody would notice if the file was missing from the site.
 for (const { who, id, file, count, least } of [
   { who: 'the kicker', id: 'freekick', file: 'figure', count: 1, least: 4000 },

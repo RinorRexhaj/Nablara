@@ -15,7 +15,7 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 | 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal. *Built 2026-12-27* | **stop for the owner** |
 | 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls. *Built 2026-12-27. Slower than allowed, and the owner keeps it* | done |
 | 5 | Space station: a detailed station, and its wheels inside it. *Built 2026-12-27, slower than allowed. The owner keeps it* | go on |
-| 6 | Earth: terrain and city lights. The owner is asked before any download | go on |
+| 6 | Earth: terrain and city lights. *Built 2026-12-27, with three maps that the owner allowed to download* | go on |
 | 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"* | go on |
 
 The list has more notes on the plane's shape than step 1 names: wings that blend into the body, round front edges, and windows that lie on the skin.
@@ -165,6 +165,26 @@ is compared with the old flight.
 - **Left out:** shadows that the Sun throws from one part on another. They would cost still more time.
 - **Sides:** the housing's walls are low, so the wheels and their arrows can be seen through a whole turn. The station stays in the picture as it turns.
 - **Found on the way:** stars shone through Earth. They are drawn first now, in every lab.
+
+**Step 6, Earth** (**measured** 2026-12-27, in turns with the old pages).
+
+| | Download | Pictures in memory | Without a chip | With a chip |
+| --- | --- | --- | --- | --- |
+| Lab 1, in space | 301 → 426 KB | 10.7 → 21.3 MB | 2% slower | 4% slower |
+| Orbit | 293 → 432 KB | 10.7 → 21.3 MB | 3% slower | the same |
+| Compass | 330 → 464 KB | 10.7 → 21.3 MB | 2% slower | the same |
+| Eclipse | 295 → 433 KB | 10.7 → 21.4 MB | 2% slower | the same |
+| Satellites | 278 → 410 KB | 10.7 → 21.3 MB | 2% slower | 2% slower |
+| Earthquakes | 278 → 410 KB | 10.7 → 21.4 MB | 2% slower | 2% slower |
+| Pendulum | 299 → 379 KB | 10.7 MB, as before | 2% slower | the same |
+| Opening page | 187 → 319 KB | not measured | not timed | not timed |
+| Space station | 403 → **590 KB** | 16.4 → 27.0 MB | **13% faster** | 3% faster |
+
+- **Space station:** its Earth looks up one picture for each dot where it used to look up five, so it got faster. Its page has only 10 KB left.
+- **City lights:** the pieces of open sea are left out. Before that, they made some labs up to 11% slower. The times with a chip are from before that.
+- **Lakes:** the outlines had none, so with terrain Lake Victoria was a grey patch. The 21 largest are traced from NASA's picture.
+- **Found on the way:** in five scenes one could zoom into the inside of Earth. The camera now stops outside.
+- **Not good enough yet:** at the closest zoom the terrain is soft, because one dot of the map is 20 km wide. The coasts of the globe are still the coarse outlines.
 
 ## How each item is checked
 

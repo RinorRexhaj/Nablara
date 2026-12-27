@@ -6,11 +6,13 @@ import {
   Mesh,
   SphereGeometry,
   SRGBColorSpace,
-  type Texture,
+  Texture,
   type Vector3,
 } from 'three';
 import { segments } from '../parts.ts';
-import { mapTurn, outlines, place } from './map.ts';
+import { lakes, mapTurn, outlines, place } from './map.ts';
+import { CityLights, PIECES, withCities } from './night.ts';
+import { earthPicture } from './pictures.ts';
 
 export interface GlobeLook {
   /** The longitude that faces +z. */
@@ -24,25 +26,35 @@ export interface GlobeLook {
   gridOpacity: number;
   /** Makes the surface from the picture of land and sea. */
   surface: (map: Texture) => Material;
+  /** The real Earth has terrain on its land. With a way to the sun, its cities shine where it is night. */
+  real?: { sun: Vector3 | null };
 }
 
-/** Earth, one unit in radius, with real coastlines. */
-export function globe({ facing, up = 'magnet', sea, land, coast, grid, gridOpacity, surface }: GlobeLook): Group {
-  const map = landPicture(sea, land);
+/** Earth, one unit in radius, with real coastlines. Its ball comes first in the group. */
+export function globe({ facing, up = 'magnet', sea, land, coast, grid, gridOpacity, surface, real }: GlobeLook): Group {
+  const map = landPicture(sea, land, real ? earthPicture('relief') : null);
+  const lights = real?.sun ? earthPicture('lights') : null;
   const material = surface(map);
   material.addEventListener('dispose', () => map.dispose());
   const earth = new Group();
   earth.quaternion.copy(mapTurn(facing, up));
   earth.add(
-    new Mesh(new SphereGeometry(1, 96, 64), material),
+    new Mesh(new SphereGeometry(1, ...PIECES), material),
     segments(gridLines(1.002), grid, gridOpacity),
-    segments(coastLines(1.004), coast, 0.75),
+    segments(coastLines(1.004, !!real), coast, 0.75),
   );
+  if (lights && real?.sun) {
+    const picture = new Texture(lights);
+    picture.colorSpace = SRGBColorSpace;
+    picture.anisotropy = 4;
+    picture.needsUpdate = true;
+    earth.add(new CityLights(picture, real.sun, withCities(lights)));
+  }
   return earth;
 }
 
-/** Land and sea as two flat colours, drawn from the outlines. */
-function landPicture(sea: Color, land: Color): Texture {
+/** Land and sea as two flat colours, drawn from the outlines. The picture of the terrain makes the land lighter and darker. */
+function landPicture(sea: Color, land: Color, relief: HTMLImageElement | null): Texture {
   const width = 2048;
   const height = 1024;
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
@@ -52,12 +64,17 @@ function landPicture(sea: Color, land: Color): Texture {
     pen.fillRect(0, 0, width, height);
     pen.fillStyle = `#${land.getHexString()}`;
     pen.beginPath();
-    for (const outline of outlines()) {
-      for (const [longitude, latitude] of outline)
-        pen.lineTo(((longitude + 180) / 360) * width, ((90 - latitude) / 180) * height);
+    for (const outline of relief ? [...outlines(), ...lakes()] : outlines()) {
+      for (const [i, [longitude, latitude]] of outline.entries())
+        pen[i ? 'lineTo' : 'moveTo'](((longitude + 180) / 360) * width, ((90 - latitude) / 180) * height);
       pen.closePath();
     }
     pen.fill('evenodd');
+    if (relief) {
+      pen.clip('evenodd');
+      pen.globalCompositeOperation = 'hard-light'; // the middle grey leaves the land as it is
+      pen.drawImage(relief, 0, 0, width, height);
+    }
   }
   const picture = new CanvasTexture(canvas);
   picture.colorSpace = SRGBColorSpace;
@@ -65,11 +82,11 @@ function landPicture(sea: Color, land: Color): Texture {
   return picture;
 }
 
-function coastLines(radius: number): Vector3[] {
+function coastLines(radius: number, withLakes: boolean): Vector3[] {
   const ends: Vector3[] = [];
-  for (const outline of outlines())
+  for (const outline of withLakes ? [...outlines(), ...lakes()] : outlines())
     for (const [i, to] of outline.entries()) {
-      const from = outline[i - 1];
+      const from = outline[i - 1] ?? outline.at(-1);
       if (!from) continue;
       // A flat map is cut along the 180° line and along the bottom. Those cuts are not coast.
       const cut = (Math.abs(from[0]) > 179.8 && Math.abs(to[0]) > 179.8) || from[1] < -89 || to[1] < -89;

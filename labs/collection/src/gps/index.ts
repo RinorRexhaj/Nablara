@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { CITIES_ARE, EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import { MastSolver, SatSolver } from '@nablara/sim/satnav';
 
 const MICRO = 1e-6;
@@ -177,6 +178,7 @@ export default lab({
       'You see them as from the turning Earth. Each satellite goes round twice a day.',
       'The mistake is drawn 60 times too large. Phone and satellites are far too large as well.',
       'Only the changing air makes the signals a little wrong here, by about 2.5 metres.',
+      `${EARTH_IS} ${CITIES_ARE}`,
     ],
     rule: [
       'Four things are unknown: three for the place, and the time. So the phone needs four signals.',
@@ -184,6 +186,6 @@ export default lab({
       'The satellites only send. They don’t know your phone, and it doesn’t tell them where you are.',
     ],
     picture: { seconds: 2, set: { use: 6 }, frame: [0, 0, 0.8] },
-    scene: () => import('./world.ts'),
+    scene: () => withEarth(import('./world.ts')),
   }),
 });

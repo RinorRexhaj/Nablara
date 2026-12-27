@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { CITIES_ARE, EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import { fullShadow, NodeSolver, ShadowSolver } from '@nablara/sim/moon';
 
 const DEG = Math.PI / 180;
@@ -186,12 +187,14 @@ export default lab({
       { name: '3D', from: [0.12, 0.1, 1.6], fit: [3.1, 1.75] },
       { name: 'From the Sun', from: [0, 0, 1], fit: [3.1, 1.7], flat: true },
     ],
+    nearest: 1.8,
     unseen:
       'Earth in full sunlight, with the shadow of the Moon moving over it: a wide pale shadow with a small black spot in its middle. Beside it, the Sun is slowly covered by the Moon, until only its glow is left.',
     simplified: [
       'The day is one when spring or autumn begins, so the Sun stands above the equator.',
       'The Moon’s edge is a perfect circle here. Real light also shines through its valleys.',
       'The black spot is drawn at its true size. Zoom in to see it well.',
+      `${EARTH_IS} ${CITIES_ARE}`,
     ],
     rule: [
       'The full shadow is a cone. Its tip lies about as far behind the Moon as Earth is.',
@@ -199,6 +202,6 @@ export default lab({
       'With *r* and *R* for the radii of Moon and Sun, this gives about 374,000 km.',
     ],
     picture: { seconds: 8, set: { aside: 0.3, far: 3.6e8 } },
-    scene: () => import('./world.ts'),
+    scene: () => withEarth(import('./world.ts')),
   }),
 });

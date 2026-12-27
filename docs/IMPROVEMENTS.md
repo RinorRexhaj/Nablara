@@ -12,9 +12,6 @@ How to use it:
 ## Every lab
 
 - [ ] Try the labs with landscapes on a real Chromebook. Only a desktop computer and an iPhone have been tried. (2026-12-26)
-- [ ] **Earth:** show terrain on the land. Where no sunlight falls, show the lights of cities. Several labs show Earth, and so
-  does the opening page. (2026-12-26)
-  - *Now:* the land is flat, drawn from outlines. Terrain and city lights would each need a source we may use.
 
 ## Better 3D scenes in general
 

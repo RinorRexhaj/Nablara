@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { CITIES_ARE, EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import { ABOUT_AXLE, type GyroParams, GyroSolver, STATION, StationSolver, WHEEL } from '@nablara/sim/gyro';
 
 const TURN = 2 * Math.PI;
@@ -190,6 +191,7 @@ export default lab({
       'The real wheels spin 110 times a second. Here you see about one turn a second.',
       'In ten minutes the station flies a ninth of the way round Earth. Up close, Earth is drawn standing still.',
       'Earth’s clouds are made up. From far away, the dot is about a thousand times bigger than the station.',
+      `${EARTH_IS} ${CITIES_ARE}`,
       'Air and gravity also twist the station a little. Its wheels have to make up for that all day long.',
       'The wheels can only take up so much spin. When they can’t take more, the station does use fuel.',
     ],
@@ -201,7 +203,7 @@ export default lab({
     picture: { seconds: 6, set: { tilt: 50 * DEGREE } },
     scene: async () => {
       const [{ world }, station] = await Promise.all([
-        import('./world.ts'),
+        withEarth(import('./world.ts'), ['relief', 'lights', 'below']),
         import('./station.ts').then(({ makeStation }) => makeStation()),
       ]);
       return { default: world(station) };

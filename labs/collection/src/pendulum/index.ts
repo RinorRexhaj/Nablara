@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import { EARTH_TURN, GRAVITY, PendulumSolver, type PendulumState } from '@nablara/sim/pendulum';
 
 const RPM = (2 * Math.PI) / 60;
@@ -195,6 +196,7 @@ export default lab({
       'The wire is 67 metres long, as in the hall in Paris where Léon Foucault showed this in 1851. Here the weight swings 3 metres to each side.',
       'A real one has to be nudged at each swing, or the air would stop it within a day.',
       'Over the time of one swing, the line turns so little that you couldn’t see it. That is why time runs fast here.',
+      EARTH_IS,
     ],
     rule: [
       'Earth turns once in 23 hours and 56 minutes. How much of that is a turn of the floor depends on how far the hall is from the equator.',
@@ -202,6 +204,6 @@ export default lab({
       'So the time for one full turn tells you how far north or south you are, without looking at the sky.',
     ],
     picture: { seconds: 2.25 },
-    scene: () => import('./world.ts'),
+    scene: () => withEarth(import('./world.ts'), ['relief']),
   }),
 });

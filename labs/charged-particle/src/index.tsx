@@ -1,3 +1,5 @@
+export { withEarth } from '@nablara/scene/earth/pictures';
+
 import { StrictMode } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';

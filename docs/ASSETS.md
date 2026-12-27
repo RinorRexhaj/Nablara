@@ -125,6 +125,24 @@ triangles in 61 KB, 32 KB as sent (**measured**).
   holds nearly every point twice. And a GLB counts the second texture coordinate from the other end than Blender does. The shade was upside down until a test checked it.
   The block that throws the shadow has to be closed on every side, or the sun shines through it.
 
+## Earth's pictures
+
+[`assets/earth`](../assets/earth/) holds three grey pictures for the real Earth, 190 KB in all (**measured**): `relief` for the land, `lights` for the cities by
+night, and `below` for what the space station flies over.
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| [ETOPO 2022](https://www.ncei.noaa.gov/products/etopo-global-relief-model) by NOAA, one point every 3 minutes of arc | CC0 | Heights |
+| [Blue Marble: Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), July 2004, by NASA Earth Observatory | Free to use, NASA asks to be named | How light the ground is, and the lakes |
+| [Black Marble 2016](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps) by NASA Earth Observatory | The same | City lights |
+
+- **Every page with the real Earth names both sources**, under "What's simplified here?". The opening page does it under "What am I looking at?".
+- **[`build_earth.py`](../assets/earth/build_earth.py) makes the pictures and [`lakes.ts`](../packages/scene/src/earth/lakes.ts)** in about 12 seconds. The originals
+  aren't in the repository. The script says where they come from.
+- **In `relief`, the middle grey is plain land.** The page lays the picture over its own grey land, so the colour stays in `tokens.css`.
+- **In `below`, up to 0.3 is water and from 0.4 is land.** The sun on its slopes is the one of the lab. A test compares the numbers.
+- **If a picture gets lost,** Earth is drawn from its outlines, as before.
+
 ## The space station
 
 [`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame

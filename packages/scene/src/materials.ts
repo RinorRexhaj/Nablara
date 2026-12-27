@@ -492,7 +492,8 @@ function patches(size = 256): DataTexture {
 
 /**
  * The part of Earth that a spacecraft sees: sea, land, drawn clouds, the glint of the sun, and more and more air toward the
- * horizon. Use it on the cap of a ball around +y. `land` is a picture from `landBelow` that reaches as far as `reach`.
+ * horizon. Use it on the cap of a ball around +y. `land` is a picture from `landBelow` that reaches as far as `reach`. The sun
+ * on the slopes is already in that picture.
  */
 export function orbitMaterial(land: Texture, reach: number, sun: Vector3, colors: OrbitColors): ShaderMaterial {
   const cloud = patches();
@@ -527,12 +528,12 @@ export function orbitMaterial(land: Texture, reach: number, sun: Vector3, colors
         vec2 place = up.xz / max(length(up.xz), 0.00001) * acos(clamp(up.y, -1.0, 1.0));
         float fine = texture2D(cloud, place * 9.0).r;
         float broad = texture2D(cloud, place * 1.7 + 0.31).r;
-        // A little roughness hides how coarse the outlines are.
-        vec2 rough = (vec2(fine, texture2D(cloud, place * 9.0 + 0.5).r) - 0.5) * 0.006;
-        vec2 on = (place + rough) / reach * 0.5 + 0.5;
-        float dry = smoothstep(0.35, 0.65, texture2D(map, vec2(on.x, 1.0 - on.y)).r);
-        float near = smoothstep(0.02, 0.5, texture2D(map, vec2(on.x, 1.0 - on.y), 4.0).r);
-        vec3 color = mix(mix(sea, shore, 0.16 + 0.4 * near), land * (0.62 + 0.5 * fine), dry);
+        vec2 on = place / reach * 0.5 + 0.5;
+        float seen = texture2D(map, vec2(on.x, 1.0 - on.y)).r;
+        float dry = smoothstep(0.34, 0.48, seen);
+        float shallow = min(seen / 0.3, 1.0);
+        float ground = max(seen - 0.4, 0.0) / 0.6;
+        vec3 color = mix(mix(sea, shore, 0.16 + 0.4 * shallow), land * (0.14 + 1.5 * ground) * (0.85 + 0.3 * fine), dry);
         float glint = pow(max(dot(reflect(-sun, up), eye), 0.0), 24.0);
         color += (1.0 - dry) * glint * 0.3;
         float cover = smoothstep(0.5, 0.72, 0.62 * broad + 0.38 * fine) * 0.9;

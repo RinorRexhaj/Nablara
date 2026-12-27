@@ -17,6 +17,7 @@ export function realEarth(): Object3D[] {
     coast: token('--world-coast'),
     grid: sky,
     gridOpacity: 0.38,
+    real: { sun: SUN },
     // The night side keeps a little light of its own, so that the coasts can still be followed.
     surface: (map) => new MeshLambertMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.07 }),
   });

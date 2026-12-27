@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { CITIES_ARE, EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import {
   EARTH_HERE,
   groundField,
@@ -254,6 +255,7 @@ export default lab({
       'Earth’s field is a little lopsided. Here it is as if a plain bar magnet sat in the middle.',
       'The magnetic poles are not where Earth’s axis comes out. They lie hundreds of kilometres away, and wander.',
       'The compass is drawn thousands of kilometres wide.',
+      `${EARTH_IS} ${CITIES_ARE}`,
     ],
     rule: [
       'The needle tips more the closer you are to a pole. If *x* says how far you are from the magnetic equator:',
@@ -261,6 +263,6 @@ export default lab({
       'The north end of a needle is drawn to the north. So Earth’s magnet has its *south* end there.',
     ],
     picture: { seconds: 2 },
-    scene: () => import('./world.ts'),
+    scene: () => withEarth(import('./world.ts')),
   }),
 });

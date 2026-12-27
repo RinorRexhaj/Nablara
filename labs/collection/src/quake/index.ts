@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { CITIES_ARE, EARTH_IS, withEarth } from '@nablara/scene/earth/pictures';
 import { EARTHS_RING, PlanetSolver, STATIONS, StationSolver } from '@nablara/sim/quake';
 
 /** After this time, no first wave is on its way any more. */
@@ -184,6 +185,7 @@ export default lab({
       'The shaking is drawn slower than it is, and all waves that are thrown back or creep along the surface are left out.',
       'At the edge of the core, part of each S wave goes on as a P wave. That is left out too.',
       'The quake starts at the surface. Real ones start many kilometres below it.',
+      `${EARTH_IS} ${CITIES_ARE}`,
     ],
     rule: [
       'How fast the waves are at each depth comes from thousands of quakes. The speeds used here are those of a model of Earth from 1981 that is still in use.',
@@ -191,6 +193,6 @@ export default lab({
       'S waves need something that springs back when it is bent. Rock does, a liquid doesn’t.',
     ],
     picture: { seconds: 6.9, set: { away: 145, inner: 1 } },
-    scene: () => import('./world.ts'),
+    scene: () => withEarth(import('./world.ts')),
   }),
 });

@@ -1,16 +1,13 @@
 import { earth } from '@nablara/lab/earth';
 import type { SceneMaker } from '@nablara/lab/kit';
 import { earthBelow } from '@nablara/lab/orbit';
+import { STATION } from '@nablara/scene/earth/land-below';
 import type { Point } from '@nablara/scene/pieces';
 import type { StationParams, StationState } from '@nablara/sim/gyro';
 import { EARTH_TURN } from '@nablara/sim/pendulum';
 import { Group, Vector3 } from 'three';
 import type { StationMaker } from './station.ts';
 import { Wheels } from './wheels.ts';
-
-/** How high it flies, km, and the place that it flies over in the picture: the sea south of Italy. */
-const HEIGHT = 420;
-const OVER = [17, 34] as [number, number];
 
 /** Its path leans this far from the equator, and one round takes this long, s. */
 const LEAN = (51.6 * Math.PI) / 180;
@@ -25,7 +22,7 @@ export const world =
     kit.stars(900);
     const sun: Point = [-3, 5, 4];
     kit.light(sun);
-    const { earth: below, follow } = earthBelow(kit, HEIGHT, OVER, new Vector3(...sun));
+    const { earth: below, follow } = earthBelow(kit, STATION.height, STATION.over, new Vector3(...sun));
     const near = kit.add(new Group());
     const station = new Group();
     const { hull, wheels: shapes, rooms, front } = make(kit);
@@ -58,10 +55,12 @@ export const world =
     const away = kit.add(new Group());
     away.position.y = 0.35;
     away.scale.setScalar(1.62);
-    const globe = earth(kit, { facing: 17, sun: null });
+    const globe = earth(kit, { facing: 17, sun: null, night: sun });
     const path: Point[] = [];
     const fly = (share: number): Point => {
-      const [x, z] = [Math.sin(2 * Math.PI * share), Math.cos(2 * Math.PI * share)].map((v) => v * (1 + HEIGHT / 6371));
+      const [x, z] = [Math.sin(2 * Math.PI * share), Math.cos(2 * Math.PI * share)].map(
+        (v) => v * (1 + STATION.height / 6371),
+      );
       return [x ?? 0, (z ?? 0) * Math.sin(LEAN), (z ?? 0) * Math.cos(LEAN)];
     };
     for (let i = 0; i < 180; i++) path.push(fly(i / 180), fly((i + 1) / 180));

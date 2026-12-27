@@ -28,7 +28,7 @@ const [QUAKE, COPENHAGEN] = [
 
 const world: SceneMaker<StationParams, StationState> = (kit) => {
   kit.stars(700);
-  const globe = earth(kit, { sun: null });
+  const globe = earth(kit, { sun: null, night: [3, 3, 1.2] });
   const lamp = new DirectionalLight(0xffffff, 2.4);
   lamp.position.set(3, 3, 1.2);
   kit.add(lamp, new HemisphereLight(0xffffff, 0x3a4a5c, 0.8));

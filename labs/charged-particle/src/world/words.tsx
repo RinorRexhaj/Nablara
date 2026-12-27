@@ -1,3 +1,4 @@
+import { CITIES_ARE, EARTH_IS } from '@nablara/scene/earth/pictures';
 import type { ParticleParams } from '@nablara/sim/charged-particle';
 import { AIM } from '../aim.ts';
 import { LineKey } from '../Key.tsx';
@@ -14,6 +15,7 @@ const SIMPLIFIED: readonly string[] = [
   'Near a pole the particle turns too fast for anyone to follow, so the arrows are left out there until you pause.',
   'The sky glows on the day side too, but there the real lights are far too faint to see.',
   'The map leans a little, because the poles of Earth’s magnet are not quite at the map’s poles. The real magnet is also squashed by the wind of particles from the Sun.',
+  `${EARTH_IS} ${CITIES_ARE}`,
 ];
 
 function Rule() {

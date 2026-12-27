@@ -26,7 +26,7 @@ The opening page, the page of labs and both parts of [lab 1](../labs/charged-par
 - **The interface is black, white and grey.** If something is coloured, it is physics.
 - **One dark interface.** There is no light theme at launch.
 - **Headings use Barlow**, served from our own files.
-- **Earth is drawn with real coastlines**, from Natural Earth's outlines.
+- **Earth is drawn with real coastlines**, from Natural Earth's outlines. In the real world it also has terrain, lakes, and city lights by night.
 
 **Working defaults.** These came with the prototype and the owner has not approved them one by one. The same goes for the
 reserved colours, the arrow names, and the sidebar and tab rules further down.
