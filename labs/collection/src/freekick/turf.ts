@@ -1,4 +1,4 @@
-import { bumps, GRASS, GRASS_DARK, type GroundMesh, scatter } from '@nablara/scene/pieces';
+import { bumps, GRASS, GRASS_DARK, type GroundMesh, PAINT, scatter } from '@nablara/scene/pieces';
 import {
   BufferAttribute,
   type BufferGeometry,
@@ -14,6 +14,8 @@ import {
 const PATCH = 1.9;
 /** Brings back what the drawn blades take away. In a warm sun, grass is less green than on a grey day. */
 const LIGHT = new Color(1.72, 1.38, 1.8);
+/** The paint of the lines, which stays white in that light. */
+export const CHALK = PAINT.clone().multiply(new Color(1.6 / LIGHT.r, 1.6 / LIGHT.g, 1.6 / LIGHT.b));
 /** Where feet have worn the grass thin, one sees dry blades and earth. */
 const DRY = new Color('#76884a');
 

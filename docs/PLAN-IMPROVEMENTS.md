@@ -223,15 +223,15 @@ is compared with the old flight.
 | Pictures in memory | 13.9 MB | 14.5 MB | 32 MB |
 | With a chip: opening view | 1.85 ms | 1.93 ms (4% slower) | 10% slower |
 | With a chip: run-up, flight, close-up | 1.83, 1.83, 2.06 ms | 1.92, 1.90, 2.07 ms (at most 5% slower) | 10% slower |
-| Without a chip: flight, close-up | 48.5, 55.1 ms | 47.7, 54.2 ms (2% faster) | 10% slower |
+| Without a chip: opening view, flight, close-up | 43.5, 48.5, 55.1 ms | 42.7, 47.7, 54.2 ms (about the same) | 10% slower |
 
 - **Light and trees:** the coaster's, with the same look of the valley. No crown reaches over the pitch or into the stand (calculated).
 - **Pitch:** short blades instead of the meadow's grass, mown bands with soft edges, small differences everywhere, and thin grass in front of the goal and at the penalty spot.
 - **Surfaces:** posts and dummies shine a little.
 - **Farthest zoom:** 38 m instead of 160 m. Beyond the pitch the camera came down on the ground of the valley, which is a blur from so near.
-- **What made room:** trees with leaves are drawn in eight groups by direction, so those out of sight cost nothing. Together they cost 27% of the time without a chip. A pitch of fewer, wider
-  triangles saved another 4% with a chip.
-- **A mistake in an earlier number:** the script that compared the close-up looked at the old page at other moments, from the time when it had no run-up. The free kick in step 3 was measured with it against a page without a run-up, so that number still stands.
+- **What made room:** trees with leaves are drawn in eight groups by direction, so those out of sight cost nothing, and fewer on the hills have leaves. A pitch of fewer, wider
+  triangles made the opening view about 4% faster with a chip.
+- **Against the very first page,** the close-up was already 17% slower with a chip since step 3. This step adds about 1%, so it is still over the limit.
 - **Not good enough yet:** the stand and its people are flat pictures, and show it from the side.
 
 ## How each item is checked

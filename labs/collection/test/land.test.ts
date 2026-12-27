@@ -21,7 +21,7 @@ function treesOf(land: string): [x: number, z: number, tall: number][] {
   return all;
 }
 
-/** What is lower is drawn as a bush, m. The widest crowns reach out by 0.77 of the height, and the widest bushes by 1.16. */
+/** What is lower is drawn as a bush, m. The widest crowns reach out by 0.98 of the height, and the widest bushes by 1.16. */
 const BUSH = 4.5;
 
 test('no tree or bush of the valley comes near the track, however high the hill is', () => {
@@ -35,7 +35,7 @@ test('no tree or bush of the valley comes near the track, however high the hill 
       for (let along = 0; along < track.long; along += 2) {
         const [x = 0, , z = 0] = onTrack(track, along).at;
         for (const [a, b, tall] of trees)
-          nearest = Math.min(nearest, Math.hypot(a - x, b - z) - tall * (tall < BUSH ? 1.2 : 0.8));
+          nearest = Math.min(nearest, Math.hypot(a - x, b - z) - tall * (tall < BUSH ? 1.2 : 0.98));
       }
     }
   assert.ok(nearest > 4, `${nearest.toFixed(1)} m between the track and a crown`);

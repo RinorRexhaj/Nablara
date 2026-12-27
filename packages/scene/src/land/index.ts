@@ -769,7 +769,7 @@ export function plants(
   for (const [i, { leaves, stem }] of kinds.entries()) {
     const list = lists[i] ?? [];
     if (!list.length) continue;
-    const light = dim(look.trees.light[i < 2 ? 0 : 1], day);
+    const light = dim(look.trees.light[i < 2 ? 0 : 1], day * (look.leaves ?? 1));
     // A bush that sits on the ground is no tree with its stem in it.
     const stands = look.trees.whole ? () => true : isTree;
     const [crowns, bark] = [leafy(green(), leaves, light), green()];

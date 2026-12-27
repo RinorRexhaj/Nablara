@@ -1,5 +1,5 @@
 import { Land, type LandModel, plants } from '@nablara/scene/land';
-import { CONCRETE, GRASS, GRASS_DARK, GroundMesh, limb, PAINT, scatter } from '@nablara/scene/pieces';
+import { CONCRETE, GRASS, GRASS_DARK, GroundMesh, limb, scatter } from '@nablara/scene/pieces';
 import { AROUND, GOAL } from '@nablara/sim/ball-flight';
 import {
   BoxGeometry,
@@ -19,7 +19,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PITCH } from './index.ts';
-import { grown, lay } from './turf.ts';
+import { CHALK, grown, lay } from './turf.ts';
 
 const { goal } = PITCH;
 
@@ -46,7 +46,7 @@ export function lawn(alone: boolean): Mesh {
       Math.min(z0, z1) - wide / 2,
       Math.max(x0, x1) + wide / 2,
       Math.max(z0, z1) + wide / 2,
-      PAINT,
+      CHALK,
       y,
     );
   line(goal, -side, goal, side);
@@ -66,7 +66,7 @@ export function lawn(alone: boolean): Mesh {
         return [x - r * Math.cos(angle), r * Math.sin(angle)];
       };
       const [r0, r1] = [radius - wide / 2, radius + wide / 2];
-      flat.piece([corner(i, r0), corner(i + 1, r0), corner(i + 1, r1), corner(i, r1)], PAINT, y);
+      flat.piece([corner(i, r0), corner(i + 1, r0), corner(i + 1, r1), corner(i, r1)], CHALK, y);
     }
   };
   arc(goal - 11, 9.15, -0.925, 0.925, 28);
