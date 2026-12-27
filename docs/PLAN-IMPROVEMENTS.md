@@ -297,7 +297,7 @@ is compared with the old flight.
 
 ## The glow
 
-*Built 2026-12-27.* Soft light around the electric car's lamps and around the plane's lightning. All other lamps in the real scenes had one already.
+*Built 2026-12-27.* Soft light around the electric car's lamps and around the plane's lightning. The other lamps found in the code of the real scenes have one, or a drawn beam. Lit windows have none.
 
 - **The car:** a small glow at the lamps in front, and a red one along the strip behind while it brakes. It shows only from where the lamp can be seen.
 - **The lightning:** it had a glow, but as single spots, and in the view from the side there was none. Now it is even along the whole stroke, in both views, and it
@@ -308,7 +308,7 @@ is compared with the old flight.
 
 | | With a chip | Without a chip | Download | Draw calls, opening view |
 | --- | --- | --- | --- | --- |
-| Braking car, from behind | 3% slower | about 6% slower (2 to 10%, five rounds) | 592 KB (591) | 68 (67) |
+| Braking car, from behind | 3% slower | 9% slower (41.6 to 45.5 ms; 2 to 10% in single rounds) | 592 KB (591) | 68 (67) |
 | Plane during a stroke | the same | about the same (two rounds) | 567 KB (567) | 39 (39) |
 
 ## How each item is checked
