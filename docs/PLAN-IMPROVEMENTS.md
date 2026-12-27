@@ -326,9 +326,9 @@ is compared with the old flight.
 
 | **Measured**, in turns with the old page | Before | Now | Limit |
 | --- | --- | --- | --- |
-| Download | 592 KB | 590 KB | 600 KB |
+| Download | 592 KB | 591 KB | 600 KB |
 | Draw calls | 68 | 68 | 80 |
-| Triangles, with shadows | 81,594 | 82,320 | 100,000 |
+| Triangles, with shadows | 81,594 | 82,312 | 100,000 |
 | With a chip | 2.43 ms | 2.41 ms | 10% slower |
 | Without a chip | 32.8 ms | 32.3 ms | 10% slower |
 
