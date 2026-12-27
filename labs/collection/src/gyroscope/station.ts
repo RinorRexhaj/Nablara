@@ -27,13 +27,14 @@ const PIECES = {
   cell: '#17314a',
   cell2: '#1d3a56',
   strip: '#8493a0',
-  cooler: '#f2f5f5',
+  cooler: '#8f999f',
   floor: '#1b2228',
-  cut: '#cfd7da',
-  frame: '#6b767d',
-  rim: '#aab4ba',
+  cut: '#8e999f',
+  frame: '#566168',
+  rim: '#87929a',
   spoke: '#4b565d',
   back: '#68737a',
+  wall: '#79848b',
 };
 const PARTS = ['body', 'cells', 'beam', 'wing', 'wingcells', 'ring', 'wheel'] as const;
 type Model = Record<(typeof PARTS)[number], BufferGeometry>;

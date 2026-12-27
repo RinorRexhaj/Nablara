@@ -34,6 +34,8 @@ without a graphics chip, the labs with landscapes draw only about 20 to 35 frame
 
 The owner's notes, all from 2026-12-26. *Now* is what the code does today.
 
+Nothing open.
+
 ## The site: opening page, page of labs
 
 Nothing yet.

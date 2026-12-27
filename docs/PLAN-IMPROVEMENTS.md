@@ -153,17 +153,18 @@ is compared with the old flight.
 
 | | Before | Now |
 | --- | --- | --- |
-| Download | 323 KB | 412 KB |
+| Download | 323 KB | 403 KB |
 | Draw calls | 27 | 25 |
-| Triangles | 30,900 | 56,560 |
+| Triangles | 30,900 | 56,424 |
 | Pictures in memory | 16.4 MB | 16.4 MB |
-| Without a chip | 14.6 ms | 19.5 ms (**34% slower**) |
-| With a chip | 0.7 ms | 1.1 ms (**53% slower**) |
+| Without a chip | 14.1 ms | 18.9 ms (**33% slower**) |
+| With a chip | 0.74 ms | 0.92 ms (between **31 and 53% slower** in several runs) |
 
 - **Why it is slower:** without a chip, Earth takes half of the time, and it did so before. The station takes about 8 ms. Step 6 changes Earth, and may win some of it back.
 - **Wheels:** they stand in the middle of the beam, which is cut open. Each one spins in a frame that tips over on two bearings. The tray above the station and its lines are gone.
 - **Left out:** shadows that the Sun throws from one part on another. They would cost still more time.
-- **Not good enough yet:** on a phone the thin bars of the beam look grainy.
+- **Sides:** the housing's walls are low, so the wheels and their arrows can be seen through a whole turn. The station stays in the picture as it turns.
+- **Found on the way:** stars shone through Earth. They are drawn first now, in every lab.
 
 ## How each item is checked
 

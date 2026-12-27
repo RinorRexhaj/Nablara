@@ -39,7 +39,7 @@ export function plainWheels(kit: Kit): WheelShapes {
       {
         shade: [box(2 * HALF, 0.03, 2 * deep, 0, floor - 0.015, 0)],
         soft: [
-          ...[-1, 1].map((side) => box(0.035, high + 0.1 - floor, 2 * deep, side * HALF, (high + 0.1 + floor) / 2, 0)),
+          ...[-1, 1].map((side) => box(0.035, 0.07, 2 * deep, side * HALF, floor + 0.02, 0)),
           ...[-1, 1].map((side) => box(2 * HALF, 0.07, 0.02, 0, floor + 0.02, side * deep)),
         ],
         ink: posts,
@@ -76,7 +76,7 @@ export class Wheels extends Group {
     super();
     this.add(shapes.housing);
     this.all = PLACES.map((x, i) => {
-      const [ring, wheel, arrow] = [shapes.ring(), shapes.wheel(), kit.arrow('going', 0.09)];
+      const [ring, wheel, arrow] = [shapes.ring(), shapes.wheel(), kit.arrow('going', 0.105)];
       const tipped = new Group().add(ring, wheel);
       tipped.position.set(x, HOUSING.high, 0);
       this.add(tipped, arrow);

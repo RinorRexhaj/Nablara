@@ -16,7 +16,7 @@ from mathutils.bvhtree import BVHTree
 OUT = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 # The page gives each piece its colour, in this order.
-PIECES = ["shell", "cloth", "seam", "metal", "dark", "window", "cell", "cell2", "strip", "cooler", "floor", "cut", "frame", "rim", "spoke", "back"]
+PIECES = ["shell", "cloth", "seam", "metal", "dark", "window", "cell", "cell2", "strip", "cooler", "floor", "cut", "frame", "rim", "spoke", "back", "wall"]
 
 # These numbers are in the page's code as well (wheels.ts), because it draws the wheels there.
 HIGH, APART, WHEEL, RING, FLOOR, DEEP = 5.0, 12.4, 3.8, 4.4, -2.8, 6.0
@@ -246,14 +246,12 @@ into = "body"
 add("body", "floor", box(2 * HALF, 0.5, 2 * DEEP, 0, FLOOR - 0.25, 0))
 add("body", "cloth", box(2 * HALF - 0.4, 0.3, 2 * DEEP - 0.4, 0, FLOOR - 0.6, 0))
 for side in (-1, 1):
-    top = HIGH + 1.6
-    # The end walls, higher at the middle, with a bright cut edge.
-    outline = [(-DEEP, FLOOR - 0.5), (DEEP, FLOOR - 0.5), (DEEP, HIGH - 1.4), (DEEP - 2.4, top), (-DEEP + 2.4, top), (-DEEP, HIGH - 1.4)]
-    add("body", "shell", loft([[V(side * (HALF + d), y, z) for z, y in outline] for d in (-0.35, 0.35)]))
-    add("body", "floor", loft([[V(side * (HALF - 0.35 - d), 0.6 + (y - 0.6) * 0.9, z * 0.9) for z, y in outline] for d in (-0.1, 0.12)]))
+    # The end walls are as low as the sides, so that the wheels can be seen from every side. Their cut edge is bright.
+    outline = [(-DEEP, FLOOR - 0.5), (DEEP, FLOOR - 0.5), (DEEP, FLOOR + 1.75), (-DEEP, FLOOR + 1.75)]
+    add("body", "wall", loft([[V(side * (HALF + d), y, z) for z, y in outline] for d in (-0.35, 0.35)]))
     for (z0, y0), (z1, y1) in zip(outline, outline[1:] + outline[:1]):
         add("body", "cut", bar(V(side * HALF, y0, z0), V(side * HALF, y1, z1), 0.45, 6))
-    add("body", "shell", box(2 * HALF, 2.2, 0.45, 0, FLOOR + 0.6, side * DEEP))
+    add("body", "wall", box(2 * HALF, 2.2, 0.45, 0, FLOOR + 0.6, side * DEEP))
     add("body", "cut", bar(V(-HALF, FLOOR + 1.75, side * DEEP), V(HALF, FLOOR + 1.75, side * DEEP), 0.34, 6))
     for k in range(17):  # ribs
         add("body", "cloth", box(0.3, 1.9, 0.2, -HALF + 1.4 + k * (2 * HALF - 2.8) / 16, FLOOR + 0.55, side * (DEEP + 0.26)))
@@ -351,8 +349,9 @@ for x in (-19.2, 19.2):
         add("body", "metal", bar(V(x - 2.95, y1, z1), V(x + 2.95, y1, z1), 0.13, 6))
 
 # ---------- aerials, and an arm that can carry things
-for x, tall, size in ((-HALF, 5.0, 2.1), (HALF, 3.6, 1.6)):
-    foot = V(x, HIGH + 1.2, 0)
+# They stand on the beam, outside the housing.
+for x, tall, size in ((-HALF - 1.4, 5.6, 2.1), (HALF + 1.4, 4.4, 1.6)):
+    foot = V(x, 0.6, 0)
     add("body", "metal", bar(foot, foot + Y * tall, 0.2, 8), bar(foot + V(0, 0, 1.2), foot + Y * tall * 0.6, 0.1, 6), bar(foot + V(0, 0, -1.2), foot + Y * tall * 0.6, 0.1, 6))
     dish(foot + Y * (tall - 0.1), V(-0.2 * x / HALF, 1, 0.35), size)
 points = [V(7.5, FLOOR + 1.4, DEEP), V(7.5, FLOOR + 1.4, DEEP + 1.6), V(12.5, FLOOR + 5.6, DEEP + 8.2), V(17.2, FLOOR + 1.0, DEEP + 14.6), V(16.6, FLOOR - 1.2, DEEP + 14.0)]

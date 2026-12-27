@@ -177,7 +177,7 @@ export default lab({
       { mark: 'dot', color: 'going', text: 'The station, from far away' },
     ],
     views: [
-      { name: '3D', from: [0.7, 0.66, 1.7], fit: [3.3, 1.9] },
+      { name: '3D', from: [0.7, 0.66, 1.7], fit: [3.75, 2.15] },
       { name: 'From above', from: [0.001, 1, 0.02], fit: [3.5, 3.1], flat: true },
       { name: 'Far away', from: [0.5, 0.3, 1.7], fit: [2.2, 2.15] },
     ],
@@ -186,6 +186,7 @@ export default lab({
       'The Space Station floats above Earth, with solar wings on a long beam and rooms below it. In the middle of the beam, a part is cut open. In it stand four wheels, each in a frame that can tip over. When its four wheels are tipped, the whole station slowly turns the other way. When they stand up again, it stops.',
     simplified: [
       'The four wheels are drawn about twelve times too large. In truth each is 64 cm wide. The part that holds them is enlarged too, and cut open.',
+      'The station is our own simpler drawing. In the real one, the wheels sit in a frame of their own, on top of one of the rooms.',
       'The real wheels spin 110 times a second. Here you see about one turn a second.',
       'In ten minutes the station flies a ninth of the way round Earth. Up close, Earth is drawn standing still.',
       'Earth’s clouds are made up. From far away, the dot is about a thousand times bigger than the station.',

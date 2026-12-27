@@ -69,8 +69,12 @@ export function stars(count: number, radius: number, color: Color): Points {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(at, 3));
   geometry.setAttribute('color', new Float32BufferAttribute(paint, 3));
-  const sky = new Points(geometry, new PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true }));
+  const sky = new Points(
+    geometry,
+    new PointsMaterial({ size: 1.8, sizeAttenuation: false, vertexColors: true, depthWrite: false }),
+  );
   sky.frustumCulled = false;
+  sky.renderOrder = -2; // first of all, so that whatever is drawn later hides them, however far away it is
   return sky;
 }
 

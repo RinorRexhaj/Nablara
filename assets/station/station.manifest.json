@@ -12,12 +12,12 @@
     "maxBytes": 160000
   },
   "bounds": {
-    "min": [-28.6986, -10.25, -37.0],
-    "max": [55.65, 12.7108, 37.825],
+    "min": [-30.0877, -10.25, -37.0],
+    "max": [55.65, 7.7105, 37.825],
     "tolerance": 0.05
   },
   "budget": {
-    "triangles": 16156,
+    "triangles": 16020,
     "primitives": 7,
     "materials": 1,
     "textureVramBytes": 0

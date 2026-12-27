@@ -128,7 +128,7 @@ triangles in 61 KB, 32 KB as sent (**measured**).
 ## The space station
 
 [`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame
-that holds a wheel, and a wheel. It has 16,156 triangles in 153 KB (**measured**).
+that holds a wheel, and a wheel. It has 16,020 triangles in 152 KB (**measured**).
 
 - **It is our own design.** [`build_station.py`](../assets/station/build_station.py) makes all of it, from no other file. It follows the size and the order of
   the real one, and shows no flags or names.
