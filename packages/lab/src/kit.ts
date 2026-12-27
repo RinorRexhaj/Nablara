@@ -79,6 +79,8 @@ export class Kit {
   readonly ground: Ground;
   /** Whether things stand in each other's light. */
   shadows = false;
+  /** How bright the picture is on film, or 0 for a picture whose colours are drawn as they are. */
+  exposure = 0;
   readonly scene = new Scene();
   readonly names: ArrowNames;
   /** Where the names of the arrows stand: above this turn. */
@@ -127,6 +129,15 @@ export class Kit {
     const [a, b] = [color(from), color(to)];
     const all = Array.from({ length: steps + 1 }, (_, i) => between(a, b, i / steps));
     return (share) => all[Math.round(Math.min(1, Math.max(0, share)) * steps)] ?? a;
+  }
+
+  /** A thing whose colours mean something keeps them, also in a picture like on film. */
+  keep<T extends Object3D>(thing: T): T {
+    thing.traverse((part) => {
+      const { material } = part as Partial<Mesh>;
+      for (const one of [material ?? []].flat()) one.toneMapped = false;
+    });
+    return thing;
   }
 
   /** Shiny metal, matte plastic or glass. Everything shiny in a scene reflects the same made-up place. */
@@ -196,7 +207,7 @@ export class Kit {
     return this.add(new Curve(pieces, typeof role === 'string' ? this.color(role) : role.clone(), width));
   }
   dots(count: number, size: number, role: Role | Color, options?: ConstructorParameters<typeof Dots>[3]): Dots {
-    return this.add(new Dots(count, size, typeof role === 'string' ? this.color(role) : role, options));
+    return this.add(this.keep(new Dots(count, size, typeof role === 'string' ? this.color(role) : role, options)));
   }
 
   /** The path of something that moves. */
@@ -212,8 +223,7 @@ export class Kit {
     const force = new Force(this.color(role), head);
     if (this.ground === 'day') force.outline(WHITE, head);
     if (name) this.names.add(name, role, force);
-    this.add(force);
-    return force;
+    return this.add(this.keep(force));
   }
 
   /** A name that stands at a place. Move the point it returns, and the name goes along. */
@@ -284,6 +294,8 @@ export class Kit {
     below = 0x8a9a70,
     /** How soft the edges of the shadows are. */
     soft = 2,
+    /** How bright the picture is on film. With 0, all colours are drawn as they are. */
+    exposure = 0,
   } = {}): DirectionalLight {
     const haze = low;
     this.add(sky(haze, high));
@@ -305,6 +317,7 @@ export class Kit {
       far: reach * 5,
     });
     this.shadows = true;
+    this.exposure = exposure;
     this.add(lamp, lamp.target, new HemisphereLight(above, below, fill));
     return lamp;
   }
@@ -414,6 +427,7 @@ export class LabScene<P extends object, S extends object> {
     this.kit = new Kit(ground, new ArrowNames(host), this.viewpoint);
     this.drawing = make(this.kit);
     if (this.kit.shadows) this.stage.allowShadows();
+    if (this.kit.exposure) this.stage.film(this.kit.exposure);
     this.handles = new Handles(
       host,
       this.stage.canvas,

@@ -43,6 +43,7 @@ export const world =
       sunlight: 0xffeccb,
       fill: 1.1,
       soft: 3,
+      exposure: 1.05,
       above: 0xc9deff,
       below: 0x8f8d6c,
       ...(land ? { clear: 28, gone: 98 } : { clear: 45, gone: 230 }),
@@ -65,7 +66,7 @@ export const world =
       new RoundedBoxGeometry(0.32, 0.11, 0.24, 2, 0.02).translate(MOTOR[0] + 0.01, 0.67, 0),
       new MeshLambertMaterial({ color: 0xaeb9c0 }),
     );
-    kit.add(cables, box);
+    kit.add(kit.keep(cables), box);
     const glow = kit.range(CABLE, new Color('#e9a21c'));
     // Energy runs along the cables: to the motor when it pulls, and back when it brakes.
     const ways = CABLES.map(

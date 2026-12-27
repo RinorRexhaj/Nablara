@@ -41,7 +41,7 @@ export function sky(low: Color, high: Color, radius = 70): Mesh {
   geometry.setAttribute('color', new BufferAttribute(paint, 3));
   const dome = new Mesh(
     geometry,
-    new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false }),
+    new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false, toneMapped: false }),
   );
   dome.renderOrder = -10;
   dome.frustumCulled = false;

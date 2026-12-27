@@ -287,6 +287,7 @@ export function clouds(
     depthWrite: false,
     side: DoubleSide,
     fog: false,
+    toneMapped: false, // like the sky behind them
   });
   material.addEventListener('dispose', () => map.dispose());
   const all = new Mesh(geometry, material);

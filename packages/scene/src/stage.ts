@@ -1,4 +1,4 @@
-import { type Camera, type Color, PCFShadowMap, type Scene, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, type Camera, type Color, PCFShadowMap, type Scene, WebGLRenderer } from 'three';
 
 /** This browser can't draw 3D at all. */
 export class NoWebGL extends Error {}
@@ -64,6 +64,15 @@ export class Stage {
   allowShadows(): void {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
+  }
+
+  /**
+   * Bright light fades out softly toward white, as on film, instead of being cut off. `exposure` makes all of it lighter or darker.
+   * Haze and whatever has `toneMapped` off keep their colours.
+   */
+  film(exposure: number): void {
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = exposure;
   }
 
   set playing(playing: boolean) {

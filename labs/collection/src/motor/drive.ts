@@ -136,6 +136,7 @@ export class Motor extends Group {
     this.field = new Arrows(24, kit.color('field'), 1.1);
     this.add(still, this.axle, this.rotor, this.field, ...this.gears.map(({ mesh }) => mesh), this.coils);
     still.castShadow = true;
+    for (const part of [this.rotor, this.field, this.coils]) kit.keep(part);
   }
 
   /** It is always drawn SLOWER times slower than it is. In real time it turns too fast to see. */
