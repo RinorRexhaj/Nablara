@@ -102,6 +102,11 @@ as it is in the list.
   that reach the lab's two goals, a low one and one into a corner, it stays behind the ball, holds together at the corners, and hangs
   still again when the ball lies.
 
+- The free kick flies exactly as without a run-up, number for number, and until the kick the ball lies still.
+- For 45 settings of the kick, the shoe touches the ball as it is drawn, within 4 mm, at the moment when the flight starts and not before, and
+  moves along the aim. Until 1.4 seconds after it no shoe slides, none sinks more than 12 mm into the grass, and no leg is torn from its foot.
+- A moment that is shown slowly ends by itself or when it is skipped, comes back in the next run, and never comes with motion turned off.
+
 ## Visual gates
 
 - **Contact sheets** for every asset: four angles × three passes (lit, normals with back faces in red, wireframe). An

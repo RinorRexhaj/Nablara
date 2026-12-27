@@ -9,7 +9,11 @@ export const PITCH = {
   goal: 24,
   wall: [-1.1, -0.55, 0, 0.55, 1.1].map((z) => [9.15, z] as const),
   guard: [23.6, 0],
+  runUp: 1.1,
 } as const satisfies Pitch;
+
+/** How long after a goal one sees it from close by, in seconds of the ball's own time. */
+export const MOMENT = 1.35;
 
 const bend = (s: FlightState) => `${Math.abs(s.bent).toFixed(1)} m`;
 
@@ -186,6 +190,10 @@ export default lab({
       },
     ],
     pace: 0.7,
+    // The net gives way within a fifth of a second.
+    moment: { is: (s) => s.since >= 0 && s.since < MOMENT, pace: 0.3, skip: 'Skip the close-up' },
+    // The first press shows the foot at the ball.
+    stepTime: (s) => s.wait || 0.07,
     again: 'Shoot',
     ended: (s) => s.still > 0,
     goals: [
@@ -203,6 +211,7 @@ export default lab({
       },
     ],
     say: (s) => {
+      if (s.wait > 0) return 'Here comes the run-up. It changes with your settings.';
       const [end, touched] = [Math.round(s.end), Math.round(s.touched)];
       if (end === 2) return touched === 1 ? 'It bounces into the goal!' : 'It’s in the goal!';
       if (end === 3) return 'It hit the wall.';
@@ -229,17 +238,19 @@ export default lab({
       { mark: 'push', color: 'push', text: 'Push of the air to the side' },
     ],
     views: [
-      { name: '3D', from: [-2.43, 0.33, 0.42], fit: [1.13, 0.755] },
+      // Far enough back that the whole run-up is in the picture, whatever the settings.
+      { name: '3D', at: [-0.3, 0.04, -0.1], from: [-2.43, 0.4, 0.42], fit: [1, 0.66] },
       { name: 'At the goal', at: [1.8, 0.14, 0], from: [-1, 0.32, -0.75], fit: [0.72, 0.44] },
       { name: 'From above', from: [0.001, 1, 0], fit: [3, 1.7], flat: true },
     ],
     middle: [0.25, 0.06, 0],
     unseen:
-      'A ball lies 24 metres from a goal, with a wall of five training dummies in the way. One more stands in the goal. Behind the stand are wooded hills. With enough spin the ball curves round the wall and into the goal.',
+      'A player runs up to a ball that lies 24 metres from a goal, with a wall of five training dummies in the way. One more stands in the goal. Behind the stand are wooded hills. With enough spin the ball curves round the wall and into the goal.',
     simplified: [
       'The dummies only rock when they are hit. In a match the wall would jump, and a keeper would dive.',
       'The ball bounces and rolls as on good grass. How much dummies, posts and boards give back is an estimate, and so is how the dummies rock.',
       'There is no wind. The net is worked out as strings that hold when they are pulled and never push. How far it gives way is an estimate, and its strings are drawn thicker than real ones.',
+      'The run-up and the kick are drawn, not calculated. They change with your settings, and the foot meets the ball where it has to. The ball then gets exactly the speed, direction and spin that you chose.',
       'The ball is drawn half as big again as it is, and turns four times slower in the air, so that you can follow it.',
     ],
     rule: [
@@ -247,7 +258,11 @@ export default lab({
       '= *r* = 2*m* / (ρ *A* *C*)',
       'The speed is not in it: at any speed, the same share of spin gives the same curve. But a slow ball has more time to fall.',
     ],
-    picture: { seconds: 1.9, set: { aside: -15 * DEGREE, spin: -9, up: 14 * DEGREE, speed: 100 * KMH } },
+    picture: {
+      seconds: 3.05,
+      set: { aside: -15 * DEGREE, spin: -9, up: 14 * DEGREE, speed: 100 * KMH },
+      frame: [0.1, -0.02, 0.68],
+    },
     scene: async () => {
       const [{ world }, model, dummy, land] = await Promise.all([
         import('./world.ts'),

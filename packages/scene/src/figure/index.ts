@@ -1,5 +1,6 @@
 import {
   type Bone,
+  BufferAttribute,
   type BufferGeometry,
   type Color,
   DataTexture,
@@ -7,14 +8,14 @@ import {
   Group,
   LinearFilter,
   type Material,
-  type Matrix4,
+  Matrix4,
   MeshLambertMaterial,
   MeshPhongMaterial,
   type Object3D,
   Quaternion,
   type SkinnedMesh,
   SRGBColorSpace,
-  type Vector3,
+  Vector3,
 } from 'three';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -77,6 +78,7 @@ export function loadFigure(name: keyof typeof FILES = 'person'): Promise<FigureM
         if ((part as SkinnedMesh).isSkinnedMesh && !(part as SkinnedMesh).geometry.hasAttribute('uv'))
           throw new Error('The figure has lost its clothes');
       });
+      if (name === 'person') tuck(scene);
       return new FigureModel(scene);
     })
     .catch((error) => {
@@ -86,6 +88,38 @@ export function loadFigure(name: keyof typeof FILES = 'person'): Promise<FigureM
     });
   loads.set(name, loading);
   return loading;
+}
+
+/** Under a hem: which piece lies there, between which heights on the figure at rest, and how far it goes in, m. */
+const HEMS: readonly (readonly [(typeof PIECES)[number], number, number, number])[] = [
+  ['knees', 0, 0.492, 0.009],
+  ['shorts', 0.95, 1.1, 0.03],
+  ['arms', 1.262, 1.4, 0.008],
+];
+/** What lies under a hem goes further in, or it would come through the cloth when a joint bends far. */
+export function tuck(root: Object3D): void {
+  root.updateMatrixWorld(true);
+  root.traverse((part) => {
+    if (!(part as SkinnedMesh).isSkinnedMesh) return;
+    const { geometry, bindMatrix, skeleton } = part as SkinnedMesh;
+    const [at, normal, uv] = ['position', 'normal', 'uv'].map((name) => geometry.getAttribute(name));
+    if (!at || !normal || !uv) return;
+    // From the numbers in the file to metres on the figure. All joints are at rest, so any one will do.
+    const [bone, inverse] = [skeleton.bones[0], skeleton.boneInverses[0]];
+    if (!bone || !inverse) return;
+    const out = new Matrix4().multiplyMatrices(bone.matrixWorld, inverse).multiply(bindMatrix);
+    const back = out.clone().invert();
+    const moved = new Float32Array(at.count * 3);
+    const [point, way] = [new Vector3(), new Vector3()];
+    for (let i = 0; i < at.count; i++) {
+      point.fromBufferAttribute(at, i).applyMatrix4(out);
+      const piece = PIECES[Math.floor(uv.getX(i) * ACROSS)];
+      const hem = HEMS.find(([name, low, high]) => name === piece && point.y > low && point.y < high);
+      if (hem) point.addScaledVector(way.fromBufferAttribute(normal, i).normalize(), -hem[3]);
+      point.applyMatrix4(back).toArray(moved, 3 * i);
+    }
+    geometry.setAttribute('position', new BufferAttribute(moved, 3));
+  });
 }
 
 interface Turn {
@@ -144,6 +178,26 @@ export class Figure extends Group {
     bone.updateWorldMatrix(true, false);
     out.setFromMatrixPosition(bone.matrixWorld);
     return this.parent ? this.parent.worldToLocal(out) : out;
+  }
+
+  /** The points of the skin that go along with one joint only, seen from that joint, as they are on the figure at rest: x, y, z, … */
+  shape(name: Joint): number[] {
+    const { geometry, skeleton } = this.skin;
+    const which = skeleton.bones.indexOf(this.joint(name).bone);
+    const [bones, shares] = [geometry.getAttribute('skinIndex'), geometry.getAttribute('skinWeight')];
+    const middle = new Vector3().setFromMatrixPosition(this.joint(name).into.clone().invert());
+    const points: number[] = [];
+    const at = new Vector3();
+    for (let i = 0; i < shares.count; i++) {
+      let share = 0;
+      for (let k = 0; k < 4; k++) if (bones.getComponent(i, k) === which) share += shares.getComponent(i, k);
+      if (share < 0.95) continue;
+      // Through the skin's own matrices, which are at rest when the file comes in.
+      at.fromBufferAttribute(geometry.getAttribute('position'), i).applyMatrix4(this.skin.bindMatrix);
+      at.applyMatrix4(skeleton.boneInverses[which] as Matrix4).applyMatrix4(this.joint(name).into.clone().invert());
+      points.push(...at.sub(middle).toArray());
+    }
+    return points;
   }
 
   private joint(name: string): Turn {

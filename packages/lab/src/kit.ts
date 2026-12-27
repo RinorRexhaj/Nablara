@@ -111,6 +111,13 @@ export class Kit {
   get camera() {
     return this.viewpoint.camera;
   }
+  /** Whether the part's moment is on and the camera may come closer for it: only from the view that the part opens with. */
+  close = false;
+
+  /** Takes the camera part of the way to a place, looking at another, and back again. It goes back at once when the moment ends. */
+  approach(share: number, to: Vector3, look: Vector3): void {
+    if (this.close) this.viewpoint.approach(share, to, look);
+  }
   /** The number of the view that was chosen last, for scenes that show something else in one of them. */
   get view(): number {
     return this.viewpoint.chosen;
@@ -454,17 +461,29 @@ export class LabScene<P extends object, S extends object> {
     // Paths are drawn while they are flown. A run that began before this scene did would have half a path.
     if (model.runner.tick > 0) model.startOver();
     model.runner.onStep = (state) => this.drawing.step?.(state, model.getStatus().params, model.time);
+    this.stage.canvas.addEventListener('pointerdown', this.skip);
+    this.stage.canvas.addEventListener('wheel', this.skip, { passive: true });
     this.unsubscribe = model.subscribe(this.follow);
     this.show(0);
     this.follow();
   }
 
   show(view: number): void {
+    if (this.viewpoint.away) this.skip();
     this.viewpoint.show(view);
     this.events.onView(view, this.viewpoint.axes());
   }
 
+  /** Whoever takes hold of the scene wants to look for themselves. */
+  private readonly skip = (): void => {
+    if (!this.viewpoint.away) return;
+    this.viewpoint.comeBack();
+    this.model.skipMoment();
+  };
+
   dispose(): void {
+    this.stage.canvas.removeEventListener('pointerdown', this.skip);
+    this.stage.canvas.removeEventListener('wheel', this.skip);
     this.unsubscribe();
     this.model.runner.onStep = null;
     this.handles.dispose();
@@ -489,6 +508,9 @@ export class LabScene<P extends object, S extends object> {
   private draw(seconds: number): void {
     const { model, kit } = this;
     model.advance(seconds);
+    const { moment } = model.getStatus();
+    kit.close = moment && (this.viewpoint.away || this.viewpoint.current === 0);
+    if (!moment) this.viewpoint.comeBack();
     this.drawing.draw(model.now, model.getStatus().params, model.time);
     const { camera } = this.viewpoint;
     this.stage.shading = kit.shading;

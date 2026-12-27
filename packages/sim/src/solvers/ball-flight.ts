@@ -50,10 +50,14 @@ export type FlightState = {
   rocks: number[];
   /** 1 once the whole ball was over the line, between the posts. */
   inside: number;
+  /** How long ago that was, s, or −1. */
+  since: number;
   /** How long the ball has hardly moved, s. */
   quiet: number;
   /** How long ago it first pushed the net, s, or −1. */
   netted: number;
+  /** How long until the foot meets the ball, s. Until then it lies still. */
+  wait: number;
   time: number;
 };
 
@@ -63,6 +67,8 @@ export interface Pitch {
   /** Where the dummies in the wall stand, and the one in the goal: x, z. */
   wall: readonly (readonly [number, number])[];
   guard?: readonly [number, number];
+  /** How long the kicker runs up before the ball flies, s. */
+  runUp?: number;
 }
 /** Inner size of a goal, and how deep its net is, m. The posts are 12 cm thick. */
 export const GOAL = { width: 7.32, height: 2.44, depth: 2, post: 0.06 };
@@ -126,14 +132,14 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     this.drag = drag;
   }
 
-  protected begin({ speed, up, aside, spin }: FlightParams): FlightState {
-    const level = speed * Math.cos(up);
+  protected begin(params: FlightParams): FlightState {
+    const wait = this.pitch?.runUp ?? 0;
     return {
       at: [0, BALL.radius, 0],
-      going: [level * Math.cos(aside), speed * Math.sin(up), level * Math.sin(aside)],
+      going: wait ? [0, 0, 0] : kicked(params),
       side: [0, 0, 0],
       roll: [0, 0],
-      spin,
+      spin: wait ? 0 : params.spin,
       turned: 0,
       end: 0,
       touched: 0,
@@ -144,8 +150,10 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
       lean: this.dummies.map(() => 0),
       rocks: this.dummies.map(() => 0),
       inside: 0,
+      since: -1,
       quiet: 0,
       netted: -1,
+      wait,
       time: 0,
     };
   }
@@ -154,7 +162,14 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     const { s, p, dt, pitch } = this;
     if (s.still) return;
     s.time += dt;
+    if (s.wait) {
+      // Counted in whole steps, so the flight after it is the same as without it.
+      s.wait = Math.max(0, Math.round(s.wait / dt) - 1) * dt;
+      if (!s.wait) [s.going, s.spin] = [kicked(p), p.spin];
+      return;
+    }
     if (s.netted >= 0) s.netted += dt;
+    if (s.since >= 0) s.since += dt;
     this.rock();
     if (s.lies) return;
     // The middle of the step, and then the whole step with the push found there.
@@ -208,6 +223,7 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     const between = Math.abs(z) < GOAL.width / 2 && y < GOAL.height;
     if (!s.inside && between && before[0] < goal + BALL.radius && x >= goal + BALL.radius) {
       s.inside = 1;
+      s.since = 0;
       s.end = 2;
     } else if (!between && before[0] < goal && x >= goal && !s.end) s.end = 5;
     this.meetNet(goal);
@@ -360,6 +376,12 @@ export class BallFlightSolver extends StateSolver<FlightParams, FlightState> {
     }
     if (s.lies && !moves && (s.netted < 0 || s.netted > SWINGS)) s.still = 1;
   }
+}
+
+/** How the ball leaves the foot, m/s. */
+function kicked({ speed, up, aside }: FlightParams): number[] {
+  const level = speed * Math.cos(up);
+  return [level * Math.cos(aside), speed * Math.sin(up), level * Math.sin(aside)];
 }
 
 const clamp = (x: number, low: number, high: number): number => Math.min(high, Math.max(low, x));

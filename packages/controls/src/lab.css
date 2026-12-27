@@ -158,6 +158,27 @@
 .views button:focus-visible {
   z-index: 1;
 }
+/* Ends a moment that is shown slowly or from close by. It stands above the views, in the middle. */
+.skip-moment {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--s-4) + 56px);
+  translate: -50% 0;
+  min-height: var(--tap);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--on-ground-soft);
+  border-radius: var(--r-control);
+  background: var(--ground);
+  color: var(--on-ground);
+  font: 600 var(--t-small) / 1 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.skip-moment kbd {
+  margin-left: var(--s-2);
+  color: var(--on-ground-soft);
+  font: inherit;
+}
 /* How far time is from real time. It is part of what the learner sees, so it stands in the scene. */
 .slow {
   position: absolute;

@@ -17,6 +17,8 @@ export interface Status<P> {
   done: ReadonlySet<number>;
   /** What is happening. */
   words: string;
+  /** The part's moment is on: time runs slower. */
+  moment: boolean;
 }
 
 const SEED = 1;
@@ -35,6 +37,10 @@ export class LabModel<P extends object, S extends object> {
   private labels = '';
   /** Goals count from the first run the learner starts, so the one that runs on arrival can't reach one. */
   private steered = false;
+  /** This run shows no moment, or no more of it. */
+  private skipped = false;
+  /** For people who turn motion off, no run does. */
+  private readonly calm: boolean;
   private readonly dt: number;
   private readonly live: ReadonlySet<string>;
   /** The settings that count presses, as they are before the first press. Every start begins with these. */
@@ -44,8 +50,9 @@ export class LabModel<P extends object, S extends object> {
   private arriving: number | null = null;
 
   /** Start paused for people who turn motion off. With `arrive`, the part begins with its arrival, if it has one. */
-  constructor(part: Part<P, S>, { paused = false, arrive = false } = {}) {
+  constructor(part: Part<P, S>, { paused = false, arrive = false, calm = false } = {}) {
     this.part = part;
+    this.calm = calm;
     this.moves = part.pace > 0;
     this.live = new Set(part.controls.flatMap(({ kind, key, live }) => (kind === 'button' || live ? [key] : [])));
     this.unpressed = Object.fromEntries(
@@ -65,6 +72,7 @@ export class LabModel<P extends object, S extends object> {
       praise: null,
       done: new Set(),
       words: '',
+      moment: false,
     };
     this.runner.playing = this.running;
     this.look();
@@ -152,6 +160,12 @@ export class LabModel<P extends object, S extends object> {
     if (this.status.paused) this.playOrPause();
   }
 
+  /** Time runs on as before, for the rest of this run. */
+  skipMoment(): void {
+    this.skipped = true;
+    if (this.status.moment) this.update({ ...this.status, moment: false });
+  }
+
   /** Goes back to the start without the learner having done anything. */
   startOver(): void {
     this.restart(this.status);
@@ -172,7 +186,9 @@ export class LabModel<P extends object, S extends object> {
     this.arrive();
     if (this.status.ended) this.restart({ ...this.status, paused: true });
     this.startByHand();
-    const steps = Math.max(1, Math.round((this.part.stepTime ?? this.part.pace * 0.1) / this.dt));
+    const { stepTime = this.part.pace * 0.1 } = this.part;
+    const long = typeof stepTime === 'function' ? stepTime(this.runner.curr) : stepTime;
+    const steps = Math.max(1, Math.round(long / this.dt));
     for (let i = 0; i < steps && !this.hasEnded(this.status.params); i++) this.runner.stepOnce();
     this.look();
     this.update({ ...this.status, paused: true, praise: null });
@@ -256,30 +272,38 @@ export class LabModel<P extends object, S extends object> {
       ? goals.flatMap(({ reached }, i) => (!done.has(i) && reached(this.runner.curr, params, this.time) ? [i] : []))
       : [];
     const words = this.say(NO_VIEW);
+    const moment = !this.calm && !this.skipped && !ended && (this.part.moment?.is(this.runner.curr) ?? false);
     const goal = reached[0];
     if (goal === undefined) {
       const labels = this.part.views.map((_, view) => this.timeLabel(view)).join();
-      if (words !== this.status.words || ended !== this.status.ended || labels !== this.labels) {
+      if (
+        words !== this.status.words ||
+        ended !== this.status.ended ||
+        moment !== this.status.moment ||
+        labels !== this.labels
+      ) {
         this.labels = labels;
-        this.update({ ...this.status, ended, words });
+        this.update({ ...this.status, ended, words, moment });
       }
       return;
     }
     const all = new Set([...done, ...reached]);
     const now = all.size === goals.length && whatNow ? ` ${whatNow}` : '';
-    this.update({ ...this.status, ended, words, done: all, praise: `${goals[goal]?.praise ?? praise}${now}` });
+    this.update({ ...this.status, ended, words, moment, done: all, praise: `${goals[goal]?.praise ?? praise}${now}` });
   }
 
   private restart(status: Status<P>): void {
     const params = { ...status.params, ...this.unpressed };
     this.runner.reset({ ...params });
+    this.skipped = false;
     this.look();
-    this.update({ ...status, params, ended: false, praise: null, launches: status.launches + 1 });
+    this.update({ ...status, params, moment: false, ended: false, praise: null, launches: status.launches + 1 });
     this.check();
   }
 
   private update(status: Status<P>): void {
     this.status = status;
+    this.runner.timeScale = (status.moment && this.part.moment?.pace) || this.part.pace;
     this.runner.playing = this.running;
     for (const listener of this.listeners) listener();
   }

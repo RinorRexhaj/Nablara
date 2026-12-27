@@ -12,11 +12,11 @@ is gone. It is exceeded when the scene also holds up from every side, at the clo
 | --- | --- | --- |
 | 1 | Quick fixes: the car's motor and front wheels, the plane's gaps and lightning, the free kick's net. *Built 2026-12-27* | go on |
 | 2 | The car as a trial: light, filmic colours, surfaces, darker corners, the detailed car. One picture after each. *Built 2026-12-27* | **stop for the owner** |
-| 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal | **stop for the owner** |
+| 3 | Free kick: a real-looking ball, the run-up, a closer look at the goal. *Built 2026-12-27* | **stop for the owner** |
 | 4 | Wind turbine: the river, the land and the sky, gusts, ribbons and whirls | go on |
 | 5 | Space station: a detailed station, and its wheels inside it | go on |
 | 6 | Earth: terrain and city lights. The owner is asked before any download | go on |
-| 7 | The light and the surfaces in the other daylight labs, one at a time | needs a yes to step 2 |
+| 7 | The light and the surfaces in the other daylight labs, one at a time. *Approved 2026-12-27: "Yes, one by one"* | go on |
 
 The list has more notes on the plane's shape than step 1 names: wings that blend into the body, round front edges, and windows that lie on the skin.
 They belong to the same shape, so they are done with the gaps.
@@ -112,6 +112,25 @@ differs by up to 5%.
   as often as the exact answer for a hanging chain says, within 3%. For a moment at the impact some strings are up to 15% too long, and with a low ball a cord at the ground is.
   **Not good enough yet:** on a phone the goal is a quarter of the picture's width in the opening view, so the net stays small there. The closer camera in step 3 is for that.
 
+**Step 3, the free kick.** The same kick on the old page and the new one, in turns (**measured** 2026-12-27). A part of the kick that the old page didn't have
+is compared with the old flight.
+
+| | Before | Now |
+| --- | --- | --- |
+| Download | 563 KB | 567 KB |
+| Draw calls | 34 | 34 |
+| Triangles, with shadows | 64,324 | 64,284 |
+| Pictures in memory | 12.5 MB | 13.9 MB |
+| Run-up, without a chip and with one | – | 2% and 5% faster than the old flight |
+| Flight, without a chip and with one | 47.5 ms and 1.9 ms | 1% slower, 7% faster |
+| After the goal, without a chip and with one | 49.1 ms and 1.9 ms | 9% slower, 17% slower (2.2 ms) |
+
+- **Ball:** twelve panels with sunk seams that swing to and fro, and dark and grey blades beside some of them. The pattern is worked out when the page opens, so it
+  costs no download. While it does, the chip is asked for 76 drawings in one picture, to prepare what the ball reflects.
+- **Kick:** it changes with aim, height, speed and spin. The skin under the hems of the clothes is tucked in further, because it came through the cloth when the hips
+  and knees bent that far. The skater wears the same clothes.
+- **Not good enough yet:** the face doesn't move, and the kicker shows nothing when the ball misses. The close-up is more than 10% slower with a graphics chip.
+
 ## How each item is checked
 
 Every item is looked at in the running scene, from the same places as the pictures from before. What moves is compared as a film. Then all checks run, and
@@ -126,7 +145,7 @@ the numbers above are measured again, in turns with the old page.
 | Net | More of the goal changes in the opening view than before, counted in pixels. No string gets more than a little longer |
 | The look of the car | One picture and one row of numbers after each part |
 | Kick | At the moment the flight starts, the foot is at the ball, for every setting. A test checks it |
-| Goal camera | Any key or press ends it. It never comes when motion is off |
+| Goal camera | Escape, its button, a view or taking hold of the scene ends it. It never comes when motion is off |
 | Turbine | With no gusts the solver gives today's exact answer. The land has no visible edge from any side |
 | Station | No part ends in the air, from six sides |
 | Earth | City lights only on the night side, in every lab that shows Earth |

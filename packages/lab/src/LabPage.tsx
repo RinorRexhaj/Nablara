@@ -17,8 +17,8 @@ export interface LabPageProps {
 /** Both parts of a lab in one frame. Moving between them changes the scene and the words, and nothing else moves. */
 export function LabPage({ lab, scenes, pages, allLabs }: LabPageProps) {
   const [{ part, focus }, setOpen] = useState(() => ({ part: partHere(pages), focus: false }));
-  const [idea] = useState(() => new LabModel(lab.idea, { paused: motionIsOff(), arrive: true }));
-  const [world] = useState(() => new LabModel(lab.world, { paused: motionIsOff(), arrive: true }));
+  const [idea] = useState(() => new LabModel(lab.idea, { paused: motionIsOff(), calm: motionIsOff(), arrive: true }));
+  const [world] = useState(() => new LabModel(lab.world, { paused: motionIsOff(), calm: motionIsOff(), arrive: true }));
   useSyncExternalStore(idea.subscribe, idea.getStatus);
   useSyncExternalStore(world.subscribe, world.getStatus);
 

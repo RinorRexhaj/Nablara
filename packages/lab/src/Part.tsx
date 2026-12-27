@@ -70,7 +70,21 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
     if (focus) firstControl()?.focus();
   }, [focus]);
 
-  const { params, paused, ended, praise, done, words } = status;
+  const { params, paused, ended, praise, done, words, moment } = status;
+  /** The keyboard is on the button that skips the moment. */
+  const onSkip = useRef(false);
+  const look = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (!moment) return;
+    const onKey = ({ key }: KeyboardEvent) => key === 'Escape' && model.skipMoment();
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      // The button goes away, so the keyboard needs another place in the scene.
+      if (onSkip.current) look.current?.querySelector('button')?.focus();
+      onSkip.current = false;
+    };
+  }, [moment, model]);
   const values = params as Values;
   const { atStart } = model;
   const reset = () => {
@@ -85,7 +99,7 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
   };
   const goals = part.goals.map(({ text }, i) => ({ id: `${i}`, text }));
   const reached = new Set([...done].map(String));
-  const slow = model.timeLabel(chosen.current) ?? timeLabel(part.pace);
+  const slow = model.timeLabel(chosen.current) ?? timeLabel((moment && part.moment?.pace) || part.pace);
   /** In the scene, or in the panel on screens too small for that. */
   const key = <Key items={part.key} />;
 
@@ -116,7 +130,7 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
             </div>
             <ChartLine model={model} />
             {model.moves && <p className="slow">{slow}</p>}
-            <fieldset className="views">
+            <fieldset className="views" ref={look}>
               <legend className="sr">Look from</legend>
               {part.views.map(({ name }, index) => (
                 <button
@@ -129,6 +143,21 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
                 </button>
               ))}
             </fieldset>
+            {moment && (
+              <button
+                type="button"
+                className="skip-moment"
+                onFocus={() => {
+                  onSkip.current = true;
+                }}
+                onBlur={() => {
+                  onSkip.current = false;
+                }}
+                onClick={() => model.skipMoment()}
+              >
+                {part.moment?.skip} <kbd>Esc</kbd>
+              </button>
+            )}
           </>
         )}
       </section>

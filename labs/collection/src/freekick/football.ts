@@ -17,8 +17,5 @@ export function football(kit: Kit, radius: number): Mesh {
     const [polar, round] = [Math.acos(at.y), Math.atan2(at.x, at.z)];
     patches.push(new SphereGeometry(radius * 1.012, 10, 4, 0, 2 * Math.PI, 0, 0.36).rotateX(polar).rotateY(round));
   }
-  return kit.solid(
-    { lit: [new SphereGeometry(radius, 32, 22)], [kit.ground === 'bench' ? 'ink' : 'shade']: patches },
-    { edge: null },
-  );
+  return kit.solid({ lit: [new SphereGeometry(radius, 32, 22)], ink: patches }, { edge: null });
 }

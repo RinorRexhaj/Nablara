@@ -43,8 +43,13 @@ export interface Part<P extends object, S extends object> {
   pace: number;
   /** How time runs, where "Slowed 30 times" says too little. It may depend on the state and on the view that was chosen last. */
   timeLabel?: string | ((s: NoInfer<S>, view: number) => string);
-  /** Simulated seconds in one press of Step. */
-  stepTime?: number;
+  /**
+   * Something that is over too soon to see. While it `is` on, time runs at this pace, and the scene can bring the camera closer. The
+   * learner can skip it, and people who turn motion off never get it.
+   */
+  moment?: { is: (s: NoInfer<S>) => boolean; pace: number; skip: string };
+  /** Simulated seconds in one press of Step. It may depend on the state, to skip a moment in which little happens. */
+  stepTime?: number | ((s: NoInfer<S>) => number);
   /** What the first button does, such as "Launch". */
   again?: string;
   /** Nothing moves any more. */

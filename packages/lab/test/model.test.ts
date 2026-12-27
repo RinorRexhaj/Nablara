@@ -209,3 +209,38 @@ test('an arrival moves a setting to where it starts, once, and anything that the
   for (const options of [{}, { arrive: true, paused: true }])
     assert.equal(new LabModel(part, options).getStatus().params.speed, 1);
 });
+
+test('a moment slows time down, ends by itself or when it is skipped, and never comes for people who turn motion off', () => {
+  const slow = { ...walk(), moment: { is: ({ x }: State) => x > 3 && x < 5, pace: 0.25, skip: 'Skip' } };
+  /** How many real seconds it takes to get from 3 m to 5 m. */
+  const time = (model: LabModel<Params, State>, watch = () => {}) => {
+    while (model.now.x <= 3) model.advance(1 / 60);
+    let frames = 0;
+    for (; model.now.x < 5; frames++) {
+      model.advance(1 / 60);
+      watch();
+    }
+    return frames / 60;
+  };
+  const model = new LabModel(slow);
+  const shown = time(model, () => assert.equal(model.getStatus().moment, model.runner.curr.x < 5));
+  assert.ok(Math.abs(shown - 8) < 0.8, `${shown} s`);
+  assert.equal(model.getStatus().moment, false);
+
+  model.launch();
+  const skipped = time(model, () => model.skipMoment());
+  assert.ok(Math.abs(skipped - 2) < 0.3, `${skipped} s`);
+  model.launch();
+  assert.ok(time(model) > 7, 'the next run shows it again');
+
+  const calm = new LabModel(slow, { calm: true });
+  assert.ok(time(calm, () => assert.equal(calm.getStatus().moment, false)) < 2.3);
+});
+
+test('one press of Step can depend on the state', () => {
+  const model = new LabModel({ ...walk(), stepTime: ({ x }) => (x < 2 ? 2.5 : 0.1) });
+  model.stepForward();
+  assert.ok(Math.abs(model.time - 2.5) < 1e-9);
+  model.stepForward();
+  assert.ok(Math.abs(model.time - 2.6) < 1e-9);
+});

@@ -5,9 +5,9 @@ import { lawn as blades, type LandModel } from '@nablara/scene/land';
 import { trees } from '@nablara/scene/pieces';
 import { AROUND, BALL, type FlightParams, type FlightState } from '@nablara/sim/ball-flight';
 import { Color, Group, Quaternion, Vector3 } from 'three';
-import { football } from './football.ts';
+import { matchBall } from './ball.ts';
 import { frame, lawn, stand, valley, wood } from './ground.ts';
-import { PITCH } from './index.ts';
+import { MOMENT, PITCH } from './index.ts';
 import { Kicker } from './kicker.ts';
 import { Net } from './net.ts';
 import { STEP } from './netting.ts';
@@ -34,12 +34,12 @@ export const world =
     pitch.scale.setScalar(1 / UNIT);
     pitch.position.x = START;
     const net = new Net();
-    // Set up by hand, so none of them looks quite straight ahead.
+    // Set up by hand, so none of them looks quite straight ahead. The one in the goal comes first.
     const dummies = new Dummies(dummy, [
-      ...PITCH.wall.map(([x, z], i) => ({ x, z, turn: -Math.PI / 2 + 0.05 * Math.sin(5 * i + 1), color: WALL })),
       { x: PITCH.guard[0], z: PITCH.guard[1], turn: -Math.PI / 2, color: GUARD },
+      ...PITCH.wall.map(([x, z], i) => ({ x, z, turn: -Math.PI / 2 + 0.05 * Math.sin(5 * i + 1), color: WALL })),
     ]);
-    const kicker = new Kicker(kit, model);
+    const kicker = new Kicker(kit, model, RADIUS * UNIT);
     const behind = stand();
     const grass = lawn(!land);
     pitch.add(land ? blades(grass, 0.3) : grass, behind, frame(), net, dummies, kicker);
@@ -49,7 +49,7 @@ export const world =
       kit.add(hills);
     } else pitch.add(trees(wood()));
 
-    const ball = football(kit, RADIUS);
+    const ball = matchBall(kit, RADIUS);
     ball.castShadow = true;
     const path = kit.path('plus', { spacing: 0.02 });
     const below = kit.path('ink', { width: 2, spacing: 0.02 });
@@ -61,14 +61,16 @@ export const world =
     const turn = new Quaternion();
     const axle = new Vector3();
     const eye = new Vector3();
-    let goal = -1;
+    const [near, mark] = [new Vector3(), new Vector3()];
     let steps = 0;
+    /** How far to the right the ball was when it went in, m. */
+    let wentIn = 0;
     return {
-      begin() {
+      begin(_, p) {
+        kicker.begin(p);
         path.restart();
         below.restart();
         facing.identity();
-        goal = -1;
         steps = 0;
         net.calm();
       },
@@ -84,7 +86,7 @@ export const world =
         axle.set(rz / BALL.radius, (s.spin * 2 * Math.PI) / 4, -rx / BALL.radius);
         const fast = axle.length();
         if (fast) facing.premultiply(turn.setFromAxisAngle(axle.divideScalar(fast), fast / 500));
-        if (s.end === 2) goal = goal < 0 ? 0 : goal + 1 / 500;
+        if (s.since === 0) wentIn = s.at[2] ?? 0;
         if (++steps % (500 * STEP) === 0) net.step(s.at, RADIUS * UNIT, s.inside > 0.5);
       },
       draw(s, _, time) {
@@ -97,11 +99,22 @@ export const world =
         }
         const [a = 0, , c = 0] = s.side;
         push.set(bx, by, bz, a, 0, c, s.touched ? 0 : 0.22, RADIUS);
+        if (s.since >= 0) {
+          // From the side that the ball went in on, so that the dummy in the goal doesn't stand in front of it.
+          const side = wentIn < -0.4 ? -1 : 1;
+          near.set(START + (PITCH.goal - 5.2) / UNIT, 1.75 / UNIT, (side * 2.4) / UNIT);
+          mark.set(START + (PITCH.goal + 1.6) / UNIT, 0.95 / UNIT, (0.8 * wentIn) / UNIT);
+          kit.approach(Math.min(s.since / 0.26, (MOMENT - s.since) / 0.4), near, mark);
+        }
+        // In the close-up the kicker and the wall are behind the camera, and so are their shadows.
+        const past = kit.close && kit.camera.position.x > START + ((PITCH.wall[0]?.[0] ?? 0) + 3) / UNIT;
+        kicker.visible = !past;
+        dummies.count = past ? 1 : s.lean.length;
         // Turned round by hand, the camera would end up among the people there.
         behind.visible = kit.camera.position.x < START + (PITCH.goal + AROUND.boards) / UNIT;
         net.show(eye.copy(kit.camera.position).sub(pitch.position).multiplyScalar(UNIT));
-        for (const [i, lean] of s.lean.entries()) dummies.lean(i, lean);
-        kicker.show(time, goal);
+        for (const [i, lean] of s.lean.entries()) dummies.lean((i + 1) % s.lean.length, lean);
+        kicker.show(time - PITCH.runUp, s.since);
       },
     };
   };

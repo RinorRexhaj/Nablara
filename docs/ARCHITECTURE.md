@@ -242,6 +242,10 @@ them along, and the settings while they are held and after. Only the car in `mot
 `arrival` in a part's `index.ts` lets its settings run from other ones to the start when the page opens. The runner stands at
 its first moment until then, so the arrival is no part of the run.
 
+`moment` in a part's `index.ts` slows time down while something short happens, such as the net giving way after a goal. It changes how fast the
+runner takes its steps, never the steps, so the result is the same with it and without. The model says whether it is on, the page shows the
+button that skips it, and a scene can bring its camera closer meanwhile with `kit.approach`. It ends at the next start at the latest.
+
 ## Loading models
 
 **The figure of a person** is the first kind of model that labs load. [`figure/index.ts`](../packages/scene/src/figure/index.ts)

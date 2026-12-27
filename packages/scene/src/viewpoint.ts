@@ -120,21 +120,8 @@ export class Viewpoint {
    * `surface` is how far from the middle that ends. Until `comeBack`, the learner can't turn the scene.
    */
   fly(share: number, to: Vector3, look: Vector3, surface: number): void {
-    const { deep, orbit } = this;
-    if (!this.departure) {
-      const view = this.current;
-      if (this.camera !== deep) this.takeOver();
-      this.departure = {
-        view,
-        place: deep.position.clone(),
-        up: UP.clone().applyQuaternion(deep.quaternion),
-        target: orbit.target.clone(),
-        field: deep.fov,
-        aside: deep.view?.enabled ? deep.view.offsetX : 0,
-      };
-      orbit.enabled = false;
-    }
-    const { place, up, target, field, aside } = this.departure;
+    const { deep } = this;
+    const { place, up, target, field, aside } = this.leave();
     const middle = new Vector3(...this.middle);
     const [from, end] = [place.clone().sub(middle), to.clone().sub(middle)];
     // It gets closer by the same share in every moment, so that it doesn't seem to rush at the end.
@@ -156,6 +143,48 @@ export class Viewpoint {
     deep.lookAt(target.clone().lerp(look, soon));
     deep.up.copy(UP);
     this.changed();
+  }
+
+  /** Whether the camera is on a way of its own, and hasn't come back. */
+  get away(): boolean {
+    return this.departure !== null;
+  }
+
+  /**
+   * Takes the camera part of the way to another place, in a straight line, looking at `look` in the end. With a share of 0 it is
+   * where it was. On a narrow stage it sees a wider angle, as in the named views. Until `comeBack`, the learner can't turn the scene.
+   */
+  approach(share: number, to: Vector3, look: Vector3): void {
+    const { deep } = this;
+    const { place, target, field, aside } = this.leave();
+    const part = smooth(Math.min(1, Math.max(0, share)));
+    const end =
+      2 *
+      MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2)) * Math.max(1, 1.5 / this.aspect)));
+    deep.position.lerpVectors(place, to, part);
+    deep.fov = field + (end - field) * part;
+    deep.setViewOffset(this.aspect, 1, aside * (1 - part), 0, this.aspect, 1);
+    deep.lookAt(target.clone().lerp(look, part));
+    this.changed();
+  }
+
+  /** Remembers where the camera sets off, once for each way. */
+  private leave(): Departure {
+    const { deep, orbit } = this;
+    if (!this.departure) {
+      const view = this.current;
+      if (this.camera !== deep) this.takeOver();
+      this.departure = {
+        view,
+        place: deep.position.clone(),
+        up: UP.clone().applyQuaternion(deep.quaternion),
+        target: orbit.target.clone(),
+        field: deep.fov,
+        aside: deep.view?.enabled ? deep.view.offsetX : 0,
+      };
+      orbit.enabled = false;
+    }
+    return this.departure;
   }
 
   /** Whether the learner can turn the scene. Not while something else is on the same canvas. */

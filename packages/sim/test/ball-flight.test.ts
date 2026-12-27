@@ -163,3 +163,29 @@ test('it comes back from the wall, from a post and from the boards, and always c
         assert.ok(end > 0);
       }
 });
+
+test('after a run-up the ball flies exactly as it does without one, and until then it lies still', () => {
+  const pitch = { goal: 24, wall: [[9.15, 0]], guard: [23.6, 0] } as const;
+  const runUp = 1.1;
+  for (const [speed, up, aside, spin] of [
+    [28, 0.24, -0.26, -9],
+    [22, 0.37, -0.12, 0],
+    [36, 0.09, 0, 10],
+  ] as const) {
+    const params = { speed, up, aside, spin, air: 1 };
+    const [plain, waits] = [new BallFlightSolver(pitch), new BallFlightSolver({ ...pitch, runUp })];
+    for (const solver of [plain, waits]) solver.reset(params, 1);
+    const [a, b] = [plain.read({} as FlightState), waits.read({} as FlightState)];
+    for (let i = 0; i < Math.round(runUp / waits.dt); i++) {
+      waits.read(b);
+      assert.deepEqual([b.at, b.going, b.spin, b.end, b.lies, b.still], [a.at, [0, 0, 0], 0, 0, 0, 0]);
+      waits.step();
+    }
+    for (let i = 0; i < 3000; i++) {
+      const [{ time: _, ...flies }, { time: __, ...late }] = [plain.read(a), waits.read(b)];
+      assert.deepEqual(late, flies);
+      plain.step();
+      waits.step();
+    }
+  }
+});

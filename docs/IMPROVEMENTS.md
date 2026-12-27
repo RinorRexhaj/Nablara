@@ -39,14 +39,6 @@ The owner's notes, all from 2026-12-26. *Now* is what the code does today.
 - [ ] Make the water of the river flow more realistically.
 - [ ] The single piece of land looks a bit off against the clouds and the sky. Make them belong together.
 
-### 10. Free kick
-
-- [ ] Make the ball more realistic.
-- [ ] **The kick and the goal, as in a football game.** One item, to be planned together:
-  - The player runs up and strikes the ball as in real life, to suit the angle, height and so on.
-  - When the ball goes in, the camera moves closer to the goal, or time slows down for a moment, so that you see the net move.
-  - *Now:* there is no run-up. The scene starts as the foot meets the ball, and every kick uses the same movement.
-
 ### Gyroscope, "In the real world": the space station
 
 - [ ] The station is too simple. Add details, and join its pieces together.

@@ -70,6 +70,9 @@ part its name, role, pivot, joint and collision shape.
 - **What the script does:** it cuts shirt, shorts, socks and hair out of that body, smooths them and moves them outward, makes
   the shoes, takes away the skin underneath, and adds the joints. Nobody is ever shown undressed. Hands, arms
   and knees are pieces of their own, so gloves, long sleeves and long trousers are only a matter of colour.
+- **What lies under a hem is tucked in when the file is loaded**, by 9 to 30 mm (`tuck` in
+  [`figure/index.ts`](../packages/scene/src/figure/index.ts)). Otherwise knees, arms and shorts come through the cloth when a joint bends far.
+  It belongs in the script, and should move there when the figure is next built.
 - **How it gets its colours:** each point's texture coordinate says which piece it belongs to and how much sky it sees. The code
   makes a tiny picture of 16 × 8 pixels for each person. So everyone can be dressed differently and still be one draw call.
 - **Traps:** optimisers throw away texture coordinates that no material uses, and then everyone is the colour of skin.
