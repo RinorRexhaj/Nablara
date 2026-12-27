@@ -43,6 +43,7 @@ export function sky(low: Color, high: Color, radius = 70): Mesh {
     geometry,
     new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false, toneMapped: false }),
   );
+  dome.name = 'sky';
   dome.renderOrder = -10;
   dome.frustumCulled = false;
   // A flat view looks straight ahead everywhere, so it would see the colour of the horizon only. There the sky is pressed flat,

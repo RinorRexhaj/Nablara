@@ -91,6 +91,8 @@ export class Kit {
   /** Where the names of the arrows stand: above this turn. */
   readonly turning: Turning = { middle: new Vector3(), reach: 0 };
   private readonly viewpoint: Viewpoint;
+  /** Asks for one more frame, also while time stands still. */
+  redraw: () => void = () => {};
   private around: Texture | null = null;
   private readonly finishes: MeshStandardMaterial[] = [];
   /** Things that people can take and move. */
@@ -437,6 +439,7 @@ export class LabScene<P extends object, S extends object> {
       tell,
     );
     this.kit = new Kit(ground, new ArrowNames(host), this.viewpoint);
+    this.kit.redraw = this.stage.invalidate;
     this.drawing = make(this.kit);
     if (this.kit.shadows) this.stage.allowShadows();
     if (this.kit.exposure) this.stage.film(this.kit.exposure);

@@ -1,6 +1,6 @@
 import { between, type Clothes, type Figure, type FigureModel, type Pose } from '@nablara/scene/figure';
 import { GroundMesh as Ground, limb, type Point } from '@nablara/scene/pieces';
-import { BoxGeometry, Color, Group, Mesh, MeshLambertMaterial, Vector3 } from 'three';
+import { BoxGeometry, Color, Group, type Material, Mesh, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Under the shoe: the blade is this high, m. */
@@ -67,11 +67,11 @@ export class Skater extends Group {
   private readonly foot = new Vector3();
   private readonly blades: Mesh[];
 
-  constructor(model: FigureModel) {
+  constructor(model: FigureModel, steel: Material) {
     super();
     this.figure = model.make(CLOTHES);
     this.blades = (['l', 'r'] as const).map((side) => {
-      const blade = skate(side === 'l' ? 1 : -1);
+      const blade = skate(side === 'l' ? 1 : -1, steel);
       this.figure.wear(`foot_${side}`, blade);
       return blade;
     });
@@ -99,13 +99,13 @@ export class Skater extends Group {
 /** The middle of the left foot, as the figure stands at rest. */
 const FOOT = { x: 0.2, z: 0.03, turn: 0.18 };
 /** A blade with its two posts, as it lies under the foot of the figure at rest. `side` is 1 for the left foot. */
-function skate(side: 1 | -1): Mesh {
+function skate(side: 1 | -1, steel: Material): Mesh {
   const shapes = [
     new BoxGeometry(0.006, 0.026, 0.3).translate(0, -BLADE + 0.013, 0.005),
     limb([0, -BLADE + 0.02, 0.09], [0, 0.012, 0.085], 0.014),
     limb([0, -BLADE + 0.02, -0.075], [0, 0.012, -0.07], 0.014),
   ].map((shape) => (shape.index ? shape.toNonIndexed() : shape));
-  const blade = new Mesh(mergeGeometries(shapes), new MeshLambertMaterial({ color: 0x9aa7b2 }));
+  const blade = new Mesh(mergeGeometries(shapes), steel);
   for (const shape of shapes) shape.dispose();
   blade.geometry.rotateY(side * FOOT.turn).translate(side * FOOT.x, 0, FOOT.z);
   blade.castShadow = true;

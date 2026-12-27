@@ -120,6 +120,12 @@ const LANDS = {
     notes: new URL('../../../../assets/land/alps.json', import.meta.url).href,
     look: { trees: TREES.winter, relief: [9, 0.3], light: 1.1, bush: 0, simple: 40 },
   },
+  /** The same mountains in the sun of the skater. The northern lights keep the look above. */
+  winter: {
+    land: new URL('../../../../assets/land/alps.glb', import.meta.url).href,
+    notes: new URL('../../../../assets/land/alps.json', import.meta.url).href,
+    look: { trees: TREES.winter, relief: [13, 0.16], light: 1, leaves: 0.85, bush: 0, simple: 40 },
+  },
   country: {
     land: new URL('../../../../assets/land/country.glb', import.meta.url).href,
     notes: new URL('../../../../assets/land/country.json', import.meta.url).href,

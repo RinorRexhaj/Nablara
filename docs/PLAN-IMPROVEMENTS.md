@@ -234,6 +234,27 @@ is compared with the old flight.
 - **Against the very first page,** the close-up was already 17% slower with a chip since step 3. This step adds about 1%, so it is still over the limit.
 - **Not good enough yet:** the stand and its people are flat pictures, and show it from the side.
 
+**Step 7, the skater** (**measured** 2026-12-27, in turns with the old page).
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download | 573 KB | 566 KB | 600 KB |
+| Draw calls | 35 | 39 | 80 |
+| Triangles, with shadows | 52,358 | 45,016 | 100,000 |
+| Pictures in memory | 23.1 MB | 23.4 MB | 32 MB |
+| With a chip: opening view, from above | 2.17, 2.15 ms | 2.36, 2.30 ms (9% and 7% slower) | 10% slower |
+| Without a chip: opening view | 32.4 ms | 32.5 ms (about the same) | 10% slower |
+| The scene is there: with a chip, without | 0.48, 0.80 s | 0.63, 1.09 s | None |
+
+- **Against the very first page** it is 12% slower with a chip in the opening view, and 11% from above. That is a little over the limit. Without a chip it is 3% faster.
+- **Ice:** trees, mountains and sky show in it, softly. That picture is taken once, in the first three frames. All at once, one frame had 121 draw calls. The skater's own mirror image is drawn live, as before.
+- **Marks and snow:** the marks of the blades are thin and run out at their ends. The wind has blown streaks of snow over the ice.
+- **Light:** a low, warm sun with blue shadows, and the colours of film.
+- **Farthest zoom:** 13 m instead of 20 m. From farther away the camera stood inside a tree.
+- **The blades stay simple:** real metal needs a picture of its own light, and the scene started 0.15 s later with a chip and 0.3 s without one.
+- **The northern lights use the same land,** and keep their own look.
+- **Not good enough yet:** the skater's clothes are smooth shapes without folds.
+
 ## How each item is checked
 
 Every item is looked at in the running scene, from the same places as the pictures from before. What moves is compared as a film. Then all checks run, and

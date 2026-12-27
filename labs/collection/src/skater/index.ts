@@ -174,6 +174,8 @@ export default lab({
       { name: 'From above', from: [0.001, 1, 0.02], fit: [2, 1.6], flat: true },
     ],
     middle: [0, 1.12, 0],
+    // The nearest trees stand 16 m away, and the camera would look out from inside them.
+    farthest: 13,
     unseen:
       'A skater spins on the ice with arms and a leg stretched out. When they pull them in, they turn almost four times as fast.',
     simplified: [
@@ -191,7 +193,7 @@ export default lab({
       const [{ world }, model, land] = await Promise.all([
         import('./world.ts'),
         import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
-        import('@nablara/scene/land').then(({ loadLand }) => loadLand('alps')),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('winter')),
       ]);
       return { default: world(model, land) };
     },
