@@ -42,6 +42,7 @@ test('whatever the drone does, its sentence is short, says who does what, and na
                 assert.match(words, /^(It|The wind) .*\.$/);
                 assert.doesNotMatch(words, /wind[^.]*height/, 'the wind keeps no height');
                 if (!wind) assert.doesNotMatch(words, /wind/, words);
+                if (lean < 0) assert.doesNotMatch(words, /wind carrie[sd]/, 'it flies back by itself');
               }
   assert.ok(all.size >= 16, [...all].join('\n'));
 });
@@ -142,4 +143,16 @@ test('no tree of the valley stands where the drone can fly, and the lake is behi
     assert.ok(aside > 0.98 * tall + 1, `a tree at ${x}, ${z}`);
   }
   assert.ok(lakes[0][2] / 10 + lakes[0][4] / 10 < z0 - 10);
+});
+
+test('with the wind that the page starts with, one can land on the roof as the page asks', () => {
+  const solver = drone.world.solver();
+  const s = {} as DroneState;
+  solver.reset({ wind: 6, lean: (14 * Math.PI) / 180, power: 1.03 }, 1);
+  for (let i = 0; i < 500 * 10; i++) solver.step();
+  solver.setParams({ lean: (8 * Math.PI) / 180, power: 0.97 });
+  for (let i = 0; i < 500 * 6; i++) solver.step();
+  solver.read(s);
+  assert.deepEqual([s.on, s.broken, s.height], [1, 0, ROOF.high]);
+  assert.match(flight(s, { wind: 6, lean: 0, power: 0.97 }), /stands on the roof/);
 });

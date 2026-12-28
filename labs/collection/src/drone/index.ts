@@ -17,15 +17,14 @@ export function flight(s: DroneState, p: FlightPlan): string {
     const place = s.height > ROOF.high / 2 ? 'roof' : 'ground';
     return `It stands on the ${place}. To take off, it has to push harder than its weight.`;
   }
-  if (s.along < LOST) return p.wind > 0.5 ? 'The wind carried it away.' : 'It flew away backward.';
+  // Leaning back it flies by itself, and the wind only helps.
+  const itself = p.lean < -0.02 || p.wind < 0.5;
+  if (s.along < LOST) return itself ? 'It flew away backward.' : 'The wind carried it away.';
   if (s.along > PAST) return 'It left the house far behind. Start over to try again.';
   const height = s.rise > 0.5 ? 'climbs' : s.rise < -0.5 ? 'sinks' : 'keeps its height';
   if (s.speed > 0.6) return `It flies forward and ${height}.`;
-  // Leaning back it flies by itself, and the wind only helps.
   if (s.speed < -0.6)
-    return p.lean < -0.02 || p.wind < 0.5
-      ? `It flies backward and ${height}.`
-      : `The wind carries it back. The drone ${height}.`;
+    return itself ? `It flies backward and ${height}.` : `The wind carries it back. The drone ${height}.`;
   const fights = p.lean > 0.05 && p.wind > 0.5 ? ' Its lean holds it against the wind.' : '';
   return `It hardly moves over the ground, and ${height}.${fights}`;
 }
@@ -194,7 +193,7 @@ export default lab({
         by: [{ lean: 14 * DEGREE, power: 1.03 }],
       },
     ],
-    whatNow: 'Now try to land on it.',
+    whatNow: 'Now try to land on the roof.',
     say: flight,
     readouts: [
       { label: 'Speed over the ground', value: (s) => `${s.speed.toFixed(1)} m/s`.replace('-0.0', '0.0') },

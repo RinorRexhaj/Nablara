@@ -35,7 +35,7 @@ A commit after each.
 
 ## What came out of it
 
-All 15 faults are gone, except where the next list says otherwise. **Measured** on 2026-12-28 on a fast Windows desktop, 1200 × 800, in turns with the old page and with two labs
+14 of the 15 faults are gone. Number 7 is only partly met: on a phone one sees the lean by the arrows first, not by the drone itself. **Measured** on 2026-12-28 on a fast Windows desktop, 1200 × 800, in turns with the old page and with two labs
 that have a landscape too. The time is for one whole frame, with nothing holding the frame rate back.
 
 | | Download (Brotli) | Draw calls | Triangles, with shadows | Pictures in memory | Frame, with a chip | Frame, without a chip |
@@ -50,7 +50,7 @@ that have a landscape too. The time is for one whole frame, with nothing holding
 
 - **The real place is far more than 10% slower than the bare scene was**: about 3 times with a chip, and 8 times without one. It is about as fast as
   the roller coaster, whose valley it uses. The owner has to say yes to that.
-- **"The idea" is 27% slower without a chip**, because of the detailed drone. With one it is as fast as before.
+- **"The idea" is 27% slower without a chip**, probably because of the detailed drone. With one it is as fast as before. The owner has to say yes to that, too.
 - **"The idea" downloads the valley too**, because both parts load together.
 - **The free kick measures 636 KB** this way, which is over the limit. That is older than this work.
 
@@ -59,6 +59,7 @@ that have a landscape too. The time is for one whole frame, with nothing holding
 - Only 1 KB is left for the download of the real place.
 - On a phone the drone is still small in the 3D view. One sees the lean by the arrows first. "Close to it" shows it well.
 - At the closest zoom, the tip of the arrow goes behind the words at the top.
+- After a crash the drone lies close to the wall. Seen from behind the house, the house hides it.
 - The wind is as strong behind the house as in front of it, and the page says so.
 - While the drone on its joint still swings, the tip of an arrow can pass behind the words at the top.
 
