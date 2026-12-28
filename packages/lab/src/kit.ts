@@ -122,6 +122,10 @@ export class Kit {
   approach(share: number, to: Vector3, look: Vector3): void {
     if (this.close) this.viewpoint.approach(share, to, look);
   }
+  /** Lets the camera go along with something that moves. `middle` then says where to look, seen from that thing. */
+  follow(x: number, y: number, z: number): void {
+    this.viewpoint.follow(x, y, z);
+  }
   /** The number of the view that was chosen last, for scenes that show something else in one of them. */
   get view(): number {
     return this.viewpoint.chosen;

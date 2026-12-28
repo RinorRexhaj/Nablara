@@ -20,7 +20,7 @@ The opening page, the page of labs and both parts of [lab 1](../labs/charged-par
 - **One calculation, shown two ways.** "The idea" is always a drawing on a pale workbench. "In the real world" is always
   the real place, such as the night sky in lab 1. Cards and the opening page repeat that pair.
 - **A real place can be by night or by day.** Night is dark, with pale lines. Day has a sky, the sun, shadows and grass
-  (`day: true` in a lab's `index.ts`). By day are `freekick`, `generator`, `skater`, `coaster`, `motor` and, under a storm, `plane`.
+  (`day: true` in a lab's `index.ts`). By day are `freekick`, `generator`, `skater`, `coaster`, `motor`, `drone` and, under a storm, `plane`.
 - **A real place has an interesting background:** a landscape, a street or a park that belongs to the example. It needs no
   crowd and no small details. It is paler and quieter than what the lab is about, and never hides it.
 - **The interface is black, white and grey.** If something is coloured, it is physics.
@@ -90,6 +90,9 @@ This is part of done, not a later pass.
 - **The camera moves by itself only in two places.** One is the first way down to the northern lights in lab 1. It says so before, and any key or
   press stops it. The other is the close-up after a goal in the free kick: a button and Escape skip it, and so does taking hold of the scene.
   Neither ever happens for people who turn motion off. Between "From the ground" and "Up close" it moves too, but only when asked.
+- **It may go along with one thing that moves**, as with the drone in `drone` (`kit.follow`). It only slides, and never turns or zooms by
+  itself. So the thing stays where it was in the picture, and zooming leads to it. This stays on for people who turn motion off, because
+  otherwise the thing leaves the picture.
 - **By day, paths and arrows have the bench's colours with a white edge**, so that they stand out from grass, sky and people
   alike. The words over the scene stand on pale plates.
 - **The light has the shape of the real aurora:** folded curtains along the magnet's lines, sharp and green at the lower

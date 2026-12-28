@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "drone",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_drone.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "drone.glb",
+    "maxBytes": 55000
+  },
+  "bounds": {
+    "min": [-0.15511, -0.08505, -0.1555],
+    "max": [0.15511, 0.0413, 0.1555],
+    "tolerance": 0.001
+  },
+  "budget": {
+    "triangles": 6296,
+    "primitives": 2,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "body",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "prop",
+      "role": "moving",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}

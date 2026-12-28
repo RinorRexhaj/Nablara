@@ -69,7 +69,7 @@ export interface Part<P extends object, S extends object> {
   key: readonly KeyItem[];
   /** The first is the 3D view that the part opens with. */
   views: readonly View[];
-  /** What the camera looks at. */
+  /** What the camera looks at. If it goes along with something (`kit.follow`), this is how far that is from the thing. */
   middle?: readonly [number, number, number];
   nearest?: number;
   /** Something round beside the middle that nobody should zoom into. */

@@ -8,13 +8,18 @@ type Piece = { color: Color; share: number };
 /**
  * Loads a thing from our own Blender scripts. Each part of it is one shape, and each corner knows its piece, by its number in
  * `pieces`, and how much of the sky it sees. `clear` parts let some of what is behind them through, and `lit` ones shine by themselves,
- * where the file says how bright each corner is instead.
+ * where the file says how bright each corner is instead. What is closer to the middle than `snap`, m, is moved onto it.
  */
 export async function loadPieces<Part extends string>(
   file: string,
   parts: readonly Part[],
   pieces: Readonly<Record<string, string>>,
-  { shares = {}, clear = [], lit = [] }: { shares?: Record<string, number>; clear?: Part[]; lit?: Part[] } = {},
+  {
+    shares = {},
+    clear = [],
+    lit = [],
+    snap = 0.002,
+  }: { shares?: Record<string, number>; clear?: Part[]; lit?: Part[]; snap?: number } = {},
 ): Promise<Record<Part, BufferGeometry>> {
   const colors = Object.entries(pieces).map(([piece, hex]) => ({ color: new Color(hex), share: shares[piece] ?? 1 }));
   const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(file);
@@ -22,7 +27,7 @@ export async function loadPieces<Part extends string>(
   const shapes = parts.map((name) => {
     const mesh = scene.getObjectByName(name)?.getObjectByProperty('isMesh', true) as Mesh | undefined;
     if (!mesh?.geometry.hasAttribute('uv')) throw new Error(`The file has no whole ${name}`);
-    const shape = painted(mesh, colors, clear.includes(name), lit.includes(name));
+    const shape = painted(mesh, colors, clear.includes(name), lit.includes(name), snap);
     mesh.geometry.dispose();
     return [name, shape] as const;
   });
@@ -35,6 +40,7 @@ function painted(
   colors: readonly Piece[],
   clear: boolean,
   lit: boolean,
+  snap: number,
 ): BufferGeometry {
   const size = clear ? 4 : 3;
   const [at, lean, uv] = ['position', 'normal', 'uv'].map((name) => geometry.getAttribute(name)) as [
@@ -53,7 +59,7 @@ function painted(
       .fromBufferAttribute(at, i)
       .applyMatrix4(matrixWorld)
       // The file rounds places. Two halves have to meet exactly in the middle.
-      .setZ(Math.abs(spot.z) < 0.002 ? 0 : spot.z)
+      .setZ(Math.abs(spot.z) < snap ? 0 : spot.z)
       .toArray(places, 3 * i);
     spot
       .fromBufferAttribute(lean, i)

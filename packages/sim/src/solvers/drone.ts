@@ -1,8 +1,11 @@
 import { StateSolver } from '../state.ts';
 
 const G = 9.81;
-/** A camera drone: mass, kg, and from its middle to a propeller, forward and sideways, m. */
-export const DRONE = { mass: 1.2, arm: 0.14 };
+/**
+ * A camera drone: mass, kg; from its middle to a propeller, forward and sideways, m; how long a blade is, m; and how high its middle is over
+ * its feet, m.
+ */
+export const DRONE = { mass: 1.2, arm: 0.14, blade: 0.118, feet: 0.085 };
 /** Turning the air needs a twist: this many N m for each N of push. */
 const TWIST = 0.016;
 /** How hard it is to tip and to turn round, kg m². */
@@ -27,7 +30,7 @@ export type StandState = {
   turning: number;
 };
 /** On the stand it hangs from a joint a little above its weight, so it swings back level by itself, m. */
-export const HANGS = 0.05;
+export const HANGS = 0.08;
 
 /** A drone on a ball joint. It can tip and turn, but not fly away. */
 export class StandSolver extends StateSolver<StandParams, StandState> {
@@ -42,7 +45,7 @@ export class StandSolver extends StateSolver<StandParams, StandState> {
     const { fl, fr, bl, br } = this.p;
     const { arm, mass } = DRONE;
     const swing = (lean: number, rate: number, push: number) => {
-      const next = rate + ((push * arm - mass * G * HANGS * Math.sin(lean) - 0.05 * rate) / TIP) * dt;
+      const next = rate + ((push * arm - mass * G * HANGS * Math.sin(lean) - 0.09 * rate) / TIP) * dt;
       return [lean + next * dt, next] as const;
     };
     // More push behind tips it forward, and more push on the left tips it to the right.
@@ -76,9 +79,25 @@ export type DroneState = {
   back: number;
   /** How long it has hung in one place in the wind, in seconds. */
   still: number;
+  /** 1 while it stands on the ground or on the roof, and 0 in the air. */
+  on: number;
+  /** Whether its propellers have broken at a wall. Then it falls. */
+  broken: number;
 };
+/** A house with a flat roof in its way, m. The wind blows from the side of `to`. */
+export interface House {
+  from: number;
+  to: number;
+  high: number;
+  /** How far the drone reaches to each side of its middle. Its propellers touch a wall when it is this close. */
+  reach: number;
+}
 /** Air drag: N for each (m/s)². */
 export const DRONE_DRAG = 0.045;
+/** After landing it gets level in about this time, s. (Proposed.) */
+const SETTLES = 0.08;
+/** So fast it bounces off a wall, and slides off the edge of a roof, m/s. (Proposed.) */
+const [BOUNCES, SLIDES] = [0.6, 1.5];
 /** From here on, its own computer keeps it from going higher. */
 const TOP = 30;
 
@@ -86,10 +105,12 @@ const TOP = 30;
 export class DroneSolver extends StateSolver<FlightPlan, DroneState> {
   readonly dt = 1 / 500;
   private readonly start: number;
+  private readonly house: House | null;
 
-  constructor(start: number) {
+  constructor(start: number, house: House | null = null) {
     super();
     this.start = start;
+    this.house = house;
   }
 
   protected begin(): DroneState {
@@ -104,13 +125,23 @@ export class DroneSolver extends StateSolver<FlightPlan, DroneState> {
       front: quarter,
       back: quarter,
       still: 0,
+      on: 0,
+      broken: 0,
     };
   }
 
   step(): void {
     const { s, p, dt } = this;
     const { mass, arm } = DRONE;
-    const all = p.power * mass * G;
+    if (s.on) {
+      // It stands on its feet, level, until the push that points up is stronger than its weight.
+      if (s.broken || p.power * Math.cos(p.lean) <= 1) {
+        s.lean -= (s.lean * dt) / SETTLES;
+        return;
+      }
+      s.on = 0;
+    }
+    const all = s.broken ? 0 : p.power * mass * G;
     // The computer asks for a tilt that settles in about a fifth of a second, and splits the push to get it.
     const twist = TIP * (90 * (p.lean - s.lean) - 16 * s.rate);
     const most = all / 4;
@@ -123,13 +154,45 @@ export class DroneSolver extends StateSolver<FlightPlan, DroneState> {
     const drag = DRONE_DRAG * Math.hypot(through, up);
     s.speed += ((all * Math.sin(s.lean) - drag * through) / mass) * dt;
     s.rise += ((all * Math.cos(s.lean) - drag * up) / mass - G) * dt;
+    const [before, above] = [s.along, s.height];
     s.along += s.speed * dt;
     s.height += s.rise * dt;
-    if (s.height < 0 || s.height > TOP) {
-      s.height = Math.min(TOP, Math.max(0, s.height));
+    if (s.height > TOP) {
+      s.height = TOP;
       s.rise = 0;
-      if (!s.height) s.speed = 0;
     }
-    s.still = Math.hypot(s.speed, s.rise) < 0.35 && s.height > 0.5 ? s.still + dt : 0;
+    this.touch(before, above);
+    s.still = !s.on && Math.hypot(s.speed, s.rise) < 0.35 && s.height > 0.5 ? s.still + dt : 0;
+  }
+
+  /** What the ground and the house do to it. `before` and `above` are where it was one step ago. */
+  private touch(before: number, above: number): void {
+    const { s, house } = this;
+    if (house && s.height <= house.high) {
+      const { from, to, high, reach } = house;
+      if (above >= high && s.along >= from && s.along <= to) {
+        this.stand(high);
+        return;
+      }
+      if (s.along > from - reach && s.along < to + reach) {
+        const away = before < (from + to) / 2 ? -1 : 1;
+        s.broken = 1;
+        if (above >= high) {
+          // It came down on the edge of the roof, and slides off.
+          s.height = high;
+          s.rise = 0;
+          s.speed = away * SLIDES;
+        } else {
+          s.along = away < 0 ? from - reach : to + reach;
+          s.speed = away * BOUNCES;
+        }
+      }
+    }
+    if (s.height <= 0) this.stand(0);
+  }
+
+  private stand(height: number): void {
+    const each = this.s.broken ? 0 : (this.p.power * DRONE.mass * G) / 4;
+    Object.assign(this.s, { height, on: 1, speed: 0, rise: 0, rate: 0, still: 0, front: each, back: each });
   }
 }
