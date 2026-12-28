@@ -35,8 +35,8 @@ test.describe('with the scene standing still', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
   for (const { what, path, at, by, changes } of [
-    { what: 'the magnet beside the compass', path: 'compass/', at: [0.83, 0.45], by: [-150, 120], changes: [0, 1] },
-    { what: 'the north end of that magnet', path: 'compass/', at: [0.83, 0.43], by: [-60, 120], changes: [2] },
+    { what: 'the magnet beside the compass', path: 'compass/', at: [0.836, 0.45], by: [-150, 120], changes: [0, 1] },
+    { what: 'the north end of that magnet', path: 'compass/', at: [0.836, 0.43], by: [-60, 120], changes: [2] },
     { what: 'the compass above Earth', path: 'compass/real-world/', at: [0.7, 0.18], by: [60, 250], changes: [0] },
     { what: 'a magnet of the motor', path: 'motor/', at: [0.64, 0.52], by: [90, 0], changes: [2] },
     { what: 'the charged ball', path: 'plane/', at: [0.735, 0.49], by: [-60, 0], changes: [1] },

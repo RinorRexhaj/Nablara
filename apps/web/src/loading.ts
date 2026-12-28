@@ -1,4 +1,4 @@
-import './sidebar.ts';
+import './strip.ts';
 
 /**
  * The question, the words and a still of the first moment are plain HTML, so they show at once. The running lab takes

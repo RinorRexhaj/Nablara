@@ -1,12 +1,11 @@
-/* The frame around a lab: the sidebar on the left, or a top bar with a menu on small screens. */
+/* The frame around a lab: the strip of subjects on the left, or a top bar with a menu on small screens. */
 body.platform {
+  --strip: 84px;
+  --row: 52px; /* the tabs of a lab. The lines of the strip and of its columns stand level with them */
   height: 100dvh;
   overflow: hidden;
   display: grid;
-  grid-template: "side main" minmax(0, 1fr) / 64px minmax(0, 1fr);
-}
-body.side-open {
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template: "side main" minmax(0, 1fr) / var(--strip) minmax(0, 1fr);
 }
 #main {
   grid-area: main;
@@ -23,183 +22,324 @@ body.side-open {
   font: var(--weight-head) var(--t-1) / 1 var(--font-head);
   text-decoration: none;
 }
+.menu svg,
+.side svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.topbar {
+  display: none;
+}
 
-/* The sidebar is a popover, so small screens get a menu without a script. Here it is an ordinary column. */
+/* ---------- the strip: home, the search, all labs and every subject. It is a popover, so small screens get a menu without a script */
 .side {
   grid-area: side;
   position: static;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   width: auto;
   height: auto;
   margin: 0;
-  padding: var(--s-4) var(--s-2);
-  overflow: hidden auto;
+  padding: 0;
+  overflow: hidden;
   border: 0;
   border-right: 1px solid var(--ui-rule);
   background: var(--ui-room);
   color: var(--ui-text);
 }
-.side h2 {
-  padding: var(--s-3) var(--s-2) var(--s-2);
-  font: 400 var(--t-small) / 1.2 var(--font-body);
-  color: var(--ui-soft);
-}
-.side li > * {
-  display: flex;
-  gap: var(--s-3);
-  align-items: center;
-  min-height: var(--tap);
-  padding: var(--s-1) 7px;
-  border-radius: var(--r-control);
+.side a {
   text-decoration: none;
 }
-.side li + li {
-  margin-top: 2px;
-}
-/* The labs of a subject stand below its name. */
-.side details li > a {
-  min-height: 36px;
-  padding-left: 29px;
-}
-.side li a:hover,
-.side li a[aria-current] {
-  background: var(--ui-raised);
-}
-.side li a:active {
-  background: var(--ui-press);
-}
-.side li a[aria-current] {
-  box-shadow: inset 3px 0 0 var(--ui-text);
-}
-.side li a:focus-visible {
-  box-shadow: 0 0 0 7px var(--ui-focus-gap);
-}
-.icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--ui-edge);
-  border-radius: 50%;
-}
-[aria-current] .icon {
-  background: var(--ui-solid);
-  border-color: var(--ui-solid);
-  color: var(--ui-on-solid);
-}
-.name,
-.sub {
-  display: block;
-  line-height: 1.25;
-}
-.name {
-  font-weight: 600;
-}
-.sub {
-  font-size: var(--t-small);
-  color: var(--ui-soft);
-}
-/* A subject folds open to show its labs. */
-.side summary {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-height: 40px;
-  padding: var(--s-1) var(--s-2);
-  border-radius: var(--r-control);
-  line-height: 1.25;
-  cursor: pointer;
-}
-.side summary::before {
-  content: "";
-  flex: none;
-  width: 7px;
-  height: 7px;
-  margin-inline: 2px 4px;
-  border: solid var(--ui-soft);
-  border-width: 0 1.6px 1.6px 0;
-  rotate: -45deg;
-}
-.side details[open] > summary::before {
-  rotate: 45deg;
-}
-.side summary > :first-of-type {
-  flex: 1;
-}
-.side summary:hover {
-  background: var(--ui-raised);
-}
-.side summary:active {
-  background: var(--ui-press);
-}
-.side details li .name {
-  font-weight: 400;
-}
-.side details li a[aria-current] .name {
-  font-weight: 600;
-}
-@media (pointer: coarse) {
-  .side summary,
-  .side details .name {
-    min-height: var(--tap);
-    align-content: center;
-  }
-}
-.fold {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  min-height: var(--tap);
-  padding: 0;
+.side button {
   border: 0;
-  border-radius: var(--r-control);
   background: none;
-  color: var(--ui-soft);
+  font: inherit;
   cursor: pointer;
 }
-.fold:hover {
-  background: var(--ui-raised);
+/* Next to each other there is no room for the usual ring outside. */
+.side :focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.head {
+  flex: none;
+  display: grid;
+  place-items: center;
+  height: var(--row);
+  border-bottom: 1px solid var(--ui-rule);
+}
+.head .wordmark {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.stops {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.stops > li {
+  flex: 0 1 60px;
+  display: flex;
+  min-height: var(--tap);
+}
+.stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  padding: 0;
+  color: var(--ui-soft);
+  line-height: 1.2;
+}
+.word {
+  font-size: 0.8125rem;
+}
+.stop[aria-current] {
+  box-shadow: inset 3px 0 0 var(--ui-text);
   color: var(--ui-text);
 }
-.fold:active {
-  background: var(--ui-press);
+.stop[aria-current] .word {
+  font-weight: 600;
 }
-.fold svg,
-.menu svg {
-  width: 18px;
-  height: 18px;
+/* Nothing in it fits what someone is looking for on the page of labs. */
+.stop.empty {
+  color: var(--ui-edge);
 }
-.side .close,
-.topbar {
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: var(--r-control);
+  color: var(--ui-soft);
+}
+
+/* ---------- a column: the labs of one subject, or the search. It lies over the scene, which keeps its size */
+.column {
+  flex-direction: column;
+  width: 336px;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--ui-panel);
+  color: var(--ui-text);
+}
+.column:popover-open {
+  position: fixed;
+  inset: 0 auto 0 var(--strip);
+  display: flex;
+  box-shadow: 14px 0 40px rgb(0 0 0 / 0.4);
+}
+.top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row);
+  padding: 0 var(--s-1) 0 20px;
+  border-bottom: 1px solid var(--ui-rule);
+}
+.top h2 {
+  font-size: var(--t-2);
+}
+.column > ul,
+.results {
+  overflow-y: auto;
+  padding: var(--s-2);
+  scrollbar-width: thin;
+}
+.column li + li {
+  margin-top: 2px;
+}
+.column li a {
+  display: block;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-control);
+  line-height: 1.3;
+}
+.column li a[aria-current] {
+  background: var(--ui-raised);
+  box-shadow: inset 3px 0 0 var(--ui-text);
+}
+.column .name,
+.column .question,
+.column .sub {
+  display: block;
+}
+.column .name,
+.column a[aria-current] .question {
+  font-weight: 600;
+}
+.column .sub {
+  margin-top: 1px;
+  color: var(--ui-soft);
+  font-size: var(--t-small);
+}
+.results section + section {
+  margin-top: var(--s-2);
+}
+.results h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--s-3) var(--s-3) 6px;
+  background: var(--ui-panel);
+  color: var(--ui-soft);
+  font: 400 var(--t-small) / 1.3 var(--font-body);
+}
+.hint {
   display: none;
 }
 
-/* closed: home, all labs, and the button that opens it */
-@media (min-width: 1000px) and (min-height: 521px) {
-  body:not(.side-open) .names-of-labs {
+/* Under the mouse and pressed, as every control. */
+@media (hover: hover) {
+  .head .wordmark:hover,
+  .stop:hover,
+  .close:hover,
+  .column li a:hover {
+    background: var(--ui-raised);
+    color: var(--ui-text);
+  }
+}
+.stop:active,
+.close:active,
+.column li a:active {
+  background: var(--ui-press);
+}
+.stop:has(+ .column:popover-open) {
+  background: var(--ui-panel);
+  color: var(--ui-text);
+}
+
+/* ---------- the field that finds a lab */
+.find {
+  padding: var(--s-4) 20px 0;
+}
+.find label {
+  display: block;
+  margin-bottom: var(--s-2);
+  color: var(--ui-soft);
+  font-size: var(--t-small);
+  line-height: 1.3;
+}
+.find .box {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 0 var(--s-2) 0 var(--s-3);
+  border: 1px solid var(--ui-edge);
+  border-radius: var(--r-control);
+  background: var(--ui-room);
+  color: var(--ui-soft);
+}
+.find .box:focus-within {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: -1px;
+}
+.find svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--ui-text);
+  font: inherit; /* 16 px. Phones zoom in on anything smaller */
+}
+.find input::placeholder {
+  color: var(--ui-soft);
+  opacity: 1;
+}
+.find input::-webkit-search-cancel-button {
+  filter: grayscale(1) brightness(2); /* the browser's own is blue */
+}
+.find kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--ui-rule);
+  border-radius: 3px;
+  font: 0.75rem / 1.4 var(--font-body);
+  white-space: nowrap;
+}
+.find .found {
+  min-height: 1.4em;
+  margin-top: 6px;
+  color: var(--ui-soft);
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+::highlight(found) {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+@media (max-width: 999px), (pointer: coarse) {
+  .find kbd {
     display: none;
   }
-  body:not(.side-open) .side .wordmark {
-    text-align: center;
-  }
-  body:not(.side-open) .words {
-    /* out of sight, not out of reach: screen readers still hear the names */
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .side-open .initial {
+}
+@media (scripting: none) {
+  .platform .with-script.with-script {
     display: none;
   }
 }
 
+/* ---------- with room for the strip. The same sizes are in strip.ts */
+@media (min-width: 1000px) and (min-height: 521px) {
+  .side .head .close,
+  .jump + .stop {
+    display: none; /* on the page of labs the strip leads down the page */
+  }
+}
+/* Up to here a wider strip would take too much from the lab: at 1280 px the words under the scene would no longer fit beside the
+   buttons (lab.css), and the scene would get 48 px lower. The words are never bold here, so that the longest fits in any font. */
+@media (min-width: 1000px) and (max-width: 1299px) and (min-height: 521px) {
+  body.platform {
+    --strip: 64px;
+  }
+  .word,
+  .stop[aria-current] .word {
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+}
+/* A low window: a little smaller, so that all subjects are in view. */
+@media (min-width: 1000px) and (min-height: 521px) and (max-height: 640px) {
+  .stop {
+    gap: 1px;
+  }
+  .stop svg {
+    width: 19px;
+    height: 19px;
+  }
+  .word {
+    font-size: 0.75rem;
+  }
+}
+
+/* ---------- small screens: a bar on top. Its menu is the same strip, with a column beside it */
 @media (max-width: 999px), (max-height: 520px) {
   body.platform {
+    --strip: 88px;
     grid-template:
       "top" minmax(48px, auto)
       "main" minmax(0, 1fr) / minmax(0, 1fr);
@@ -232,27 +372,69 @@ body.side-open {
     font: 600 var(--t-small) / 1.25 var(--font-head);
     text-wrap: pretty;
   }
-  .side:not(:popover-open) {
+  .side:not(:popover-open),
+  .jump {
     display: none;
   }
   .side:popover-open {
     position: fixed;
     inset: 0 auto 0 0;
-    width: min(320px, 88vw);
-    height: 100dvh;
-    padding: var(--s-4);
+    width: min(100vw, 460px);
+    max-width: none;
+    max-height: none;
     background: var(--ui-panel);
   }
   .side::backdrop {
     background: rgb(0 0 0 / 0.6);
   }
-  .side .close {
-    display: flex;
-    margin-top: var(--s-4);
+  .head {
+    grid-template-columns: var(--strip) auto;
+    justify-content: space-between;
+    padding-right: var(--s-1);
+    background: var(--ui-room);
   }
-  .side .initial,
-  .side .fold {
-    display: none;
+  .stops {
+    width: var(--strip);
+    border-right: 1px solid var(--ui-rule);
+    background: var(--ui-room);
+  }
+  .stops > li {
+    flex: 1 0 46px;
+    max-height: 68px;
+  }
+  .column:popover-open {
+    top: var(--row);
+    width: calc(min(100vw, 460px) - var(--strip));
+    box-shadow: none;
+  }
+  .column .close {
+    display: none; /* another subject takes its place, and the strip has a button that closes both */
+  }
+  .column li a {
+    min-height: var(--tap);
+  }
+  .hint {
+    display: block;
+    position: absolute;
+    top: calc(var(--row) + var(--s-5));
+    left: calc(var(--strip) + var(--s-4));
+    right: var(--s-4);
+    color: var(--ui-soft);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .side[popover],
+  .column {
+    transition:
+      opacity 0.16s,
+      translate 0.16s cubic-bezier(0.2, 0, 0, 1);
+  }
+  .side:popover-open,
+  .column:popover-open {
+    @starting-style {
+      opacity: 0;
+      translate: -10px 0;
+    }
   }
 }
 

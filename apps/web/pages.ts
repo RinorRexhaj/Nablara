@@ -29,6 +29,7 @@ export async function subjects(server?: ViteDevServer): Promise<readonly Subject
         question,
         idea,
         andThen,
+        place: world.place,
         day: world.day,
       })),
     ],

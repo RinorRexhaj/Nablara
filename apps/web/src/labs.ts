@@ -8,6 +8,8 @@ export interface Card {
   idea: string;
   /** What they do with it in part 2. */
   andThen: string;
+  /** The name of the real place in part 2. Only the search uses it here. */
+  place?: string | undefined;
   /** Part 2 is by day. */
   day?: boolean | undefined;
 }

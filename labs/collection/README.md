@@ -11,6 +11,7 @@ from [`packages/lab`](../../packages/lab), so a lab is only its physics, its wor
 | `labs/collection/src/<id>/idea.ts` | The scene of "The idea", on the pale bench |
 | `labs/collection/src/<id>/world.ts` | The scene of "In the real world", in the dark, or by day with `day: true` |
 | `labs/collection/src/catalogue.ts` | The list. The site makes the lab's pages, card and menu entry from it |
+| `apps/web/search-words.ts` | Everyday words that find the lab, such as "football" for the free kick. A test asks for them |
 
 ## The parts of a part
 

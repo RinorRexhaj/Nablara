@@ -521,7 +521,7 @@
 }
 
 /* ---------- too little room for the words beside the buttons, so they go above them. This looks at the lab's own width,
-   because an open sidebar takes some of it away. The words keep one place, with or without a next step in the bar. */
+   because the strip beside it takes some of the window. The words keep one place, with or without a next step in the bar. */
 @media (min-height: 521px) {
   @container (max-width: 1299px) {
     .run .more {

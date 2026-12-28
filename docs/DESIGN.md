@@ -129,8 +129,14 @@ This is part of done, not a later pass.
   with room for three lines, so the scene keeps its size when the words change. Where a lab has little width, the words
   stand above the buttons. The scene also says how much time is slowed down at that moment, or that it isn't.
 - **Moving things stay inside the scene.** Where a particle starts near an edge, the scene leaves room there for its arrows.
-- **Left sidebar: where am I?** All labs under their subjects, which fold open. Inside a lab it closes to a strip with the way
-  home and to all labs, and the lab's own subject is open. On small screens it is a menu button.
+- **Left sidebar: where am I?** A strip with an icon and a word for each place, chosen by the owner from four prototypes: the way
+  home, Find, all labs, and the ten subjects. It looks the same on every page, and the place where you are is marked.
+  - **In a lab a subject opens a column** with its labs and their questions. The column lies over the scene, so the scene never
+    changes its size. Escape, the cross or a press beside it closes it.
+  - **On the page of labs a subject leads down to its cards**, and the strip marks the subject in view.
+  - The strip is 84 px wide, and 64 px in windows less than 1300 px wide. There a wider one would push the words under the scene
+    above the buttons, and the scene would lose height.
+  - On small screens the strip is behind a menu button, with the labs of the open subject beside it.
 - **Right sidebar: what can I do?** In this order: the lab's question, one sentence, controls, things to try, what is
   simplified, the rule.
 - **Phones, from top to bottom:** the question, the tabs, the scene, what is happening, the panel, and the run buttons where
@@ -163,9 +169,15 @@ This is part of done, not a later pass.
   off, without 3D, in a new tab and when the next page is slow to come, it simply opens. No other link has a transition like
   this one.
 - **One sun:** Earth is lit from the same side on the opening page, on the card and in the lab.
-- **Page of labs:** the labs stand under their subjects, as the owner asked. On top are links to the subjects. Each lab has a
+- **Page of labs:** the labs stand under their subjects, as the owner asked. On top is a field that narrows the cards. Where the strip is hidden, links to the subjects stand below the field. Each lab has a
   small card with a picture of both parts, its question, and what to do in it. The whole card is the link. The size of the
   cards is a working default.
+- **Finding a lab:** the same words find the same labs everywhere. On the page of labs the cards themselves narrow, and in a lab
+  Find opens a column with a list. Ctrl+K or ⌘K goes there from any place. Enter leads to the best lab.
+  - It looks in the labs' own words and in everyday words written for each lab, so "football" finds the free kick.
+  - When nothing fits it says so, and a press on a subject brings all cards back.
+  - What was typed on the page of labs comes back with the Back button. It stays in the history of that tab. It is never sent
+    or stored anywhere else.
 - **Opening a lab:** the words and a still picture show at once, then the running lab takes their place without anything
   moving. For people who turn motion off it opens paused. Only a lab embedded in another site waits for a press.
 - **A part may arrive:** its settings run once from other ones to the start, in at most three seconds, while time stands still.

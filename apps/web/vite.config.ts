@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { markup } from './markup.ts';
 import { LAB_PAGES, labPages } from './pages.ts';
+import { searchWords } from './search-words.ts';
 
 /** Every page is its own HTML file, so its words show before any script loads. The labs in the collection add theirs. */
 const PAGES = [
@@ -13,7 +14,7 @@ const PAGES = [
 ];
 
 export default defineConfig({
-  plugins: [labPages(), markup(), react()],
+  plugins: [labPages(), markup(), searchWords(), react()],
   server: { port: 5180, strictPort: true },
   preview: { port: 5189, strictPort: true },
   build: {

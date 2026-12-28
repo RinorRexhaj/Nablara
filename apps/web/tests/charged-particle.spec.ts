@@ -1,4 +1,3 @@
-import { CATEGORIES } from '@nablara/labs/catalogue';
 import {
   accessibilityProblems,
   button,
@@ -171,7 +170,7 @@ test('from the opening page to the northern lights, with the keyboard only', asy
   await press('Tab', 'Enter');
   await expect(page).toHaveTitle('All labs | Nablara');
   await press('Tab', 'Enter'); // past the sidebar
-  for (let i = 0; i < CATEGORIES.length + 1; i++) await press('Tab'); // the subjects, and then the first card
+  await press('Tab', 'Tab'); // the search, and then the first card
   await expect(page.getByRole('link', { name: /northern lights/ })).toBeFocused();
   await press('Enter');
   await expect(page).toHaveTitle('Charged particle | Nablara');
@@ -607,6 +606,7 @@ test.describe('the two parts', () => {
   });
 
   test('going back and forth many times leaves nothing behind', async ({ page }) => {
+    test.slow(); // it opens twenty scenes, and on GitHub that took 29 of the usual 30 seconds
     await page.addInitScript(() => {
       const real = HTMLCanvasElement.prototype.getContext;
       const contexts = new Set<WebGL2RenderingContext>();
