@@ -109,7 +109,7 @@ part its name, role, pivot, joint and collision shape.
 ## The drone
 
 [`assets/drone`](../assets/drone/) is the drone of `drone`: a body with two arms on each side, a battery, a camera under its nose, four
-legs, and one propeller that the page draws four times. It is 8,180 triangles in two meshes, and 57 KB (**measured**).
+legs, and one propeller that the page draws four times. It is 6,296 triangles in two meshes, and 48 KB (**measured**).
 
 - **It is our own design,** with no name or sign of a maker. [`build_drone.py`](../assets/drone/build_drone.py) makes all of it, from no other file.
 - **It is as large as the physics says:** `DRONE` in [`drone.ts`](../packages/sim/src/solvers/drone.ts) holds the arms, the propellers and the

@@ -82,7 +82,7 @@ def pebble(at, size, piece, e=3.2, n=20, ends=(0.0, 0.62, 0.9, 1.0)):
 
 
 # ---------- the hull: pale above, dark below, and a seam between them
-ROUND = 32
+ROUND = 28
 rows = [  # along, half width, top, bottom
     (-10.4, 1.7, 1.5, -0.3), (-10.2, 2.5, 2.0, -0.9), (-9.6, 3.2, 2.45, -1.5), (-8.2, 3.85, 2.95, -2.1), (-6.0, 4.3, 3.3, -2.5), (-3.0, 4.6, 3.5, -2.7),
     (0.0, 4.65, 3.5, -2.7), (3.0, 4.45, 3.3, -2.6), (5.6, 4.05, 2.85, -2.3), (7.6, 3.5, 2.25, -1.8), (9.0, 2.85, 1.65, -1.2), (9.8, 2.2, 1.15, -0.7), (10.1, 1.5, 0.8, -0.3)]
@@ -111,7 +111,7 @@ loft([section(*row) for row in rows], hull, limit=0.4)
 band = [section(x, half + 0.05, SEAM + 0.16, SEAM - 0.16) for x, half, _, _ in rows]
 loft(band, "seam", limit=0.3)
 # The battery on its back, with a grip and four small lamps.
-loft([oval(V(x, 2.75, 0), Y * h, Z * w, 24, 3.4) for x, h, w in ((-9.3, 0.35, 1.9), (-9.1, 0.65, 2.3), (-8.5, 0.95, 2.55), (-2.4, 1.38, 2.75), (-1.8, 1.2, 2.55), (-1.6, 0.9, 2.2))], "arm", limit=0.5)
+loft([oval(V(x, 2.75, 0), Y * h, Z * w, 18, 3.4) for x, h, w in ((-9.3, 0.35, 1.9), (-9.1, 0.65, 2.3), (-8.5, 0.95, 2.55), (-2.4, 1.38, 2.75), (-1.8, 1.2, 2.55), (-1.6, 0.9, 2.2))], "arm", limit=0.5)
 for k in range(4):
     turned(V(-4.4 + 0.75 * k, 4.0, 0), Y, [(0, 0.17, "front"), (0.13, 0.17, "front")], 8)
 for z in (-1, 1):  # vents beside it
@@ -119,8 +119,8 @@ for z in (-1, 1):  # vents beside it
         pebble(V(1.0 + 0.95 * k, 2.86 - 0.06 * k, z * 2.75), (0.42, 0.5, 1.5), "seam", n=8)
 # Two eyes in front, with which it sees what is ahead.
 for z in (-1.35, 1.35):
-    turned(V(9.0, 0.85, z), V(1, 0.12, 0), [(0, 0.62, "seam"), (0.68, 0.62, "seam"), (0.74, 0.5, "glass"), (0.77, 0.3, "glass")], 16)
-    turned(V(-9.6, 0.6, z), V(-1, 0.1, 0), [(0, 0.5, "seam"), (0.86, 0.5, "seam"), (0.92, 0.4, "glass")], 12)
+    turned(V(9.0, 0.85, z), V(1, 0.12, 0), [(0, 0.62, "seam"), (0.68, 0.62, "seam"), (0.74, 0.5, "glass"), (0.77, 0.3, "glass")], 12)
+    turned(V(-9.6, 0.6, z), V(-1, 0.1, 0), [(0, 0.5, "seam"), (0.86, 0.5, "seam"), (0.92, 0.4, "glass")], 8)
 
 # ---------- arms, motors, lamps and legs
 for x in (-1, 1):
@@ -131,26 +131,26 @@ for x in (-1, 1):
         loops = []
         for share, wide, high in ((0, 1.75, 1.15), (0.12, 1.5, 1.05), (0.3, 1.15, 0.85), (0.6, 0.95, 0.72), (0.86, 0.95, 0.72), (1.0, 1.1, 0.72)):
             bow = 0.55 * math.sin(math.pi * share)
-            loops.append(oval(root.lerp(end, share) + Y * bow, across * wide, Y * high, 14, 2.6))
+            loops.append(oval(root.lerp(end, share) + Y * bow, across * wide, Y * high, 12, 2.6))
         loft(loops, lambda row, corner: "arm" if row else "belly", limit=0.5)
         # The motor: a pod with a lamp under it, a bell that turns, and its axle.
         turned(V(x * ARM, -0.55, z * ARM), Y, [(0, 0.9, "front" if x > 0 else "rear"), (0.12, 1.15, "front" if x > 0 else "rear"), (0.42, 1.32, "arm"), (0.6, 1.5, "arm"), (1.75, 1.55, "seam"),
-                                             (1.85, 1.38, "metal"), (1.95, 1.48, "motor"), (2.65, 1.48, "motor"), (2.85, 1.2, "motor"), (2.9, 0.4, "metal"), (3.25, 0.4, "metal")], 24, limit=0.7)
+                                             (1.85, 1.38, "metal"), (1.95, 1.48, "motor"), (2.65, 1.48, "motor"), (2.85, 1.2, "motor"), (2.9, 0.4, "metal"), (3.25, 0.4, "metal")], 14, limit=0.7)
         # A leg like a blade, that leans in a little, with a rubber foot.
         top, foot = V(x * (ARM - 1.0), 0.3, z * (ARM - 1.0)), V(x * (ARM - 2.4), -FEET, z * (ARM - 2.4))
         loops = []
         for share, long, thin in ((0, 1.15, 0.5), (0.25, 0.85, 0.36), (0.6, 0.62, 0.3), (0.9, 0.55, 0.3), (0.905, 0.68, 0.42), (0.985, 0.68, 0.42), (1.0, 0.5, 0.28)):
-            loops.append(oval(top.lerp(foot, share), way * long, across * thin, 12, 2.4))
+            loops.append(oval(top.lerp(foot, share), way * long, across * thin, 8, 2.4))
         loft(loops, lambda row, corner: "rubber" if row >= 3 else "arm", limit=0.5)
 
 # ---------- the camera, held by a bent arm that keeps it level
 hang = V(7.0, 0, 0)
-turned(hang + V(0, -1.2, 0), -Y, [(0, 1.5, "seam"), (0.9, 1.5, "motor"), (1.15, 1.3, "motor"), (1.6, 1.15, "motor"), (1.8, 0.8, "motor")], 20)
+turned(hang + V(0, -1.2, 0), -Y, [(0, 1.5, "seam"), (0.9, 1.5, "motor"), (1.15, 1.3, "motor"), (1.6, 1.15, "motor"), (1.8, 0.8, "motor")], 14)
 bend = [hang + V(-0.2, -2.7, 0), hang + V(-0.9, -3.1, -0.9), hang + V(-1.0, -3.7, -1.9), hang + V(-0.6, -4.3, -2.35), hang + V(0.2, -4.5, -2.4)]
 loft([oval(p, ((b - a).normalized().cross(Y)).normalized() * 0.42, Y * 0.42, 10, 2.6) for p, a, b in zip(bend, [bend[0]] + bend, bend[1:] + [bend[-1]])], "motor", limit=0.4)
-turned(hang + V(0.2, -4.5, -2.75), Z, [(0, 0.75, "motor"), (0.15, 0.95, "motor"), (0.7, 0.95, "motor"), (0.75, 0.7, "metal"), (1.3, 0.7, "metal")], 18)
-pebble(hang + V(0.35, -4.45, 0), (3.0, 2.7, 3.3), "shell", n=24)
-turned(hang + V(1.6, -4.45, 0.1), X, [(0, 1.12, "motor"), (0.75, 1.12, "metal"), (0.85, 1.05, "motor"), (0.86, 0.85, "glass"), (0.92, 0.55, "glass"), (0.95, 0.2, "glass")], 24)
+turned(hang + V(0.2, -4.5, -2.75), Z, [(0, 0.75, "motor"), (0.15, 0.95, "motor"), (0.7, 0.95, "motor"), (0.75, 0.7, "metal"), (1.3, 0.7, "metal")], 14)
+pebble(hang + V(0.35, -4.45, 0), (3.0, 2.7, 3.3), "shell", n=16)
+turned(hang + V(1.6, -4.45, 0.1), X, [(0, 1.12, "motor"), (0.75, 1.12, "metal"), (0.85, 1.05, "motor"), (0.86, 0.85, "glass"), (0.92, 0.55, "glass"), (0.95, 0.2, "glass")], 16)
 
 # ---------- a propeller that goes round with the clock, seen from above. It has two blades, and turns about the middle of its part.
 turned(V(0, -0.35, 0), Y, [(0, 0.95, "tip"), (0.55, 0.95, "tip"), (0.75, 0.75, "tip"), (0.95, 0.35, "tip")], 18, "prop")

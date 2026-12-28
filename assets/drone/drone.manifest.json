@@ -9,15 +9,15 @@
   },
   "glb": {
     "path": "drone.glb",
-    "maxBytes": 70000
+    "maxBytes": 55000
   },
   "bounds": {
-    "min": [-0.15537, -0.08505, -0.15537],
-    "max": [0.15537, 0.0413, 0.15537],
+    "min": [-0.15511, -0.08505, -0.1555],
+    "max": [0.15511, 0.0413, 0.1555],
     "tolerance": 0.001
   },
   "budget": {
-    "triangles": 8180,
+    "triangles": 6296,
     "primitives": 2,
     "materials": 1,
     "textureVramBytes": 0

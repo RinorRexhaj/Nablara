@@ -1,6 +1,6 @@
 # Plan: the drone lab
 
-**Status: in work (2026-12-28).** The lab is "How does a drone steer with only four propellers?" The owner asked for a plan and the fixes in one go.
+**Status: built (2026-12-28), and the owner hasn't seen it yet.** The lab is "How does a drone steer with only four propellers?" The owner asked for a plan and the fixes in one go.
 Someone who opens it should think that it looks real, and see faster than before how four propellers steer.
 
 Numbers are marked **measured**, **worked out** or **proposed**.
@@ -32,6 +32,37 @@ Numbers 1 to 11 came from the owner's list. The rest was found while looking.
 
 1. Faults 1 to 5 and 12 to 15. 2. The model. 3. The place. 4. Arrows and wind. 5. Pictures, documents, measurements.
 A commit after each.
+
+## What came out of it
+
+All 15 faults are gone, except where the next list says otherwise. **Measured** on 2026-12-28 on a fast Windows desktop, 1200 × 800, in turns with the old page and with two labs
+that have a landscape too. The time is for one whole frame, with nothing holding the frame rate back.
+
+| | Download (Brotli) | Draw calls | Triangles, with shadows | Pictures in memory | Frame, with a chip | Frame, without a chip |
+| --- | --- | --- | --- | --- | --- | --- |
+| The idea, before | 308 KB | 30 | 3,648 | none | 0.30 ms | 5.1 ms |
+| The idea, now | 562 KB | 31 | 9,676 | none | 0.27 ms | 6.5 ms |
+| In the real world, before | 292 KB | 13 | 6,130 | none | 0.31 ms | 6.0 ms |
+| **In the real world, now** | **599 KB** | 62, and 70 at most | 55,900, and 56,760 at most | 27.6 MB | 0.90 ms | 45.9 ms |
+| Roller coaster | 586 KB | 49 | 84,682 | 29.4 MB | 0.80 ms | 47.1 ms |
+| Free kick | 636 KB | 73 | 76,502 | 15.6 MB | 0.66 ms | 41.0 ms |
+| Limit | 600 KB | 80 | 100,000 | 32 MB | 10% slower | 10% slower |
+
+- **The real place is far more than 10% slower than the bare scene was**: about 3 times with a chip, and 8 times without one. It is about as fast as
+  the roller coaster, whose valley it uses. The owner has to say yes to that.
+- **"The idea" is 27% slower without a chip**, because of the detailed drone. With one it is as fast as before.
+- **"The idea" downloads the valley too**, because both parts load together.
+- **The free kick measures 636 KB** this way, which is over the limit. That is older than this work.
+
+**Not good enough yet:**
+
+- Only 1 KB is left for the download of the real place.
+- On a phone the drone is still small in the 3D view. One sees the lean by the arrows first. "Close to it" shows it well.
+- At the closest zoom, the tip of the arrow goes behind the words at the top.
+- The wind is as strong behind the house as in front of it, and the page says so.
+- While the drone on its joint still swings, the tip of an arrow can pass behind the words at the top.
+
+**Not checked:** a real phone, a Chromebook, and a learner who sees it for the first time.
 
 ## What stays as it is
 
