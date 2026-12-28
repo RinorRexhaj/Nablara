@@ -80,6 +80,8 @@ export class Viewpoint {
   private readonly changed: () => void;
   private aspect = 1;
   private height = 1;
+  /** Where the thing is that the camera goes along with. It stays at zero for a scene that stands still. */
+  private readonly carried = new Vector3();
   /** Only while the camera flies by itself. */
   private departure: Departure | null = null;
 
@@ -126,7 +128,7 @@ export class Viewpoint {
     const [halfWidth, halfHeight] = view.fit;
     const half = Math.max(halfHeight, halfWidth / this.aspect);
     this.pixelsPerUnit = this.height / 2 / half;
-    this.orbit.target.set(...(view.at ?? this.middle));
+    this.orbit.target.set(...(view.at ?? this.middle)).add(this.carried);
     this.orbit.minDistance = view.nearest ?? this.nearest;
     this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, view);
   }
@@ -137,6 +139,21 @@ export class Viewpoint {
     this.deep.aspect = this.aspect;
     this.deep.updateProjectionMatrix();
     if (this.current !== BY_HAND && !this.departure) this.show(this.current);
+  }
+
+  /**
+   * Goes along with something that moves: the camera and what it looks at are as far from it as before, in every view and also when it was
+   * turned or zoomed by hand. So zooming in leads to the thing itself.
+   */
+  follow(x: number, y: number, z: number): void {
+    const { carried, orbit, departure } = this;
+    const way = new Vector3(x, y, z).sub(carried);
+    if (way.lengthSq() === 0) return;
+    carried.set(x, y, z);
+    orbit.target.add(way);
+    if (!departure) orbit.object.position.add(way);
+    departure?.place.add(way);
+    departure?.target.add(way);
   }
 
   /**
