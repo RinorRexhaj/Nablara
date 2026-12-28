@@ -296,8 +296,14 @@ test.describe('from the ground', () => {
     await expect(button(page, 'Play')).toBeVisible();
     const scene = page.locator('.scene canvas:visible');
     const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
-    await page.waitForLoadState('networkidle'); // the hills
-    await page.waitForTimeout(300);
+    await page.waitForLoadState('networkidle');
+    // The hills come once their rock is worked out, in a frame of their own. After that no frame is asked for in a whole second.
+    const quiet = async () => {
+      const asked = await framesAsked();
+      await page.waitForTimeout(1000);
+      return (await framesAsked()) - asked;
+    };
+    await expect.poll(quiet).toBe(0);
     const before = { frames: await framesAsked(), picture: await picture() };
     await page.waitForTimeout(500);
     expect(await framesAsked()).toBe(before.frames);

@@ -9,7 +9,7 @@
   },
   "glb": {
     "path": "alps.glb",
-    "maxBytes": 105000
+    "maxBytes": 75000
   },
   "bounds": {
     "min": [-62, -2.5959, -62],

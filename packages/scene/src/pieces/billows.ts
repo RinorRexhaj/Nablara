@@ -80,13 +80,18 @@ const ROUGH = [
  * A picture of small bumps for a sun to shine on, which goes on at its edges: clumps and stones of several `sizes`, `steep` high.
  * `size` is a power of two.
  */
-export function relief(size = 512, sizes: Billows = ROUGH, steep = 3.6): DataTexture {
-  const high = billows(size, sizes);
+export const relief = (size?: number, sizes?: Billows, steep?: number): DataTexture =>
+  finish(relieving(size, sizes, steep));
+
+/** The same in small pieces of work. */
+export function* relieving(size = 512, sizes: Billows = ROUGH, steep = 3.6): Generator<void, DataTexture> {
+  const high = yield* billowing(size, sizes);
   const pixels = new Uint8Array(size * size * 4);
   const last = size - 1; // `size` is a power of two, so `& last` goes on at the other edge
-  for (let j = 0, k = 0; j < size; j++)
+  for (let j = 0, k = 0; j < size; j++) {
+    if (j % ROWS === 0) yield;
+    const row = j * size;
     for (let i = 0; i < size; i++, k += 4) {
-      const row = j * size;
       const x = steep * ((high[row + ((i - 1) & last)] as number) - (high[row + ((i + 1) & last)] as number));
       const y = steep * ((high[((j - 1) & last) * size + i] as number) - (high[((j + 1) & last) * size + i] as number));
       const long = 127.5 / Math.sqrt(x * x + y * y + 1);
@@ -95,6 +100,7 @@ export function relief(size = 512, sizes: Billows = ROUGH, steep = 3.6): DataTex
       pixels[k + 2] = 127.5 + long;
       pixels[k + 3] = 255;
     }
+  }
   const picture = new DataTexture(pixels, size, size);
   picture.wrapS = picture.wrapT = RepeatWrapping;
   picture.minFilter = LinearMipmapLinearFilter;

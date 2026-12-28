@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MeshLambertMaterial, Vector3 } from 'three';
-import { rock } from '../src/land/rock.ts';
+import { AROUND, crags, rock } from '../src/land/rock.ts';
+import { Ahead } from '../src/pieces/index.ts';
 
 /** A round mountain with steep sides at x = 40, on level ground. */
 const height = (x: number, z: number) => Math.max(0, 14 - 1.3 * Math.hypot(x - 40, z));
@@ -9,6 +10,8 @@ const rings = { around: 112, radii: Array.from({ length: 42 }, (_, j) => (j ? 10
 const snow = new MeshLambertMaterial();
 const TREE: [x: number, z: number] = [33, 3];
 const toTree = (x: number, z: number) => Math.hypot(x - TREE[0], z - TREE[1]);
+
+const mountain = () => new Ahead(() => crags(height, rings, toTree, AROUND)).now();
 
 /** Every corner of every face that is drawn, and how much of the place is rock. */
 function corners(mesh: ReturnType<typeof rock>[number]): { at: Vector3; share: number }[] {
@@ -21,7 +24,7 @@ function corners(mesh: ReturnType<typeof rock>[number]): { at: Vector3; share: n
 }
 
 test('rock is bare where a mountain is steep, never on level ground, and never at a tree', () => {
-  const [bare] = rock(height, rings, toTree, snow);
+  const [bare] = rock(mountain(), snow);
   const bared = corners(bare).filter(({ share }) => share > 0.5);
   assert.ok(bared.length > 500, `${bared.length} corners`);
   for (const { at } of bared) {
@@ -31,7 +34,7 @@ test('rock is bare where a mountain is steep, never on level ground, and never a
 });
 
 test('no edge of the crags hangs in the air', () => {
-  const [, cover] = rock(height, rings, toTree, snow);
+  const [, cover] = rock(mountain(), snow);
   const edges = new Map<string, Vector3[]>();
   const all = corners(cover);
   const name = ({ x, y, z }: Vector3) => [x, y, z].map((v) => v.toFixed(3)).join();

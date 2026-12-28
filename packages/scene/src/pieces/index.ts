@@ -1,6 +1,6 @@
 export { Ahead } from './ahead.ts';
 export { Arrows } from './arrows.ts';
-export { type Billows, billowing, billows, levels, relief } from './billows.ts';
+export { type Billows, billowing, billows, levels, relief, relieving } from './billows.ts';
 export { Contours } from './contours.ts';
 export { BARK, CONCRETE, GRASS, GRASS_DARK, type Heaven, LEAVES, PAINT, sky, trees } from './daylight.ts';
 export { COPPER, type Finish, finish, type Lights, METAL, PLASTIC, surroundings } from './finish.ts';

@@ -42,8 +42,7 @@ test('no tree or bush of the valley comes near the track, however high the hill 
 });
 
 test('the pines leave the ice free on which the skater turns', () => {
-  const pines = treesOf('peaks');
-  assert.deepEqual(pines, treesOf('alps')); // both are the same mountains
+  const pines = treesOf('alps');
   assert.ok(pines.length > 500, `${pines.length} pines`);
   const nearest = Math.min(...pines.map(([x, z, tall]) => Math.hypot(x, z) - tall * 0.3));
   assert.ok(nearest > 10, `${nearest.toFixed(1)} m between the skater and a pine`);

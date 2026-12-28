@@ -14,12 +14,14 @@ import {
   Vector2,
   Vector3,
 } from 'three';
-import { billows, bumps } from '../pieces/index.ts';
+import { Ahead, billowing, bumps } from '../pieces/index.ts';
 
 /** How wide and how high the picture of rock is before it starts again, m. */
 const [WIDE, HIGH] = [15, 13];
 /** Dots along each side of that picture. */
 const SIZE = 512;
+/** After so many rows of dots, the page can draw. */
+const ROWS = 16;
 /** Ledges on top of each other in the picture. */
 const LEDGES = 9;
 /** No rock is bare below this height, and a crag that isn't bare lies so far under the snow. */
@@ -38,21 +40,22 @@ const smooth = (from: number, to: number, v: number): number => {
  * Layers of broken rock, seen from the front: their colours, and the relief that the sun shines on. Both go on at their edges. How
  * solid a dot is says how well it keeps snow off: least on top of a ledge, and most below its edge.
  */
-function strata(): [colors: DataTexture, relief: DataTexture] {
+function* strata(): Generator<void, [colors: Uint8Array, relief: Uint8Array]> {
   const last = SIZE - 1;
-  const blocks = billows(SIZE, [
+  const blocks = yield* billowing(SIZE, [
     [5, 1],
     [11, 0.8],
     [23, 0.5],
   ]);
-  const grain = billows(SIZE, [
+  const grain = yield* billowing(SIZE, [
     [47, 1],
     [97, 0.8],
     [181, 0.6],
   ]);
   const high = new Float32Array(SIZE * SIZE);
   const ledge = new Float32Array(SIZE * SIZE);
-  for (let j = 0, k = 0; j < SIZE; j++)
+  for (let j = 0, k = 0; j < SIZE; j++) {
+    if (j % ROWS === 0) yield;
     for (let i = 0; i < SIZE; i++, k++) {
       // The layers are bent and broken, and each one sticks out most at its top edge.
       const at = (j / SIZE) * LEDGES + 0.75 * (blocks[k] as number);
@@ -60,12 +63,14 @@ function strata(): [colors: DataTexture, relief: DataTexture] {
       ledge[k] = up < 0.8 ? up / 0.8 : (1 - up) / 0.2;
       high[k] = 1.5 * (ledge[k] as number) + 2.2 * (blocks[k] as number) + 0.42 * (grain[k] as number);
     }
+  }
   const [colors, relief] = [new Uint8Array(SIZE * SIZE * 4), new Uint8Array(SIZE * SIZE * 4)];
   const [cold, warm] = [new Color('#4c545e').toArray(), new Color('#74726f').toArray()];
   // The byte of a colour takes a power to work out, so all of them come from a table.
   const tone = new Color();
   const bytes = Uint8Array.from({ length: 1025 }, (_, n) => 255 * tone.setScalar(n / 1024).convertLinearToSRGB().r);
-  for (let j = 0, k = 0; j < SIZE; j++)
+  for (let j = 0, k = 0; j < SIZE; j++) {
+    if (j % ROWS === 0) yield;
     for (let i = 0; i < SIZE; i++, k++) {
       const [left, right] = [high[j * SIZE + ((i - 1) & last)], high[j * SIZE + ((i + 1) & last)]] as [number, number];
       const [low, top] = [high[((j - 1) & last) * SIZE + i], high[((j + 1) & last) * SIZE + i]] as [number, number];
@@ -88,7 +93,14 @@ function strata(): [colors: DataTexture, relief: DataTexture] {
       const keeps = 0.72 + 0.2 * (above - wide) + 0.2 * (fine - 0.9) + 0.14 * (block - 0.9);
       colors[k * 4 + 3] = 255 * Math.min(1, Math.max(0.3, keeps));
     }
-  return [colors, relief].map((dots, n) => {
+  }
+  return [colors, relief];
+}
+const strataPicture = new Ahead(strata);
+
+/** Those pictures for the graphics chip: the colours and the relief. */
+const pictures = (): [DataTexture, DataTexture] =>
+  strataPicture.now().map((dots, n) => {
     const picture = new DataTexture(dots, SIZE, SIZE);
     picture.wrapS = picture.wrapT = RepeatWrapping;
     picture.minFilter = LinearMipmapLinearFilter;
@@ -99,30 +111,31 @@ function strata(): [colors: DataTexture, relief: DataTexture] {
     picture.needsUpdate = true;
     return picture;
   }) as [DataTexture, DataTexture];
-}
 
 /**
  * The corners of a box around everywhere that people can look from, in units of the scene. What faces a place in the box faces at
  * least one of its corners, too.
  */
-const EYES = [-13, 13].flatMap((x) => [0, 15].flatMap((y) => [-13, 13].map((z) => [x, y, z] as const)));
+export type Eyes = readonly (readonly [x: number, y: number, z: number])[];
+/** A wide box around the middle, for a camera that goes round something there. */
+export const AROUND: Eyes = [-13, 13].flatMap((x) => [0, 15].flatMap((y) => [-13, 13].map((z) => [x, y, z] as const)));
 type Face = [Vector3, Vector3, Vector3];
 const corners: Face = [new Vector3(), new Vector3(), new Vector3()];
-/** Whether anybody around the middle can see the front of a face. Nobody sees the far side of a mountain. */
-function seen(p: Vector3, q: Vector3, r: Vector3): boolean {
+/** Whether anybody can see the front of a face. Nobody sees the far side of a mountain. */
+function seen([p, q, r]: Face, eyes: Eyes): boolean {
   const front = q.sub(p).cross(r.sub(p));
-  return EYES.some(([x, y, z]) => front.x * (x - p.x) + front.y * (y - p.y) + front.z * (z - p.z) > 0);
+  return eyes.some(([x, y, z]) => front.x * (x - p.x) + front.y * (y - p.y) + front.z * (z - p.z) > 0);
 }
 
-/** The faces of a land that can be seen from around the middle and lie higher than `deep`. `place` puts it where it stands. */
-export function inSight(land: BufferGeometry, place: Matrix4, deep: number): BufferGeometry {
+/** The faces of a land that can be seen and lie higher than `deep`. `place` puts it where it stands. */
+export function inSight(land: BufferGeometry, place: Matrix4, deep: number, eyes: Eyes): BufferGeometry {
   const at = land.getAttribute('position');
   const faces: number[] = [];
   const { index } = land;
   for (let k = 0; index && k < index.count; k += 3) {
     const face = [index.getX(k), index.getX(k + 1), index.getX(k + 2)];
     const places = face.map((n, c) => corners[c]?.fromBufferAttribute(at, n).applyMatrix4(place)) as Face;
-    if (places.some(({ y }) => y > deep) && seen(...places)) faces.push(...face);
+    if (places.some(({ y }) => y > deep) && seen(places, eyes)) faces.push(...face);
   }
   const part = new BufferGeometry();
   for (const [name, values] of Object.entries(land.attributes)) part.setAttribute(name, values);
@@ -145,19 +158,21 @@ export interface Rings {
   edge: number;
 }
 
+/** The faces with bare rock, and all faces of the crags. */
+export type Crags = [bare: BufferGeometry, all: BufferGeometry];
+
 /**
  * Bare rock where a land in rings is too steep for snow. It is a sheet of crags that comes out of the snow and goes back under it. Its
  * picture is laid out as seen from the middle, so nothing on it is stretched from there. `height` is the land without the crags,
- * and `free` how far a place is from the next tree: a crag would swallow its stem. The
- * first mesh is the bare rock, and the second one the `snow` that lies on the rest of them, with the picture of the land. Drawn in this
- * order, no snow is worked out where the rock already is.
+ * and `free` how far a place is from the next tree: a crag would swallow its stem. It takes
+ * long, so it comes in small pieces, and the pictures of the rock are painted with it.
  */
-export function rock(
+export function* crags(
   height: (x: number, z: number) => number,
   { around, radii, edge }: Rings,
   free: (x: number, z: number) => number,
-  snow: MeshLambertMaterial,
-): [bare: Mesh, snow: Mesh] {
+  eyes: Eyes,
+): Generator<void, Crags> {
   // Twice as fine as the land.
   const [along, rows] = [around * 2, radii.length * 2 - 1];
   const radius = (j: number) => {
@@ -173,7 +188,8 @@ export function rock(
   const whole = new Float32Array(rows * row * 2);
   const turns = Math.round((2 * Math.PI * 46) / WIDE);
   const shares = new Float32Array(rows * row);
-  for (let j = 0, k = 0; j < rows; j++)
+  for (let j = 0, k = 0; j < rows; j++) {
+    yield;
     for (let i = 0; i <= along; i++, k++) {
       const [turn, out] = [(-2 * Math.PI * (i % along)) / along, radius(j)];
       const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
@@ -202,8 +218,10 @@ export function rock(
       const tone = 0.78 + 0.5 * bumps(x / 8, z / 8, 25);
       paint.set([tone * 1.02, tone, tone * 0.98, share], k * 4);
     }
+  }
   const [all, bare]: [number[], number[]] = [[], []];
-  for (let j = 0; j + 1 < rows; j++)
+  for (let j = 0; j + 1 < rows; j++) {
+    if (j % ROWS === 0) yield;
     for (let i = 0; i < along; i++) {
       const k = j * row + i;
       for (const face of [
@@ -211,11 +229,13 @@ export function rock(
         [k, k + row + 1, k + 1],
       ] as const) {
         const most = Math.max(...face.map((n) => shares[n] as number));
-        if (most <= HIDDEN || !seen(...(face.map((n, c) => corners[c]?.fromArray(at, n * 3)) as Face))) continue;
+        if (most <= HIDDEN || !seen(face.map((n, c) => corners[c]?.fromArray(at, n * 3)) as Face, eyes)) continue;
         all.push(...face);
         if (most > BARE) bare.push(...face);
       }
     }
+  }
+  yield;
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(at, 3));
   geometry.setAttribute('uv', new BufferAttribute(whole, 2));
@@ -228,10 +248,23 @@ export function rock(
   const stone = new BufferGeometry();
   for (const [name, values] of Object.entries(geometry.attributes)) stone.setAttribute(name, values);
   stone.setIndex(bare);
-  const [map, relief] = strata();
+  while (!strataPicture.ready) {
+    strataPicture.step();
+    yield;
+  }
+  return [stone, geometry];
+}
+
+/**
+ * The crags as two meshes: the bare rock, and the `snow` that lies on the rest of them, with the picture of the land. Drawn in this
+ * order, no snow is worked out where the rock already is.
+ */
+export function rock([bare, all]: Crags, snow: MeshLambertMaterial): [bare: Mesh, snow: Mesh] {
+  const [map, relief] = pictures();
   map.channel = relief.channel = 1;
   const material = new MeshLambertMaterial({
     map,
+    color: snow.color,
     normalMap: relief,
     normalScale: new Vector2(0.8, 0.8),
     vertexColors: true,
@@ -245,5 +278,5 @@ export function rock(
   // The crags give it all the shape it needs.
   const cover = new MeshLambertMaterial({ map: snow.map, color: snow.color });
   cover.depthFunc = LessDepth;
-  return [new Mesh(stone, material), new Mesh(geometry, cover)];
+  return [new Mesh(bare, material), new Mesh(all, cover)];
 }

@@ -325,6 +325,20 @@ is compared with the old flight.
   six put the opening view between 4% and 10%. The owner chooses whether to keep it.
 - **Not good enough yet:** the mirrored land in the ice is still coarse, and the bank at the shore is a plain step of snow.
 
+**The mountains under the northern lights** (**measured** 2026-12-28, in turns with the old page). They are the same mountains, so they got the same rock and snow.
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download, with the way down to the ground | 654 KB | 626 KB | 600 KB for the page |
+| Draw calls | 16 | 18 | 80 |
+| Triangles | 33,486 | 35,723 | 100,000 |
+| Pictures in memory, all three views | 31.9 MB | 31.9 MB | 32 MB |
+| With a chip: opening view, turned around | 4.36, 1.59 ms | 4.46, 1.58 ms (2% slower, the same) | 10% slower |
+| Without a chip: opening view | 38.1 ms | 38.1 ms (the same) | 10% slower |
+| Longest stop on the way down, slowed 4 times: pressed at once, after a wait | 0.24, 0.18 s | 0.27, 0.17 s | None |
+
+The rock and the snow are worked out in small pieces while the learner is still in space. Made at once, they stopped the picture for 0.60 s. Who comes down before they are ready sees the hills a moment later.
+
 **The station's metal:** from its usual distance it already looked right. Close up, the wheels looked like plastic. Now they and their frames shine like steel. It costs nothing that can be
 measured (17.2 ms before, 17.3 ms now without a chip), and no download.
 
