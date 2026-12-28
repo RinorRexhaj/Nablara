@@ -106,6 +106,20 @@ part its name, role, pivot, joint and collision shape.
   [`dummy.ts`](../packages/scene/src/figure/dummy.ts) fetches the file, and `Dummies` gives each its place, its colour and how far it leans.
 - **No yellow, orange or blue on it either.**
 
+## The drone
+
+[`assets/drone`](../assets/drone/) is the drone of `drone`: a body with two arms on each side, a battery, a camera under its nose, four
+legs, and one propeller that the page draws four times. It is 8,180 triangles in two meshes, and 57 KB (**measured**).
+
+- **It is our own design,** with no name or sign of a maker. [`build_drone.py`](../assets/drone/build_drone.py) makes all of it, from no other file.
+- **It is as large as the physics says:** `DRONE` in [`drone.ts`](../packages/sim/src/solvers/drone.ts) holds the arms, the propellers and the
+  feet, and the script has the same numbers. A test compares them.
+- **Two of the four propellers are mirrored**, because they go round the other way.
+- **Its paint is a number at each corner, not a picture.** The page picks the colours: pale on the bench, white and dark in the valley.
+- **No orange, blue or pink on it.** They mean push, wind and path here.
+- To rebuild it: `blender --background --factory-startup --python-exit-code 1 --python build_drone.py -- out/raw.glb`, then
+  `optimize.mjs` with `small`.
+
 ## The car
 
 [`assets/car`](../assets/car/) is the electric car of `motor`, taken apart: the painted skin, the glass and the clear panels, the lines of light, the floor with the battery
@@ -164,8 +178,8 @@ that holds a wheel, and a wheel. It has 16,020 triangles in 152 KB (**measured**
 
 ## Trees and land
 
-[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free
-kick, `alps` for the skater and the northern lights, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
+[`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster, the free
+kick and the drone, `alps` for the skater and the northern lights, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
 
 - **Trees:** `trees` are broadleaf trees that our own script draws, for the plane: 500 triangles and 86 KB for all kinds together. `summer` stands by the
   electric car's road, in the valley of the roller coaster and the free kick, and round the wind turbine: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
