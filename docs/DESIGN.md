@@ -199,7 +199,7 @@ This is part of done, not a later pass.
 
 ## Not decided yet
 
-- [ ] Logo. The ∇ triangle is an obvious candidate. Wait for the trademark check before paying for one.
+- [ ] Logo. The ∇ triangle is an obvious candidate. The tab icon, a globe half drawn and half real, doesn't decide it. Wait for the trademark check before paying for one.
 - [ ] A light theme. Wait until learners ask for one.
 - [ ] The text font. Each device uses its own today, so line lengths differ a little.
 - [ ] The material library itself.

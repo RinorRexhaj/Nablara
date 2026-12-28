@@ -85,7 +85,7 @@ function page(lab: Lab, part: 'idea' | 'world'): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>${(part === 'world' && place) || lab.name} | Nablara</title>
-    <link rel="icon" href="data:," />
+    <!-- icon -->
     <link rel="stylesheet" href="/src/site.css" />
   </head>
   <body class="platform">

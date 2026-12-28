@@ -158,6 +158,10 @@ shown.
 `#picture` at the end of a lab's address shows one chosen moment, paused. [`stills.ts`](../apps/web/stills.ts) photographs it
 for the card, and the first moment for the page.
 
+The icon in the browser's tab is drawn by hand in [`icon.svg`](../apps/web/public/icon.svg). [`icon.ts`](../apps/web/icon.ts)
+makes the smaller and larger pictures from it, for browsers without SVG icons and for home screens. A page gets all three
+from `<!-- icon -->`.
+
 To add a lab, follow [labs/collection/README.md](../labs/collection/README.md). To add another kind of page, list it in
 [`vite.config.ts`](../apps/web/vite.config.ts).
 

@@ -8,7 +8,7 @@ import { addressOf, type Card, CHARGED_PARTICLE, REAL_WORLD } from './src/labs.t
 /**
  * Fills in the parts of a page that come from the list of labs, so they are there before any script runs:
  * `<!-- sidebar -->`, `<!-- labs -->`, and on a lab's own pages `<!-- parts -->` and `<!-- question -->`. `<!-- arrive -->`
- * is what the page of labs needs for the way in from the opening page.
+ * is what the page of labs needs for the way in from the opening page, and `<!-- icon -->` is on every page.
  */
 export function markup(): Plugin {
   return {
@@ -22,6 +22,7 @@ export function markup(): Plugin {
         const card = all.flatMap(({ cards }) => cards).find(({ id }) => addressOf(id) === lab);
         const question = card?.question;
         return html
+          .replace('<!-- icon -->', ICON)
           .replace('<!-- sidebar -->', () => sidebar(all, lab))
           .replace('<!-- parts -->', () => parts(lab, here, card?.day))
           .replace('<!-- labs -->', () => labs(all))
@@ -31,6 +32,11 @@ export function markup(): Plugin {
     },
   };
 }
+
+/** The icon in the browser's tab, and on the home screen of a phone. `icon.ts` makes the pictures from the drawing. */
+const ICON = `<link rel="icon" href="/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />`;
 
 /** The two tabs of a lab, the same as the running lab draws them. */
 function parts(lab: string, here: string, day = false): string {
