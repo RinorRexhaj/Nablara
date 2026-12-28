@@ -10,6 +10,7 @@ import {
   type Page,
   SIZES,
   test,
+  watchForHills,
 } from './setup.ts';
 
 const LAB = '/labs/charged-particle/';
@@ -291,19 +292,14 @@ test.describe('from the ground', () => {
 
   test('paused, neither the ground nor the space behind it is drawn, and Step moves the folds', async ({ page }) => {
     const framesAsked = await countFrames(page);
+    const hills = await watchForHills(page);
     await land(page);
     await down(page).click();
     await expect(button(page, 'Play')).toBeVisible();
     const scene = page.locator('.scene canvas:visible');
     const picture = async () => (await scene.screenshot({ style: ONLY_3D })).toString('base64');
-    await page.waitForLoadState('networkidle');
-    // The hills come once their rock is worked out, in a frame of their own. After that no frame is asked for in a whole second.
-    const quiet = async () => {
-      const asked = await framesAsked();
-      await page.waitForTimeout(1000);
-      return (await framesAsked()) - asked;
-    };
-    await expect.poll(quiet).toBe(0);
+    await hills();
+    await page.waitForTimeout(300);
     const before = { frames: await framesAsked(), picture: await picture() };
     await page.waitForTimeout(500);
     expect(await framesAsked()).toBe(before.frames);
@@ -399,9 +395,10 @@ test.describe('from the ground', () => {
 
   for (const speed of [4, 13, 30])
     test(`looks right with electrons at ${speed}% of the speed of light`, async ({ page }) => {
+      const hills = await watchForHills(page);
       await land(page);
       await down(page).click();
-      await page.waitForLoadState('networkidle'); // the hills
+      await hills();
       await slider(page, 'Electron speed').fill(`${speed}`);
       await expect(page.locator('.scene canvas:visible')).toHaveScreenshot(`northern-lights-${speed}.png`, {
         stylePath: 'tests/only-the-scene.css',
