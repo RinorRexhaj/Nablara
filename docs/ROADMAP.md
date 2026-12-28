@@ -10,7 +10,7 @@ Stages end when their gate passes, not on a date. Check items off as they land.
 - [x] Look chosen: Drawn and real. See [DESIGN.md](DESIGN.md#the-look-drawn-and-real).
 - [ ] Trademark check, then register the domains.
 - [x] Tools chosen and the workspace set up. See [ARCHITECTURE.md](ARCHITECTURE.md#stack).
-- [x] GitHub runs the asset gate, the physics tests and the browser tests on every push.
+- [x] GitHub runs the asset gate and the physics tests on every push, and the browser tests before a merge.
 
 Still open from this stage: the trademark check. Hosting waits for the embed test; see
 [ARCHITECTURE.md](ARCHITECTURE.md#hosting).

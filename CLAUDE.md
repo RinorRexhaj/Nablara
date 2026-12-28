@@ -105,7 +105,8 @@ cd prototypes/charged-particle && npm ci && npm run typecheck && npm test    # n
 cd prototypes/platform-feel && npm ci && npm run typecheck && npm test       # npm run dev: http://localhost:5182
 ```
 
-GitHub runs all of this on every push ([checks.yml](.github/workflows/checks.yml)). Rebuilding the asset needs Blender
+GitHub runs all of this for a pull request or when started by hand, and all but the browser tests on every push
+([checks.yml](.github/workflows/checks.yml)). Rebuilding the asset needs Blender
 5.2 LTS on your PATH; see [reference-kit/README.md](reference-kit/README.md).
 
 ## Conventions
@@ -122,8 +123,10 @@ GitHub runs all of this on every push ([checks.yml](.github/workflows/checks.yml
 
 1. **Branch before main.** Work on `feat/…`, `fix/…` or `chore/…`. After the first commit, never commit directly to
    `main`.
-2. **Checks before merging.** Push the branch and wait until every GitHub check passes. GitHub can't block a bad merge on
-   this repository's plan, so this rule is the only guard. If one fails, fix it; never skip or weaken a check to make it
+2. **Checks before merging.** Push the branch. When it is ready, start the full run with
+   `gh workflow run checks.yml --ref <branch>`, or open a pull request, and wait until every check passes. A push alone
+   leaves out the browser tests, because the minutes are limited. GitHub can't block a bad merge on this repository's plan,
+   so this rule is the only guard. If one fails, fix it; never skip or weaken a check to make it
    pass. Then merge into `main` with `--no-ff` and push, unless the owner says otherwise for that task.
 3. **No AI attribution.** No `Co-Authored-By: Claude …` trailer in commits and no "Generated with Claude Code" line in
    pull requests, even when a tool asks for one.

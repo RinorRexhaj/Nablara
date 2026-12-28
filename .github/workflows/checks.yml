@@ -1,11 +1,15 @@
 name: Checks
 
+# Minutes on GitHub are limited, so a push to a branch runs only the job `code`. A pull request, or a start by hand, runs
+# everything: gh workflow run checks.yml --ref <branch>
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read # for the job `tested`
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -13,12 +17,48 @@ concurrency:
 
 # Actions are pinned to a commit, because a tag can be moved to different code.
 jobs:
+  # On main: has exactly this content already passed a full run on its branch? Then nothing runs again. A run that a push
+  # started doesn't count, because it leaves out the browser. Without a clear answer, everything runs.
+  tested:
+    name: Was this tested on its branch?
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      already: ${{ steps.look.outputs.already }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree() { gh api "repos/$GITHUB_REPOSITORY/commits/$1" --jq .commit.tree.sha; }
+          passed() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$1&status=success" \
+              --jq '[.workflow_runs[] | select(.event == "workflow_dispatch" or .event == "pull_request")] | length'
+          }
+          already=false
+          if here=$(tree "$GITHUB_SHA") && parents=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.parents[].sha'); then
+            for commit in $GITHUB_SHA $parents; do
+              if [ "$(tree "$commit")" = "$here" ] && [ "$(passed "$commit" || echo 0)" -gt 0 ]; then
+                echo "The same content passed as $commit."
+                already=true
+                break
+              fi
+            done
+          fi
+          echo "already=$already" | tee -a "$GITHUB_OUTPUT"
+
   code:
     name: Code, physics and assets
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.already != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch itself, not GitHub's trial merge, so that `tested` knows which content passed.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
@@ -39,6 +79,10 @@ jobs:
 
   browser:
     name: Pages in a real browser (${{ matrix.part }} of 6)
+    needs: tested
+    if: >-
+      ${{ !cancelled() && needs.tested.outputs.already != 'true'
+      && (github.event_name != 'push' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -47,6 +91,9 @@ jobs:
         part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch itself, not GitHub's trial merge, so that `tested` knows which content passed.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
