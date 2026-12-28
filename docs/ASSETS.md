@@ -165,7 +165,7 @@ that holds a wheel, and a wheel. It has 16,020 triangles in 152 KB (**measured**
 ## Trees and land
 
 [`assets/trees`](../assets/trees/) and [`assets/land`](../assets/land/) are the places by day: `valley` for the roller coaster and the free
-kick, `alps` for the skater, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
+kick, `peaks` for the skater, `alps` for the northern lights, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
 
 - **Trees:** `trees` are broadleaf trees that our own script draws, for the plane: 500 triangles and 86 KB for all kinds together. `summer` stands by the
   electric car's road, in the valley of the roller coaster and the free kick, and round the wind turbine: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
@@ -185,7 +185,7 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   The pictures turn a little on their way up. A flat one, seen from its edge, is a bright line from top to bottom.
 - **To rebuild them,** download the model from its address, check the checksum, and give Blender the file, as at the top of each script. Keep
   `--disable-autoexec`, because the file isn't ours.
-- **Land:** the valley has 7,832 triangles and 91 KB, the mountains 9,072 and 101 KB, the car's country 5,000 and 86 KB, the plane's
+- **Land:** the valley has 7,832 triangles and 91 KB, the mountains 9,072 and 101 KB, or 72 KB as `peaks`, the car's country 5,000 and 86 KB, the plane's
   highland 6,336 and 108 KB, and the turbine's farmland 18,432 and 185 KB. The script raises hills, lets rain wear them down, digs a
   lake, and decides where every tree stands. Then it bakes the shade under those trees into the one picture of the land. So the trees must stand exactly there: their
   places come in a small file beside the land.
@@ -202,6 +202,11 @@ kick, `alps` for the skater, `country` for the electric car, `highland` for the 
   So the page lays the relief out in metres, or it would be drawn out into streaks far away. It draws shadows only near the middle. The script also writes down where the river runs, how wide it is and how high.
   The river comes out of the mist and runs off into it, always at least 8 m wide. The hills open toward it, and no trees stand in front of it at the opening view, or one would see only patches of water.
   Compress this land with `node optimize.mjs … wide`, or its places are rounded to 13 cm.
+- **`peaks` are the same mountains as `alps`, tree for tree, but their picture holds only snow.** Code draws the rock, in
+  [`rock.ts`](../packages/scene/src/land/rock.ts). One dot of the picture is 17 cm wide, and it is laid on from above, so painted rock was a blur that ran down
+  every cliff. Now crags come out of the snow where it is steep. They have a rock picture of their own, laid out as seen from the lake, with 3 cm
+  for each dot. It says for each dot how well it keeps snow off, so snow lies on the ledges, with a sharp edge. The northern lights keep `alps`, because lab 1 has no
+  picture memory left. The trees stand in the same places, so the skater loads `alps.json`. A test checks that `peaks.json` still says the same.
 - **Mountains look big because their trees shrink.** The skater's peaks are 12 to 17 m high and 50 m away. The spruces get smaller with
   the distance, so the eye takes them for far away.
 - **Traps:** one dot of a picture of 800 m of land is 1 m wide, so the picture alone is blurred, even far away. A larger picture costs

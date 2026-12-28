@@ -116,6 +116,7 @@ as it is in the list.
 - In `generator` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the limits. No hill reaches the
   lowest place of the camera.
 
+- The skater's rock is bare only where it is steep, never at a tree, and no edge of a crag hangs in the air.
 - The space station's wheels stand where its bearings are, and no arrow of a wheel runs into the housing or the next wheel. If its file is lost, a plain station is drawn.
 
 - No city shines where the sun is up, for four suns and three turns of Earth. Without its pictures, or when they never arrive, Earth is drawn from

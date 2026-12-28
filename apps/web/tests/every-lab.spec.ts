@@ -218,10 +218,10 @@ for (const { who, id, file, count, least } of [
     }
   });
 
-// The lab, and its files from Blender: the land and the trees.
-for (const [id, land, trees] of [
+// The lab, and its files from Blender: the land, the trees, and where the trees stand if another land's file says it.
+for (const [id, land, trees, notes = land] of [
   ['coaster', 'valley', 'summer'],
-  ['skater', 'alps', 'winter'],
+  ['skater', 'peaks', 'winter', 'alps'],
   ['motor', 'country', 'summer'],
   ['plane', 'highland', 'trees'],
   ['generator', 'farmland', 'summer'],
@@ -233,15 +233,15 @@ for (const [id, land, trees] of [
   }) => {
     const arrived: string[] = [];
     page.on('response', (response) => {
-      const name = /\/(valley|alps|country|highland|farmland|trees|summer|winter)-[^/]*\.(glb|json)$/.exec(
+      const name = /\/(valley|alps|peaks|country|highland|farmland|trees|summer|winter)-[^/]*\.(glb|json)$/.exec(
         response.url(),
       );
       if (name && response.ok()) arrived.push(`${name[1]}.${name[2]}`);
     });
     await page.addInitScript(countDrawing);
     const real = await open(page);
-    expect(arrived.sort()).toEqual([`${land}.glb`, `${land}.json`, `${trees}.glb`].sort());
-    await page.route(new RegExp(`/${land}-.*\\.json$`), (route) => route.fulfill({ json: { trees: [] } }));
+    expect(arrived.sort()).toEqual([`${land}.glb`, `${notes}.json`, `${trees}.glb`].sort());
+    await page.route(new RegExp(`/${notes}-.*\\.json$`), (route) => route.fulfill({ json: { trees: [] } }));
     const simple = await open(page);
     expect(simple.calls).toBeGreaterThan(20);
     expect(simple.calls).toBeLessThan(real.calls); // it has fewer kinds of trees

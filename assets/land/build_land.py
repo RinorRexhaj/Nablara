@@ -117,6 +117,8 @@ LANDS = {
         "sky": 4,
     },
 }
+# The same mountains by day. Their picture has only snow, because the page draws the rock.
+LANDS["peaks"] = {**LANDS["alps"], "bare": False}
 PLACE = LANDS[WHICH]
 UNIT, FLOOR, ROUND = PLACE["unit"], PLACE["floor"], PLACE.get("round")
 REACH = PLACE.get("reach")
@@ -432,6 +434,7 @@ def raise_farmland():
 RAISE = {
     "valley": raise_valley,
     "alps": raise_alps,
+    "peaks": raise_alps,
     "country": raise_country,
     "highland": raise_highland,
     "farmland": raise_farmland,
@@ -595,6 +598,7 @@ def plant_farmland():
 PLANT = {
     "valley": plant_valley,
     "alps": plant_alps,
+    "peaks": plant_alps,
     "country": plant_country,
     "highland": plant_highland,
     "farmland": plant_farmland,
@@ -693,6 +697,9 @@ def green(x, z, high, slope, wetness, shore, broad, rough, fine):
 def white(x, z, high, slope, wetness, shore, broad, rough, fine):
     """Snow, bluer in the hollows, and bare rock where it is too steep for snow."""
     out = mix(color("#f4f8fb"), color("#d3e1ee"), broad * 1.4 - 0.45)
+    if not PLACE.get("bare", True):
+        out = mix(color("#f6f9fb"), color("#dbe6f0"), broad * 1.2 - 0.4)
+        return mix(out, color("#9fbacb"), np.where(high < -0.05, 1, 0))
     rock = mix(color("#7d8288"), color("#565d66"), rough * 2 - 0.5)
     bare = (slope + (rough - 0.5) * 1.3 + (fine - 0.5) * 0.9 - 1.12) * 5 + np.clip(high / 14, 0, 1) * 1.2
     out = out + (rock - out) * np.clip(np.where(high > 1.2, bare, 0), 0, 1)[..., None]
@@ -761,10 +768,10 @@ def paint(sky, path):
         # Where a dot of the picture is wider than the smallest patches, it would only show random dots.
         dot = 2 * np.maximum(np.gradient(x, axis=1), np.gradient(z, axis=0))
         rough, fine_ = (0.5 + (some - 0.5) * np.clip(1.6 - dot / size, 0, 1) for some, size in ((rough, 0.5), (fine_, 0.2)))
-    out = {"valley": green, "alps": white, "country": farmed, "highland": farmed, "farmland": tended}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
+    out = {"valley": green, "alps": white, "peaks": white, "country": farmed, "highland": farmed, "farmland": tended}[WHICH](x, z, high, slope, wetness, shore, broad, rough, fine_)
     light = np.clip(1 - (right * 0.22 - down * 0.12), 0.7, 1.25)
     sky = np.clip(sky, 0, 1)[..., None]
-    if WHICH == "alps":  # snow is smooth, and its shade is blue
+    if PLACE.get("ice"):  # snow is smooth, and its shade is blue
         out = out * (0.96 + 0.08 * fine_)[..., None] * (np.array([0.42, 0.54, 0.70]) * (1 - sky) + sky) * light[..., None]
     else:
         out = out * (0.86 + 0.28 * fine_)[..., None] * (0.42 + 0.58 * sky) * light[..., None]

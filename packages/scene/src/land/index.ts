@@ -26,7 +26,8 @@ import {
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GroundMesh, relief, scatter } from '../pieces/index.ts';
+import { type Billows, GroundMesh, relief, scatter } from '../pieces/index.ts';
+import { inSight, rock } from './rock.ts';
 import { DAY, STORM, Water, type WaterColors } from './water.ts';
 
 export { STORM, Water } from './water.ts';
@@ -104,6 +105,13 @@ interface Look {
   leaves?: number;
   /** Up to so far from the lab, m, pictures of trees bend in the wind, and all trees have a crown that lies flat, for a view from above. */
   fromAbove?: number;
+  /** Another relief than clumps and stones: how many bumps side by side, and how high, for each size. */
+  bumps?: Billows;
+  /**
+   * Whether bare rock comes out of the land where it is steep. It needs a land in rings, whose lab keeps its camera near the middle
+   * and draws its lake, because what nobody can see from there is left out.
+   */
+  rock?: boolean;
   /** How many of the nearest trees on the hills are simple ones with leaves. All others are pictures. */
   simple: number;
 }
@@ -130,11 +138,29 @@ const LANDS = {
     notes: new URL('../../../../assets/land/alps.json', import.meta.url).href,
     look: { trees: TREES.winter, relief: [9, 0.3], light: 1.1, bush: 0, simple: 40 },
   },
-  /** The same mountains in the sun of the skater. The northern lights keep the look above. */
+  /** The same mountains in the sun of the skater, with only snow in their picture. Code draws the rock. */
   winter: {
-    land: new URL('../../../../assets/land/alps.glb', import.meta.url).href,
-    notes: new URL('../../../../assets/land/alps.json', import.meta.url).href,
-    look: { trees: TREES.winter, relief: [13, 0.16], light: 1, leaves: 0.85, bush: 0, simple: 40 },
+    land: new URL('../../../../assets/land/peaks.glb', import.meta.url).href,
+    notes: new URL('../../../../assets/land/alps.json', import.meta.url).href, // the same trees, so the same file
+    look: {
+      trees: TREES.winter,
+      relief: [11, 0.3],
+      // Long, soft drifts, and fine grains.
+      bumps: [
+        [3, 1.4],
+        [7, 0.6],
+        [15, 0.18],
+        [31, 0.3],
+        [67, 0.28],
+        [128, 0.2],
+        [256, 0.1],
+      ],
+      light: 1,
+      leaves: 0.85,
+      bush: 0,
+      simple: 40,
+      rock: true,
+    },
   },
   country: {
     land: new URL('../../../../assets/land/country.glb', import.meta.url).href,
@@ -322,6 +348,13 @@ function formOf({ rings, edge = 0, strip, across, down, even = 0 }: Notes): Form
   };
 }
 
+/** How far each ring of points is from the middle, m. */
+const radiiOf = ([count, , closer, radius, first]: NonNullable<Notes['rings']>): number[] =>
+  Array.from({ length: count }, (_, j) => {
+    if (first === undefined) return radius * (j / (count - 1)) ** closer;
+    return j === 0 ? 0 : first + (radius - first) * ((j - 1) / (count - 2)) ** closer;
+  });
+
 /** Between which of some lines a place is, as a number of its own: 2.5 is halfway between the third and the fourth. */
 function lineAt(lines: readonly number[], v: number): number {
   let [low, high] = [0, lines.length - 1];
@@ -418,6 +451,8 @@ export interface LandWishes {
   worn?: Texture;
   /** Whether the trees near the lab throw shadows in its sun. */
   shadows?: boolean;
+  /** Whether shadows can fall on the ground. A lab whose shadows never reach the land says no, which saves looking for them. */
+  shaded?: boolean;
   /** How bright the day is: 1 in the sun, and less under clouds. Trees far away are pictures, which no light reaches. */
   day?: number;
   /** How many trees on the hills have leaves, if the lab can't draw as many as usual. */
@@ -453,6 +488,7 @@ export class Land extends Group {
       grass = 0,
       worn,
       shadows = false,
+      shaded = true,
       day = 1,
       simple = model.look.simple,
       free = () => true,
@@ -469,7 +505,9 @@ export class Land extends Group {
     map.anisotropy = 2;
     // One dot of the picture is about a metre wide, which is many dots of the screen. Clumps and stones too small for it are a
     // relief that lies on the land again and again, and that the sun shines on.
-    const rough = relief();
+    const rough = relief(512, look.bumps);
+    // Its bumps stand in rows, which show on smooth snow. Turned, they look like what the wind does.
+    if (look.bumps) rough.rotation = 0.6;
     const [wide, strong] = look.relief;
     const [along, across] = form.size;
     rough.repeat.set(along / wide, across / wide);
@@ -499,8 +537,11 @@ export class Land extends Group {
       normalMap: rough,
       normalScale: new Vector2(strong, strong),
     });
-    const ground = new Mesh(near, showing(showing(paint, map), rough));
-    ground.receiveShadow = true;
+    const ground = new Mesh(
+      look.rock ? inSight(near, land.matrixWorld, -1) : near,
+      showing(showing(paint, map), rough),
+    );
+    ground.receiveShadow = shaded;
     this.grounds = [ground];
     if (light) showing(paint, light.picture);
     if (far) {
@@ -514,6 +555,23 @@ export class Land extends Group {
       part.applyMatrix4(land.matrixWorld.clone().premultiply(new Matrix4().makeScale(1 / unit, 1 / unit, 1 / unit)));
       part.renderOrder = GROUND;
       this.add(part);
+    }
+    if (look.rock && notes.rings) {
+      const radii = radiiOf(notes.rings).map((far) => far / unit);
+      const trees = Float32Array.from(notes.trees, (v) => v / 10 / unit);
+      const toTree = (x: number, z: number) => {
+        let near = Number.POSITIVE_INFINITY;
+        for (let k = 0; k < trees.length; k += 3) {
+          const [dx, dz] = [(trees[k] as number) - x, (trees[k + 1] as number) - z];
+          near = Math.min(near, dx * dx + dz * dz);
+        }
+        return Math.sqrt(near);
+      };
+      const rings = { around: form.along, radii, edge: (notes.edge ?? 0) / unit };
+      const parts = rock(this.height, rings, toTree, paint);
+      for (const [k, part] of parts.entries()) part.renderOrder = GROUND - 0.2 + 0.1 * k;
+      this.grounds.push(...parts);
+      this.add(...parts);
     }
     if (grass) this.add(...this.meadow(map, rough, unit / wide, along / 2 / unit, grass, look, worn));
     const [wave, colors] = look.water ?? [60, DAY];
