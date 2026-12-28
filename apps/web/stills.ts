@@ -29,11 +29,11 @@ async function open(path: string, width: number, height: number, scale: number, 
   return page;
 }
 /** Bytes. */
-const HEAVY = 80_000;
+const HEAVY = 110_000;
 /** The last thing that is done with a page. */
 async function save(page: Page, name: string, clip?: { x: number; y: number; width: number; height: number }) {
   // A picture full of leaves gets heavy, and it counts toward what its page may download. Then it is saved a bit coarser.
-  for (const quality of [80, 70, 60, 50]) {
+  for (const quality of [80, 70, 60]) {
     const picture = await page.screenshot({ path: `src/stills/${name}.jpg`, type: 'jpeg', quality, clip });
     if (picture.length < HEAVY) break;
   }

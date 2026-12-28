@@ -1,6 +1,4 @@
-import type { Kit } from '@nablara/lab/kit';
-import { Land, type LandModel } from '@nablara/scene/land';
-import { clouds, limb, ridges, type Shapes, soil, solid, terrain } from '@nablara/scene/pieces';
+import { limb, type Shapes, solid } from '@nablara/scene/pieces';
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -10,63 +8,39 @@ import {
   Mesh,
   MeshLambertMaterial,
   MeshPhongMaterial,
+  PlaneGeometry,
   RingGeometry,
 } from 'three';
-import { throughAir } from '../air.ts';
 import { ROOF } from './index.ts';
 
 /** One scene unit is 8 m. */
 export const UNIT = 8;
-/** Where in the roller coaster's valley the drone starts, m: on level ground, with the lake behind it. */
-export const SPOT = [-60, -60] as const;
-/** The way that the drone can take, with some room beside it, m from its start. No tree stands there. */
-export const WAY = { from: -45, to: 65, wide: 14 };
-/** Whether a tree of the valley may stand at a place, m from the start of the drone. */
-export const stands = (x: number, z: number): boolean => x < WAY.from || x > WAY.to || Math.abs(z) > WAY.wide;
 /** How far the house reaches to each side of the drone's way, m. */
 export const DEEP = 4.5;
-/** Far hills without the air in front of them. */
-const WOODS = new Color('#5c7f45');
+/** The field is mown in stripes across the drone's way, each so wide, m. They show how fast it goes over the ground. */
+const STRIPE = 5;
+/** How far the field goes to each side, m. Before its end it has faded into the haze. */
+const FIELD = 300;
+const GRASS = ['#7fa35e', '#8aad68'] as const;
 
-/** The land around the drone's way. Without the valley from Blender it is a plain meadow with low hills. */
-export function country(kit: Kit, valley: LandModel | null, haze: Color): Land | null {
-  const [x, z] = SPOT.map((v) => -v / UNIT) as [number, number];
-  const far = ridges(
-    [
-      { out: 62, high: 10, color: throughAir(WOODS, haze, 1.5) },
-      { out: 54, high: 7, color: throughAir(WOODS, haze, 0.95) },
-      { out: 46, high: 4.4, color: throughAir(WOODS, haze, 0.5) },
-    ],
-    0,
+/** A flat field, and nothing else. In metres. */
+export function field(): Mesh {
+  const stripes = Array.from({ length: (2 * FIELD) / STRIPE }, (_, i) =>
+    new PlaneGeometry(STRIPE, 2 * FIELD).rotateX(-Math.PI / 2).translate(-FIELD + (i + 0.5) * STRIPE, 0, 0),
   );
-  kit.add(
-    far,
-    clouds([
-      [-30, 14, -46, 24],
-      [6, 18, -50, 28],
-      [40, 13, -34, 22],
-      [-50, 15, 8, 24],
-      [30, 16, 44, 24],
-      [-24, 17, 46, 24],
-    ]),
-    soil(-0.01, 6, 120, 0x6f6350),
+  const made = solid(
+    GRASS.map((hex, n) => [tint(hex), stripes.filter((_, i) => i % 2 === n)] as const),
+    null,
   );
-  if (!valley) {
-    kit.add(terrain((a, b) => 2 * Math.min(1, Math.max(0, Math.hypot(a, b) - 9) / 20) ** 2 - 0.004, { radius: 44 }));
-    return null;
-  }
-  const free = (a: number, b: number) => stands(a * UNIT - SPOT[0], b * UNIT - SPOT[1]);
-  const land = kit.add(new Land(valley, { unit: UNIT, grass: 17, shadows: true, free }));
-  land.position.set(x, -land.height(-x, -z) - 0.004, z);
-  far.position.set(x, 0, z);
-  return land;
+  made.receiveShadow = true;
+  return made;
 }
 
 const box = (wide: number, high: number, deep: number, x: number, y: number, z: number) =>
   new BoxGeometry(wide, high, deep).translate(x, y, z);
 const tint = (hex: string) => new Color(hex);
 
-/** A house by the lake with a flat roof. Its outline is exactly what the drone can touch. All in metres, with the middle of its floor at 0. */
+/** A house with a flat roof. Its outline is exactly what the drone can touch. All in metres, with the middle of its floor at 0. */
 export function house(): Group {
   const { half, high } = ROOF;
   const roof = 0.42;

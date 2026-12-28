@@ -215,13 +215,13 @@ export default lab({
     nearest: 0.8,
     farthest: 10,
     unseen:
-      'A drone hovers in a green valley, and the wind blows it back. When it leans into the wind and pushes a little harder, it stands still. Ahead of it is a house with a flat roof. It can land there, and its propellers break when it hits a wall.',
+      'A drone hovers over a flat green field, and the wind blows it back. When it leans into the wind and pushes a little harder, it stands still. Ahead of it is a house with a flat roof. It can land there, and its propellers break when it hits a wall.',
     simplified: [
       'The wind blows evenly. Real wind comes in gusts, and the drone’s computer answers them hundreds of times a second.',
       'It flies only forward and back here.',
       'The drone is drawn four times too big, so that you can see it lean. It touches the house where you see it touch.',
       'It never breaks when it lands, however fast it comes down.',
-      'The lines of wind, the windsock and the trees only show that it blows. For the drone, the wind is as strong behind the house as in front of it.',
+      'The lines of wind and the windsock only show that it blows. For the drone, the wind is as strong behind the house as in front of it.',
     ],
     rule: [
       'When it leans, its push points a little forward. That part works against the wind, and what is left upward has to carry the weight.',
@@ -230,12 +230,11 @@ export default lab({
     ],
     picture: { seconds: 2.5, set: { lean: 14 * DEGREE, power: 1.03 }, frame: [-0.08, -0.06, 0.66] },
     scene: async () => {
-      const [{ world }, drone, land] = await Promise.all([
+      const [{ world }, drone] = await Promise.all([
         import('./world.ts'),
         import('./model.ts').then(({ loadDrone }) => loadDrone('day')),
-        import('@nablara/scene/land').then(({ loadLand }) => loadLand('valley')),
       ]);
-      return { default: world(drone, land) };
+      return { default: world(drone) };
     },
   }),
 });

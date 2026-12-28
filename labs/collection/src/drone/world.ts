@@ -1,12 +1,11 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import type { LandModel } from '@nablara/scene/land';
 import type { Point } from '@nablara/scene/pieces';
 import { DRONE, DRONE_DRAG, type DroneState, type FlightPlan } from '@nablara/sim/drone';
 import { Color, Group } from 'three';
 import { clearSky } from '../air.ts';
 import { DRAWN } from './index.ts';
 import { AXLE, type DroneMaker, ROUND } from './model.ts';
-import { country, house, mat, UNIT, Windsock } from './place.ts';
+import { field, house, mat, UNIT, Windsock } from './place.ts';
 import { PIECES_OF_AIR, Wind } from './wind.ts';
 
 /** Where the sun is, seen from the drone. */
@@ -16,7 +15,7 @@ const LONG = 0.025;
 const FROM = ((AXLE + 0.045) * DRAWN) / UNIT;
 
 export const world =
-  (make: DroneMaker, valley: LandModel | null): SceneMaker<FlightPlan, DroneState> =>
+  (make: DroneMaker): SceneMaker<FlightPlan, DroneState> =>
   (kit) => {
     const haze = kit.color('ground');
     kit.daylight({
@@ -24,8 +23,8 @@ export const world =
       high: clearSky(SUN, haze),
       middle: [1.2, 0.3, 0],
       reach: 4.6,
-      clear: 16,
-      gone: 80,
+      clear: 9,
+      gone: 34,
       map: 2048,
       exposure: 1.05,
       shine: 4.1,
@@ -35,13 +34,12 @@ export const world =
       above: 0xc9deff,
       below: 0x8f8d6c,
     });
-    const land = country(kit, valley, haze);
     // Everything that is measured in metres.
     const place = kit.add(new Group());
     place.scale.setScalar(1 / UNIT);
     const sock = new Windsock();
     sock.position.set(11, 0, -6);
-    place.add(house(), mat(), sock);
+    place.add(field(), house(), mat(), sock);
 
     const drone = make();
     drone.body.scale.setScalar(DRAWN / UNIT);
@@ -74,9 +72,6 @@ export const world =
         passed += p.wind * seconds;
         const [x, y] = at(s);
         kit.follow(x, y, 0);
-        land?.flow(time);
-        const bends = Math.min(1, p.wind / 16);
-        land?.bend((a, b) => -bends * (0.13 + 0.03 * Math.sin(1.4 * time + 0.7 * a + 1.8 * b)));
         sock.blow(p.wind, time);
         const { body, propellers } = drone;
         body.position.set(x, y, 0);

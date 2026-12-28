@@ -7,7 +7,6 @@ import { Matrix4, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import { ARM, FLOOR, JOINT, PUSH, UNIT } from '../src/drone/idea.ts';
 import drone, { DRAWN, flight, LOST, PAST, ROOF } from '../src/drone/index.ts';
 import { AXLE, CORNERS } from '../src/drone/model.ts';
-import { SPOT, stands, WAY } from '../src/drone/place.ts';
 
 const calm: DroneState = {
   along: 0,
@@ -127,22 +126,6 @@ test('the page and the script agree on the size of the drone', () => {
   const [arm, blade, feet, axle] = [DRONE.arm, DRONE.blade, DRONE.feet, AXLE].map((m) => (m * 100).toFixed(1));
   assert.ok(script.includes(`ARM, BLADE, FEET = ${arm}, ${blade}, ${feet}\n`));
   assert.ok(script.includes(`AXLE = ${axle} `));
-});
-
-test('no tree of the valley stands where the drone can fly, and the lake is behind it', () => {
-  const { trees, lakes } = JSON.parse(
-    readFileSync(new URL('../../../assets/land/valley.json', import.meta.url), 'utf8'),
-  );
-  const [x0, z0] = SPOT;
-  assert.ok(WAY.from < LOST && WAY.to > PAST);
-  // The widest crown reaches out by 0.98 of the height.
-  for (let k = 0; k < trees.length; k += 3) {
-    const [x, z, tall] = [trees[k] / 10 - x0, trees[k + 1] / 10 - z0, trees[k + 2] / 10];
-    if (!stands(x, z)) continue;
-    const aside = Math.max(0, LOST - x, x - PAST, Math.abs(z));
-    assert.ok(aside > 0.98 * tall + 1, `a tree at ${x}, ${z}`);
-  }
-  assert.ok(lakes[0][2] / 10 + lakes[0][4] / 10 < z0 - 10);
 });
 
 test('with the wind that the page starts with, one can land on the roof as the page asks', () => {
