@@ -39,11 +39,15 @@ test.describe('for people who turn motion off', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
   test('a goal is not shown slowly, and one press of Step goes to the kick', async ({ page }) => {
     test.slow(); // two real kicks
-    await score(page);
-    await button(page, 'Pause').click();
-    await button(page, 'Shoot').click();
-    await button(page, 'Pause').click();
     const words = page.locator('.now');
+    // On a busy computer the ball can be in the goal before Pause is pressed. Then the page is opened again.
+    await expect(async () => {
+      await score(page);
+      await button(page, 'Pause').click();
+      await button(page, 'Shoot').click();
+      await button(page, 'Pause').click();
+      await expect(words).toContainText('Here comes the run-up.', { timeout: 1000 });
+    }).toPass();
     await button(page, 'Step').click();
     await expect(words).toContainText('The ball is on its way.');
     await button(page, 'Play').click();

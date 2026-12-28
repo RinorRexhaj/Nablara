@@ -190,6 +190,8 @@ These run on the built site. Any console error also fails a test.
 - While the page of labs or the picture on its card is slow to come, the opening page stays as it is.
 - With motion off nothing is animated, into a new tab it is an ordinary link, and no other link animates.
 
+**The tab icon** ([icon.spec.ts](../apps/web/tests/icon.spec.ts)): every page names it, and its three files are there.
+
 **Every other lab** ([every-lab.spec.ts](../apps/web/tests/every-lab.spec.ts)), both parts, opened paused:
 
 - It draws something, with at most 80 draw calls and 100,000 triangles, shadows included. If something shiny is in the scene, the
