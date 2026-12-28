@@ -1,10 +1,34 @@
 import { lab, part } from '@nablara/lab/define';
-import { DroneSolver, StandSolver } from '@nablara/sim/drone';
+import { DRONE, DroneSolver, type DroneState, type FlightPlan, StandSolver } from '@nablara/sim/drone';
 
 const DEGREE = Math.PI / 180;
 const degrees = (radians: number) => Math.round(Math.abs(radians) / DEGREE);
 /** The roof to fly to: how far ahead, m, and how high. */
-export const ROOF = { along: 24, high: 7, half: 3 };
+export const ROOF = { along: 20, high: 4.5, half: 3 };
+/** In the real place the drone is drawn so many times too big. Its propellers touch a wall where they are drawn. */
+export const DRAWN = 4;
+/** Where the run ends, m: blown away, or past the house. */
+export const [LOST, PAST] = [-25, 45];
+
+/** What the drone does, in words. Each says itself what the wind does and what the drone does. */
+export function flight(s: DroneState, p: FlightPlan): string {
+  if (s.broken) return s.on ? 'It hit the house. Its propellers broke, and it fell.' : 'It hit the house, and falls.';
+  if (s.on) {
+    const place = s.height > ROOF.high / 2 ? 'roof' : 'ground';
+    return `It stands on the ${place}. To take off, it has to push harder than its weight.`;
+  }
+  if (s.along < LOST) return p.wind > 0.5 ? 'The wind carried it away.' : 'It flew away backward.';
+  if (s.along > PAST) return 'It left the house far behind. Start over to try again.';
+  const height = s.rise > 0.5 ? 'climbs' : s.rise < -0.5 ? 'sinks' : 'keeps its height';
+  if (s.speed > 0.6) return `It flies forward and ${height}.`;
+  // Leaning back it flies by itself, and the wind only helps.
+  if (s.speed < -0.6)
+    return p.lean < -0.02 || p.wind < 0.5
+      ? `It flies backward and ${height}.`
+      : `The wind carries it back. The drone ${height}.`;
+  const fights = p.lean > 0.05 && p.wind > 0.5 ? ' Its lean holds it against the wind.' : '';
+  return `It hardly moves over the ground, and ${height}.${fights}`;
+}
 const propeller = (key: 'fl' | 'fr' | 'bl' | 'br', label: string) =>
   ({
     kind: 'slider',
@@ -75,12 +99,13 @@ export default lab({
     key: [
       { mark: 'push', color: 'push', text: 'Push of each propeller' },
       { mark: 'going', color: 'going', text: 'Which way it goes round' },
+      { mark: 'path', color: 'push', text: 'Twist on the drone' },
     ],
     views: [
-      { name: '3D', from: [-1.1, 0.95, 1.5], fit: [3.1, 2.05] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [3.1, 2.6], flat: true },
+      { name: '3D', from: [-1.1, 0.95, 1.5], fit: [3.7, 2.9] },
+      { name: 'From above', from: [0, 1, 0.001], fit: [3.4, 3.5], at: [0, 0.1, -0.2], flat: true },
     ],
-    middle: [0, 0.25, 0],
+    middle: [0, 0.1, 0],
     unseen:
       'A drone hangs from a joint. When its back propellers turn faster, it leans forward. When two propellers on a diagonal turn faster, it stays level and turns round.',
     simplified: [
@@ -93,13 +118,26 @@ export default lab({
       'So four speeds are enough for four things: up, forward, sideways and round.',
     ],
     picture: { seconds: 2.5, set: { bl: 3.6, br: 3.6 } },
-    scene: () => import('./idea.ts'),
+    scene: async () => {
+      const [{ idea }, drone] = await Promise.all([
+        import('./idea.ts'),
+        import('./model.ts').then(({ loadDrone }) => loadDrone('bench')),
+      ]);
+      return { default: idea(drone) };
+    },
   }),
   world: part({
     title: 'Still, in a strong wind',
     intro: 'The drone’s own computer sets the propellers. You only say how far it leans, and how hard it pushes.',
     place: 'A drone in the wind',
-    solver: () => new DroneSolver(ROOF.high + 3),
+    day: true,
+    solver: () =>
+      new DroneSolver(ROOF.high + 2.5, {
+        from: ROOF.along - ROOF.half,
+        to: ROOF.along + ROOF.half,
+        high: ROOF.high,
+        reach: DRAWN * (DRONE.arm + DRONE.blade),
+      }),
     start: { power: 1, lean: 0, wind: 6 },
     controls: [
       {
@@ -140,12 +178,11 @@ export default lab({
     ],
     pace: 1,
     again: 'Start over',
-    ended: (s) => s.height === 0 || s.along < -14 || s.along > 40,
+    ended: (s) => (s.broken > 0.5 && s.on > 0.5) || s.along < LOST || s.along > PAST,
     goals: [
       {
         text: 'Make it stand still in the wind for four seconds',
-        praise:
-          'It hangs there quietly, and leans all the time. The lean fights the wind, and the extra power its own weight.',
+        praise: 'It hangs there quietly, and leans all the time. That is what holds it against the wind.',
         reached: (s, p) => p.wind >= 4 && s.still > 4,
         by: [{ lean: 8 * DEGREE, power: 1.01 }, 0.2, { lean: 8 * DEGREE }],
       },
@@ -157,45 +194,49 @@ export default lab({
         by: [{ lean: 14 * DEGREE, power: 1.03 }],
       },
     ],
-    say: (s, p) => {
-      if (s.height === 0) return 'It is on the ground.';
-      if (s.along < -14) return 'The wind carried it away.';
-      const drift =
-        s.speed > 0.6
-          ? 'It flies forward'
-          : s.speed < -0.6
-            ? 'The wind carries it back'
-            : 'It neither gets ahead nor falls back';
-      const height = s.rise > 0.5 ? 'and climbs' : s.rise < -0.5 ? 'and sinks' : 'and keeps its height';
-      return `${drift}, ${height}.${p.lean > 0.05 && s.speed <= 0.6 && s.speed >= -0.6 ? ' Leaning, it pushes against the wind.' : ''}`;
-    },
+    whatNow: 'Now try to land on it.',
+    say: flight,
     readouts: [
       { label: 'Speed over the ground', value: (s) => `${s.speed.toFixed(1)} m/s`.replace('-0.0', '0.0') },
       { label: 'Height', value: (s) => `${s.height.toFixed(0)} m` },
     ],
     key: [
-      { mark: 'push', color: 'push', text: 'Push of the propellers' },
+      { mark: 'push', color: 'push', text: 'Push of the propellers, and its two parts' },
+      { mark: 'push', color: 'field', text: 'Push of the wind' },
       { mark: 'line', color: 'field', text: 'Wind' },
       { mark: 'path', color: 'plus', text: 'Its way' },
     ],
+    // The drone stands left of the middle, so that one sees where it is going.
     views: [
-      { name: '3D', from: [-0.55, 0.35, 1.8], fit: [4.6, 2.35] },
-      { name: 'From the side', from: [0, 0, 1], fit: [4.7, 2.4], flat: true },
+      { name: '3D', from: [-0.8, 0.3, 1], fit: [0.72, 0.5], aside: 0.22 },
+      { name: 'From the side', from: [0, 0.03, 1], fit: [0.88, 0.62], aside: 0.34 },
+      { name: 'Close to it', from: [-0.3, 0.12, 1], fit: [0.46, 0.33], at: [0, 0.12, 0] },
     ],
-    middle: [1.6, 1.75, 0],
+    middle: [0, 0.1, 0],
+    nearest: 0.8,
+    farthest: 10,
     unseen:
-      'A drone hovers beside a house, and the wind blows it back. When it leans into the wind and pushes a little harder, it stands still.',
+      'A drone hovers in a green valley, and the wind blows it back. When it leans into the wind and pushes a little harder, it stands still. Ahead of it is a house with a flat roof. It can land there, and its propellers break when it hits a wall.',
     simplified: [
       'The wind blows evenly. Real wind comes in gusts, and the drone’s computer answers them hundreds of times a second.',
       'It flies only forward and back here.',
-      'The drone is drawn about six times too big.',
+      'The drone is drawn four times too big, so that you can see it lean. It touches the house where you see it touch.',
+      'It never breaks when it lands, however fast it comes down.',
+      'The lines of wind, the windsock and the trees only show that it blows. For the drone, the wind is as strong behind the house as in front of it.',
     ],
     rule: [
       'When it leans, its push points a little forward. That part works against the wind, and what is left upward has to carry the weight.',
       '= tan(*lean*) = *drag* / *weight*',
       'The push then has to be stronger than the weight. So in the wind the battery runs down faster, even when the drone stands still.',
     ],
-    picture: { seconds: 2.5, set: { lean: 14 * DEGREE, power: 1.03 }, frame: [-0.05, -0.05, 0.6] },
-    scene: () => import('./world.ts'),
+    picture: { seconds: 2.5, set: { lean: 14 * DEGREE, power: 1.03 }, frame: [-0.08, -0.06, 0.66] },
+    scene: async () => {
+      const [{ world }, drone, land] = await Promise.all([
+        import('./world.ts'),
+        import('./model.ts').then(({ loadDrone }) => loadDrone('day')),
+        import('@nablara/scene/land').then(({ loadLand }) => loadLand('valley')),
+      ]);
+      return { default: world(drone, land) };
+    },
   }),
 });
