@@ -1,6 +1,6 @@
 # Plan: the drone lab
 
-**Status: built (2026-12-28), then with a simpler background at the owner's wish.** The lab is "How does a drone steer with only four propellers?" The owner asked for a plan and the fixes in one go.
+**Status: built (2026-12-28), then with a simpler background at the owner's wish. The owner said: "Keep it".** The lab is "How does a drone steer with only four propellers?" The owner asked for a plan and the fixes in one go.
 Someone who opens it should think that it looks real, and see faster than before how four propellers steer.
 
 Numbers are marked **measured**, **worked out** or **proposed**.
@@ -50,8 +50,8 @@ that have a landscape too. The time is for one whole frame, with nothing holding
 | Limit | 600 KB | 80 | 100,000 | 32 MB | 10% slower | 10% slower |
 
 - **The real place is still more than 10% slower than the bare scene was:** 35% with a chip, and about 3 times without one. It takes less than half as
-  long as the roller coaster without a chip. The owner has to say yes to that.
-- **"The idea" is about 32% slower without a chip**, probably because of the detailed drone. With one it is as fast as before. The owner has to say yes to that, too.
+  long as the roller coaster without a chip. The owner said yes to that.
+- **"The idea" is about 32% slower without a chip**, probably because of the detailed drone. With one it is as fast as before. The owner said yes to that, too.
 - **The free kick measures 636 KB** this way, which is over the limit. That is older than this work.
 
 **Not good enough yet:**
