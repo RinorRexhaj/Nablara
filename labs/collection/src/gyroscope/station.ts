@@ -5,6 +5,7 @@ import {
   Color,
   CylinderGeometry,
   Group,
+  type Material,
   Mesh,
   MeshLambertMaterial,
   MeshPhongMaterial,
@@ -76,7 +77,9 @@ function real(model: Model): Station {
   const wings = (wing: BufferGeometry) =>
     WINGS.flatMap((x) => [0, Math.PI].map((turn) => wing.clone().rotateY(turn).translate(x, 0, 0)));
   const look = new MeshLambertMaterial({ vertexColors: true });
-  const part = (shape: BufferGeometry) => new Mesh(shape, look);
+  // The wheels are bare steel. On the hull the same shine turned the dark floor grey, and the arrows need it dark.
+  const steel = new MeshPhongMaterial({ vertexColors: true, specular: new Color('#7f868c'), shininess: 16 });
+  const part = (shape: BufferGeometry, material: Material = look) => new Mesh(shape, material);
   const [ring, wheel] = [joined([model.ring.clone()]), joined([model.wheel.clone()])];
   return {
     hull: new Group().add(
@@ -87,7 +90,7 @@ function real(model: Model): Station {
         new MeshPhongMaterial({ vertexColors: true, specular: new Color('#5b6b78'), shininess: 22 }),
       ),
     ),
-    wheels: { housing: new Group(), ring: () => part(ring), wheel: () => part(wheel) },
+    wheels: { housing: new Group(), ring: () => part(ring, steel), wheel: () => part(wheel, steel) },
     rooms: -6.6 / UNIT,
     front: 29.95 / UNIT,
   };

@@ -185,11 +185,11 @@ function drawMarks(pen: Pen): void {
 }
 
 /** The directions that the mirror's picture is taken in, as the sides of its cube. The ice never throws back what is below it. */
-const SIDES = [[0, 1], [4, 5], [2]] as const;
+const SIDES = [0, 1, 4, 5, 2] as const;
 
 /**
  * Lets the ice mirror what stands around the lake. That never moves, so its picture is taken once, from the middle of the lake.
- * It takes the first three frames, because all directions at once would be too much for one. `redraw` asks for the next frame.
+ * It takes the first five frames, one for each direction, because more at once would be too much for one. `redraw` asks for the next frame.
  * `lake` is all that stands around it, and nothing else in the scene shows but the sky.
  */
 function mirror(
@@ -210,8 +210,8 @@ function mirror(
   eye.position.y = 0.3;
   let turn = 0;
   ice.onBeforeRender = (renderer, scene) => {
-    const sides = SIDES[turn++];
-    if (!sides) {
+    const side = SIDES[turn++];
+    if (side === undefined) {
       ice.onBeforeRender = () => {};
       return;
     }
@@ -225,10 +225,8 @@ function mirror(
     const [again, before] = [renderer.shadowMap.autoUpdate, renderer.getRenderTarget()];
     for (const one of hidden) one.visible = false;
     renderer.shadowMap.autoUpdate = false;
-    for (const side of sides) {
-      renderer.setRenderTarget(target, side);
-      renderer.render(scene, eye.children[side] as PerspectiveCamera);
-    }
+    renderer.setRenderTarget(target, side);
+    renderer.render(scene, eye.children[side] as PerspectiveCamera);
     renderer.setRenderTarget(before);
     renderer.shadowMap.autoUpdate = again;
     for (const one of hidden) one.visible = true;
@@ -242,7 +240,7 @@ export function lake(model: LandModel, redraw: () => void): Group {
   // Dark water under the ice, deeper than the mirror image of the skater reaches.
   const water = new Mesh(new PlaneGeometry(ALL, ALL).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x5b7a88 }));
   water.position.y = -2.1;
-  const land = new Land(model, { unit: 1, apart: [0, 0] });
+  const land = new Land(model, { unit: 1, apart: [0, 0], shaded: false });
   const ice = sheet(ALL, 0, drawIce);
   const marks = sheet(NEAR, 0.002, drawMarks);
   const all = new Group().add(land, water, ice, marks, clouds(SKY, { base: '#d3e0ea' }));

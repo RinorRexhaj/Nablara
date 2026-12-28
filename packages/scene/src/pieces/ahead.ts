@@ -43,7 +43,14 @@ export class Ahead<T> {
     return this.made.value;
   }
 
-  private step(): void {
+  /** Whether all is made. */
+  get ready(): boolean {
+    return !!this.made;
+  }
+
+  /** Makes one piece, for something else that is made in pieces and needs this. */
+  step(): void {
+    if (this.made) return;
     this.work ??= this.make();
     const { done, value } = this.work.next();
     if (!done) return;

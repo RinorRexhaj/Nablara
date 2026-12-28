@@ -691,11 +691,8 @@ def green(x, z, high, slope, wetness, shore, broad, rough, fine):
 
 
 def white(x, z, high, slope, wetness, shore, broad, rough, fine):
-    """Snow, bluer in the hollows, and bare rock where it is too steep for snow."""
-    out = mix(color("#f4f8fb"), color("#d3e1ee"), broad * 1.4 - 0.45)
-    rock = mix(color("#7d8288"), color("#565d66"), rough * 2 - 0.5)
-    bare = (slope + (rough - 0.5) * 1.3 + (fine - 0.5) * 0.9 - 1.12) * 5 + np.clip(high / 14, 0, 1) * 1.2
-    out = out + (rock - out) * np.clip(np.where(high > 1.2, bare, 0), 0, 1)[..., None]
+    """Snow, bluer in the hollows. The page draws the rock."""
+    out = mix(color("#f6f9fb"), color("#dbe6f0"), broad * 1.2 - 0.4)
     return mix(out, color("#9fbacb"), np.where(high < -0.05, 1, 0))
 
 

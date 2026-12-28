@@ -300,6 +300,50 @@ is compared with the old flight.
 - **Lit windows** leave the colours of film out. Those bleached their yellow, which the key explains.
 - **Not good enough yet:** from straight above, the edges of the crowns are ragged. The trees in the mist still stand still.
 
+## Rock, snow and metal
+
+*Built 2026-12-28.*
+
+**The skater's mountains** (**measured** 2026-12-28, in turns with the old page). The download is counted a little more strictly here than in the tables above, so compare only within this one.
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download | 588 KB | 566 KB | 600 KB |
+| Draw calls: normal, most at the start | 38, 71 | 40, 61 | 80 |
+| Triangles with shadows: normal, most at the start | 46,916, 94,850 | 52,608, 85,270 | 100,000 |
+| Pictures in memory | 24.6 MB | 27.4 MB | 32 MB |
+| With a chip: opening view | 2.18 ms | 2.34 ms (7% slower) | 10% slower |
+| With a chip: from behind | 1.95 ms | 2.18 ms (**12% slower, over the limit**) | 10% slower |
+| Without a chip: opening view, from behind | 34.7, 34.4 ms | 36.0, 34.2 ms (4% slower, the same) | 10% slower |
+| The scene is there: with a chip | 0.21 s | 0.29 s | None |
+
+- **Rock:** layers of broken rock with ledges, cracks and their own relief, and an uneven outline against the sky. Before, it was a dark blur on smooth cones.
+- **Snow:** it lies on ledges and flatter ground. Its relief is drifts and fine grain, where it used to look like fur in the shade.
+- **What made room:** the picture of the land holds only snow, and the far sides of the hills are no longer drawn.
+- **Against the very first page** the opening view was already 12% slower with a chip. This adds 7%, so it is about 20% now (calculated), over the limit of 10%.
+- **Over the limit:** the view from behind is 12% slower with a chip, 0.2 ms for each picture. The readings with a chip are medians of 18 old and 12 new ones, and single sets of
+  six put the opening view between 4% and 10%. The owner chooses whether to keep it.
+- **Not good enough yet:** the mirrored land in the ice is still coarse, and the bank at the shore is a plain step of snow.
+
+**The mountains under the northern lights** (**measured** 2026-12-28, in turns with the old page). They are the same mountains, so they got the same rock and snow.
+
+| | Before | Now | Limit |
+| --- | --- | --- | --- |
+| Download, with the way down to the ground | 654 KB | 626 KB | 600 KB for the page |
+| Draw calls | 16 | 18 | 80 |
+| Triangles | 33,486 | 35,723 | 100,000 |
+| Pictures in memory, all three views | 31.9 MB | 31.9 MB | 32 MB |
+| With a chip: opening view, turned around | 4.36, 1.59 ms | 4.46, 1.58 ms (2% slower, the same) | 10% slower |
+| Without a chip: opening view | 38.1 ms | 38.1 ms (the same) | 10% slower |
+| Longest stop on the way down, slowed 4 times: pressed at once, after a wait | 0.24, 0.18 s | 0.27, 0.17 s | None |
+
+The rock and the snow are worked out in small pieces while the learner is still in space. Made at once, they stopped the picture for 0.60 s. Who comes down before they are ready sees the hills a moment later.
+
+**The station's metal:** from its usual distance it already looked right. Close up, the wheels looked like plastic. Now they and their frames shine like steel. It costs nothing that can be
+measured (17.2 ms before, 17.3 ms now without a chip), and no download.
+
+**Not checked:** a real phone, a real Chromebook, and whether the rock shimmers while the camera turns.
+
 ## The glow
 
 *Built 2026-12-27.* Soft light around the electric car's lamps and around the plane's lightning. The other lamps found in the code of the real scenes have one, or a drawn beam. Lit windows have none.

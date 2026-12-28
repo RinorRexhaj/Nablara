@@ -81,6 +81,22 @@ export async function countFrames(page: Page) {
   return () => page.evaluate(() => (window as unknown as { asked: number }).asked);
 }
 
+/**
+ * Waits until the hills under the northern lights are drawn: only their woods have over a hundred trees in one draw. They come in a frame
+ * of their own, and how late depends on the machine. Call it before opening the page, and what it returns once the page is on the ground.
+ */
+export async function watchForHills(page: Page) {
+  await page.addInitScript(() => {
+    const { drawElementsInstanced } = WebGL2RenderingContext.prototype;
+    WebGL2RenderingContext.prototype.drawElementsInstanced = function (...how) {
+      if (how[4] > 100) (this.canvas as HTMLCanvasElement).dataset.hills = 'drawn';
+      return drawElementsInstanced.apply(this, how);
+    };
+  });
+  // The view from space has many of something too, on a canvas of its own that is hidden by then.
+  return () => expect(page.locator('.scene canvas[data-hills]:visible')).toHaveCount(1, { timeout: 30_000 });
+}
+
 /** Makes the browser act as if it had no WebGL, until the returned function is called. Call it before opening the page. */
 export async function forbid3D(page: Page) {
   await page.addInitScript(() => {

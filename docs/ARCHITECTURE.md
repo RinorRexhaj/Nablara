@@ -133,11 +133,11 @@ them, and hides the change behind a green layer of its own. Both read the same m
 ([`column.ts`](../labs/charged-particle/src/ground/column.ts)): when each sets off, which atoms it hits, and when each of those shines. The scene looks up
 what there is to see at the model's time, so nothing has to be stepped or blended.
 
-**What takes long to paint is painted ahead.** The snow and the clouds are pictures of up to a million dots. They used to be painted in the moment
+**What takes long to paint is painted ahead.** The snow and the clouds are pictures of up to a million dots, and the rock of the mountains has to be worked out. They used to be painted in the moment
 that they were needed, and everything stood still meanwhile. Now [`Ahead`](../packages/scene/src/pieces/ahead.ts) paints them in pieces of 6 ms,
 from the first landing on. The air up close is made 3 seconds after the learner has come down, and its programs and pictures go to the graphics chip then.
 With a processor slowed 4 times, the longest gap between two frames went from 0.55 to 0.33 s on the way to the ground, and from 1.2 to 0.03 s on the way up close
-(**measured** 2026-12-27 in Chromium). Whoever stays on the ground now has the pictures of the air in memory too: 31.9 MB in all, the same as the most before. The rest of the way takes as long as the camera's flight does, and a second press skips it.
+(**measured** 2026-12-27 in Chromium). Whoever stays on the ground now has the pictures of the air in memory too: 31.9 MB in all, the same as the most before. The rest of the way takes as long as the camera's flight does, and a second press skips it. The hills wait until their rock is worked out, so who comes down at once sees them about 0.02 s later than before, not a picture that stands still (**measured** 2026-12-28).
 
 ### All labs after the first
 
@@ -389,7 +389,7 @@ table. The downloads and the texture memory were measured again on 2026-12-27, w
 together, so "The idea" fetches them too. A page waits at most four seconds for them, then draws Earth from its outlines.
 
 **The northern lights from the ground** (**measured** 2026-12-27 on a fast Windows desktop, 1440 × 900 at pixel ratio 1.5) come on top of
-that page, once a particle has landed: 189 KB, 19 draw calls, up to 36,000 triangles and 12 MB of pictures. While the light changes, our work
+that page, once a particle has landed: 179 KB, 18 draw calls, 35,700 triangles and 13 MB of pictures (these four **measured** again 2026-12-28, with the rock that code draws). While the light changes, our work
 per frame is 0.4 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it is 2.7 ms and 5.5 ms, and one notch of the slider takes
 27 ms. Without a graphics chip a frame takes 50 ms during the flight and 40 ms on the ground, where the view of space takes 29 ms.
 With the pictures of Earth, all three views together have 31.9 MB of pictures. "Up close" adds 6 KB and 5 MB of pictures to that (**measured** the same day), and has at most 14 draw calls and 18,000 triangles. Our work per frame is 0.7 ms, and

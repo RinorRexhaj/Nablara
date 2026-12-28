@@ -1,18 +1,15 @@
 import { disposeOf, Stage, type View } from '@nablara/scene';
-import { type LandModel, loadLand } from '@nablara/scene/land';
 import { Fog, MathUtils, Scene, Vector3 } from 'three';
 import type { SceneEvents } from '../flight-scene.ts';
 import { AirScene, cloudPicture, HEIGHTS, NIGHT } from './air.ts';
 import { Curtains, FIRST } from './curtains.ts';
-import { LOW, NightLake } from './lake.ts';
+import { EYE, LOW, NightLake, prepareLand } from './lake.ts';
 import { LookAround } from './look-around.ts';
 import { FASTER, type GroundModel, type Kind } from './model.ts';
 import { GasNames, HeightMarks } from './names.ts';
 
 /** Where the viewer looks at first, in degrees from +x toward +z: over the lowest part of the hills. */
 const HEADING = 212;
-/** Metres. The viewer stands on the ice. */
-const EYE = new Vector3(13.2, 1.6, 5);
 /** Degrees. The lights are tall, so this view shows more of the sky than those of the other labs, and looks up a little. */
 const [FIELD, TILT] = [50, 14];
 /** In the haze of the sky, the hills far away are as dark as this. */
@@ -35,9 +32,6 @@ export const VIEWS: readonly View[] = ['From the ground', 'Up close'].map((name)
   from: [0, 0, 1],
   fit: [1, 1],
 }));
-
-/** Fetches the hills and trees, or gives those that are here already. Called early, they are there when someone comes down. */
-export const fetchLand = (): Promise<LandModel | null> => loadLand('alps');
 
 const smooth = (share: number) => share * share * (3 - 2 * share);
 const motionIsOff = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -89,7 +83,7 @@ export class GroundScene {
     this.names.add('purple', 'nitrogen', '--phys-glow-low');
     this.scene.fog = new Fog(FAR, 25, 190);
     this.scene.add(this.lake, this.curtains);
-    fetchLand().then((hills) => {
+    prepareLand().then((hills) => {
       if (!hills || this.gone) return;
       this.lake.settle(hills);
       invalidate();
