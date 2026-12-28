@@ -300,6 +300,15 @@ is compared with the old flight.
 - **Lit windows** leave the colours of film out. Those bleached their yellow, which the key explains.
 - **Not good enough yet:** from straight above, the edges of the crowns are ragged. The trees in the mist still stand still.
 
+## Rock, snow and metal
+
+*Built 2026-12-28.*
+
+**The station's metal:** from its usual distance it already looked right. Close up, the wheels looked like plastic. Now they and their frames shine like steel. It costs nothing that can be
+measured (17.2 ms before, 17.3 ms now without a chip), and no download.
+
+**Not checked:** a real phone and a real Chromebook.
+
 ## The glow
 
 *Built 2026-12-27.* Soft light around the electric car's lamps and around the plane's lightning. The other lamps found in the code of the real scenes have one, or a drawn beam. Lit windows have none.
