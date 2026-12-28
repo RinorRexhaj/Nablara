@@ -4,8 +4,12 @@ What gets checked, at what threshold, and what has actually been run. Gate on co
 last: a screenshot tells you something changed, not whether it is right.
 
 **Status:** GitHub runs these on every push ([checks.yml](../.github/workflows/checks.yml)): lint, types, physics tests, the
-asset gate, both prototypes' tests, and the browser tests on the built site. Commands are in
-[CLAUDE.md](../CLAUDE.md#commands).
+asset gate, and both prototypes' tests. For a pull request, or when started by hand, it also runs the browser tests on the
+built site. Commands are in [CLAUDE.md](../CLAUDE.md#commands).
+
+**Minutes are limited.** The browser tests take about 31 of the 34 minutes that a full run is billed (**measured**, 2026-12-28),
+so they run once, before a merge: `gh workflow run checks.yml --ref <branch>`. After the merge, nothing runs again if `main`
+then has exactly the content that passed. If anything differs, or GitHub gives no clear answer, everything runs.
 
 **GitHub can't block a merge here.** Branch protection on a private repository needs a paid plan, so "blocks merge" below
 is our own rule: nothing merges while a check fails.
