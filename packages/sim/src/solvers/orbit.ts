@@ -110,3 +110,64 @@ export class OrbitSolver extends StateSolver<OrbitParams, OrbitState> {
     s.high = stretch < 1 ? width / (1 - stretch) - EARTH_RADIUS : -1;
   }
 }
+
+/** The way that something flies on if nothing pushes it, worked out exactly instead of step by step. */
+export interface Way {
+  /** From where it is now, in the order that it flies: x, y, x, y, in m. */
+  points: number[];
+  /** It comes back to where it is now. Otherwise it meets the floor, or leaves for good. */
+  round: boolean;
+  /** Whether it ends at the floor. */
+  lands: boolean;
+  /** The points nearest to the ground and furthest from it, or null when it doesn't get there or when the way is a circle. */
+  lowest: [x: number, y: number] | null;
+  highest: [x: number, y: number] | null;
+}
+
+const TURN = 2 * Math.PI;
+/** Less than this much out of round, no point of a way is the lowest. */
+const ROUND = 5e-4;
+/** A way that never comes back is followed this far from the middle of Earth, m. */
+const FAR = 60 * EARTH_RADIUS;
+
+/** Follows Kepler's ellipse in `pieces` equal turns, as far as `floor`, the height where the flight ends. */
+export function wayAhead({ at, going }: Pick<OrbitState, 'at' | 'going'>, floor: number, pieces = 180): Way {
+  const [x = 0, y = 0] = at;
+  const [u = 0, v = 0] = going;
+  const radius = Math.hypot(x, y);
+  const spin = y * u - x * v; // more than 0 when it goes from +y toward +x, as angles are counted here
+  const width = spin ** 2 / EARTH_GM;
+  // The stretch as a vector that points to the lowest point.
+  const [pull, climb] = [(u * u + v * v) / EARTH_GM - 1 / radius, (x * u + y * v) / EARTH_GM];
+  const [ex, ey] = [pull * x - climb * u, pull * y - climb * v];
+  const stretch = Math.hypot(ex, ey);
+  const side = spin < 0 ? -1 : 1;
+  const angle = (x: number, y: number) => side * Math.atan2(x, y);
+  const [here, low] = [angle(x, y), stretch > 0 ? angle(ex, ey) : 0];
+  const far = (turn: number) => width / (1 + stretch * Math.cos(here + turn - low));
+  const place = (turn: number, r = far(turn)): [number, number] => [
+    side * r * Math.sin(here + turn),
+    r * Math.cos(here + turn),
+  ];
+  /** How much further round this angle is, seen from here. */
+  const ahead = (angle: number) => (((angle - here) % TURN) + TURN) % TURN;
+
+  // Where it meets a distance from the middle on its way down (or up).
+  const meets = (r: number, up: boolean) => {
+    const share = (width / r - 1) / stretch;
+    return Math.abs(share) < 1 ? ahead(low + (up ? 1 : -1) * Math.acos(share)) : TURN;
+  };
+  const down = meets(EARTH_RADIUS + floor, false);
+  const away = stretch < 1 ? TURN : meets(FAR, true);
+  const end = Math.min(down, away);
+  const many = Math.max(1, Math.ceil((pieces * end) / TURN));
+  const points = Array.from({ length: many + 1 }, (_, i) => place((end * i) / many)).flat();
+  const named = (turn: number) => (stretch > ROUND && turn <= end ? place(turn) : null);
+  return {
+    points,
+    round: end === TURN,
+    lands: down < away,
+    lowest: named(ahead(low)),
+    highest: stretch < 1 ? named(ahead(low + Math.PI)) : null,
+  };
+}

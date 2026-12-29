@@ -199,6 +199,7 @@ for (const { who, id, file, count, least } of [
   { who: 'the robot', id: 'motor', file: 'robot', count: 1, least: 3000 },
   { who: 'the storm', id: 'plane', file: 'storm', count: 1, least: 4000 },
   { who: 'the station', id: 'gyroscope', file: 'station', count: 1, least: 10_000 },
+  { who: 'the light station', id: 'orbit', file: 'light', count: 1, least: 4000 },
 ] as const)
   test(`${who} in ${id}: made from a file, and without it the lab still runs`, async ({ page, errors }) => {
     await page.addInitScript(countDrawing);

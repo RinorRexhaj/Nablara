@@ -5,44 +5,20 @@ import {
   Color,
   CylinderGeometry,
   Group,
-  type Material,
   Mesh,
-  MeshLambertMaterial,
   MeshPhongMaterial,
   type Object3D,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { loadPieces } from '../shared/pieces.ts';
+import { hull, joined, PIECES, WINGS } from '../shared/station.ts';
 import { HALF, HOUSING, plainWheels, type WheelShapes } from './wheels.ts';
 
 /** Made in Blender: assets/station/build_station.py. */
 const FILE = new URL('../../../../assets/station/station.glb', import.meta.url).href;
-/** The pieces in the order that the file counts in, and their colours. Yellow, orange and bright blue already have a meaning here. */
-const PIECES = {
-  shell: '#e9edee',
-  cloth: '#b7bfc3',
-  seam: '#6f7a81',
-  metal: '#98a2a8',
-  dark: '#3c464d',
-  window: '#0d1114',
-  cell: '#17314a',
-  cell2: '#1d3a56',
-  strip: '#8493a0',
-  cooler: '#8f999f',
-  floor: '#1b2228',
-  cut: '#8e999f',
-  frame: '#566168',
-  rim: '#87929a',
-  spoke: '#4b565d',
-  back: '#68737a',
-  wall: '#79848b',
-};
 const PARTS = ['body', 'cells', 'beam', 'wing', 'wingcells', 'ring', 'wheel'] as const;
 type Model = Record<(typeof PARTS)[number], BufferGeometry>;
 /** One unit of the scene, m. */
 const UNIT = 20;
-/** Where the solar wings stand along the beam, m. There is one on each side. */
-const WINGS = [-48.6, -34.4, 34.4, 48.6];
 
 /** The station, and what its wheels are drawn with. */
 export interface Station {
@@ -66,31 +42,14 @@ export async function makeStation(): Promise<StationMaker> {
   return model ? () => real(model) : simple;
 }
 
-const joined = (shapes: BufferGeometry[]): BufferGeometry => {
-  const all = mergeGeometries(shapes);
-  for (const shape of shapes) shape.dispose();
-  return all.scale(1 / UNIT, 1 / UNIT, 1 / UNIT);
-};
-
-/** The station from Blender. The file has one half of the beam and one wing, and here they get their copies. */
+/** The station from Blender. */
 function real(model: Model): Station {
-  const wings = (wing: BufferGeometry) =>
-    WINGS.flatMap((x) => [0, Math.PI].map((turn) => wing.clone().rotateY(turn).translate(x, 0, 0)));
-  const look = new MeshLambertMaterial({ vertexColors: true });
   // The wheels are bare steel. On the hull the same shine turned the dark floor grey, and the arrows need it dark.
   const steel = new MeshPhongMaterial({ vertexColors: true, specular: new Color('#7f868c'), shininess: 16 });
-  const part = (shape: BufferGeometry, material: Material = look) => new Mesh(shape, material);
-  const [ring, wheel] = [joined([model.ring.clone()]), joined([model.wheel.clone()])];
+  const [ring, wheel] = [joined([model.ring.clone()], UNIT), joined([model.wheel.clone()], UNIT)];
   return {
-    hull: new Group().add(
-      part(joined([model.body.clone(), model.beam.clone(), model.beam.clone().rotateY(Math.PI), ...wings(model.wing)])),
-      // Glass over the cells gives back some of the Sun.
-      new Mesh(
-        joined([model.cells.clone(), ...wings(model.wingcells)]),
-        new MeshPhongMaterial({ vertexColors: true, specular: new Color('#5b6b78'), shininess: 22 }),
-      ),
-    ),
-    wheels: { housing: new Group(), ring: () => part(ring, steel), wheel: () => part(wheel, steel) },
+    hull: hull(model, UNIT),
+    wheels: { housing: new Group(), ring: () => new Mesh(ring, steel), wheel: () => new Mesh(wheel, steel) },
     rooms: -6.6 / UNIT,
     front: 29.95 / UNIT,
   };
