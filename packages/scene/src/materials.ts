@@ -655,6 +655,9 @@ export const SEA_RIPPLES = [
   [7.1, 0.12],
 ] as const;
 
+/** How many triangles can stand on the sea and show in it. */
+export const SEA_THINGS = 4;
+
 export interface SeaLooks {
   /** `ripples` in a tile: how the water slopes along and across the wind, the square of that, and how high it is. */
   ripples: Texture;
@@ -708,6 +711,10 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       deep: { value: new Vector3() },
       through: { value: new Vector3() },
       haze: { value: new Vector3() },
+      /** Triangles that stand on the water, such as sails: three corners each, how bright each is, and where all of them are, with a reach. */
+      things: { value: Array.from({ length: 3 * SEA_THINGS }, () => new Vector3()) },
+      bright: { value: new Vector4() },
+      near4: { value: new Vector4(0, 0, 0, 0) },
       hazeFar: { value: 60 },
       foam: { value: 1 },
     },
@@ -757,6 +764,8 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
         place = moved;
         // A gust as wide as a few corners can't be drawn as a patch any more.
         gust = (textureLod(gusts, (at.xz + gustsAt) / gustsAgain, 0.0).r * 2.0 - 1.0) * (1.0 - smoothstep(0.02, 0.09, max(side, deepApart) / gustsAgain));
+        // And they end before anyone can see that they come again.
+        if (deepView) gust *= 1.0 - smoothstep(0.3, 0.6, dist / gustsAgain);
         misty = deepView ? 0.5 - 0.5 * exp(-dist / hazeFar) : 0.0;
         gl_Position = projectionMatrix * viewMatrix * vec4(moved, 1.0);
         // The far side of what the camera sees is much closer than the horizon.
@@ -768,6 +777,8 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       uniform vec2 drift[${SEA_RIPPLES.length}];
       uniform vec4 share;
       uniform float steepest, metre, foam;
+      uniform vec3 things[12];
+      uniform vec4 bright, near4;
       varying vec3 place;
       varying vec2 still;
       varying vec4 shape;
@@ -779,6 +790,21 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       float mirrored(float facing) {
         float low = 1.0 - facing, two = low * low;
         return 0.02 + 0.98 * two * two * low;
+      }
+      // How much of what stands on the water a ray meets, with soft edges: brightness, and how much of the sky it hides.
+      vec2 meets(vec3 from, vec3 way) {
+        vec2 found = vec2(0.0);
+        for (int i = 0; i < ${SEA_THINGS}; i++) {
+          vec3 a = things[3 * i], one = things[3 * i + 1] - a, two = things[3 * i + 2] - a;
+          vec3 p = cross(way, two);
+          float size = dot(one, p);
+          if (abs(size) < 1e-7) continue;
+          vec3 t = from - a, q = cross(t, one);
+          float u = dot(t, p) / size, v = dot(way, q) / size;
+          float hides = step(0.0, dot(two, q) / size) * smoothstep(-0.03, 0.05, min(min(u, v), 1.0 - u - v));
+          found = mix(found, vec2(bright[i], 1.0), hides);
+        }
+        return found;
       }
       void add(int n, float wide, float c, float s, float strong) {
         mat2 turned = mat2(c, s, -s, c);
@@ -810,19 +836,28 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
         back = normalize(back + vec3(0.0, 0.02, 0.0));
         vec3 seen = texture2D(sky, 0.5 + 0.5 * back.xz / (1.0 + back.y)).rgb;
         seen *= seen; // the picture holds roots
+        vec2 thing = vec2(0.0);
+        float shadow = 0.0;
+        vec2 apart2 = place.xz - near4.xz;
+        if (dot(apart2, apart2) < near4.w * near4.w) {
+          thing = meets(place, back);
+          shadow = meets(place, sun).y;
+          seen = mix(seen, vec3(thing.x), thing.y);
+        }
         // Light that comes out of the water, more of it through a crest with the sun behind.
         float behind = max(0.0, dot(-eye.xz, sun.xz));
         vec3 inside = deep * (0.7 + 0.3 * up.y) + through * max(0.0, high / metre + 0.15) * (0.2 + 1.6 * behind * behind);
         // Sides that lean toward the sun let more of its light in. Gusts make the water darker. How much is by eye.
-        inside *= max(0.3, 1.0 + 1.3 * dot(slope, -sun.xz) - 0.9 * gust);
-        vec3 light = mix(inside, seen * (1.0 - 0.6 * gust), mirrors);
+        inside *= max(0.3, 1.0 + 1.3 * dot(slope, -sun.xz) - 0.42 * gust);
+        inside *= 1.0 - 0.45 * shadow;
+        vec3 light = mix(inside, seen * (1.0 - 0.3 * gust * (1.0 - thing.y)), mirrors);
         // The glitter of the sun: how many of the small sides lean just so that they mirror it.
         vec3 half3 = normalize(eye + sun);
         vec2 off = -half3.xz / half3.y - slope;
         float narrow = spread + 0.0004;
         float many = exp(-dot(off, off) / (2.0 * narrow)) / (2.0 * PI * narrow);
         float up4 = half3.y * half3.y;
-        light += sunlight * many * mirrored(max(dot(eye, half3), 0.0)) / (4.0 * up4 * up4 * max(eye.y, 0.12));
+        light += (1.0 - shadow) * sunlight * many * mirrored(max(dot(eye, half3), 0.0)) / (4.0 * up4 * up4 * max(eye.y, 0.12));
         // A crest breaks where it is steepest, and its foam is torn.
         float breaks = shape.w + 0.25 * bumps + 0.12 * gust;
         float white = foam * smoothstep(0.34, 0.5, breaks) * smoothstep(0.02, 0.3, bumps + 0.1);

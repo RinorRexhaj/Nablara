@@ -13,7 +13,7 @@ import {
   Vector3,
   type Vector4,
 } from 'three';
-import { SEA_RIPPLES, SEA_WAVES, seaMaterial } from '../materials.ts';
+import { SEA_RIPPLES, SEA_THINGS, SEA_WAVES, seaMaterial } from '../materials.ts';
 import type { Heaven } from '../pieces/index.ts';
 
 /** One large wave, in metres: which way it runs with its crests how close, half its height, and how it moves in time. */
@@ -65,7 +65,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
   private readonly wind: number;
 
   constructor(options: SeaOptions) {
-    const { unit, level = 0, waves, roughness, wind = 0, sun, heaven, haze, grid = [150, 120], gusts } = options;
+    const { unit, level = 0, waves, roughness, wind = 0, sun, heaven, haze, grid = [110, 165], gusts } = options;
     const ripples = rippled();
     const material = seaMaterial({
       ripples: ripples.picture,
@@ -92,7 +92,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     set('level', level);
     set('sun', new Vector3(...sun).normalize());
     const plain = (color: Color) => new Vector3(color.r, color.g, color.b);
-    set('sunlight', plain(options.sunlight ?? new Color(3.2, 3, 2.6)));
+    set('sunlight', plain(options.sunlight ?? new Color(3.2, 3.1, 2.9)));
     set('deep', plain(options.deep ?? new Color('#07355f')));
     set('through', plain(options.through ?? new Color('#0b5f70')));
     set('haze', plain(haze));
@@ -130,6 +130,18 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       );
     }
     (gustsAt as { value: { set(x: number, y: number): void } }).value.set(-gone[0] / this.unit, -gone[1] / this.unit);
+  }
+
+  /**
+   * What stands on the water shows in it, broken by the ripples, and throws a shadow on it: at most `SEA_THINGS` triangles, three corners each
+   * in the scene, and how bright each is. Only within `reach` of `at`, so that the rest of the sea costs nothing more.
+   */
+  mirror(corners: readonly Vector3[], bright: readonly number[], at: Vector3, reach: number): void {
+    const u = this.material.uniforms as Record<string, { value: unknown }>;
+    const list = (u.things as { value: Vector3[] }).value;
+    for (let i = 0; i < 3 * SEA_THINGS; i++) list[i]?.copy(corners[i] ?? at);
+    (u.bright as { value: Vector4 }).value.fromArray([0, 1, 2, 3].map((i) => bright[i] ?? 0));
+    (u.near4 as { value: Vector4 }).value.set(at.x, at.y, at.z, reach);
   }
 
   /** How high the water stands at a place of the scene, and how it slopes there toward +x and +z. Large waves only. */

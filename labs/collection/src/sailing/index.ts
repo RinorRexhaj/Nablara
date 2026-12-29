@@ -4,6 +4,8 @@ import { type Buoy, type SailParams, SailSolver, type SailState } from '@nablara
 const DEGREE = Math.PI / 180;
 /** The buoy lies straight into the wind, m. */
 export const BUOY: Buoy = [0, 220, 16];
+/** How many times faster than real the boat of the real place sails. */
+export const PACE = 12;
 const flaps = (s: SailState) => Math.abs(s.drive) < 6 && Math.abs(s.shove) < 25;
 const side = (v: number) =>
   v > 0 ? `${Math.round(v)}° to the right` : v < 0 ? `${Math.round(-v)}° to the left` : 'Into the wind';
@@ -17,7 +19,7 @@ export default lab({
     title: 'Pushed aside, moving ahead',
     intro: 'The wind can push a sail only square to its cloth. The keel hardly lets the boat slide sideways.',
     solver: () => new SailSolver(null, 0.6),
-    start: { heading: 90 * DEGREE, sail: 45 * DEGREE, keel: 1, wind: 6 },
+    start: { heading: 90 * DEGREE, sail: 45 * DEGREE, keel: 1, wind: 6, gusts: 0 },
     controls: [
       {
         kind: 'slider',
@@ -121,7 +123,8 @@ export default lab({
     intro: 'The buoy lies 220 metres straight into the wind. No boat can go there directly. Find a way.',
     place: 'Sailing to a buoy',
     solver: () => new SailSolver(BUOY, 0.45),
-    start: { heading: 0, sail: 15 * DEGREE, keel: 1, wind: 6 },
+    day: true,
+    start: { heading: 0, sail: 15 * DEGREE, keel: 1, wind: 6, gusts: 1 },
     controls: [
       {
         kind: 'slider',
@@ -149,7 +152,7 @@ export default lab({
         live: true,
       },
     ],
-    pace: 12,
+    pace: PACE,
     stepTime: 3,
     again: 'Start over',
     ended: (s) => s.there === 1 || Math.hypot(s.x, s.y - 110) > 330,
@@ -169,7 +172,7 @@ export default lab({
     ],
     say: (s) => {
       if (s.there) return 'You are at the buoy.';
-      if (Math.hypot(s.x, s.y - 110) > 330) return 'You have sailed out of the lake.';
+      if (Math.hypot(s.x, s.y - 110) > 330) return 'You have sailed too far out to sea. Start over to try another way.';
       if (flaps(s))
         return Math.abs(s.heading) < 30 * DEGREE
           ? 'Straight into the wind the sail only flaps. Turn the bow to one side.'
@@ -190,19 +193,24 @@ export default lab({
     ],
     key: [
       { mark: 'line', color: 'field', text: 'Wind' },
+      { mark: 'area', color: '#1c4a78', text: 'Gust: stronger wind' },
       { mark: 'path', color: 'plus', text: 'Your way' },
     ],
     views: [
-      { name: '3D', from: [0.12, 1.25, 1.5], fit: [3.2, 2.3] },
+      { name: '3D', from: [0.42, 0.27, 1], fit: [1.35, 1] },
       { name: 'From above', from: [0, 1, 0.001], fit: [3.2, 2.7], flat: true },
+      { name: 'Close to the water', from: [0.9, 0.07, 1], fit: [0.62, 0.42], at: [0, 0.2, 0] },
     ],
-    middle: [0, 0, 0],
+    middle: [0, 0.2, 0],
+    nearest: 0.75,
+    farthest: 10,
     unseen:
-      'A sailing boat on a lake. A buoy lies straight into the wind. The boat reaches it in a zigzag, first to one side of the wind and then to the other.',
+      'A white sailing boat on the open sea, with water as far as one can see. A buoy lies straight into the wind. The boat reaches it in a zigzag, first to one side of the wind and then to the other.',
     simplified: [
-      'The wind always blows evenly and from the same side. On a real lake it turns all the time, and good sailors use that.',
+      'The wind gets up to a quarter stronger or weaker, but always comes from the same side. At sea it turns too, and good sailors use that.',
       'The boat turns by itself. A real one slows down when its bow goes through the wind.',
-      'The boat and the buoy are drawn about ten times too big.',
+      'The waves are only drawn, in their real size and at their real speed. They rock the boat but don’t change its way. The boat goes 12 times faster than real.',
+      'The boat is drawn about five times too big, and the buoy even more. The people who sail it are left out.',
     ],
     rule: [
       'What counts is only the part of the speed that points into the wind.',
