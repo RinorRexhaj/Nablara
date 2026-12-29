@@ -1,6 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: a plan, waiting for the owner. Nothing is built, and no model or map is downloaded.** Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Group 0, the archive, is the first to be built. Of the other groups nothing is built, and no model or map is
+downloaded. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -30,11 +31,11 @@ Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
 
 - **Page size:** the real-world pages of these labs are 289 to 466 KB today (**measured**). They become 370 to 550 KB (**proposed**). The limit is 600 KB.
 - **Speed: the 10% rule can't hold here.** These scenes are nearly empty today, so every real place is slower. The drone's plain field alone was about 3 times
-  slower without a graphics chip (**measured**), and you accepted it. Proposed instead: no page is slower than the roller coaster, with and without a graphics chip. Without one it is the slowest page you kept (**measured**). This is question 1.
-- **Downloads:** five files, about 36 MB in all, only for making our own files. Visitors never load them. The list is under "Downloads to approve".
+  slower without a graphics chip (**measured**), and you accepted it. Decided instead, for these 21 labs only: no page is slower than the roller coaster, with and without a graphics chip. Without one it is the slowest page you kept (**measured**). This was question 1.
+- **Downloads:** five files, about 36 MB in all, only for making our own files. Visitors never load them. The list is under "Downloads, approved on 2026-12-29".
 - **Your time:** 12 stops, each with one to four labs.
 
-**Eight questions** wait for you at the end. Each has my pick, so "yes to all" is enough.
+**Eight questions** stood at the end, each with a pick. You said "Yes to all".
 
 ## What we found while looking
 
@@ -452,7 +453,7 @@ Searched on 2026-12-29. **Pictures** are only looked at. Nothing is traced or pu
 **Names on models:** signs, flags, numbers and brands come off before anything gets into the project.
 **Credit:** each CC BY author is named on the page of the lab, under its sources, and in `docs/ASSETS.md`.
 
-### Downloads to approve
+### Downloads, approved on 2026-12-29
 
 | | File | By | Licence | Size | For |
 | --- | --- | --- | --- | --- | --- |
@@ -491,16 +492,16 @@ A group only starts when you have judged the one before.
 
 ## Part F: questions for the owner
 
-"Yes to all" takes every pick.
+**All eight picks are decided.** The owner answered "Yes to all" on 2026-12-29. The rows are in [DECISIONS.md](DECISIONS.md).
 
-1. **May these pages be slower than the 10% rule allows, as long as none is slower than the roller coaster, with and without a graphics chip?** Pick: yes. A real place can't be as fast as an empty one. You accepted this for the drone, the turbine, the station and the skater.
-2. **May free models other than trees be used, and may we have the five files?** Pick: yes, for the ambulance, the engine block and the furniture, and the two maps of the Moon. These gain most. All else we model ourselves.
-3. **`phases`: drag the Moon only through the night half, or all the way round?** Pick: all the way round, with the night half marked. Otherwise the new moon and all crescents are gone.
-4. **`sailing`: real gusts, or only drawn ones?** Pick: real, but mild. A dark patch on the water that does nothing to the boat would teach something wrong. The cost: a change to the solver, and both goals are checked again.
-5. **`boom`: what does "faster" mean?** Pick: the jet crosses the screen twice as fast. The other way is a higher speed at the start, which also makes the cone narrower.
-6. **Sound: on a button, off at first? And for `siren` too?** Pick: yes to both. The siren's lab is about a note that changes, so hearing it is the quickest way to understand it.
-7. **`billiards`: is it all right to change the two goals?** Pick: yes. With your arrow the old ones are too easy.
-8. **`wing`: did you mean that it should stay night, and get a landscape?** Pick: yes. Today there is none.
+1. **May these pages be slower than the 10% rule allows, as long as none is slower than the roller coaster, with and without a graphics chip?** **Decided:** yes. A real place can't be as fast as an empty one. You accepted this for the drone, the turbine, the station and the skater.
+2. **May free models other than trees be used, and may we have the five files?** **Decided:** yes, for the ambulance, the engine block and the furniture, and the two maps of the Moon. These gain most. All else we model ourselves.
+3. **`phases`: drag the Moon only through the night half, or all the way round?** **Decided:** all the way round, with the night half marked. Otherwise the new moon and all crescents are gone.
+4. **`sailing`: real gusts, or only drawn ones?** **Decided:** real, but mild. A dark patch on the water that does nothing to the boat would teach something wrong. The cost: a change to the solver, and both goals are checked again.
+5. **`boom`: what does "faster" mean?** **Decided:** the jet crosses the screen twice as fast. The other way is a higher speed at the start, which also makes the cone narrower.
+6. **Sound: on a button, off at first? And for `siren` too?** **Decided:** yes to both. The siren's lab is about a note that changes, so hearing it is the quickest way to understand it.
+7. **`billiards`: is it all right to change the two goals?** **Decided:** yes. With your arrow the old ones are too easy.
+8. **`wing`: did you mean that it should stay night, and get a landscape?** **Decided:** yes. Today there is none.
 
 **No eighth shader** is needed, as far as we can tell now. If the trial of the sea or the sky shows otherwise, we ask first. **No new dependency** is needed.
 
