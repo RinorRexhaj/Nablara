@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { subjects } from '../apps/web/pages.ts';
+import { subjectsOf } from '../apps/web/pages.ts';
 import { SEARCH_WORDS } from '../apps/web/search-words.ts';
 import { plain, search } from '../apps/web/src/search.ts';
+import { CATEGORIES } from '../labs/collection/src/catalogue.ts';
 
-/** The search of the site, with the words of every lab. What it does to a page is tested in a browser, in apps/web. */
-const all = (await subjects()).flatMap(({ name: subject, cards }) =>
+/** The search of the site, with the words of every lab, also those that rest. What it does to a page is tested in a browser, in apps/web. */
+const all = subjectsOf(CATEGORIES).flatMap(({ name: subject, cards }) =>
   cards.map(({ id, name, question, idea, andThen, place }) => ({
     id,
     subject: plain(subject),
