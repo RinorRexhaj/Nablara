@@ -3,6 +3,8 @@ import { LIGHT_YEARS, NeighboursSolver, type Pair, PassingSolver } from '@nablar
 
 /** A thousand light years in the solver's unit of length. */
 const THOUSAND = 1000 / LIGHT_YEARS;
+/** When the real world's run is over, billions of years from today. */
+export const END = 11.5;
 const far = (kpc: number) =>
   kpc * LIGHT_YEARS > 9.95e5
     ? `${((kpc * LIGHT_YEARS) / 1e6).toFixed(1)} million light years`
@@ -136,7 +138,7 @@ export default lab({
     timeLabel: '600 million years a second',
     stepTime: 0.1,
     again: 'Today',
-    ended: (s) => s.time > 11.5,
+    ended: (s) => s.time > END,
     goals: [
       {
         text: 'Let the two galaxies merge within ten billion years',
@@ -171,6 +173,7 @@ export default lab({
       { mark: 'dot', color: '#9cc4ff', text: 'Stars of our galaxy' },
       { mark: 'dot', color: '#ffcf9a', text: 'Stars of Andromeda' },
       { mark: 'dot', color: 'push', text: 'A star at the Sun’s place' },
+      { mark: 'line', color: 'soft', text: 'Where each one will go' },
     ],
     views: [
       { name: '3D', from: [0.15, 0.5, 1.15], fit: [2.7, 1.7] },
@@ -178,12 +181,12 @@ export default lab({
     ],
     fromBelow: true,
     unseen:
-      'Two bright spirals of stars far apart in the dark. Over billions of years they fall toward each other. If they move sideways only a little, they pass through each other, swing back and become one round cloud of stars.',
+      'Two bright spirals of stars far apart in the dark. A line shows where each one will go, and changes with the speed sideways. Over billions of years they fall toward each other. If they move sideways only a little, they pass through each other, swing back and become one round cloud of stars.',
     simplified: [
       'Distances and the sizes of the discs are to scale. The picture zooms in as they come closer.',
       'The halos keep their shape here. In a real crash they are shaken up as well, and new stars are born from colliding gas.',
       'A third, smaller galaxy nearby and the pull of all others are left out.',
-      'The masses of both galaxies are known only roughly, so nobody can tell the end for sure.',
+      'The paths ahead are worked out for the speed you chose. The masses of both galaxies are known only roughly, so nobody can tell the end for sure.',
     ],
     rule: [
       'A galaxy that flies through a halo of dark matter pulls its particles together behind it. They pull it back, like a brake.',

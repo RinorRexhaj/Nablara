@@ -227,6 +227,7 @@ Part 2, "In the real world":
 | | Fault | What we do | It is done when |
 | --- | --- | --- | --- |
 | 1 | They travel too slowly | Twice as much time per second in both parts. The solver's step stays, so it takes twice as many steps per second | The goals come after 7 and 17 s, and after 3 and 5 s in "The idea", twice as early as before (**measured**). No picture is lost on a computer without a chip |
+| 1b | One can't see where they will go (asked for by the owner after row 1) | "In the real world" shows the whole way ahead of both, for the speed chosen, and faintly the way behind them. A line joins the places of the first pass | The galaxies fly exactly along it: a test compares every place. The paths follow the slider |
 | 2 | They are small far-off spots at the start | The camera starts closer, and turns so that both are seen from above rather than from the edge. Time and distance at the start stay as they are | On a phone both are seen as spirals |
 | 3 | They are 800 dots each | The solver's stars stay. Around each one we draw several more points and a soft light: old yellow stars in the middle, young blue ones in the arms, dark dust between | Pulled apart, everything goes along with the solver's stars. The tails look like those of the Mice galaxies |
 | 4 | Where do the arms come from? | The stars start in arms, as in the pictures of Andromeda. All of them feel the same pull as today | The test for energy passes as before |
