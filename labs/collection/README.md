@@ -51,6 +51,15 @@ airliner, a boat, water that is cut open, a scanner, a jet of dots, needles, the
 - **Land from Blender:** `loadLand` and `Land` from `@nablara/scene/land`, as `coaster` does. Keep a simple place by code for when
   the files don't come.
 
+## Labs that rest
+
+`ARCHIVED` in [`catalogue.ts`](src/catalogue.ts) names the labs that the site doesn't show for now. **To bring one back, take its
+line out.** Its card, its place in the menu, its words for the search and its pages come back with it, and so does its subject.
+
+- They stay in `CATEGORIES`, and `pnpm test` plays them like all others. When you change something shared, they have to pass too.
+- To see them, build the site with `NABLARA_ARCHIVED=1` ([TESTING.md](../../docs/TESTING.md#the-labs-that-rest)).
+- What only they use in `src/shared` stays there.
+
 ## Rules of thumb
 
 - One idea, two or three things to change, two or three goals. If a goal can be read off the slider, find a better one.
@@ -64,9 +73,9 @@ airliner, a boat, water that is cut open, a scanner, a jet of dots, needles, the
 
 ## Checks
 
-`pnpm test` plays every lab in the catalogue: any settings give sound numbers, words fit, going back in time gives the same
-future, the start alone reaches no goal, and each goal can be reached. The browser tests open every part and check that it
+`pnpm test` plays every lab in the catalogue, also those that rest: any settings give sound numbers, words fit, going back in time gives the same
+future, the start alone reaches no goal, and each goal can be reached. The browser tests open every part on the site and check that it
 draws, fits and has no accessibility problems a tool can find.
 
-New pictures: `pnpm build`, then `pnpm --filter @nablara/web stills <id> <id>`. Without an id it takes all of them, which needs
+New pictures: `pnpm build`, then `pnpm --filter @nablara/web stills <id> <id>`. Without an id it takes all of them that the site shows, which needs
 about a minute. After changing how a scene looks, take its pictures again.

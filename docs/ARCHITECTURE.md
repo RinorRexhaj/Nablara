@@ -1,7 +1,7 @@
 # ARCHITECTURE.md
 
 How Nablara's pieces fit together. Built so far: the website in [`apps/web`](../apps/web/) with its opening page and page of
-labs, [lab 1](../labs/charged-particle/), [54 more labs](../labs/collection/), the packages they use, and the asset tools in
+labs, [lab 1](../labs/charged-particle/), [32 more labs](../labs/collection/) and 22 that rest, the packages they use, and the asset tools in
 [`reference-kit/`](../reference-kit/). Labs load these models so far: a person, a robot, a
 training dummy, a storm cloud, and land with its trees. Loading apparatus with moving parts, embedding and hosting are still designs.
 
@@ -146,6 +146,10 @@ They share one frame, [`packages/lab`](../packages/lab/src/). A lab is an object
 From that,
 
 - [`pages.ts`](../apps/web/pages.ts) makes two pages for each lab when the site is built. No file has to be written for them.
+  For a lab that rests it makes the same two addresses, and there one short page says so. It needs no script.
+- [`on-site.ts`](../apps/web/on-site.ts) decides which labs the site shows: all in the catalogue without those in `ARCHIVED`, or
+  really all with `NABLARA_ARCHIVED=1`. The cards, the sidebar, the search and the pages read only this list, so nothing of a
+  resting lab is in the built site.
 - [`LabModel`](../packages/lab/src/model.ts) runs the solver, counts goals, and says what happens. It has no DOM and no
   three.js, so the tests can play a lab like a learner.
 - [`Part.tsx`](../packages/lab/src/Part.tsx) draws the page, and [`kit.ts`](../packages/lab/src/kit.ts) gives the scene its
@@ -395,7 +399,7 @@ per frame is 0.4 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 t
 With the pictures of Earth, all three views together have 31.9 MB of pictures. "Up close" adds 6 KB and 5 MB of pictures to that (**measured** the same day), and has at most 14 draw calls and 18,000 triangles. Our work per frame is 0.7 ms, and
 1.9 ms in the slowest 1%. Slowed 6 times it is 3.3 ms and 6.7 ms. Without a graphics chip a frame takes 17 ms.
 
-**The other 54 labs** (**measured** 2026-12-26 on a fast Windows desktop; both parts of each, 1440 × 900):
+**The 54 labs after lab 1, also those that rest since 2026-12-29** (**measured** 2026-12-26 on a fast Windows desktop; both parts of each, 1440 × 900):
 
 | | Most | Middle |
 | --- | --- | --- |
@@ -424,7 +428,7 @@ Going from one part of lab 1 to the other needs no download. After 120 switches 
 20, 6.9 MB, with one graphics context (**measured**).
 
 **On a real iPhone** (**measured** 2026-12-26; screen 428 × 926, iOS 26.6 and Chrome, as its browser reports them). It went
-through all 55 labs, both parts, one after the other for 16 minutes. Each scene ran for 2.5 s, and was turned for 2.5 s. Later the
+through all 55 labs of that day, both parts, one after the other for 16 minutes. Each scene ran for 2.5 s, and was turned for 2.5 s. Later the
 same day it ran the scenes that the first run had missed.
 
 | | Result |

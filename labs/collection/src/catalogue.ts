@@ -62,7 +62,8 @@ export interface Category {
 
 /**
  * All labs made with this package, in the order the site shows them. The site builds its pages, cards and menu from this
- * list, and the tests play every lab in it. Lab 1 has a package of its own and stands first in the first category.
+ * list, without those in `ARCHIVED`. The tests play every lab in it, also those. Lab 1 has a package of its own and stands first
+ * in the first category.
  */
 export const CATEGORIES: readonly Category[] = [
   { name: 'Electricity and magnetism', labs: [compass, motor, generator, plane] },
@@ -79,3 +80,38 @@ export const CATEGORIES: readonly Category[] = [
   { name: 'Earth and weather', labs: [quake, hurricane, tsunami] },
   { name: 'The body', labs: [artery, dizzy, mri, ct] },
 ];
+
+/**
+ * Labs that rest for now. The site doesn't show them, and their addresses say so. To bring one back, take its line out.
+ * Nothing else has to change.
+ */
+export const ARCHIVED: readonly string[] = [
+  'cat',
+  'balloon',
+  'wineglass',
+  'rainbow',
+  'microwave',
+  'orbital',
+  'reactor',
+  'diamond',
+  'snowflake',
+  'battery',
+  'fireworks',
+  'eclipse',
+  'slingshot',
+  'threebody',
+  'exoplanet',
+  'quake',
+  'hurricane',
+  'tsunami',
+  'artery',
+  'dizzy',
+  'mri',
+  'ct',
+];
+
+/** The categories without these labs. One that has none left is gone, except the first, where lab 1 stands. */
+export const without = (categories: readonly Category[], ids: readonly string[]): readonly Category[] =>
+  categories
+    .map(({ name, labs }) => ({ name, labs: labs.filter(({ id }) => !ids.includes(id)) }))
+    .filter(({ labs }, i) => i === 0 || labs.length > 0);

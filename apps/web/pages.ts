@@ -1,15 +1,18 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Lab } from '@nablara/lab/define';
-import { CATEGORIES, type Category } from '@nablara/labs/catalogue';
+import type { Category } from '@nablara/labs/catalogue';
 import type { Plugin, ViteDevServer } from 'vite';
-import { addressOf, type Card, CHARGED_PARTICLE, REAL_WORLD } from './src/labs.ts';
+import { type OnSite, onSite } from './on-site.ts';
+import { ALL_LABS, addressOf, type Card, CHARGED_PARTICLE, REAL_WORLD } from './src/labs.ts';
 
 const ROOT = import.meta.dirname;
 
 /** The labs as they are now. While you work on them, the next visit to a page shows every change, without a restart. */
-async function catalogue(server?: ViteDevServer): Promise<readonly Category[]> {
-  return server ? (await server.ssrLoadModule('@nablara/labs/catalogue')).CATEGORIES : CATEGORIES;
+async function catalogue(server?: ViteDevServer): Promise<OnSite> {
+  if (!server) return onSite();
+  const { CATEGORIES, ARCHIVED } = await server.ssrLoadModule('@nablara/labs/catalogue');
+  return onSite({ CATEGORIES, ARCHIVED });
 }
 
 /** The labs of one subject, as the page of labs and the sidebar show them. */
@@ -17,9 +20,12 @@ export interface Subject {
   name: string;
   cards: readonly Card[];
 }
-/** Every lab by subject. Lab 1 has a package of its own, and stands first. */
-export async function subjects(server?: ViteDevServer): Promise<readonly Subject[]> {
-  return (await catalogue(server)).map(({ name, labs }, i) => ({
+/** Every lab on the site by subject. */
+export const subjects = async (server?: ViteDevServer): Promise<readonly Subject[]> =>
+  subjectsOf((await catalogue(server)).categories);
+/** Lab 1 has a package of its own, and stands first. */
+export function subjectsOf(categories: readonly Category[]): readonly Subject[] {
+  return categories.map(({ name, labs }, i) => ({
     name,
     cards: [
       ...(i === 0 ? [CHARGED_PARTICLE] : []),
@@ -37,20 +43,24 @@ export async function subjects(server?: ViteDevServer): Promise<readonly Subject
 }
 
 /** Every page has its words and a picture before any script loads, so it is an HTML file of its own. These are written here. */
-const pagesOf = (categories: readonly Category[]) =>
-  new Map(
-    categories
+export const pagesOf = ({ categories, resting }: OnSite): ReadonlyMap<string, () => string> =>
+  new Map([
+    ...categories
       .flatMap(({ labs }) => labs)
-      .flatMap((lab) => [
+      .flatMap((lab): [string, () => string][] => [
         [addressOf(lab.id), () => page(lab, 'idea')],
         [addressOf(lab.id) + REAL_WORLD, () => page(lab, 'world')],
       ]),
-  );
-const PAGES = pagesOf(CATEGORIES);
+    ...resting.flatMap((id): [string, () => string][] => [
+      [addressOf(id), restingPage],
+      [addressOf(id) + REAL_WORLD, restingPage],
+    ]),
+  ]);
+const PAGES = pagesOf(onSite());
 /** As if they were files. The build names its output after them. */
 export const LAB_PAGES: readonly string[] = [...PAGES.keys()].map((url) => path.join(ROOT, url, 'index.html'));
 
-/** Makes the two pages of every lab in the collection. */
+/** Makes the two pages of every lab in the collection, and those that old links to resting labs lead to. */
 export function labPages(): Plugin {
   const pageOf = (id: string) =>
     PAGES.get(`/${path.relative(ROOT, id).replaceAll('\\', '/')}`.replace(/index\.html$/, ''));
@@ -69,6 +79,29 @@ export function labPages(): Plugin {
       });
     },
   };
+}
+
+/** For old links to a lab that rests. Search engines leave it out, also when they may list the rest of the site one day. */
+function restingPage(): string {
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>This lab is resting | Nablara</title>
+    <!-- icon -->
+    <link rel="stylesheet" href="/src/labs.css" />
+  </head>
+  <body>
+    <main class="simple">
+      <h1>This lab is resting.</h1>
+      <p>It may come back.</p>
+      <a class="btn main" href="${ALL_LABS}">See all labs</a>
+    </main>
+  </body>
+</html>
+`;
 }
 
 /** The same frame as the running lab, so nothing moves when it takes over. */

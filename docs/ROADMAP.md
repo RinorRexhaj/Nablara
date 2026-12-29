@@ -43,7 +43,7 @@ one Blender-built coil stand. The real-world part uses Earth's magnetic field an
 
 ## Stage 2: Four labs that stress the shared kit
 
-**All four are built, and 50 more** ([LABS.md](LABS.md)). They came before Stage 1 passed its gate, because the owner asked
+**All four are built, and 50 more** ([LABS.md](LABS.md)). 22 of all these rest since 2026-12-29, the rainbow and the slingshot among them. They came before Stage 1 passed its gate, because the owner asked
 for them, so no learner and no Chromebook has tried any of them yet.
 
 | Lab | Class | What it proves |
@@ -55,7 +55,7 @@ for them, so no learner and no Chromebook has tried any of them yet.
 
 Each lab ships with its real-world part; the examples are in [PRODUCT.md](PRODUCT.md#the-first-five).
 
-None of the 55 labs uses Rapier. In `billiards` the rubbing on the cloth is the law that is taught, so it has its own solver.
+None of the labs uses Rapier, also none of those that rest. In `billiards` the rubbing on the cloth is the law that is taught, so it has its own solver.
 The Rapier adapter, loading it only when needed and the collider contract wait for the first lab that stacks things. All
 apparatus is drawn by code so far.
 

@@ -5,8 +5,8 @@ device.
 
 The name comes from nabla (∇), the operator physicists use to describe how a field changes through space.
 
-**Status: the opening page, the page of labs and 55 labs work.** Each starts from a question, such as "Why is the sky blue and
-the sunset red?" or "Can a singer really break a glass?". First you learn the idea, then you use it on something real. Nobody
+**Status: the opening page, the page of labs and 33 labs work.** Each starts from a question, such as "Why is the sky blue and
+the sunset red?" or "How can a boat sail against the wind?". First you learn the idea, then you use it on something real. Nobody
 outside the project has tried them yet.
 
 ## Where things are
@@ -25,7 +25,7 @@ outside the project has tried them yet.
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Stages, exit gates and open questions |
 | [packages/sim/](packages/sim/) | The physics: solver contract, fixed-step runner, solvers |
 | [labs/charged-particle/](labs/charged-particle/) | Lab 1: the rules, scenes and words of both parts |
-| [labs/collection/](labs/collection/) | The other 54 labs, and how to write one |
+| [labs/collection/](labs/collection/) | The other 32 labs, 22 more that rest for now, and how to write one |
 | [packages/lab/](packages/lab/) | What those labs share: how they run, their page, and what scenes are made with |
 | [packages/scene/](packages/scene/) | Shared 3D parts: views, paths, arrows |
 | [packages/controls/](packages/controls/) | The frame around every lab: sliders, buttons, colours |

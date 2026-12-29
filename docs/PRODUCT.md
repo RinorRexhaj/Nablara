@@ -96,14 +96,14 @@ shapes have no live solver yet, so they stay out of the first catalogue. See [PH
 
 ## The labs
 
-There are 55, under ten subjects: electricity and magnetism, motion and forces, flight with wind and water, light, waves and
-signals, heat and engines, atoms and chemistry, space, Earth and weather, and the body. On 2026-12-26 the owner asked for
-50 more than the five below, mostly physics. How they were chosen is in [LABS.md](LABS.md).
+There are 33 on the site, under seven subjects: electricity and magnetism, motion and forces, flight with wind and water, light,
+waves and signals, heat and engines, and space. 22 more rest for now, since 2026-12-29. With them come three more subjects: atoms
+and chemistry, Earth and weather, and the body. On 2026-12-26 the owner had asked for 50 more than the five below, mostly physics. How they were chosen is in [LABS.md](LABS.md).
 
 ### The first five
 
 The owner chose labs 3 and 4, and the real-world examples for labs 2 and 5. The rest is a working default. Gates are in
-[ROADMAP.md](ROADMAP.md).
+[ROADMAP.md](ROADMAP.md). **Labs 3 and 4 rest since 2026-12-29.**
 
 | # | Lab | Class | The idea | In the real world |
 | --- | --- | --- | --- | --- |
