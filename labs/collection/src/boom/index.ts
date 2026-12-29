@@ -117,10 +117,10 @@ export default lab({
         size: 1000,
       },
     ],
-    pace: 10,
+    pace: 20,
     stepTime: 2,
     again: 'Fly again',
-    ended: (s) => s.x > 42000 || s.boom > 15,
+    ended: (s) => s.x > 42000 || s.boom > 30,
     goals: [
       {
         text: 'Let the boom come more than 30 seconds after the jet',
@@ -142,7 +142,7 @@ export default lab({
           ? 'The sound of the jet runs ahead of it. The village can hear it coming.'
           : 'The jet has passed. There was a rumble, but no boom.';
       if (s.boom >= 0)
-        return `Boom! It came ${Math.round(s.delay)} seconds after the jet, which is ${Math.round(s.x / 1000)} km further on by now.`;
+        return `Boom! It came ${Math.round(s.delay)} seconds after the jet, which was ${Math.round(coneBehind(p) / 1000)} km further on by then.`;
       return s.x < 0
         ? 'The jet comes, and the village hears nothing at all.'
         : 'The jet is already past. It is still silent down there.';
@@ -182,7 +182,7 @@ export default lab({
       '= *how far behind* = *height* · √(*M*² − 1)',
       '*M* is the speed in speeds of sound.',
     ],
-    picture: { seconds: 6.6, set: { mach: 1.6 } },
+    picture: { seconds: 3.3, set: { mach: 1.6 } },
     scene: () => import('./world.ts'),
   }),
 });
