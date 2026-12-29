@@ -1,12 +1,53 @@
 import { StateSolver } from '../state.ts';
 
 const AIR = 1.2;
+const G = 9.81;
 /** A small boat with one sail: mass, kg, and sail, m². */
 export const DINGHY = { mass: 260, sail: 10 };
 /** How well a sail turns wind into push. A flat plate that stands square to the wind gets about 1.2; a full sail a bit more. */
 const CATCH = 1.6;
 /** The water holds the boat back: N for each (m/s)². Along, sideways with the keel down, and sideways without it. */
 export const WATER = { along: 18, keel: 1500, bare: 60 };
+
+/** The part of the wind that leans the boat over works this high above the middle of the keel, m. */
+const LEVER = 2.4;
+/** How strongly boat and crew push back when it leans, as a length, m: their weight moves that far to the side when it lies flat. */
+const STIFF = 1;
+/**
+ * How far the boat leans over, in radians, for a push to its side in N. There the wind turns it over as strongly as its weight and that
+ * of the crew turn it back. The course doesn't feel it.
+ */
+export const leanOf = (shove: number): number => Math.atan((shove * LEVER) / (DINGHY.mass * G * STIFF));
+/** How strongly the wind turns the boat over and its weight turns it back at a lean, Nm. */
+export const turning = (shove: number, lean: number): readonly [over: number, back: number] => [
+  shove * LEVER * Math.cos(lean),
+  DINGHY.mass * G * STIFF * Math.sin(lean),
+];
+
+/** How much stronger and weaker the wind gets at most, as a share. */
+export const GUST = 0.25;
+/** The same gusts come again after so many metres, to the side and along the wind. */
+export const GUSTS_AGAIN = 1760;
+/** Each kind: how many to a round across the wind and along it, and where it begins. All the first numbers are odd. */
+const LAYERS = [
+  [5, 3, 0.4],
+  [-7, 4, 2.3],
+  [9, 2, 5.1],
+  [-11, 5, 1.2],
+  [13, 7, 3.6],
+  [-3, 6, 4.4],
+] as const;
+/**
+ * How strong the air is at a place, from −1 to 1. The wind carries it along unchanged. Half a round to the side every kind is turned
+ * upside down, because its number is odd. So each strong place has a weak twin, and the mean over all places is exactly zero.
+ */
+export function gustAt(x: number, y: number): number {
+  let sum = 0;
+  for (const [across, along, from] of LAYERS)
+    sum += Math.sin((2 * Math.PI * (across * x + along * y)) / GUSTS_AGAIN + from);
+  // The top is a bit flatter than that of a sum of waves, so that there are clear patches.
+  return Math.sin((Math.PI / 2) * Math.max(-1, Math.min(1, sum / 3)));
+}
 
 export type SailParams = {
   /** Where the bow points, in radians: 0 is straight into the wind, and positive turns it to the right. */
@@ -17,6 +58,8 @@ export type SailParams = {
   keel: number;
   /** m/s. */
   wind: number;
+  /** 1 with gusts, 0 for a wind that is the same everywhere. */
+  gusts: number;
 };
 export type SailState = {
   /** x is to the right, and y straight into the wind, m. */
@@ -34,6 +77,9 @@ export type SailState = {
   /** The wind as the boat feels it, m/s: along the boat and to its right. */
   feltAhead: number;
   feltAside: number;
+  /** The wind over the water where the boat is, m/s, and how far it has carried its gusts, m. */
+  wind: number;
+  carried: number;
   /** How many times the bow went through the wind. */
   tacks: number;
   /** 1 once it is at the buoy. */
@@ -58,7 +104,7 @@ export class SailSolver extends StateSolver<SailParams, SailState> {
     this.quick = quick;
   }
 
-  protected begin({ heading, sail }: SailParams): SailState {
+  protected begin({ heading, sail, wind, gusts }: SailParams): SailState {
     return {
       x: 0,
       y: 0,
@@ -70,6 +116,8 @@ export class SailSolver extends StateSolver<SailParams, SailState> {
       shove: 0,
       feltAhead: 0,
       feltAside: 0,
+      wind: gusts ? wind * (1 + GUST * gustAt(0, 0)) : wind,
+      carried: 0,
       tacks: 0,
       there: 0,
     };
@@ -87,8 +135,10 @@ export class SailSolver extends StateSolver<SailParams, SailState> {
     const [sin, cos] = [Math.sin(s.heading), Math.cos(s.heading)];
 
     // The wind comes from straight ahead when the heading is 0. On board it also has the boat's own speed in it.
-    s.feltAhead = -p.wind * cos - s.ahead;
-    s.feltAside = p.wind * sin - s.aside;
+    s.carried += p.wind * dt;
+    s.wind = p.gusts ? p.wind * (1 + GUST * gustAt(s.x, s.y + s.carried)) : p.wind;
+    s.feltAhead = -s.wind * cos - s.ahead;
+    s.feltAside = s.wind * sin - s.aside;
     // The felt wind blows the sail out to the far side, as far as the rope lets it.
     const free = Math.atan2(s.feltAside, -s.feltAhead);
     const out = Math.min(p.sail, Math.abs(free));
