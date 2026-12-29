@@ -6,8 +6,9 @@ How the 54 labs that followed lab 1 were chosen, and which ones could come next.
 **The owner asked for 50 more labs, mostly physics, with some astronomy and chemistry.** 166 questions were compared on
 2026-12-26. The four labs already planned were built too, so they don't count toward the 50.
 
-**All 54 work.** The page of labs shows them under ten subjects, in the order of
-[`catalogue.ts`](../labs/collection/src/catalogue.ts). Nobody without a physics background has tried them yet.
+**All 54 work, and 22 of them rest since 2026-12-29.** The owner asked for that ([DECISIONS.md](DECISIONS.md)). The page of labs
+shows the other 32 and lab 1 under seven subjects, in the order of [`catalogue.ts`](../labs/collection/src/catalogue.ts). The list
+`ARCHIVED` there says which ones rest. They still count as chosen below. Nobody without a physics background has tried them yet.
 
 ## How they were ranked
 

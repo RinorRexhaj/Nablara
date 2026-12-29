@@ -93,7 +93,7 @@ Three rules keep these honest:
 ## Every lab, without a browser
 
 [`labs/collection/test`](../labs/collection/test/) plays each part of each lab in the catalogue. A new lab is tested as soon
-as it is in the list.
+as it is in the list, and labs that rest go on being tested.
 
 - No view opens closer to its middle, or further from it, than one can zoom there. Otherwise the scene jumps when it is first turned.
   The electric car's limit lies outside its body.
@@ -125,6 +125,24 @@ as it is in the list.
 
 - No city shines where the sun is up, for four suns and three turns of Earth. Without its pictures, or when they never arrive, Earth is drawn from
   its outlines. A single town counts, also at the edge of a piece. Close to the eclipse, the camera never stands inside Earth.
+
+## The labs that rest
+
+22 labs rest since 2026-12-29 ([DECISIONS.md](DECISIONS.md)). So that they don't rot:
+
+- **On every change** `pnpm test` plays them like all others, and their solvers and scenes have to pass the type check.
+- **Their scenes in a browser** are looked at only with a switch, which builds the site with every lab. Do it before a merge that
+  touches something shared, and before each release. It isn't part of the run on GitHub.
+
+```powershell
+$env:NABLARA_ARCHIVED = '1'; pnpm test:browser; Remove-Item Env:NABLARA_ARCHIVED
+```
+
+In Bash: `NABLARA_ARCHIVED=1 pnpm test:browser`. Afterwards run `pnpm build` once, or `dist` still holds all of them.
+
+Without the switch, [resting.spec.ts](../apps/web/tests/resting.spec.ts) checks that no page of the site, no script and no list for
+the search leads to a resting lab, and that both old addresses of each say so, also without JavaScript.
+[resting.test.ts](../tools/resting.test.ts) takes a name out of the list and finds that lab everywhere again.
 
 ## Visual gates
 
@@ -172,7 +190,7 @@ These run on the built site. Any console error also fails a test.
 - The picture is as sharp as the screen, up to the cap of 1.5, also after the window moves to another screen. The test
   browser has three screens for this. The same is tested in lab 1.
 - The line moves by arrow keys, by a press and by a drag. The explanation opens and closes from the keyboard.
-- Every lab in the list has a card in its subject, with both pictures. The whole card is a link, no words run out of it, and
+- Every lab on the site has a card in its subject, with both pictures. The whole card is a link, no words run out of it, and
   links lead to the subjects.
 - The search leaves the cards that fit, and the field stays in view above them. When nothing fits, a subject brings all cards back.
   Enter goes to the best card, and Back finds what was typed.

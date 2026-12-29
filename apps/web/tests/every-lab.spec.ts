@@ -1,8 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { CATEGORIES } from '@nablara/labs/catalogue';
+import { onSite } from '../on-site.ts';
 import { accessibilityProblems, button, cutOff, expect, type Page, test } from './setup.ts';
 
-/** What every lab in the catalogue has to do in a real browser. How each one plays is tested without one, in labs/collection. */
+/**
+ * What every lab on the site has to do in a real browser. Those that rest are looked at with NABLARA_ARCHIVED=1. How each one
+ * plays, also those that rest, is tested without a browser, in labs/collection.
+ */
 
 const ONLY_THE_SCENE = readFileSync('tests/only-the-scene.css', 'utf8');
 
@@ -119,7 +122,7 @@ async function check(page: Page, title: string) {
   await expect(slider, title).toHaveValue(start);
 }
 
-for (const { name, labs } of CATEGORIES)
+for (const { name, labs } of onSite().categories)
   test.describe(name, () => {
     for (const { id, question, idea, world } of labs)
       test(`${id}: ${question}`, async ({ page }) => {

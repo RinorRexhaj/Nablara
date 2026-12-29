@@ -1,9 +1,10 @@
-import { CATEGORIES } from '@nablara/labs/catalogue';
+import { onSite } from '../on-site.ts';
 import { accessibilityProblems, button, cutOff, expect, fits, type Page, SIZES, test } from './setup.ts';
 
 const LABS = '/labs/';
 const LAB = '/labs/charged-particle/';
 /** Lab 1 has a package of its own and comes on top of the catalogue. */
+const { categories: CATEGORIES } = onSite();
 const HOW_MANY = CATEGORIES.reduce((sum, { labs }) => sum + labs.length, 1);
 
 const PHONE = { width: 375, height: 812 };
@@ -29,8 +30,8 @@ test.describe('the page of labs', () => {
       test(`links lead to the subjects, at ${size.width} × ${size.height}`, async ({ page }) => {
         await page.setViewportSize(size);
         await page.goto(LABS);
-        await page.getByRole('navigation', { name: links }).getByRole('link', { name: 'Earth and weather' }).click();
-        await expect(page.getByRole('heading', { name: 'Earth and weather' })).toBeInViewport();
+        await page.getByRole('navigation', { name: links }).getByRole('link', { name: 'Space' }).click();
+        await expect(page.getByRole('heading', { name: 'Space', exact: true })).toBeInViewport();
         await expect(page.getByRole('searchbox')).toBeHidden(); // it would do nothing
       });
   });
@@ -83,16 +84,16 @@ test.describe('the search on the page of labs', () => {
       await page.setViewportSize(viewport);
       await page.goto(LABS);
       // Find leads to the field from anywhere on the page.
-      await page.getByRole('heading', { name: 'The body', exact: true }).scrollIntoViewIfNeeded();
+      await page.getByRole('heading', { name: 'Space', exact: true }).scrollIntoViewIfNeeded();
       if (viewport === PHONE) await button(page, 'Menu').click();
       await button(page, 'Find').click();
       await expect(field(page)).toBeFocused();
       await expect(field(page)).toBeInViewport({ ratio: 1 });
       await expect(page.locator('.side:popover-open')).toHaveCount(0);
 
-      await page.keyboard.type('moon');
-      await expect(cards(page)).toHaveCount(3);
-      await expect(status(page)).toHaveText('3 labs');
+      await page.keyboard.type('day');
+      await expect(cards(page)).toHaveCount(2);
+      await expect(status(page)).toHaveText('2 labs');
       await expect(page.locator('#main h2:visible')).toHaveText(['Space']);
       expect(await cutOff(page)).toEqual({ sideways: 0, cut: [] });
       expect(await accessibilityProblems(page)).toEqual([]);
@@ -128,8 +129,8 @@ test.describe('the search on the page of labs', () => {
       await page.goto(LABS);
       await button(page, 'Menu').click();
       await button(page, 'Find').click();
-      await page.keyboard.type('moon');
-      await expect(cards(page)).toHaveCount(3);
+      await page.keyboard.type('day');
+      await expect(cards(page)).toHaveCount(2);
       const top = () => field(page).evaluate((field) => field.getBoundingClientRect().top);
       await expect.poll(top).toBeLessThan(90);
       await expect(field(page)).toBeInViewport({ ratio: 1 });
@@ -164,11 +165,11 @@ test.describe('the search on the page of labs', () => {
     await expect(strip(page).getByRole('link', { name: 'All labs' })).toHaveAttribute('aria-current', 'page');
     await expect(marked).toHaveCount(0);
     await page
-      .getByRole('heading', { name: 'Space', exact: true })
+      .getByRole('heading', { name: 'Light', exact: true })
       .evaluate((name) => name.scrollIntoView({ behavior: 'instant' }));
-    await expect(marked).toHaveAccessibleName('Space');
+    await expect(marked).toHaveAccessibleName('Light');
     await page.locator('#main').evaluate((main) => main.scrollTo({ top: main.scrollHeight, behavior: 'instant' }));
-    await expect(marked).toHaveAccessibleName('The body');
+    await expect(marked).toHaveAccessibleName(CATEGORIES.at(-1)?.name ?? '');
   });
 });
 
@@ -186,8 +187,8 @@ test.describe('the sidebar', () => {
         if (viewport === PHONE) await button(page, 'Menu').click();
         await expect(button(page, 'Find')).toBeHidden(); // it would do nothing
         await button(page, 'Space').click();
-        await strip(page).getByRole('link', { name: 'Gravity slingshot' }).click();
-        await expect(page).toHaveURL('/labs/slingshot/');
+        await strip(page).getByRole('link', { name: 'Black holes' }).click();
+        await expect(page).toHaveURL('/labs/blackhole/');
       });
   });
 
@@ -210,7 +211,7 @@ test.describe('the sidebar', () => {
     await expect(space).toHaveAttribute('aria-current', 'true');
     await space.press('Enter');
     const here = column(page, 'Space').getByRole('link', { name: 'Colliding galaxies' });
-    await expect(here).toBeInViewport({ ratio: 1 }); // the last of ten
+    await expect(here).toBeInViewport({ ratio: 1 }); // the last one
     await expect(here).toHaveAttribute('aria-current', 'page');
     expect(await stage.boundingBox()).toEqual(before);
     expect(await cutOff(page)).toEqual({ sideways: 0, cut: [] });
@@ -219,8 +220,8 @@ test.describe('the sidebar', () => {
     await expect(here).toBeHidden();
     await expect(space).toBeFocused();
     await button(page, 'Light').click();
-    await column(page, 'Light').getByRole('link', { name: 'Rainbow' }).click();
-    await expect(page).toHaveURL('/labs/rainbow/');
+    await column(page, 'Light').getByRole('link', { name: 'Blue sky' }).click();
+    await expect(page).toHaveURL('/labs/bluesky/');
   });
 
   test('small screens: the menu shows the subjects, with the labs of this one beside them', async ({ page }) => {
@@ -229,11 +230,11 @@ test.describe('the sidebar', () => {
     await button(page, 'Menu').click();
     const menu = strip(page);
     await expect(menu.getByRole('link', { name: 'Charged particle' })).toBeVisible();
-    await expect(menu.getByRole('link', { name: 'Gravity slingshot' })).toBeHidden();
+    await expect(menu.getByRole('link', { name: 'Black holes' })).toBeHidden();
     expect(await cutOff(page)).toEqual({ sideways: 0, cut: [] });
     expect(await accessibilityProblems(page)).toEqual([]);
     await button(page, 'Space').click();
-    await expect(menu.getByRole('link', { name: 'Gravity slingshot' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Black holes' })).toBeVisible();
     await expect(menu.getByRole('link', { name: 'Charged particle' })).toBeHidden();
     await button(page, 'Close menu').click();
     await expect(menu).toBeHidden();
@@ -266,9 +267,9 @@ test.describe('the sidebar', () => {
       await expect(find(page)).toBeFocused();
       await expect(results(page)).toHaveCount(HOW_MANY);
       expect(await accessibilityProblems(page)).toEqual([]);
-      await page.keyboard.type('moon');
-      await expect(results(page)).toHaveCount(3);
-      await expect(page.locator('#find').getByRole('status')).toHaveText('3 labs');
+      await page.keyboard.type('day');
+      await expect(results(page)).toHaveCount(2);
+      await expect(page.locator('#find').getByRole('status')).toHaveText('2 labs');
       await expect(results(page).first()).toBeInViewport({ ratio: 1 }); // the list was scrolled to this lab before
       expect(await cutOff(page)).toEqual({ sideways: 0, cut: [] });
       await page.keyboard.press('ArrowDown');
@@ -294,7 +295,7 @@ test.describe('the sidebar', () => {
     });
 
     test('it finds the same labs as the page of labs', async ({ page }) => {
-      const words = ['moon', 'car', 'water', 'light', 'magnets', 'phone', 'sound', 'plane', 'heat', 'bay', 'Jupiter'];
+      const words = ['moon', 'car', 'water', 'light', 'magnets', 'phone', 'sound', 'plane', 'heat', 'bay', 'Andromeda'];
       const found: Record<string, string[]>[] = [];
       for (const [path, links] of [
         [LABS, '.card:visible a'],
@@ -313,7 +314,10 @@ test.describe('the sidebar', () => {
         found.push(here);
       }
       expect(found[1]).toEqual(found[0]);
-      expect(found[0]?.moon).toHaveLength(3);
+      const ids = CATEGORIES.flatMap(({ labs }) => labs).map(({ id }) => id);
+      const moon = ids.filter((id) => ['phases', 'eclipse', 'tides'].includes(id)); // of these, the ones that don't rest
+      expect(found[0]?.moon).toEqual(moon.map((id) => `/labs/${id}/`));
+      expect(found[0]?.Andromeda).toEqual(['/labs/galaxies/']);
     });
   });
 });

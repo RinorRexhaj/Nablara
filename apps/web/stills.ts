@@ -1,12 +1,13 @@
-import { CATEGORIES } from '@nablara/labs/catalogue';
 import { chromium, type Page } from '@playwright/test';
 import { preview } from 'vite';
+import { onSite } from './on-site.ts';
 import { EARTH_IN_PICTURE, TAKEN_FROM } from './src/card-picture.ts';
 
 /**
  * Takes the site's pictures from the real scenes, so they show what the learner will get.
  * After changing how a scene looks, run `pnpm build`, then `pnpm --filter @nablara/web stills` for all pictures, or for
- * some of them: `pnpm --filter @nablara/web stills rainbow tides`. The opening page's picture is called `opening`.
+ * some of them: `pnpm --filter @nablara/web stills bluesky tides`. The opening page's picture is called `opening`.
+ * For labs that rest, set NABLARA_ARCHIVED=1 for both commands.
  */
 const asked = process.argv.slice(2);
 const wanted = (id: string) => asked.length === 0 || asked.includes(id);
@@ -125,7 +126,7 @@ async function forCard(path: string, name: string, [right, down, size]: readonly
 const jobs: (() => Promise<void>)[] = [];
 if (wanted('charged-particle')) jobs.push(labOne);
 if (wanted('opening')) jobs.push(openingPage);
-for (const { id, idea, world } of CATEGORIES.flatMap(({ labs }) => labs))
+for (const { id, idea, world } of onSite().categories.flatMap(({ labs }) => labs))
   if (wanted(id))
     for (const [path, start, card, part] of [
       [`labs/${id}/`, `${id}-start`, `${id}-idea`, idea],

@@ -80,7 +80,7 @@ This is part of done, not a later pass.
 - **Each colour has one job in every lab.** Steel blue is a field, and whatever is carried along by a flow. Pink with + is
   positive. Teal with − is negative. Orange is a push. Ink on the bench, or white in the dark, is the direction of travel.
   Red is hot, or too much.
-- **Two or three things of the same kind**, such as the stars in `threebody`, may use pink, steel blue and teal to be told
+- **Two or three things of the same kind**, such as the stars in `threebody` (which rests), may use pink, steel blue and teal to be told
   apart. Nothing in that lab has a charge.
 - **Real light has its real colour**, and so do a few things that people know by theirs, such as blood. The colour of a
   wavelength comes from [`colour.ts`](../packages/sim/src/colour.ts).
@@ -134,7 +134,7 @@ This is part of done, not a later pass.
   stand above the buttons. The scene also says how much time is slowed down at that moment, or that it isn't.
 - **Moving things stay inside the scene.** Where a particle starts near an edge, the scene leaves room there for its arrows.
 - **Left sidebar: where am I?** A strip with an icon and a word for each place, chosen by the owner from four prototypes: the way
-  home, Find, all labs, and the ten subjects. It looks the same on every page, and the place where you are is marked.
+  home, Find, all labs, and the subjects. A subject without a lab isn't there, so today there are seven. It looks the same on every page, and the place where you are is marked.
   - **In a lab a subject opens a column** with its labs and their questions. The column lies over the scene, so the scene never
     changes its size. Escape, the cross or a press beside it closes it.
   - **On the page of labs a subject leads down to its cards**, and the strip marks the subject in view.
@@ -159,7 +159,7 @@ This is part of done, not a later pass.
 - **A goal means what its words say.** Anything that looks like it counts, and a near miss gets a hint on what to change.
 - **The first sentence says what the learner is looking at**, before it asks for anything.
 - **Never a dead end.** What isn't built yet is plain text that says so, or isn't shown at all. Today every lab in the list
-  works.
+  works. An old link to a lab that rests leads to a short page: "This lab is resting. It may come back." Its button leads to all labs.
 - **The way in**, chosen by the owner: opening page, page of labs, lab. A lab has no start screen of its own.
 - **Opening page:** a live scene that runs by itself, with a pause button. For people who turn motion off it waits, paused.
   The words and the button never wait for the 3D.

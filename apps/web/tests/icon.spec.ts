@@ -12,7 +12,7 @@ test('every page has the icon for the tab', async ({ request }) => {
     expect(answer.headers()['content-type'], file).toContain(kind);
   }
   const labs = [CHARGED_PARTICLE, ...CATEGORIES.flatMap(({ labs }) => labs)].map(({ id }) => addressOf(id));
-  expect(labs.length).toBeGreaterThan(50);
+  expect(labs.length).toBeGreaterThan(50); // also the addresses of labs that rest
   for (const page of ['/', '/labs/', ...labs.flatMap((lab) => [lab, lab + REAL_WORLD])]) {
     const html = await (await request.get(page)).text();
     expect(html, page).toContain('<title>');
