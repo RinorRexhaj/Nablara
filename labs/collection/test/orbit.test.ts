@@ -15,6 +15,13 @@ test('the words about one push and one brake say what the physics does', () => {
     const lifted = key === 'faster' ? high - STATION : STATION - low;
     assert.ok(Math.abs(lifted / 1000 - 70) < 3, `${key}: ${lifted}`);
   }
+  // Two pushes and a brake at different places are not one push.
+  const lab = model(orbit.world);
+  for (const key of ['faster', 'slower', 'faster']) {
+    change(lab, { [key]: 1 });
+    run(lab, 2);
+  }
+  assert.doesNotMatch(lab.getStatus().words, /70 km/);
   assert.equal(PUSH, 20);
 });
 

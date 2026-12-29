@@ -391,7 +391,7 @@ The bottle is only in the real world. The solver stays as it is, and the simpler
 
 The Earth's size isn't changed, and the effect isn't drawn larger than it is.
 
-**Budget:** 466 KB → 550 KB; 13 → 30 calls; 18,280 → 40,000 triangles; 16 MB of pictures. **Measured:** 85 KB more than before, so about 551 KB; 22 calls and 28,300 triangles.
+**Budget:** 466 KB → 550 KB; 13 → 30 calls; 18,280 → 40,000 triangles; 16 MB of pictures. **Measured:** 85 KB more than before, so about 551 KB; 22 calls, 28,300 triangles and 22 MB of pictures.
 
 ### `fibre`: the ocean cable
 

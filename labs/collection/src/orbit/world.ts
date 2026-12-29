@@ -85,7 +85,9 @@ export const world =
     const [low, high] = marks as [(typeof marks)[0], (typeof marks)[0]];
 
     /** What the engine did last: from when, which way, and how often in a row. */
-    let burst = { from: Number.NEGATIVE_INFINITY, way: 1, times: 0, turns: false };
+    let burst = { from: Number.NEGATIVE_INFINITY, way: 1, times: 0 };
+    /** Which way its nose points, 1 for ahead, and since when. */
+    let facing = { way: 1, from: Number.NEGATIVE_INFINITY };
     let pressed = 0;
     let way: Way;
     let burning = false;
@@ -153,8 +155,9 @@ export const world =
     const [mount, frame] = [new Matrix4(), new Matrix4()];
     return {
       begin(s) {
-        burst = { from: Number.NEGATIVE_INFINITY, way: 1, times: 0, turns: false };
+        burst = { from: Number.NEGATIVE_INFINITY, way: 1, times: 0 };
         pressed = s.faster - s.slower;
+        facing = { way: 1, from: Number.NEGATIVE_INFINITY };
         old = null;
         show(s);
         dash();
@@ -169,8 +172,8 @@ export const world =
           from: time,
           way: direction,
           times: (again ? burst.times : 0) + Math.abs(now - pressed),
-          turns: !again && direction !== burst.way,
         };
+        if (direction !== facing.way) facing = { way: direction, from: time };
         pressed = now;
         kit.names.rename(words, `${direction > 0 ? '+' : '−'}${burst.times * PUSH} m/s`);
         show(s);
@@ -203,16 +206,17 @@ export const world =
         station.scale.setScalar(long);
 
         const since = time - burst.from;
-        const turned = burst.turns ? Math.min(1, since / TURN) : 1;
+        const turned = Math.min(1, (time - facing.from) / TURN);
         const eased = turned * turned * (3 - 2 * turned);
-        // To brake, it flies with its engine in front.
-        const round = Math.PI * (burst.way < 0 ? eased : burst.turns ? 1 - eased : 0);
+        // To brake, it flies with its engine in front. It always starts with its nose in front.
+        const still = facing.from === Number.NEGATIVE_INFINITY;
+        const round = Math.PI * (facing.way < 0 ? eased : still ? 0 : 1 - eased);
         capsule.position.set(x, y, 0);
         const hidden = !near && behindEarth(here.copy(capsule.position).applyMatrix4(plane.matrixWorld), kit.camera);
         hide(hidden);
         capsule.rotation.z = Math.atan2(v, u) - Math.PI / 2 + round;
         capsule.scale.setScalar(unit);
-        const flame = since - (burst.turns ? TURN : 0);
+        const flame = time - Math.max(burst.from, facing.from + TURN);
         const lit = !s.down && flame >= 0 && flame < FLAME;
         burn(lit ? Math.min(1, flame / 60 + 0.4, (FLAME - flame) / 150) : 0);
         burning = !s.down && since < WORDS;

@@ -151,9 +151,9 @@ export default lab({
         return 'It has reached the air, 100 km up. From here the air slows it down, and parachutes do the rest.';
       const changed = s.faster - s.slower;
       if (s.low < AIR) return 'It still goes round, but its way now dips into the air. It is coming home.';
-      if (changed === 1)
+      if (s.faster === 1 && !s.slower)
         return 'One push lifts the other side by about 70 km. Next to Earth, the change is really this small.';
-      if (changed === -1)
+      if (s.slower === 1 && !s.faster)
         return 'One brake lowers the other side by about 70 km. Next to Earth, the change is really this small.';
       if (changed > 0) return 'It goes faster here, so it climbs, and it is slowest at the top of its way.';
       if (changed < 0)
@@ -196,7 +196,7 @@ export default lab({
       'The station falls toward Earth all the time, and so do the people in it. That is why they float: they and the floor fall together. Earth’s pull up there is still almost 90% of what it is on the ground.',
       '= *a* = *GM* / *r*^2^',
     ],
-    picture: { seconds: 0.7, set: { faster: 1 }, frame: [0, -0.1, 1] },
+    picture: { seconds: 1.05, set: { faster: 1 } },
     scene: async () => {
       const [{ world }, station] = await Promise.all([
         withEarth(import('./world.ts')),
