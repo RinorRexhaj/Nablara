@@ -174,6 +174,9 @@ that holds a wheel, and a wheel. It has 16,020 triangles in 152 KB (**measured**
   ([`station.ts`](../labs/collection/src/gyroscope/station.ts)).
 - **The housing has the same numbers in the script and in [`wheels.ts`](../labs/collection/src/gyroscope/wheels.ts).** A test compares them.
 - **Rebuild it** like the car, with `small`.
+- **`light.glb` is the one for `orbit`,** which is seen from further away: 4,306 triangles in 59 KB (**measured**). The same script makes it with `light` as its last
+  word: whole, without housing and wheels, with fewer sides and no small parts. Both use [`shared/station.ts`](../labs/collection/src/shared/station.ts). After a change to the script,
+  build both, and check that the other one is still the same.
 - **Trap:** a corner that lies inside a hinge sees no sky, and made whole plates dark. So each corner looks out from a little nearer to the middle of its face.
 
 ## Trees and land

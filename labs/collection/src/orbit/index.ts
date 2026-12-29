@@ -196,7 +196,7 @@ export default lab({
       'The station falls toward Earth all the time, and so do the people in it. That is why they float: they and the floor fall together. Earth’s pull up there is still almost 90% of what it is on the ground.',
       '= *a* = *GM* / *r*^2^',
     ],
-    picture: { seconds: 0.7, set: { faster: 1 } },
+    picture: { seconds: 0.7, set: { faster: 1 }, frame: [0, -0.1, 1] },
     scene: async () => {
       const [{ world }, station] = await Promise.all([
         withEarth(import('./world.ts')),

@@ -105,7 +105,7 @@ export default lab({
       '= *lit part* = (1 − cos(*angle*)) / 2',
       'From new moon to new moon it takes 29.5 days.',
     ],
-    picture: { seconds: 0, set: { age: 10 } },
+    picture: { seconds: 0, set: { age: 10 }, frame: [0.2, 0, 1] },
     scene: () => import('./idea.ts'),
   }),
   world: part({
