@@ -40,6 +40,7 @@ test.describe('with the scene standing still', () => {
     { what: 'the compass above Earth', path: 'compass/real-world/', at: [0.7, 0.18], by: [60, 250], changes: [0] },
     { what: 'a magnet of the motor', path: 'motor/', at: [0.64, 0.52], by: [90, 0], changes: [2] },
     { what: 'the charged ball', path: 'plane/', at: [0.735, 0.49], by: [-60, 0], changes: [1] },
+    { what: 'the Moon', path: 'phases/', at: [0.235, 0.645], by: [120, 60], changes: [0] },
   ] as const)
     test(`${what} can be taken, and the scene turns only beside it`, async ({ page }) => {
       await page.goto(`/labs/${path}`);

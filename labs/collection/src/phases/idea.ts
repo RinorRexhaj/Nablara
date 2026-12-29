@@ -1,25 +1,34 @@
 import { earth } from '@nablara/lab/earth';
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { PhaseParams, PhaseState } from '@nablara/sim/moon';
-import { CircleGeometry, Color, CylinderGeometry, Group, Mesh, MeshBasicMaterial, SphereGeometry } from 'three';
+import {
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  Group,
+  type Material,
+  Mesh,
+  MeshBasicMaterial,
+  SphereGeometry,
+  Vector3,
+} from 'three';
 import { MoonFace } from '../shared/moon-face.ts';
+import { BOARD, boardAt, daysAt, EARTH, MOON, moonAt, NAME, ROUND, SHADOW, WAY } from './layout.ts';
 
-const X = -0.75;
-const [WAY, EARTH, MOON] = [1.3, 0.36, 0.19];
-const BOARD = { x: 2.05, y: 0.35, z: -0.1, size: 0.86 };
+const FULL = Math.PI;
+/** About half the width of a name, px. */
+const HALF = 32;
 
 const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
-  kit.bench(-0.5, 3, 1.8, 0.4);
+  kit.bench(-0.5, 2.4, 1.8, 0.4);
   const gold = new Color('#e8a21c');
   const rays = kit.moving(24, 'ink');
   for (const z of [-1.4, -0.95, -0.5, 0, 0.5, 0.95, 1.4]) {
-    rays.line(-3.1, 0, z, -2.45, 0, z, gold);
-    for (const side of [-1, 1]) rays.line(-2.45, 0, z, -2.55, 0, z + side * 0.055, gold);
+    rays.line(-2.35, 0, z, -1.7, 0, z, gold);
+    for (const side of [-1, 1]) rays.line(-1.7, 0, z, -1.8, 0, z + side * 0.055, gold);
   }
   rays.show();
-  const globe = earth(kit, { sun: null });
-  globe.scale.setScalar(EARTH);
-  globe.position.x = X;
+  earth(kit, { sun: null }).scale.setScalar(EARTH);
   const night = (radius: number) => {
     // The half that faces right, away from the Sun.
     const shape = new SphereGeometry(radius, 48, 28, 0, Math.PI).rotateY(Math.PI / 2);
@@ -30,44 +39,94 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
       ),
     );
   };
-  night(EARTH * 1.015).position.x = X;
+  night(EARTH * 1.015);
   const moon = kit.ball(MOON, new Color('#f6f7f2'), { detail: 40 });
   const dark = night(MOON * 1.01);
   dark.material.opacity = 0.9;
-  const turns = Array.from({ length: 97 }, (_, i) => (i * 2 * Math.PI) / 96);
+  // The Moon's way: thin on the side of the Sun, and thick over the night side of Earth.
   kit.lines(
-    turns
-      .slice(1)
-      .flatMap((b, i) => [turns[i] ?? 0, b].map((t) => [X - WAY * Math.cos(t), 0, WAY * Math.sin(t)] as const)),
+    ROUND.slice(1).flatMap((to, i) => [ROUND[i] ?? to, to]),
     'shade',
   );
+  const thick = Array.from({ length: 49 }, (_, i) => moonAt(FULL / 2 + (i * Math.PI) / 48));
+  kit.curve(48, 'ink', 3).through(thick.flat());
+  const names = [
+    { angle: 0, text: 'New moon' },
+    { angle: FULL, text: 'Full moon' },
+    { angle: 1.25 * FULL, text: 'Night side' },
+  ].map(({ angle, text }) => ({
+    at: new Vector3(...moonAt(angle)),
+    inside: angle % FULL === 0,
+    label: kit.label(text, [0, 0, 0]),
+  }));
+  const hidden = new Set<Vector3>();
+  kit.names.isHidden = (at) => hidden.has(at);
+  for (const angle of [0, FULL]) kit.ball(0.045, 'ink', { lit: false, detail: 16 }).position.set(...moonAt(angle));
+
   // Earth's shadow gets narrower only very slowly.
   const shadow = new Mesh(
-    new CylinderGeometry(EARTH * 0.93, EARTH, 2.05, 40, 1, true).rotateZ(-Math.PI / 2).translate(X + 1.025, 0, 0),
+    new CylinderGeometry(EARTH * 0.93, EARTH, SHADOW, 40, 1, true).rotateZ(-Math.PI / 2).translate(SHADOW / 2, 0, 0),
     new MeshBasicMaterial({ color: kit.color('ink'), transparent: true, opacity: 0.3, depthWrite: false }),
   );
   kit.add(shadow);
   const sight = kit.moving(40, 'field');
-  // The view from Earth, on a dark board that always faces you.
+  // The view from Earth, on a dark board. It always faces you and stands to the right of the rest, from wherever you look. So
+  // neither the Moon nor the shadow ever comes near it.
   const board = kit.add(new Group());
-  board.position.set(BOARD.x, BOARD.y, BOARD.z);
   const face = new MoonFace(kit, 0.62);
   face.position.z = 0.02;
   board.add(new Mesh(new CircleGeometry(BOARD.size, 64), new MeshBasicMaterial({ color: kit.color('ink') })), face);
-  kit.label('From Earth', [BOARD.x, BOARD.y + BOARD.size + 0.34, BOARD.z]);
+  board.traverse((part) => {
+    // Nothing is drawn over it, not even the lines of the floor.
+    const { material } = part as { material?: Material };
+    if (!material) return;
+    Object.assign(material, { depthTest: false, transparent: true });
+    part.renderOrder = 5 + part.position.z;
+  });
+  const title = kit.label('From Earth', [0, 0, 0]);
+  const hand = kit.handle({
+    at: new Vector3(),
+    reach: MOON,
+    track: { path: ROUND },
+    set: (at) => ({ age: daysAt(at) }),
+  });
+  const [right, up, off] = [new Vector3(), new Vector3(), new Vector3()];
   return {
     draw(s, p) {
-      const [x, z] = [-Math.cos(s.angle), Math.sin(s.angle)];
-      moon.position.set(X + WAY * x, 0, WAY * z);
+      moon.position.set(...moonAt(s.angle));
       dark.position.copy(moon.position);
+      hand.at.copy(moon.position);
       shadow.visible = p.shadow === 1;
+      kit.camera.updateMatrixWorld();
+      right.setFromMatrixColumn(kit.camera.matrixWorld, 0);
+      up.setFromMatrixColumn(kit.camera.matrixWorld, 1);
+      boardAt(right, up, board.position);
       board.quaternion.copy(kit.camera.quaternion);
+      title.copy(board.position).addScaledVector(up, NAME);
+      hidden.clear();
+      const half = HALF * kit.pixel;
+      const room = 2 * half < WAY - MOON - EARTH - 0.1;
+      for (const { at, inside, label } of names) {
+        // Beside the way, between it and Earth. On a phone there is no room for that, so they stand above it.
+        if (inside && room)
+          label
+            .copy(at)
+            .multiplyScalar((WAY - MOON - 0.04 - half) / WAY)
+            .addScaledVector(up, 0.16);
+        else label.copy(at).addScaledVector(up, 0.32);
+        const [aside, above] = [right, up].map((way) => Math.abs(off.copy(label).sub(moon.position).dot(way)));
+        const [x, y] = [right, up].map((way) => label.dot(way));
+        const behind = off.copy(label).cross(right).dot(up) > 0 && Math.hypot(x ?? 0, y ?? 0) < EARTH + 0.1;
+        // The Moon passes where a name stands, and what is behind Earth has none.
+        if (behind || ((aside ?? 0) < MOON + half && (above ?? 0) < MOON + 0.07)) hidden.add(label);
+      }
       face.show(s.angle);
       sight.wipe();
       const [from, to] = [EARTH + 0.04, WAY - MOON - 0.04];
+      const [x, , z] = moon.position.toArray().map((v) => v / WAY) as [number, number, number];
       for (let i = 0; i < 9; i++) {
         const [a, b] = [from + ((to - from) * i) / 9, from + ((to - from) * (i + 0.55)) / 9];
-        sight.line(X + a * x, 0, a * z, X + b * x, 0, b * z);
+        sight.line(a * x, 0, a * z, b * x, 0, b * z);
       }
       sight.show();
     },

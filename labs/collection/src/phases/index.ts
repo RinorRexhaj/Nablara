@@ -28,7 +28,7 @@ export default lab({
   idea: part({
     title: 'Half of the Moon is always lit',
     intro:
-      'Move the Moon around Earth. The Sun always lights one half of it, but you see that half from different sides.',
+      'Take the Moon and lead it around Earth. The Sun always lights one half of it, but you see that half from different sides.',
     solver: () => new PhaseSolver(),
     start: { age: 4, shadow: 0 },
     controls: [
@@ -90,11 +90,12 @@ export default lab({
       { mark: 'area', color: 'shade', text: 'Earth’s shadow' },
     ],
     views: [
-      { name: '3D', from: [0, 0.95, 1.1], fit: [3.3, 1.85] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [3.3, 1.75], flat: true },
+      { name: '3D', from: [0, 0.95, 1.1], fit: [3.5, 1.85], aside: 0.95 },
+      { name: 'From above', from: [0, 1, 0.001], fit: [3.5, 1.75], aside: 0.95, flat: true },
     ],
+    nearest: 2.2,
     unseen:
-      'Sunlight comes from the left. The Moon circles Earth, and its left half is always lit. A picture on the right shows how it looks from Earth: a crescent, a half moon or a full moon.',
+      'Sunlight comes from the left. The Moon circles Earth, and its left half is always lit. The half of its way over the night side of Earth is drawn thicker, with the full moon in its middle. A picture on the right shows how it looks from Earth: a crescent, a half moon or a full moon.',
     simplified: [
       'The Moon is really 30 Earth widths away, and the Sun is 390 times as far as the Moon.',
       'You look from the northern half of Earth. In the south, the Moon stands on its head.',
