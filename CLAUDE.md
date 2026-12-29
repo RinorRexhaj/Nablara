@@ -7,9 +7,10 @@ Guidance for AI coding agents working in this repository. Read this first, then 
 **Nablara** presents scientific simulations in 3D, in the browser. A learner changes a value and watches the physics
 respond. Every lab computes its physics live; nothing is played back.
 
-**Status: the opening page, the page of labs and 55 labs work, each with both parts.** The pages are in `apps/web`. Lab 1
-is in `labs/charged-particle`, and so is the opening page's Earth. The other 54 are in `labs/collection`, inside the frame
-that `packages/lab` gives them. The shared pieces are in `packages/scene` and `packages/controls`, and the physics in
+**Status: the opening page, the page of labs and 33 labs work, each with both parts.** The pages are in `apps/web`. Lab 1
+is in `labs/charged-particle`, and so is the opening page's Earth. The other labs are in `labs/collection`, inside the frame
+that `packages/lab` gives them. 22 more rest there for now: they are built and tested, but the site doesn't show them. The list
+`ARCHIVED` in [catalogue.ts](labs/collection/src/catalogue.ts) says which. The shared pieces are in `packages/scene` and `packages/controls`, and the physics in
 `packages/sim`. To write a lab, start with [labs/collection/README.md](labs/collection/README.md).
 `reference-kit/` still holds the asset tools and the part loader. What comes next is in Stage 1 of
 [docs/ROADMAP.md](docs/ROADMAP.md).

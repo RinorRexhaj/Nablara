@@ -61,15 +61,22 @@ These faults aren't in the notes, or the notes had them differently.
 
 "For now" means that they come back. So nothing is deleted.
 
+**Built on 2026-12-29**, on a branch of its own, and waiting for the owner's look. Four things in the plan were not quite right, and are corrected in the table:
+
+- There are no links from one lab to the next. After the last goal a lab leads to all labs, so nothing had to change there.
+- "33 labs" isn't written into a test. It works the number out from the list, or bringing a lab back would take more than one line.
+- `stills.ts`, which takes the pictures, also read the full list. It now follows the switch, too.
+- The README's first lines asked the question of the singer's lab. A search for numbers doesn't find that.
+
 | | What | How | It is done when |
 | --- | --- | --- | --- |
 | A1 | One place that says what rests | A list `ARCHIVED` beside `CATEGORIES` in `catalogue.ts`: `cat`, `balloon`, `wineglass`, `rainbow`, `microwave`, `orbital`, `reactor`, `diamond`, `snowflake`, `battery`, `fireworks`, `eclipse`, `slingshot`, `threebody`, `exoplanet`, `quake`, `hurricane`, `tsunami`, `artery`, `dizzy`, `mri`, `ct` | Taking one name out brings that lab back everywhere. A test does this with one lab |
-| A2 | The site doesn't show them | Cards, menu, search and next-lab links read the short list. No lab page is built | A test finds no card and no link to any of the 22, and counts 33 labs |
+| A2 | The site doesn't show them | Cards, menu and search read the short list. No lab page is built | A test finds no card and no link to any of the 22, and counts the labs: 33 today |
 | A3 | Three subjects are empty | "Atoms and chemistry", "Earth and weather" and "The body" disappear by themselves. Seven stay: Electricity, Motion, Flight, Light, Waves, Heat, Space | Checked in the sidebar, on the page of labs and on a phone. No gap in the layout |
 | A4 | Old links | `/labs/rainbow/` and its `/real-world/` show one short page: "This lab is resting. It may come back." With a button to all labs. Search engines are told to leave it out | All 44 old addresses answer with it, without JavaScript too |
 | A5 | Nothing rots | Code, solvers and their tests stay. The unit tests run over all 55 labs. A switch, `NABLARA_ARCHIVED=1`, builds the site with all of them | `pnpm check` tests the 22 solvers and texts. The browser tests with the switch pass before the merge, and then by hand before each release |
-| A6 | Tests that open an archived lab | `labs.spec.ts` uses rainbow, slingshot, "Earth and weather", "The body" and the search words "Jupiter" and "moon". Each moves to a lab that stays, and checks the same thing | As many checks as before |
-| A7 | Texts that count | "55", "54" and "50 labs" and "ten subjects" in `CLAUDE.md`, `README.md`, `ARCHITECTURE.md`, `DESIGN.md`, `LABS.md`, `PRODUCT.md`, `ROADMAP.md` | A search for the old numbers finds only history |
+| A6 | Tests that open an archived lab | `labs.spec.ts` uses rainbow, slingshot, "Earth and weather", "The body" and the search words "Jupiter" and "moon". Each moves to a lab that stays, and checks the same thing. `every-lab.spec.ts` follows the site's list. `icon.spec.ts` and `tools/search.test.ts` keep all 55 | As many checks as before |
+| A7 | Texts that count | "55", "54" and "50 labs" and "ten subjects" in `CLAUDE.md`, `README.md`, `ARCHITECTURE.md`, `DESIGN.md`, `LABS.md`, `PRODUCT.md`, `ROADMAP.md` | A search for the old numbers finds only history, such as measurements with their date |
 | A8 | The decisions | A new row under "Owner decided", with the date and your words. The old row about labs 3 and 4 stays as it is | The new row names the old one |
 
 **Shared code:** `airliner.ts`, `boat.ts`, `cut-water.ts`, `bonds.ts`, `patient.ts`, `rays.ts` and `turn-arrow.ts` are used by archived labs only. They stay where they are. Pages of other labs don't load them.
