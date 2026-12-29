@@ -61,6 +61,15 @@ export class ArrowNames {
     this.places.push({ element, at, halfWidth: element.offsetWidth / 2 });
   }
 
+  /** Writes something else at the place that `addPlace` was given. */
+  rename(at: Vector3, name: string): void {
+    const place = this.places.find((place) => place.at === at);
+    if (!place || place.element.textContent === name) return;
+    place.element.textContent = name;
+    place.element.hidden = false;
+    place.halfWidth = place.element.offsetWidth / 2;
+  }
+
   draw(camera: Camera, width: number, height: number, { middle, reach }: Turning): void {
     const toScreen = (v: Vector3) => {
       v.project(camera);

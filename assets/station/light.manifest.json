@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "station_light",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_station.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "light.glb",
+    "maxBytes": 60000
+  },
+  "bounds": {
+    "min": [-30.0843, -8.25, -37],
+    "max": [55.65, 7.7081, 37.825],
+    "tolerance": 0.05
+  },
+  "budget": {
+    "triangles": 4306,
+    "primitives": 5,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "body",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "cells",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "beam",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "wing",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "wingcells",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}

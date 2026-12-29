@@ -183,6 +183,42 @@ function pushStars(m: Meeting, c: Float64Array, stars: Float64Array, dt: number)
     stars[i + 5] = (stars[i + 5] as number) + p * az + q * bz;
   }
 }
+/** Where the two galaxies will go. Stars pull at nothing, so the galaxies alone are enough, and quick to work out. */
+export interface Ahead {
+  /** Time between two places. */
+  every: number;
+  /** For each galaxy its places: x, y, z, x, y, z. The first is where it is now. */
+  ways: [number[], number[]];
+  /** Which place is the closest of their first pass, or −1 when they only move apart. */
+  pass: number;
+}
+/** Takes the same steps as `moveOn`, so they later fly exactly this. Keeps every `each`th place, until they are one or the time is over. */
+export function lookAhead(m: Meeting, s: Pick<Pair, 'cores' | 'time'>, dt: number, until: number, each: number): Ahead {
+  const cores = s.cores.slice();
+  const ways: Ahead['ways'] = [[...cores.slice(0, 3)], [...cores.slice(6, 9)]];
+  const apart = () => Math.hypot(...[0, 1, 2].map((k) => (cores[6 + k] ?? 0) - (cores[k] ?? 0)));
+  let [last, pass] = [apart(), -1];
+  let closing = false;
+  for (let i = 1; s.time + i * dt < until; i++) {
+    pushCores(m, cores, dt / 2);
+    for (const at of [0, 1, 2, 6, 7, 8]) cores[at] = (cores[at] ?? 0) + (cores[at + 3] ?? 0) * dt;
+    pushCores(m, cores, dt / 2);
+    if (i % each) continue;
+    ways[0].push(...cores.slice(0, 3));
+    ways[1].push(...cores.slice(6, 9));
+    const now = apart();
+    if (closing && now > last && pass < 0) pass = i / each - 1;
+    closing = now < last;
+    last = now;
+    if (isOne(cores, now)) break;
+  }
+  return { every: each * dt, ways, pass };
+}
+/** The middles have found each other. */
+function isOne(cores: ArrayLike<number>, apart: number): boolean {
+  return apart < 10 && Math.hypot(...[3, 4, 5].map((k) => (cores[6 + k] ?? 0) - (cores[k] ?? 0))) < 140;
+}
+
 /** One step for everything: half a push, a move, and half a push again. */
 export function moveOn(m: Meeting, s: Pair, dt: number): void {
   const { cores, stars } = s;
@@ -267,17 +303,25 @@ export type NeighboursParams = {
   /** Speed of Andromeda across our line of sight, km/s. Nobody knows it exactly. */
   side: number;
 };
+const STEP = 0.004;
 /** Our galaxy and Andromeda, from today on. */
 export class NeighboursSolver extends StateSolver<NeighboursParams, Pair> {
-  readonly dt = 0.004;
+  readonly dt = STEP;
   private meeting: Meeting | null = null;
 
   protected override prepare(): void {
-    this.meeting = {
+    this.meeting = NeighboursSolver.meeting(this.p);
+  }
+  /** Where the two will go from here with this speed. */
+  static ahead(p: NeighboursParams, s: Pick<Pair, 'cores' | 'time'>, until: number, each: number): Ahead {
+    return lookAhead(NeighboursSolver.meeting(p), s, STEP, until, each);
+  }
+  private static meeting({ side }: NeighboursParams): Meeting {
+    return {
       first: OURS,
       second: ANDROMEDA,
       way: [780, 0, 0],
-      going: [-110 * KM_S, this.p.side * KM_S, 0],
+      going: [-110 * KM_S, side * KM_S, 0],
       axes: [
         [0.45, 0.5, 0.74],
         [-0.6, 0.35, 0.72],
@@ -293,7 +337,6 @@ export class NeighboursSolver extends StateSolver<NeighboursParams, Pair> {
   }
   /** One galaxy is left: the middles have found each other. */
   static merged(s: Pick<Pair, 'apart' | 'time' | 'cores'>): boolean {
-    const speed = Math.hypot(...[3, 4, 5].map((k) => (s.cores[6 + k] ?? 0) - (s.cores[k] ?? 0)));
-    return s.apart < 10 && speed < 140;
+    return isOne(s.cores, s.apart);
   }
 }

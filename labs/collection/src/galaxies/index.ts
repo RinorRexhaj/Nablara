@@ -1,12 +1,20 @@
 import { lab, part } from '@nablara/lab/define';
-import { LIGHT_YEARS, NeighboursSolver, PassingSolver } from '@nablara/sim/galaxies';
+import { LIGHT_YEARS, NeighboursSolver, type Pair, PassingSolver } from '@nablara/sim/galaxies';
 
 /** A thousand light years in the solver's unit of length. */
 const THOUSAND = 1000 / LIGHT_YEARS;
+/** When the real world's run is over, billions of years from today. */
+export const END = 11.5;
 const far = (kpc: number) =>
   kpc * LIGHT_YEARS > 9.95e5
     ? `${((kpc * LIGHT_YEARS) / 1e6).toFixed(1)} million light years`
     : `${(Math.round((kpc * LIGHT_YEARS) / 1e4) * 10_000).toLocaleString('en')} light years`;
+/** Whether the middles of the two come closer to each other right now. */
+const closing = ({ cores }: Pair) =>
+  [0, 1, 2].reduce((sum, k) => {
+    const [way = 0, going = 0] = [k, k + 3].map((i) => (cores[6 + i] ?? 0) - (cores[i] ?? 0));
+    return sum + way * going;
+  }, 0) < 0;
 
 export default lab({
   id: 'galaxies',
@@ -51,8 +59,8 @@ export default lab({
         ],
       },
     ],
-    pace: 0.12,
-    timeLabel: '120 million years a second',
+    pace: 0.24,
+    timeLabel: '240 million years a second',
     stepTime: 0.02,
     again: 'Once more',
     ended: (s) => s.time > 2,
@@ -61,17 +69,17 @@ export default lab({
         text: 'Pull long arms of stars out of the blue galaxy',
         praise: 'Its stars moved along with the pink one for a while, so the pull had time to tear them out.',
         reached: (s) => s.pulled > 0.1,
-        by: [{ near: 50 * THOUSAND }, 10],
+        by: [{ near: 50 * THOUSAND }, 5],
       },
       {
         text: 'Let them come within 60,000 light years, and keep the blue disc whole',
         praise: 'Against the pass, the pull on each star keeps changing its direction, and nothing adds up.',
         reached: (s, p) => p.near < 60.5 * THOUSAND && s.time > 1.25 && s.pulled < 0.04,
-        by: [{ near: 60 * THOUSAND, spin: -1 }, 12],
+        by: [{ near: 60 * THOUSAND, spin: -1 }, 6],
       },
     ],
     say: (s, p) => {
-      if (s.near > p.near * 1.02) return 'The two galaxies fall toward each other. Each star feels the pull of both.';
+      if (s.near > p.near * 1.5) return 'The two galaxies fall toward each other. Each star feels the pull of both.';
       if (s.pulled > 0.1)
         return 'Long arms of stars swing out. Hardly any two stars touch: there is far too much room between them.';
       if (p.spin < 0) return 'The blue stars turned against the pass. Their disc is bent, but it holds together.';
@@ -105,7 +113,7 @@ export default lab({
       '= *stretching* ∝ *M* / *r*^3^',
       'Between the Sun and its nearest neighbour, 29 million Suns would fit in a row. So stars almost never meet, even when galaxies do.',
     ],
-    picture: { seconds: 8.6, set: { near: 60 * THOUSAND } },
+    picture: { seconds: 4.3, set: { near: 60 * THOUSAND } },
     scene: () => import('./idea.ts'),
   }),
   world: part({
@@ -126,32 +134,35 @@ export default lab({
         unit: 'km/s',
       },
     ],
-    pace: 0.3,
-    timeLabel: '300 million years a second',
+    pace: 0.6,
+    timeLabel: '600 million years a second',
     stepTime: 0.1,
     again: 'Today',
-    ended: (s) => s.time > 11.5,
+    ended: (s) => s.time > END,
     goals: [
       {
         text: 'Let the two galaxies merge within ten billion years',
         praise: 'One large galaxy is left. The Sun would hardly notice: its neighbours stay light years away.',
         reached: (s) => s.time < 10 && NeighboursSolver.merged(s),
-        by: [{ side: 20 }, 26],
+        by: [{ side: 20 }, 13],
       },
       {
         text: 'Let them stay two galaxies for the next ten billion years',
         praise: 'That may well be what happens. In a study from 2025, it was about as likely as a crash.',
         reached: (s) => s.time > 10 && s.near > 30,
-        by: [{ side: 100 }, 35],
+        by: [{ side: 100 }, 17.5],
       },
     ],
     say: (s) => {
       if (NeighboursSolver.merged(s))
         return 'Both have become one large galaxy. Its stars fly around the middle in all directions.';
-      if (s.apart > s.near * 1.03)
-        return s.near < 60
-          ? 'They went through each other. Their halos of dark matter slow them down, and pull them back together.'
-          : 'They have passed each other at a distance. Now it depends on how much their halos slowed them down.';
+      if (s.near < 60)
+        return 'They go through each other. Their halos of dark matter slow them down, and pull them back together.';
+      if (!closing(s))
+        return 'They have passed each other at a distance. Now it depends on how much their halos slowed them down.';
+      // Whatever the slider says, the first pass is over by then.
+      if (s.time > 4.85)
+        return 'They come back. At the first pass, their halos of dark matter took away much of their speed.';
       return 'Andromeda falls toward us at 110 km each second. Even so, it will take billions of years.';
     },
     readouts: [
@@ -162,6 +173,7 @@ export default lab({
       { mark: 'dot', color: '#9cc4ff', text: 'Stars of our galaxy' },
       { mark: 'dot', color: '#ffcf9a', text: 'Stars of Andromeda' },
       { mark: 'dot', color: 'push', text: 'A star at the Sun’s place' },
+      { mark: 'line', color: 'soft', text: 'Where each one will go' },
     ],
     views: [
       { name: '3D', from: [0.15, 0.5, 1.15], fit: [2.7, 1.7] },
@@ -169,19 +181,19 @@ export default lab({
     ],
     fromBelow: true,
     unseen:
-      'Two bright spirals of stars far apart in the dark. Over billions of years they fall toward each other. If they move sideways only a little, they pass through each other, swing back and become one round cloud of stars.',
+      'Two bright spirals of stars far apart in the dark. A line shows where each one will go, and changes with the speed sideways. Over billions of years they fall toward each other. If they move sideways only a little, they pass through each other, swing back and become one round cloud of stars.',
     simplified: [
       'Distances and the sizes of the discs are to scale. The picture zooms in as they come closer.',
       'The halos keep their shape here. In a real crash they are shaken up as well, and new stars are born from colliding gas.',
       'A third, smaller galaxy nearby and the pull of all others are left out.',
-      'The masses of both galaxies are known only roughly, so nobody can tell the end for sure.',
+      'The paths ahead are worked out for the speed you chose. The masses of both galaxies are known only roughly, so nobody can tell the end for sure.',
     ],
     rule: [
       'A galaxy that flies through a halo of dark matter pulls its particles together behind it. They pull it back, like a brake.',
       '= *braking* ∝ *M* · *density* / *v*^2^',
       'We see how fast Andromeda comes closer from the colour of its light. Its motion sideways looks as slow as a fingernail that grows on the Moon. Two space telescopes measured it at about 60 km/s, with a large error.',
     ],
-    picture: { seconds: 15.8, set: { side: 25 }, frame: [0, 0, 0.7] },
+    picture: { seconds: 7.9, set: { side: 25 }, frame: [0, 0, 0.7] },
     scene: () => import('./world.ts'),
   }),
 });

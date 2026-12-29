@@ -6,6 +6,10 @@ const KM = 1000;
 /** Height of the space station, and of the air that would stop a capsule, m. */
 export const STATION = 420 * KM;
 export const AIR = 100 * KM;
+/** What one push of the engine changes, m/s. */
+export const PUSH = 20;
+/** The number of the view that goes along with the capsule. */
+export const WITH = 1;
 const km = (metres: number) => `${Math.round(metres / KM).toLocaleString('en')} km`;
 const speed = (going: number[]) => `${(Math.hypot(...going) / KM).toFixed(2)} km/s`;
 const height = (at: number[]) => Math.hypot(...at) - EARTH_RADIUS;
@@ -116,7 +120,7 @@ export default lab({
     title: 'Coming home from the station',
     intro: 'A capsule has just left the space station. Use its engine to change its way around Earth.',
     place: 'The space station',
-    solver: () => new OrbitSolver({ floor: AIR, push: 20 }),
+    solver: () => new OrbitSolver({ floor: AIR, push: PUSH }),
     start: { height: STATION, speed: Math.sqrt(EARTH_GM / (EARTH_RADIUS + STATION)), faster: 0, slower: 0 },
     controls: [
       { kind: 'button', key: 'faster', label: 'Push forward for a moment' },
@@ -147,6 +151,10 @@ export default lab({
         return 'It has reached the air, 100 km up. From here the air slows it down, and parachutes do the rest.';
       const changed = s.faster - s.slower;
       if (s.low < AIR) return 'It still goes round, but its way now dips into the air. It is coming home.';
+      if (s.faster === 1 && !s.slower)
+        return 'One push lifts the other side by about 70 km. Next to Earth, the change is really this small.';
+      if (s.slower === 1 && !s.faster)
+        return 'One brake lowers the other side by about 70 km. Next to Earth, the change is really this small.';
       if (changed > 0) return 'It goes faster here, so it climbs, and it is slowest at the top of its way.';
       if (changed < 0)
         return 'It goes slower here, so it sinks toward the other side. Not yet deep enough to reach the air.';
@@ -159,31 +167,42 @@ export default lab({
     ],
     key: [
       { mark: 'path', color: 'plus', text: 'The capsule’s path' },
-      { mark: 'line', color: 'soft', text: 'The station’s way' },
-      { mark: 'push', color: 'push', text: 'Earth’s pull' },
+      { mark: 'dash', color: 'ink', text: 'Its path before' },
+      { mark: 'line', color: 'soft', text: 'The station’s path' },
+      { mark: 'push', color: 'push', text: 'Earth’s pull, engine’s push' },
     ],
     views: [
-      { name: '3D', from: [1.4, 1.1, 2.4], fit: [1.6, 1.32] },
-      { name: 'From the side', from: [0, 0.62, 0.785], fit: [1.6, 1.4], flat: true },
+      { name: '3D', from: [0.15, 0.2, 1], fit: [1.34, 1.4], at: [0, 0.12, 0] },
+      // Seen from the capsule: x is where it flies, y is up, and Earth is below.
+      { name: 'With the capsule', from: [0.6, 0.45, 1], fit: [0.13, 0.17], nearest: 0.3, above: true },
+      { name: 'From the side', from: [0, -0.62, 0.785], fit: [1.3, 1.4], flat: true },
     ],
     nearest: 1.7,
+    ball: { at: [0, 0, 0], radius: 1 },
     farthest: 40,
     fromBelow: true,
     unseen:
-      'The capsule circles Earth once every 93 minutes. Pushing forward makes it climb on the other side. Braking by about 120 metres per second lets it dip into the air and come home.',
+      'The capsule and the station circle Earth once every 93 minutes. Pushing forward makes it climb on the other side. Braking by about 120 metres per second lets it dip into the air and come home.',
     simplified: [
-      'The capsule is drawn far too big. Earth and all heights are to scale.',
-      'The engine works in one instant. A real capsule brakes for several minutes.',
+      'The capsule and the station are drawn far too big, and the station a little to one side. Earth and all paths are to scale.',
+      'The engine works in one instant, and its flame shows for longer so that you can see it. A real capsule brakes for several minutes.',
+      'What is behind Earth shows faintly, so that you can follow the capsule all the way round.',
       'The thin air up there slows the station a little. It gets a push now and then. That is left out.',
       'The end is where the air begins to matter, at about 100 km.',
       `${EARTH_IS} ${CITIES_ARE}`,
     ],
     rule: [
-      'In orbit you can’t steer like a car. A push forward changes the height on the other side of Earth, and a push back lowers it.',
+      'In orbit you can’t steer like a car. A push forward raises the other side of the path, and a brake lowers it.',
       'The station falls toward Earth all the time, and so do the people in it. That is why they float: they and the floor fall together. Earth’s pull up there is still almost 90% of what it is on the ground.',
       '= *a* = *GM* / *r*^2^',
     ],
-    picture: { seconds: 5 },
-    scene: () => withEarth(import('./world.ts')),
+    picture: { seconds: 1.05, set: { faster: 1 } },
+    scene: async () => {
+      const [{ world }, station] = await Promise.all([
+        withEarth(import('./world.ts')),
+        import('./craft.ts').then(({ makeStation }) => makeStation()),
+      ]);
+      return { default: world(station) };
+    },
   }),
 });

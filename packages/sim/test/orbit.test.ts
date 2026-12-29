@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { EARTH_GM, EARTH_RADIUS, OrbitSolver, type OrbitState } from '../src/solvers/orbit.ts';
+import { EARTH_GM, EARTH_RADIUS, OrbitSolver, type OrbitState, wayAhead } from '../src/solvers/orbit.ts';
 
 const start = { height: 420e3, speed: 0, faster: 0, slower: 0 };
 const state = () => ({}) as OrbitState;
@@ -56,4 +56,57 @@ test('it says how high the other side is, and that it never comes back above esc
   assert.ok(Math.abs(low - 420e3) < 1);
   solver.reset({ ...start, speed: Math.SQRT2 * circle(420e3) + 1 }, 1);
   assert.equal(solver.read(state()).high, -1);
+});
+
+test('the way ahead is the way that it then flies, whatever the engine did before', () => {
+  for (const [faster, slower, wait] of [
+    [0, 0, 0],
+    [1, 0, 0],
+    [4, 0, 300],
+    [0, 2, 700],
+    [0, 8, 200],
+    [170, 0, 100],
+  ] as const) {
+    const words = `${faster} pushes and ${slower} brakes after ${wait} steps`;
+    const solver = new OrbitSolver({ floor: 100e3, push: 20 });
+    solver.reset({ ...start, speed: circle(420e3) }, 1);
+    solver.setParams({ faster: 1 });
+    for (let i = 0; i < wait; i++) solver.step();
+    solver.setParams({ faster: 1 + faster, slower });
+    const now = structuredClone(solver.read(state()));
+    const way = wayAhead(now, 100e3, 2000);
+    const { points } = way;
+    assert.ok(Math.hypot((points[0] ?? 0) - (now.at[0] ?? 0), (points[1] ?? 0) - (now.at[1] ?? 0)) < 1, words);
+    // Fly it, and look how far each place is from the nearest point of the way.
+    let [i, furthest, lowest] = [0, 0, Number.POSITIVE_INFINITY];
+    for (let step = 0; step < 1000 && !solver.read(state()).down; step++) {
+      solver.step();
+      const { at } = solver.read(state());
+      const off = (k: number) =>
+        Math.hypot((points[2 * k] ?? 1e12) - (at[0] ?? 0), (points[2 * k + 1] ?? 1e12) - (at[1] ?? 0));
+      while (off(i + 1) < off(i)) i++;
+      furthest = Math.max(furthest, off(i));
+      lowest = Math.min(lowest, Math.hypot(...at) - EARTH_RADIUS);
+    }
+    const spacing = Math.hypot((points[2] ?? 0) - (points[0] ?? 0), (points[3] ?? 0) - (points[1] ?? 0));
+    if (faster < 100) assert.ok(furthest < spacing + 4000, `${words}: ${furthest} m off`);
+    assert.equal(way.lands, solver.read(state()).down === 1, words);
+    assert.equal(way.round, !way.lands && faster < 100, words);
+    if (way.lands) assert.equal(way.lowest, null, words);
+    else if (way.round) assert.ok(Math.abs(Math.hypot(...(way.lowest ?? [])) - EARTH_RADIUS - now.low) < 1, words);
+    if (faster > 100) assert.equal(way.highest, null, words);
+    else if (way.highest) assert.ok(Math.abs(Math.hypot(...way.highest) - EARTH_RADIUS - now.high) < 1, words);
+  }
+});
+
+test('a circle has no lowest point, and one push lifts the other side by 70 km', () => {
+  const solver = new OrbitSolver({ floor: 100e3, push: 20 });
+  solver.reset({ ...start, speed: circle(420e3) }, 1);
+  const still = wayAhead(solver.read(state()), 100e3);
+  assert.deepEqual([still.lowest, still.highest, still.round], [null, null, true]);
+  solver.setParams({ faster: 1 });
+  const { lowest, highest } = wayAhead(solver.read(state()), 100e3);
+  const height = (at: number[] | null) => (Math.hypot(...(at ?? [])) - EARTH_RADIUS) / 1000;
+  assert.ok(Math.abs(height(lowest) - 420) < 0.1, `${height(lowest)}`);
+  assert.ok(Math.abs(height(highest) - 491) < 1, `${height(highest)}`);
 });

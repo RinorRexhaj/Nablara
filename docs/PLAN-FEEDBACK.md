@@ -42,7 +42,7 @@ Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
 These faults aren't in the notes, or the notes had them differently.
 
 - **`wifi`:** the router is outside the picture when the page opens. You see its glow at the left edge, not the router itself. The same on a phone.
-- **`phases`:** the shadow isn't the only thing in the way. The Moon's own orbit reaches x = 1.30, and the round picture starts at 1.19. So the full moon comes too close, too.
+- **`phases`:** the shadow isn't the only thing in the way. Seen from the side of the sun, Earth, the Moon and the round picture stand in a line, so a fixed place for the picture can't be right from everywhere. (An earlier version said that the Moon's orbit reaches x = 1.30. That is where the shadow ends. The orbit reaches 0.55.)
 - **`wing`:** there is no landscape today, only a grey plane with lights. The arrows for lift and weight are mostly hidden inside the plane.
 - **`siren`:** from behind, the houses hide the whole street, and their backs are blank.
 - **`doubleslit`:** from behind, the screen is a dark plate, and the hits can't be seen.
@@ -190,7 +190,7 @@ Part 1, "The idea":
 
 | | Fault | What we do | It is done when |
 | --- | --- | --- | --- |
-| 1 | Earth's shadow falls on the "From Earth" picture | The picture moves out to about x = 2.6, and the camera with it. The shadow keeps its length, because it must reach the full moon | Shadow, Moon and picture never touch, at every age of the Moon and in both views. A test works it out |
+| 1 | Earth's shadow falls on the "From Earth" picture | The picture always stands to the right of Earth, as seen from wherever one looks, and it is drawn on top. **Built this way** instead of at a fixed x = 2.6, because the shadow would cross that when the scene is turned. The shadow keeps its length, because it must reach the full moon | Shadow, Moon and picture never touch, at every age of the Moon and in both views. A test works it out |
 | 2 | Perhaps only the night half can be turned | **We advise against it.** The new moon and all crescents are on the day side. Without them most of the answer is gone. Instead you drag it all the way round, and the half of the orbit on the night side is marked and named (question 3) | One sees at once where the full moon and the new moon stand |
 | 3 | The Moon can't be dragged | Drag it along its orbit. The slider and "Days since new moon" follow | Works with a finger, and the camera stands still |
 | 4 | The Moon is a plain ball | The pale version of the real Moon, on the ball and in the round picture | The same side always faces Earth |
@@ -234,7 +234,8 @@ Part 2, "In the real world":
 
 | | Fault | What we do | It is done when |
 | --- | --- | --- | --- |
-| 1 | They travel too slowly | Twice as much time per second in both parts. The solver's step stays, so it takes twice as many steps per second | The goals come after 13 and 17.5 s instead of 26 and 35 s, and after 5 and 6 s in "The idea" (**worked out**). No picture is lost on a computer without a chip |
+| 1 | They travel too slowly | Twice as much time per second in both parts. The solver's step stays, so it takes twice as many steps per second | The goals come after 7 and 17 s, and after 3 and 5 s in "The idea", twice as early as before (**measured**). No picture is lost on a computer without a chip |
+| 1b | One can't see where they will go (asked for by the owner after row 1) | "In the real world" shows the whole way ahead of both, for the speed chosen, and faintly the way behind them. A line joins the places of the first pass | The galaxies fly exactly along it: a test compares every place. The paths follow the slider |
 | 2 | They are small far-off spots at the start | The camera starts closer, and turns so that both are seen from above rather than from the edge. Time and distance at the start stay as they are | On a phone both are seen as spirals |
 | 3 | They are 800 dots each | The solver's stars stay. Around each one we draw several more points and a soft light: old yellow stars in the middle, young blue ones in the arms, dark dust between | Pulled apart, everything goes along with the solver's stars. The tails look like those of the Mice galaxies |
 | 4 | Where do the arms come from? | The stars start in arms, as in the pictures of Andromeda. All of them feel the same pull as today | The test for energy passes as before |
@@ -393,13 +394,13 @@ The bottle is only in the real world. The solver stays as it is, and the simpler
 | | Fault | What we do | It is done when |
 | --- | --- | --- | --- |
 | 1 | Pushes and brakes are hard to notice | A flame leaves the engine, behind for a push and in front for a brake, with a short arrow and the words "+20 m/s" | Someone who isn't warned sees which of the two it was |
-| 2 | The new path is hardly different | The old path stays as a dashed line. The new one is drawn at once. A mark shows the lowest point | One sees where the two part. The page says that the change is really this small |
-| 3 | Station and capsule are simple and tiny | A lighter version of the detailed station, at most 60 KB. The full one doesn't fit: 466 + 152 + 18 KB is over the limit (**worked out**) | It is recognised at the closest zoom |
-| 4 | They stand at the lower edge of the picture | The camera opens with them in the middle. A second view goes along with the capsule | The flame is seen without zooming, also on a phone |
+| 2 | The new path is hardly different | The old path stays as a dashed line. The new one is drawn at once, all the way round, and what Earth hides of it is faint. Where the two are closer than two dots of the screen, only the new one shows: after one push that is nearly everywhere in the view of the whole Earth, and one sees them part in the view that goes along. A mark shows the lowest point | One sees where the two part. The page says that the change is really this small |
+| 3 | Station and capsule are simple and tiny | A lighter version of the detailed station, at most 60 KB. The full one doesn't fit: 466 + 152 + 18 KB is over the limit (**worked out**). Built: 59 KB, 4,306 triangles (**measured**) | It is recognised at the closest zoom |
+| 4 | They stand at the lower edge of the picture | The camera opens with them above the middle of Earth, in the light. Exactly in the middle one would look along the orbit, and its paths would lie on top of each other. The second view, "With the capsule", rides on it: Earth is always below, and it always flies the same way | The flame is seen without zooming, also on a phone |
 
 The Earth's size isn't changed, and the effect isn't drawn larger than it is.
 
-**Budget:** 466 KB → 550 KB; 13 → 30 calls; 18,280 → 40,000 triangles; 16 MB of pictures.
+**Budget:** 466 KB → 550 KB; 13 → 30 calls; 18,280 → 40,000 triangles; 16 MB of pictures. **Measured:** 85 KB more than before, so about 551 KB; 22 calls, 28,300 triangles and 22 MB of pictures.
 
 ### `fibre`: the ocean cable
 

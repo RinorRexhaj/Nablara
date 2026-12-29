@@ -119,6 +119,10 @@ as it is in the list, and labs that rest go on being tested.
 - The skater's rock is bare only where it is steep, never at a tree, and no edge of a crag hangs in the air.
 - The space station's wheels stand where its bearings are, and no arrow of a wheel runs into the housing or the next wheel. If its file is lost, a plain station is drawn.
 
+- In `orbit` the path that is drawn at once is the one that the capsule then flies, within a few kilometres, after pushes and brakes at several places. The words
+  about one push say what the physics does, and the view that goes along stays above the ground. If the light station is lost, a plain one is drawn.
+- In `phases` the shadow, the Moon and the picture "From Earth" never touch, at every age and from every side. The Moon can be led all the way round.
+
 - No city shines where the sun is up, for four suns and three turns of Earth. Without its pictures, or when they never arrive, Earth is drawn from
   its outlines. A single town counts, also at the edge of a piece. Close to the eclipse, the camera never stands inside Earth.
 

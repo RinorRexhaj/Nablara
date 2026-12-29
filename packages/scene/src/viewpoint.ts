@@ -1,4 +1,4 @@
-import { MathUtils, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { MathUtils, Matrix4, OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 type Triple = readonly [number, number, number];
@@ -17,6 +17,8 @@ export interface View {
   flat?: boolean;
   /** How close the learner can zoom from here, if not as close as from the other views. */
   nearest?: number;
+  /** Never from below what it looks at, for example where the ground is. */
+  above?: boolean;
 }
 
 export interface ViewpointOptions {
@@ -77,7 +79,12 @@ export class Viewpoint {
   private readonly orbit: OrbitControls;
   private readonly middle: Triple;
   private readonly nearest: number;
+  private readonly lowest: number;
+  private readonly ball: Ball | undefined;
   private readonly changed: () => void;
+  /** What the camera rides on, if it does: where that is, and how it is turned. */
+  private readonly mount = new Matrix4();
+  private riding = false;
   private aspect = 1;
   private height = 1;
   /** Where the thing is that the camera goes along with. It stays at zero for a scene that stands still. */
@@ -97,20 +104,29 @@ export class Viewpoint {
     this.orbit = new OrbitControls(this.deep, canvas);
     this.middle = middle;
     this.nearest = nearest;
+    this.ball = ball;
+    this.lowest = fromBelow ? Math.PI - 0.15 : Math.PI / 2;
     this.orbit.target.set(...middle);
     this.orbit.enablePan = false;
     this.orbit.minPolarAngle = 0.15;
-    this.orbit.maxPolarAngle = fromBelow ? Math.PI - 0.15 : Math.PI / 2;
+    this.orbit.maxPolarAngle = this.lowest;
     this.orbit.maxDistance = farthest;
     this.orbit.addEventListener('start', () => this.takeOver());
     this.orbit.addEventListener('change', () => {
-      if (ball) this.stepOutOf(ball);
+      this.stepOut();
       changed();
     });
     this.orbit.addEventListener('end', settled);
   }
 
-  private stepOutOf(ball: Ball): void {
+  /** Out of the round thing that nobody should be in. */
+  private stepOut(): void {
+    if (!this.ball) return;
+    let { ball } = this;
+    if (this.riding) {
+      const at = new Vector3(...ball.at).applyMatrix4(this.mount.clone().invert());
+      ball = { at: at.toArray(), radius: ball.radius };
+    }
     const { position } = this.deep;
     const way = position.clone().sub(this.orbit.target);
     const [now, least] = [way.length(), outside(ball, this.orbit.target, way.normalize())];
@@ -130,6 +146,7 @@ export class Viewpoint {
     this.pixelsPerUnit = this.height / 2 / half;
     this.orbit.target.set(...(view.at ?? this.middle)).add(this.carried);
     this.orbit.minDistance = view.nearest ?? this.nearest;
+    this.orbit.maxPolarAngle = view.above ? Math.PI / 2 : this.lowest;
     this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, view);
   }
 
@@ -154,6 +171,33 @@ export class Viewpoint {
     if (!departure) orbit.object.position.add(way);
     departure?.place.add(way);
     departure?.target.add(way);
+  }
+
+  /**
+   * Lets the camera ride on something that moves and turns: from now on, the views and what the learner does by hand count from
+   * there. `mount` says where that is and how it is turned, and with `null` the camera gets off. So what flies round Earth always
+   * flies the same way across the picture, and Earth turns below it.
+   */
+  ride(mount: Matrix4 | null): void {
+    this.riding = mount !== null;
+    if (mount) this.mount.copy(mount);
+  }
+
+  /** Draws with the camera where it is seen from outside. Turning by hand only knows its place on what it rides on. */
+  shoot(draw: (camera: PerspectiveCamera | OrthographicCamera) => void): void {
+    const { camera } = this;
+    if (!this.riding) {
+      draw(camera);
+      return;
+    }
+    this.stepOut();
+    camera.updateMatrixWorld(true);
+    camera.matrixWorld.premultiply(this.mount);
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+    camera.matrixWorldAutoUpdate = false;
+    draw(camera);
+    camera.matrixWorldAutoUpdate = true;
+    camera.updateMatrixWorld(true);
   }
 
   /**

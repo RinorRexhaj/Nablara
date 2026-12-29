@@ -82,3 +82,28 @@ test('our galaxy and Andromeda merge in about the time that astronomers found', 
   // With 100 km/s, they stay apart for ten.
   assert.equal(run(100, 10).merged, 0);
 });
+
+test('the way ahead is exactly the way that both galaxies then fly', () => {
+  for (const side of [0, 20, 57, 150]) {
+    const solver = new sky.NeighboursSolver();
+    solver.reset({ side }, 1);
+    const { ways, every, pass } = sky.NeighboursSolver.ahead({ side }, solver.read({} as sky.Pair), 11.5, 3);
+    near(every, 0.012, 1e-9, 'time between two places');
+    let closest = [Number.POSITIVE_INFINITY, 0];
+    let turned = false;
+    for (let i = 1; i < ways[0].length / 3; i++) {
+      for (let k = 0; k < 3; k++) solver.step();
+      const { cores, apart } = solver.read({} as sky.Pair);
+      for (const n of [0, 1])
+        for (const k of [0, 1, 2])
+          assert.equal(ways[n as 0 | 1][3 * i + k], cores[6 * n + k], `${side} km/s, place ${i}`);
+      if (apart > (closest[0] ?? 0)) turned = true;
+      if (!turned) closest = [apart, i];
+    }
+    // Straight at each other, they are one before they come apart again.
+    assert.equal(pass, turned ? closest[1] : -1, `first pass with ${side} km/s`);
+    // It ends when they are one galaxy, or when the lab does.
+    const { time, cores, apart } = solver.read({} as sky.Pair);
+    assert.ok(sky.NeighboursSolver.merged({ time, cores, apart }) || time > 11.48, `${side}: ${time}`);
+  }
+});

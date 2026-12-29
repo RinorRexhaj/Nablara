@@ -94,8 +94,8 @@ const world: SceneMaker<JetParams, JetState> = (kit) => {
         if (edge.visible) edge.through(way);
       }
       sound.wipe();
-      if (s.boom >= 0 && s.boom < 9)
-        for (let i = 0; i < 3; i++) sound.ring(0, 0.03, 0, 0.3 + ((s.boom * 0.14 + i * 0.3) % 0.9), kit.color('push'));
+      if (s.boom >= 0 && s.boom < 18)
+        for (let i = 0; i < 3; i++) sound.ring(0, 0.03, 0, 0.3 + ((s.boom * 0.07 + i * 0.3) % 0.9), kit.color('push'));
       sound.show();
       word.set(0, s.boom >= 0 ? 0.8 : -99, 0);
     },
