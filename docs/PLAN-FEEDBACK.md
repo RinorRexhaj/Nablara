@@ -1,0 +1,556 @@
+# Plan: the owner's feedback on 21 labs, and 22 labs to archive
+
+**Status: a plan, waiting for the owner. Nothing is built, and no model or map is downloaded.** Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+the farthest zoom, and part 2 at the size of a phone.
+
+Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
+
+## Summary
+
+**What you get:** 22 labs rest and 33 stay. The 21 labs you wrote about get real places, better models and more things to drag. The physics stays live and right.
+
+**The order:** 12 groups. After each one we stop, and you judge it.
+
+| Group | What | Labs |
+| --- | --- | --- |
+| 0 | Archive | the 22 |
+| 1 | Quick wins | `phases` (the shadow), `orbit`, the speed of `galaxies` and `boom` |
+| 2 | The open sea, as a trial | `sailing` |
+| 3 | The sea again | `ship`, `bluesky` with the real Sun |
+| 4 | The real Moon | `phases`, `tides` |
+| 5 | The deep sky | `blackhole`, `galaxies` |
+| 6 | Sound | `boom`, `siren` |
+| 7 | At home | `wifi`, `fridge` |
+| 8 | Models that move | `billiards`, `engine` |
+| 9 | Things on a table | `gas`, `glasses`, `doubleslit` |
+| 10 | Places | `wing`, `seasons` |
+| 11 | Round the Earth | `fibre`, `gps` |
+
+**What it costs:**
+
+- **Page size:** the real-world pages of these labs are 289 to 466 KB today (**measured**). They become 370 to 550 KB (**proposed**). The limit is 600 KB.
+- **Speed: the 10% rule can't hold here.** These scenes are nearly empty today, so every real place is slower. The drone's plain field alone was about 3 times
+  slower without a graphics chip (**measured**), and you accepted it. Proposed instead: no page is slower than the roller coaster, the heaviest page you kept. This is question 1.
+- **Downloads:** five files, about 36 MB in all, only for making our own files. Visitors never load them. The list is under "Downloads to approve".
+- **Your time:** 12 stops, each with one to four labs.
+
+**Eight questions** wait for you at the end. Each has my pick, so "yes to all" is enough.
+
+## What we found while looking
+
+These faults aren't in the notes, or the notes had them differently.
+
+- **`wifi`:** the router is outside the picture when the page opens. You see its glow at the left edge, not the router itself. The same on a phone.
+- **`phases`:** the shadow isn't the only thing in the way. The Moon's own orbit reaches x = 1.30, and the round picture starts at 1.19. So the full moon comes too close, too.
+- **`wing`:** there is no landscape today, only a grey plane with lights. The arrows for lift and weight are mostly hidden inside the plane.
+- **`siren`:** from behind, the houses hide the whole street, and their backs are blank.
+- **`doubleslit`:** from behind, the screen is a dark plate, and the hits can't be seen.
+- **`gas`:** two of the four sides show only a wall. The words "Outer wall" are cut off at the right edge. Its page draws 76,760 triangles already, nearly all of them in the molecules (**measured**).
+- **`tides`:** the height numbers show through the cliff from behind.
+- **`billiards`:** the table has no legs and hangs in the dark. The balls are drawn 1.15 times too large.
+- **`galaxies`, `sailing`, `billiards`, `boom`, `fibre`:** the closest zoom ends in an empty place, because the camera goes to the middle and not to the thing that matters.
+- **`blackhole`:** at the closest zoom the edge of the dark area is jagged.
+- **`seasons`:** the page opens at midnight, so the first look is dark.
+- **`engine`:** on a phone, the words over the cylinders lie behind the numbers.
+- **The shared Moon** (`moon-face.ts`) is used by `phases` only. The brief said that the eclipse lab uses it too.
+
+## Part A: archive 22 labs
+
+"For now" means that they come back. So nothing is deleted.
+
+| | What | How | It is done when |
+| --- | --- | --- | --- |
+| A1 | One place that says what rests | A list `ARCHIVED` beside `CATEGORIES` in `catalogue.ts`: `cat`, `balloon`, `wineglass`, `rainbow`, `microwave`, `orbital`, `reactor`, `diamond`, `snowflake`, `battery`, `fireworks`, `eclipse`, `slingshot`, `threebody`, `exoplanet`, `quake`, `hurricane`, `tsunami`, `artery`, `dizzy`, `mri`, `ct` | Taking one name out brings that lab back everywhere. A test does this with one lab |
+| A2 | The site doesn't show them | Cards, menu, search and next-lab links read the short list. No lab page is built | A test finds none of the 22 names on any page, and counts 33 labs |
+| A3 | Three subjects are empty | "Atoms and chemistry", "Earth and weather" and "The body" disappear by themselves. Seven stay: Electricity, Motion, Flight, Light, Waves, Heat, Space | Checked in the sidebar, on the page of labs and on a phone. No gap in the layout |
+| A4 | Old links | `/labs/rainbow/` and its `/real-world/` show one short page: "This lab is resting. It may come back." With a button to all labs. Search engines are told to leave it out | All 44 old addresses answer with it, without JavaScript too |
+| A5 | Nothing rots | Code, solvers and their tests stay. The unit tests run over all 55 labs. A switch, `NABLARA_ARCHIVED=1`, builds the site with all of them | `pnpm check` tests the 22 solvers and texts. The browser tests with the switch pass before the merge, and then by hand before each release |
+| A6 | Tests that open an archived lab | `labs.spec.ts` uses rainbow, slingshot, "Earth and weather", "The body" and the search words "Jupiter" and "moon". Each moves to a lab that stays, and checks the same thing | As many checks as before |
+| A7 | Texts that count | "55", "54" and "50 labs" and "ten subjects" in `CLAUDE.md`, `README.md`, `ARCHITECTURE.md`, `DESIGN.md`, `LABS.md`, `PRODUCT.md`, `ROADMAP.md` | A search for the old numbers finds only history |
+| A8 | The decisions | A new row under "Owner decided", with the date and your words. The old row about labs 3 and 4 stays as it is | The new row names the old one |
+
+**Shared code:** `airliner.ts`, `boat.ts`, `cut-water.ts`, `bonds.ts`, `patient.ts`, `rays.ts` and `turn-arrow.ts` are used by archived labs only. They stay where they are. Pages of other labs don't load them.
+
+**Cost:** the browser tests get shorter. The archived scenes are no longer looked at by a browser on every change. That is the risk, and A5 is the answer to it.
+
+## Part B: the shared pieces
+
+### 1. The open sea
+
+**Labs:** `sailing` (trial), `ship`, `bluesky`, `phases`, `tides`.
+
+- One module, `sea.ts`, on top of `Water` in `packages/scene`. Settings: how rough, wind direction, Sun, day or night.
+- Rings of water reach to the horizon. Close by, code moves the corners of the water. Far away, only the picture of ripples moves.
+- **No new shader.** `Water` already mirrors a small painted sky. Today it has hills in it. The sea gets one without hills, painted again when the Sun moves.
+- **Two kinds of waves.** The labs run at very different speeds, from standing still to six hours a second. Waves on that clock would be frantic or frozen.
+  - *From the solver:* in `ship` the height and the phase of each wave, and in `tides` the level of the water. The drawn water agrees with the solver.
+  - *Only drawn:* everywhere else, on a calm clock of their own. They stop with Pause and with reduced motion. The page says that they are only drawn.
+- **Proposed cost:** 25,000 triangles, 3 draw calls, 6 MB of pictures, 10 KB of code.
+- **It is done when** it has no edge from any side or height, no pattern that visibly repeats, and the horizon is straight at the farthest zoom.
+
+### 2. The Sun and the Moon
+
+**Labs:** `bluesky` and `phases` (both), `tides` (Moon), `seasons` (Sun). Trials: the Sun in `bluesky`, the Moon in `phases`.
+
+- **The Moon** is a ball with real seas and craters. Our script paints a colour picture and a relief picture from NASA's maps, about 80 KB together (**proposed**). A pale version is for "The idea".
+- **The Sun** is a disc that is slightly darker at its edge, with a soft glow. Near the horizon it takes its colour from the solver. No picture is needed.
+- **Size:** both are half a degree wide in the real sky. That is about 10 dots on the screen, so nobody would see the Moon's shape. In `phases` it therefore stays about ten times too large, and the page says so, as today. In `bluesky` the Sun gets its true size, and the glow makes it easy to find.
+- **It is done when** the seas of the Moon lie where they do in NASA's picture, and the lit side points to the Sun at every age.
+
+### 3. The deep sky
+
+**Labs:** `blackhole` (trial), `galaxies`. Not `orbit` and `gps`: their plain stars are right, and they have little room.
+
+- **It isn't one picture.** NASA's star map shows the sky from Earth. That would be wrong inside the galaxy M87, and wrong between two galaxies. So we don't download it.
+- `blackhole` stands in the middle of M87: the smooth yellowish light of its old stars, many star clusters as small round spots, and a few galaxies of the Virgo cluster.
+- `galaxies` stands between galaxies: nearly black, with small faint far galaxies of different shapes, some in groups.
+- A script paints both from the pictures in the table below. One picture for each, up to 60 KB. Bright stars stay sharp points.
+- **No eighth shader.** The hole's own shader gets one more look-up, into this picture.
+
+### 4. Sound
+
+**Labs:** `boom` (asked for, both parts), `siren` (offered as an extra: question 6).
+
+- Made live in the browser from the solver's numbers, not a recording. No new dependency.
+- Off until the learner presses a real button, "Sound". A limit on the volume. It stops with Pause and when the page is left.
+- Everything that is heard can also be seen or read, so the lab works without it.
+- Sound follows the time on the screen. Where the time runs faster or slower, the page says what that does to the sound.
+
+### 5. Dragging
+
+**Labs:** `billiards` (trial), `bluesky`, `wifi`, `phases`.
+
+- `handles.ts` has it already. Each drag keeps its slider and the keyboard, works with a finger, and never turns the camera at the same time.
+- New: a handle that sets two values at once, for the cue.
+
+### 6. The airliner
+
+**Lab:** `wing`. The plane of the lightning lab has two engines. The numbers in `wing` are those of a jet with four: 525 m² of wing and a push of 105 tonnes. So the shape of
+`plane/jet.ts` gets settings for length, wing and number of engines, and `wing` uses it with four. The lightning lab must look exactly as before.
+
+## Part C: the labs
+
+Each lab starts with its speed being **measured**, before anything changes. It wasn't measured for this plan. In the budgets, "today" is **measured** for the real-world part,
+and "then" is **proposed**. "Pictures" are those in memory. "Triangles" today leave out points and lines.
+For comparison: the roller coaster has 586 KB, 49 calls, 84,682 triangles and 29.4 MB. The drone has 381 KB, 45 calls, 22,288 triangles and 17.1 MB (**measured**).
+
+**For every lab,** it is done only when it also holds up from every side, at the closest zoom, on a phone, with the keyboard, with a finger and with reduced motion. Both goals can still be reached.
+
+### `sailing`: the boat to the buoy
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | It sails on a lake with trees round it | The open sea. All words about a lake change, also the one for leaving it | No land from any side. No text says "lake" |
+| 2 | The wind is even, and drawn as straight dashes | Mild gusts that the solver knows, like those of the wind turbine: a quarter stronger or weaker at most, the same each time. They are seen as dark patches that move over the water. Thin soft lines show the direction (question 4) | With no gusts the solver gives exactly today's answer. The average wind is the same. Both goals are reached with the old moves, or their limit is worked out again |
+| 3 | The boat is very plain, and its sail is dark on dark water | A model of our own: a small boat with one mast, a white main sail and a front sail, ropes, a rudder. Code draws the sails, because their angle is a setting | You recognise the angle of the sail in the opening view and on a phone |
+| 4 | Boat and buoy are about ten times too large | They stay large, or you wouldn't see them. The waves close by are drawn to fit the boat, and the page says both | The boat doesn't look like a toy in a storm |
+| 5 | The closest zoom shows only water | The camera goes along with the boat | At the closest zoom the boat fills the picture |
+| 6 | The zigzag must stay readable | The path keeps its white edge | It stands out from the dark patches |
+
+**Budget:** 304 KB → 420 KB; 13 → 30 calls; 6,294 → 50,000 triangles; 12 MB of pictures.
+
+### `ship`: the steel ship
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | It floats on a square of flat sea at night | The open sea by day. The solver's waves come from the side | The water at the hull is as high as in the solver, at every wave height. A test compares them |
+| 2 | It is a slice, not a ship | A whole ship: bow, stern, bridge, funnel, rails. A model of our own, 400 m long and 61 m wide, as the solver has it | You recognise a container ship from every side |
+| 3 | You must see the load | The near side of the hull and the decks are clear like glass. A line marks the outside. Code draws the containers | Heavy ones, light ones and the lean are seen from both sides, also at the farthest zoom |
+| 4 | The two arrows lie on top of each other | Weight on one side of the cut, the push of the water on the other. When the ship leans, one sees that they no longer line up | Both can be seen at every lean |
+| 5 | A clear hull may look weak | Only the hull near you is clear. From behind it is the other side | It never flickers while turning |
+
+**Budget:** 311 KB → 440 KB; 10 → 35 calls; 4,564 → 75,000 triangles; 12 MB of pictures.
+
+### `bluesky`: the sunset
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The world is inside a dome with a visible edge | The sky goes all round the camera, and the sea reaches to the horizon. A piece of beach carries the person | No edge at the farthest zoom |
+| 2 | The Sun is a white ball, far too large | The shared Sun, at its true size, with a glow | It turns orange and red as the solver says |
+| 3 | The Sun can only be moved with a slider | Drag it up and down in the sky. The slider stays | The Sun follows a finger on a phone, and the camera stands still |
+| 4 | The colours must stay right | They still come from this lab's own solver. The sea mirrors the same colours | Compared at 0°, 5°, 30° and 90°: the same numbers as today |
+| 5 | "No air" and "four times the air" | Both still work, also in the mirror of the sea. Without air the sky is black with stars. Then the page adds: without air the sea would boil away, and it is only drawn | Looked at in all three |
+| 6 | "From above" makes no sense without a dome | A new second view: "Look at the Sun" | Both views are named by what they show |
+
+**Budget:** 317 KB → 400 KB; 8 → 25 calls; 10,786 → 45,000 triangles; 12 MB of pictures.
+
+### `phases`: the shapes of the Moon
+
+Part 1, "The idea":
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | Earth's shadow falls on the "From Earth" picture | The picture moves out to about x = 2.6, and the camera with it. The shadow keeps its length, because it must reach the full moon | Shadow, Moon and picture never touch, at every age of the Moon and in both views. A test works it out |
+| 2 | Perhaps only the night half can be turned | **We advise against it.** The new moon and all crescents are on the day side. Without them most of the answer is gone. Instead you drag it all the way round, and the half of the orbit on the night side is marked and named (question 3) | One sees at once where the full moon and the new moon stand |
+| 3 | The Moon can't be dragged | Drag it along its orbit. The slider and "Days since new moon" follow | Works with a finger, and the camera stands still |
+| 4 | The Moon is a plain ball | The pale version of the real Moon, on the ball and in the round picture | The same side always faces Earth |
+
+Part 2, "In the real world":
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 5 | A dark island with a house and cones | A beach by the open sea, by day and by night. The person stays, the house goes. The Moon lights a path on the water | Finished on every side |
+| 6 | The Sun and the Moon are simple balls | The shared Sun and Moon | From Europe, Kenya and Australia the Moon is turned as it really is |
+| 7 | They must be found quickly | The page opens on an evening with the Moon in the sky, not at noon without one | The first picture shows the Moon |
+
+**Budget, part 2:** 315 KB → 500 KB; 7 → 35 calls; 7,376 → 60,000 triangles; 20 MB of pictures. **Part 1:** 334 KB → 420 KB.
+
+### `tides`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The Moon in "The idea" is a plain dark ball | The pale real Moon | It is recognised as the Moon |
+| 2 | In the real world there is no Moon | The real Moon stands in the sky over the sea, where its pull comes from. A line names it | It moves with the solver's Moon, and the page says what isn't to scale |
+| 3 | The bay is made of blocks | Red-brown cliffs, a muddy ground, a few firs, and rocks that stand alone, as at the Bay of Fundy | One recognises low and high water without the numbers |
+| 4 | The bay ends in the dark | The mouth opens into the shared sea | No edge toward the open sea |
+| 5 | The height must stay visible | The bay stays cut open in front. Code draws the cut and the water, because the length is a slider | The water's level agrees with the solver at 100, 270 and 450 km |
+| 6 | Height numbers show through the cliff | They hide when they are behind it | Looked at from eight sides |
+
+**Budget:** 319 KB → 530 KB; 13 → 40 calls; 6,756 → 70,000 triangles; 20 MB of pictures.
+
+### `blackhole`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The background is a few plain stars | The deep sky of M87: soft yellowish light, star clusters, a few far galaxies | It is recognised as a place, and the ring is still the brightest thing |
+| 2 | The stars behind the hole aren't bent | The hole's own shader looks up the background with the bent direction | Behind the hole, spots become arcs. The bend agrees with the solver's table |
+| 3 | There could be a seam at the edge of its picture | At 12 radii light is still bent by about 10° (**worked out**). So the bend goes on outside, and gets weaker with distance | No seam from any side, at any zoom |
+| 4 | The edge of the dark area is jagged close up | More steps there | Smooth at the closest zoom |
+| 5 | The telescopes' picture | It stays as it is. The telescopes can't see this background | Unchanged |
+
+**Budget:** 298 KB → 380 KB; 3 → 8 calls; under 10,000 triangles; 10 MB of pictures.
+
+### `galaxies`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | They travel too slowly | Twice as much time per second in both parts. The solver's step stays, so it takes twice as many steps per second | The goals come after 13 and 17.5 s instead of 26 and 35 s, and after 5 and 6 s in "The idea" (**worked out**). No picture is lost on a computer without a chip |
+| 2 | They are small far-off spots at the start | The camera starts closer, and the approach begins later | On a phone both are seen as spirals |
+| 3 | They are 800 dots each | The solver's stars stay. Around each one we draw several more points and a soft light: old yellow stars in the middle, young blue ones in the arms, dark dust between | Pulled apart, everything goes along with the solver's stars. The tails look like those of the Mice galaxies |
+| 4 | Where do the arms come from? | The stars start in arms, as in the pictures of Andromeda. All of them feel the same pull as today | The test for energy passes as before |
+| 5 | The background is plain | The deep sky between galaxies | It never gets brighter than the two |
+| 6 | The closest zoom is empty | The camera goes to the nearer galaxy | It fills the picture |
+
+There is no free 3D model that helps: a finished model can't be torn apart. So pictures from Hubble are the model. The page says that the extra points are only drawn.
+
+**Budget:** 289 KB → 370 KB; 7 → 15 calls; up to 60,000 points; 10 MB of pictures.
+
+### `boom`: the sonic boom
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | "Make the plane fly faster" | The time on the screen runs 20 times faster instead of 10. The speed of sound and the step of the solver stay (question 5) | The jet crosses the picture in half the time |
+| 2 | No sound in "The idea" | The hum of the plane. It gets higher as the plane comes, and at the speed of sound the waves arrive as one bang | Heard and seen at the same moment |
+| 3 | No sound in the real world | Silence, then the bang when the edge reaches the village, then the jet's rumble | The bang comes when the solver says so. A wait of 30 s lasts 1.5 s on the screen, and the page shows both |
+| 4 | No sound waves come from the plane | Pale rings leave the jet one after another, grow with the speed of sound, and together form the cone | One sees that the cone is made of waves. Below the speed of sound they run ahead |
+| 5 | The land is a grey disc with cones | Day, seen from high up: fields, a river, a village, some woods. A new, simple land, 10 km and more wide | Finished on every side. The orange edge is easy to see on it |
+| 6 | The jet is very simple | A model of our own: a slim jet with pointed wings. No real type, no signs. It is drawn too large, and the page says so | It is recognised as a fast jet |
+| 7 | The closest zoom shows only ground | It goes along with the jet | The jet fills the picture |
+
+**Budget:** 302 KB → 460 KB; 8 → 40 calls; 5,054 → 55,000 triangles; 16 MB of pictures.
+
+### `siren`: the ambulance
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The street is boxes and cones | A town street at night: brick and plaster houses, shops, street lamps, a kerb, parked cars without brands, a wet road that shines | Houses have four finished sides |
+| 2 | From behind, the houses hide everything | The houses between you and the street sink away or turn clear | The ambulance is seen from every side |
+| 3 | The ambulance is a white box | A free model, changed: no signs, no flag, no number. Orange stripe and blue light stay (question 2) | It is recognised on a phone |
+| 4 | The waves are the lesson | They are the only pale lines on the ground. The street stays dark and calm | They stand out in every view |
+| 5 | No sound (extra, question 6) | The tone follows the number "You hear" | The tone and the number agree. The page says that the drive is slowed, but the note is the real one |
+
+**Budget:** 317 KB → 480 KB; 12 → 50 calls; 6,948 → 65,000 triangles; 14 MB of pictures.
+
+### `wifi`: the router
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The home is grey blocks | Real furniture for each room, floors of wood and tiles, doors, windows. Walls stay cut at waist height | Each room is recognised without its name |
+| 2 | The background is black | The flat lies in its building: the floor around it, the stairs, balconies, and the street below in the evening | Finished on every side, and darker than the flat |
+| 3 | The router can only be moved with two sliders | Drag it over the floor. The sliders stay | It stops at walls and follows a finger |
+| 4 | You can't see the router at the start | The camera moves back a little | It is in the first picture, also on a phone |
+| 5 | Its waves aren't shown | Rings leave it all the time. Behind each wall they are paler, by as much as the solver says. They are drawn much longer than the real 6 to 12 cm, and the page says so | Rings and map agree in every room |
+| 6 | The waves could hide the red dots | The rings are thin and lie under the dots | All dots can be counted |
+| 7 | Reduced motion | The rings stand still | Checked |
+
+**Budget:** 326 KB → 460 KB; 12 → 50 calls; 434 → 55,000 triangles; 10 MB of pictures.
+
+### `fridge`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | It stands in the dark | A kitchen: cupboards, a worktop, a window, a tiled floor | Finished on every side |
+| 2 | Its pipes are behind it, where a wall would be | It stands at the end of the row, a little away from the wall. The wall behind it is cut open | The hot pipes are seen in the opening view |
+| 3 | The fridge is a box | Rounded door, handle, seals, glass shelves, drawers, light inside, a real compressor. A model of our own, because it is cut open | It is recognised from every side |
+| 4 | The food is boxes | Bottles, milk, eggs, vegetables. No brands | No more than ten things |
+| 5 | The person is large and dark, and hides the fridge from one side | The person gets the usual clothes and stands to the side | The fridge is free from every side but one |
+| 6 | Red and blue pipes are the lesson | Nothing else in the kitchen is red or blue | Checked in pictures |
+
+**Budget:** 315 KB → 460 KB; 14 → 50 calls; 20,032 → 65,000 triangles; 10 MB of pictures.
+
+### `billiards`: the cue ball
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | You don't see where the white ball will land | An arrow stands over the place where it will stop, with a thin line for its way. The same solver runs ahead | The ball stops under the arrow, at every setting. A test tries 200 shots |
+| 2 | That could cost speed | It runs ahead only when a setting changed, at most once per picture | No picture is lost while dragging |
+| 3 | It gives away both goals | The arrow is on, as you asked. The goals ask for more: the red ball stands in a new place for each goal, and the white ball has to stop inside a marked ring. The arrow shows the white ball only, not whether the red one goes in | A test plays both goals. Someone new needs more than one try |
+| 4 | The cue is moved only by numbers | Turn the cue round the ball to aim, pull it back for speed, and press high or low on the white ball for spin. The sliders stay | All three work with a mouse and with a finger. Let go, and it shoots only with the button or the space bar |
+| 5 | The table is a flat box in the dark | A real table: wood, cloth, cushions, leather pockets, legs. The playing field is 2.54 m by 1.27 m (**sourced**) | Balls that go in fall into the pocket |
+| 6 | Around it is nothing | A quiet room: wooden floor, a lamp over the table, dark walls | Finished on every side |
+| 7 | The balls have rings and are too large | Real balls of 57 mm (**sourced**), shining, with a few dots on the white one so that one sees it turn | Drawn at their true size. The spin is seen |
+| 8 | The closest zoom shows only cloth | It goes to the white ball | The ball fills the picture |
+
+**Budget:** 307 KB → 420 KB; 8 → 35 calls; 9,918 → 45,000 triangles; 8 MB of pictures.
+
+### `engine`: the pistons
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | It isn't recognised as a car's engine | A real engine around the moving parts: block, head, belt, pipes, oil pan. We found a free model with a clear block (question 2) | One says "a car engine" on a phone |
+| 2 | Its parts must move with the solver | Our own pistons, rods, crank and valves stay, with better shapes. The free model gives only the fixed outside | Each part stands where the solver says, at every squeeze |
+| 3 | The squeeze moves the roof of the cylinders | The head is a part of its own, and code moves it | No gap at any setting |
+| 4 | All four flames must be seen | The near half of the block is cut away. The far half is solid | "In, squeeze, push, out" can be followed |
+| 5 | An engine bay | A simple one: the frame, the battery, the hoses and the open bonnet, pushed back into the dark. **Not a detailed one:** the free cars with an engine bay have 85,000 to 700,000 triangles (**sourced**) and are real brands | It can be told from the engine at a glance, and doesn't hide it |
+| 6 | On a phone the words lie behind the numbers | They move below the head | They can be read |
+
+**Budget:** 319 KB → 480 KB; 32 → 55 calls; 8,038 → 70,000 triangles; 10 MB of pictures. The free block goes from 187,414 to at most 12,000 triangles.
+
+### `gas`: heat and the flask
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The flask is a grey shape | Steel outside, a mirror inside, a cup as its lid, a seam. Cut open, so that both walls are seen | It is recognised as a flask from every side |
+| 2 | The drink is a flat coloured cylinder | A surface that moves a little, a rim where it touches the wall, tea that is clear and brown | One would drink it |
+| 3 | Its colour shows hot and cold | Tea steams, and ice water has ice in it. A coloured band beside it keeps red for hot and blue for cold | One tells hot from cold without colour, too |
+| 4 | The molecules use most of the triangles | Simpler balls. Far fewer triangles before anything else is added | At most 30,000 for all of them, and no corners at the closest zoom |
+| 5 | Two sides show only a wall | A wall that is in the way turns clear | The molecules are seen from every side |
+| 6 | "Outer wall" is cut off | It moves inside the picture | Read on a phone |
+
+The bottle is only in the real world. The solver stays as it is, and the simpler balls serve both parts.
+
+**Budget:** 345 KB → 380 KB; 11 → 25 calls; 76,760 → 55,000 triangles; 4 MB of pictures.
+
+### `glasses`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The eye is a grey ball with a ring | White outside, a clear bulging front, a coloured iris with fine lines, a pupil, the lens behind it, a warm red back with fine vessels, the nerve. "Slightly": no eyelid, no muscles | It is recognised as an eye, and nobody finds it unpleasant |
+| 2 | Its length is a setting | Code draws it. Only the pictures on it come from a script | No gap from −1 to +2 mm |
+| 3 | The lens inside is only in the words | It is drawn. In the solver all bending is at the front, and the page goes on saying so | Rays bend where the solver bends them |
+| 4 | The cut and the rays are the lesson | The cut stays open to you | The meeting point is seen in both views |
+
+**Budget:** 322 KB → 370 KB; 14 → 25 calls; 18,626 → 35,000 triangles; 4 MB of pictures.
+
+### `doubleslit`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | "Make the light source realistic and giving out light" | This part sends electrons, not light. But an electron gun has a wire that really glows. So we draw the gun cut open: a glowing wire, a metal cup, a plate with a hole. It lights the wall and the table | The glow is seen in the opening view. The page says that the glow isn't the beam |
+| 2 | In "The idea" it is light already | The lamp there gets the same care: it shines on the wall with the slits | It is recognised as a lamp |
+| 3 | From behind, the screen is dark | The hits shine through a little | Seen from every side |
+| 4 | It hangs in the dark | It stands in a metal tube that is cut open, on a table in a laboratory. Little else | Finished on every side |
+
+**Budget:** 300 KB → 370 KB; 7 → 30 calls; 626 → 35,000 triangles; 6 MB of pictures.
+
+### `wing`: the jumbo
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The plane is made of plain shapes | The shape of the lightning lab's plane, with four engines, a longer body and the wing of 525 m². Wheels, windows, lights. White, without an airline | Size and engines agree with the solver. It is recognised as a jumbo |
+| 2 | The runway is a grey strip | Real marks, edge lights, lights at the end, rubber marks, signs without names. Their spacing is looked up when it is built | It looks like a runway from the pilot's height and from above |
+| 3 | "Keep the landscape at night" | We read this as: it stays night. There is no landscape today. So we add dark, flat land, a terminal with lit windows, a tower, and a town's lights far away | Finished on every side, and darker than the runway |
+| 4 | The end of the runway is the goal | A row of red lights, and the number "Runway left" as today | It is seen 1,000 m before |
+| 5 | The arrows are inside the plane | They start above and below it | Both can be seen from every side |
+
+**Budget:** 308 KB → 490 KB; 10 → 50 calls; 4,076 → 65,000 triangles; 14 MB of pictures.
+
+### `seasons`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | A dark island with cones | Open land to the horizon under a sky with daylight, dusk and night. One simple ground, not four Blender lands | Finished on every side |
+| 2 | The place goes from pole to pole | The ground changes with the place: ice near the poles, meadow, dry grass, tropical green. The page says that it is only drawn, and that real places differ | No green meadow at the South Pole |
+| 3 | The house and the trees fit only one place | A few plants for each ground. The house stays only on the meadow. On ice there is nothing but snow | At most a dozen things |
+| 4 | The arcs of the Sun and the shadow of the pole are the lesson | They keep their colours, with a white edge by day | They stand out on all four grounds |
+| 5 | The Sun is plain | The shared Sun | Its light and the shadow agree |
+| 6 | The page opens at midnight | It opens in the morning | The first picture has a long shadow |
+
+**Budget:** 323 KB → 480 KB; 6 → 40 calls; 3,796 → 55,000 triangles; 16 MB of pictures.
+
+### `orbit`: the space station
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | Pushes and brakes are hard to notice | A flame leaves the engine, behind for a push and in front for a brake, with a short arrow and the words "+20 m/s" | Someone who isn't warned sees which of the two it was |
+| 2 | The new path is hardly different | The old path stays as a dashed line. The new one is drawn at once. A mark shows the lowest point | One sees where the two part. The page says that the change is really this small |
+| 3 | Station and capsule are simple and tiny | A lighter version of the detailed station, at most 60 KB. The full one doesn't fit: 466 + 152 + 18 KB is over the limit (**worked out**) | It is recognised at the closest zoom |
+| 4 | They stand at the lower edge of the picture | The camera opens with them in the middle. A second view goes along with the capsule | The flame is seen without zooming, also on a phone |
+
+The Earth's size isn't changed, and the effect isn't drawn larger than it is.
+
+**Budget:** 466 KB → 550 KB; 13 → 30 calls; 18,280 → 40,000 triangles; 16 MB of pictures.
+
+### `fibre`: the ocean cable
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The ocean is a cut box in the dark | The real Earth behind it, with the cable from Europe to America as a bright line | It is recognised as the Atlantic |
+| 2 | One can't see what happens below | In front of it a close-up: the cable on the ground of the sea, cut open, with an amplifier. Pulses of light run through it | The two are joined: two thin lines lead from a mark on the Earth to the close-up. The mark moves with the pulse |
+| 3 | The strength of the light is the lesson | The curve stays, over the close-up | It agrees with the solver at 40 and at 200 km |
+| 4 | Room on a phone | There the close-up takes the lower half, and the Earth the upper half | Both can be read at 375 dots |
+| 5 | The other sides are blank | The Earth is finished anyway. The close-up turns with you | Looked at from eight sides |
+| 6 | Cable and depth aren't to scale | The page says so. No real cable by name | In the text |
+
+**Sizes (sourced):** the cable is about 17 mm thick in the deep sea. An amplifier is 250 to 300 mm thick and 1 to 1.6 m long.
+
+**Budget:** 308 KB → 540 KB, because the pictures of the Earth are 190 KB; 8 → 40 calls; 2,360 → 45,000 triangles; 16 MB of pictures.
+
+### `gps`
+
+| | Fault | What we do | It is done when |
+| --- | --- | --- | --- |
+| 1 | The satellites are a box with two plates | **The model we have is a space station,** 100 m long, with rooms for people. So we try its panels and its surfaces on a small body wrapped in gold foil, with the antennas that point to Earth | You see one picture with both: the station's parts, and a satellite of our own. Then you choose |
+| 2 | There are 24 of them | One shape, drawn 24 times. The ones in use are larger, as today | No more calls than today |
+| 3 | Antennas and panels point anywhere | Antennas to Earth, panels to the Sun | Right for all 24, at every moment |
+
+**Budget:** 444 KB → 500 KB; 35 → 38 calls; 19,450 → 45,000 triangles; 14 MB of pictures.
+
+## Part D: pictures and models found online
+
+Searched on 2026-12-29. **Pictures** are only looked at. Nothing is traced or put in as it is. "By its title" means that we haven't looked at the picture itself yet.
+**Triangles, size and licence** are what the model's page says (**sourced**). The size includes its pictures. We looked at the models' preview pictures, not at the models.
+"CC BY" allows changed versions in a product, and asks for the author's name in a visible place. "CC BY-SA" we use only for pictures to look at, never for a model.
+
+| Thing | Pictures to model from | Free models | Use |
+| --- | --- | --- | --- |
+| Pool table, balls, cue | [A table in a quiet room](https://commons.wikimedia.org/wiki/File:Billiard_room_-_Schloss_Dagstuhl_-_DSC06182.JPG): shape, legs, lamp (CC0). [Table rules](https://www.poolroom.com/tournament-table-equipment-specifications/): real sizes | [Pool Table](https://sketchfab.com/3d-models/pool-table-animation-0f2ae181a2dd4b00a6ec25073692037f), Yanez Designs, CC BY, 5.2 MB, 17,648. [Billiard Balls](https://sketchfab.com/3d-models/billiard-balls-523ac862d2154a7e8c96b964fb7cb11f), Yanez Designs, CC BY, 0.9 MB, 15,360 | **Ourselves.** The field and the pockets must fit the solver |
+| Airliner | [A four-engined jet on the runway](https://commons.wikimedia.org/wiki/File:N576UP_ANC_takeoff.jpg): body, engines, wheels (CC BY). [Sizes](https://en.wikipedia.org/wiki/Boeing_747-400): 64.4 m of span, about 525 m² of wing | [Boeing 747-100](https://sketchfab.com/3d-models/boeing-747-100-6ef67f9995d345ddaee9ec845ac10b69), Marine, CC BY, 5.8 MB, 35,512. [Boeing 747-8i](https://sketchfab.com/3d-models/boeing-747-8i-cd1977bedc32412fa1ce2cda23520b84), AF267, CC BY, 5.0 MB, 66,008 | **Ourselves,** from the lightning lab's plane. No brand, and you suggested it |
+| Runway | [A runway with its lights on](https://commons.wikimedia.org/wiki/File:15_Bristol_Airport_sloped_runway_with_runway_lights_in_early_morning_-_Bristol_UK.jpg): marks, green, white and red lights (CC BY). [Approach lights in fog](https://commons.wikimedia.org/wiki/File:JetBlue_Airbus_A321_landing_lights_in_the_fog_December_2024.jpg), by its title | None needed | **Ourselves.** Lines and lights |
+| Sailing boat | [A small boat under sail](https://commons.wikimedia.org/wiki/File:J24_sailboat_2637.jpg) (CC0), by its title. [Names of the sails](https://commons.wikimedia.org/wiki/File:Sloop_bermuda_rigging.svg) (CC BY), by its title. [Sizes](https://sailboat.guide/j24): 7.3 m long, 2.7 m wide | [Sailboat](https://sketchfab.com/3d-models/sailboat-546a398c655943dab83d0d5356e44405), JinnMx, CC BY, 0.3 MB, 6,950: an old boat with red sails. [Sailboat](https://sketchfab.com/3d-models/sailboat-76d0b1e24be14d2f9a524bfce3001aeb), Sergei, CC BY, 8.3 MB, 2,532 | **Ourselves.** The sails move with a setting |
+| Container ship | [A large one at sea, from the side](https://commons.wikimedia.org/wiki/File:2023_Emma_Maersk_-_IMO_9321483_-_by_2eight_-_9SC4259.jpg): shape, bridge, load (CC BY-SA). [How containers stand in rows](https://en.wikipedia.org/wiki/Stowage_plan_for_container_ships). [Rails in the hold](https://commons.wikimedia.org/wiki/Category:Cell_guides), by its title. Sizes: 397 by 56 m | [Container Ship](https://sketchfab.com/3d-models/container-ship-4f7cf10593824061bfe2e36ffd823cde), LavaWave, CC BY, 1.9 MB, 20,424: empty deck. [Container Ship](https://sketchfab.com/3d-models/container-ship-aaa41cca946b4a08bc08cf692b7757be), RM02, CC BY, 35 MB, 188,711 | **Ourselves.** The hull must be clear, cut open, and as wide as the solver's |
+| The eye | [A cut through the eye, with names](https://commons.wikimedia.org/wiki/File:Schematic_diagram_of_the_human_eye.svg) (CC BY-SA). [Sizes](https://pmc.ncbi.nlm.nih.gov/articles/PMC4238270): about 24 mm across | [Eyeball](https://sketchfab.com/3d-models/eyeball-photorealistic-5c4565daf20e488fad8e0e4335c5c60a), TrentPierce, CC BY, 2.3 MB, 10,582. [Free 3D Eye Model](https://sketchfab.com/3d-models/free-3d-eye-model-b2e0231d007a4e62943e3079ca1ecf9b), Johana-PS, CC BY, 0.5 MB, 3,968: a cartoon | **Ourselves.** Its length is a setting |
+| Electron gun | [Drawing: wire, cup, plate, beam](https://commons.wikimedia.org/wiki/File:02_electron_gun.jpg) (free). [Details of a real one](https://commons.wikimedia.org/wiki/File:31LK3b_electron_gun_details.jpg) (CC BY-SA), by its title. [The experiment](https://physicsworld.com/a/the-double-slit-experiment/) | None that fits: the search finds weapons | **Ourselves** |
+| Ambulance | [One at night, its light on the street](https://commons.wikimedia.org/wiki/File:Ambulance_with_lights_flashing_at_night.jpg) (CC0): only the light, not the shape | [Shvan '92 Ambulance](https://sketchfab.com/3d-models/shvan-92-ambulance-low-poly-model-2856dd3c61f940909dced9a5c0379484), Daniel Zhabotinsky, CC BY, 13.7 MB, 25,943: a made-up van. [Japanese Ambulance Van](https://sketchfab.com/3d-models/japanese-ambulance-van-8785bdc40ea64f19907bcefe86aabb11), Pavel Gorbachev, CC BY, 0.3 MB, 5,328: a real type | **Take the first and change it.** It isn't a real type, and far better than we would build it. At most 7,000 triangles |
+| Street | Part of the ambulance's search. More pictures of brick houses are chosen when it is built | [City pack](https://sketchfab.com/3d-models/free-low-poly-simple-urban-city-3d-asset-pack-310c806355814c3794f5e3022b38db85), Syoma Pozdeev, CC BY, 2.6 MB, 37,780: like toys. [City Kit](https://kenney.nl/assets/city-kit-suburban), Kenney, CC0: like toys | **Ourselves.** The free ones look less real |
+| Fast jet, boom | [A jet with a cone of mist](https://commons.wikimedia.org/wiki/File:F-A-18C_Hornet_in_transonic_flight,_with_condensation_cones.jpg) (free). [NASA's pictures of shock waves](https://www.nasa.gov/gallery/schlieren/) | [F-22](https://sketchfab.com/3d-models/lockheed-martin-f-22-raptor-7e7b3c372e374dda98e70208d09cfdcf), andertan, CC BY, 4.7 MB, 10,955. [Concorde](https://sketchfab.com/3d-models/concorde-6d95290363474798a429a38bbf9ad49d), manilov.ap, CC BY, 2.0 MB, 32,853 | **Ourselves.** It is small on the screen, and shouldn't be a real type |
+| Furnished flat, router | [A living room](https://commons.wikimedia.org/wiki/File:Living_room_(Unsplash).jpg): floor, sofa, window (CC0). [A router with four antennas](https://commons.wikimedia.org/wiki/File:ASUS_Wi-Fi_Router_(48767215803).jpg) (CC BY-SA) | [Home & Kitchen Furniture Pack](https://sketchfab.com/3d-models/home-kitchen-furniture-pack-low-poly-b4c926c392fd4844a16ae760701ecda8), Aghasonic, CC BY, 0.4 MB, 5,068. [Furniture Kit](https://kenney.nl/assets/furniture-kit), Kenney, CC0, 140 files | **Take the first and change it.** Sofa, bed, tables and kitchen in true size, small, and it serves two labs. We build the router |
+| Kitchen and fridge | [An open fridge](https://commons.wikimedia.org/wiki/File:LG_refrigerator_interior.jpg): shelves, drawers, food. [A real compressor with its pipes](https://commons.wikimedia.org/wiki/File:Refrigeration_comp_and_coil.jpg) (CC BY-SA) | The furniture pack above. [Modern Refrigerator](https://sketchfab.com/3d-models/modern-refrigerator-a1d28cfa37ce4621a0c9d464655e804d), sandeep7, CC BY, 0.7 MB, 10,180: closed, with a brand | **Kitchen: the pack. Fridge: ourselves,** because it is cut open |
+| GPS satellite | [A satellite over the Earth](https://commons.wikimedia.org/wiki/File:GPS_Satellite_NASA_art-iif.jpg), by NASA: gold body, two long panels, antennas (free). [More of them](https://www.gps.gov/images) | [NASA's Satellite Kit](https://github.com/nasa/NASA-3D-Resources): bodies, dishes and panels, 3 to 14 KB each; no GPS satellite | **Ourselves,** with parts of our station, as you asked |
+| Vacuum flask | [A cut through the two walls](https://commons.wikimedia.org/wiki/File:Vacuum_Dewar_Flask.svg) (CC BY-SA). [A patent drawing of 1907](https://commons.wikimedia.org/wiki/File:Vacuum_flask_diagram.png), by its title | [Vacuum flask](https://sketchfab.com/3d-models/vacuum-flask-thermos-2e687201865f4a639f00b6fae1bd733c), Ahmed Galal, CC BY, 4.6 MB, 18,080. [Thermos](https://sketchfab.com/3d-models/thermos-db12f86eea324db298416aeedc7c8ef8), Toonz Media Group, CC BY, 0.5 MB, 3,708: closed | **Ourselves.** It is round, cut open, and quickly drawn |
+| Car engine, engine bay | [A real one, cut open](https://commons.wikimedia.org/wiki/File:Engine_and_Gearbox_cutaway-001.jpg) (CC BY-SA). [An open engine bay](https://commons.wikimedia.org/wiki/File:2004_Mazda_RX-8_Engine_Bay.jpg) (CC BY-SA) | [Inline-4 Engine](https://sketchfab.com/3d-models/inline-4-engine-64c16a336bd74b2db337ca03bc156f7a), rafaelaraujo55, CC BY, 6.2 MB, 187,414: clear block, crank, pistons. [Low-poly animated engines](https://sketchfab.com/3d-models/low-poly-animated-engines-243837fb3a40440485c8f8c39b6742ba), Savalon, CC BY, 1.2 MB, 20,818: simple | **Take the first one's block and change it.** It is a true car engine with four cylinders and no brand. Moving parts and the bay: ourselves |
+| The Moon | [NASA's CGI Moon Kit](https://svs.gsfc.nasa.gov/4720): colours and heights from a spacecraft | NASA's Moon for printers: 2 files of 12 MB, too large | **Ourselves, from the maps** |
+| The Sun | [The Sun in visible light](https://svs.gsfc.nasa.gov/3988/), by its title. [Terms](https://sdo.gsfc.nasa.gov/data/rules.php): free, name the source | None needed | **Ourselves.** A disc and a glow |
+| Bay of Fundy | [Rocks at high water](https://commons.wikimedia.org/wiki/File:Parc_Provincial_Hopewell_Rocks-_Sea_Stack_High_Tide-_New_Brunswick.jpg) (CC BY-SA). [The shore at low water, from above](https://commons.wikimedia.org/wiki/File:118_-_Low_Tide_in_the_Bay_of_Fundy.JPG) (free). [High and low water from space](https://www.earthobservatory.nasa.gov/images/6650/high-and-low-tides-in-bay-of-fundy), NASA: up to 17 m between them | None needed | **Ourselves.** The bay's length is a slider |
+| Ocean cable | [A cable, layer by layer](https://commons.wikimedia.org/wiki/File:Submarine_cable_cross-section_3D_plain.svg) (free). [About cables](https://www.optica-opn.org/home/articles/volume_25/march_2014/features/sea_change_the_challenges_facing_submarine_optical/): 17 mm thick | None searched | **Ourselves.** Tubes in tubes |
+| Galaxies | [Andromeda, by Hubble](https://images.nasa.gov/details/GSFC_20171208_Archive_e000833): where stars and dust lie. [The Mice, two that collide](https://science.nasa.gov/asset/hubble/the-mice-ngc-4676-colliding-galaxies-with-tails-of-stars-and-gas/): long tails. Both by title | None can be torn apart | **Ourselves,** from the solver's stars |
+| M87 and its sky | [M87 and its jet](https://science.nasa.gov/image-detail/m87-full_jpg/). [The Virgo cluster](https://images.nasa.gov/details/PIA07906). [The band of our galaxy](https://www.eso.org/public/images/eso0932a/), by ESO: only for its look. All by title | None needed | **Ourselves.** A script paints it |
+
+**"No AI" terms:** none of the five files below carries them on its page. Where another model does, we left it out, because there was a better one without.
+**Names on models:** signs, flags, numbers and brands come off before anything gets into the project.
+**Credit:** each CC BY author is named on the page of the lab, under its sources, and in `docs/ASSETS.md`.
+
+### Downloads to approve
+
+| | File | By | Licence | Size | For |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `lroc_color_poles_4k.tif`, the Moon's colours | NASA | Free, name the source | 13.1 MB | `phases`, `tides` |
+| 2 | `ldem_4_uint.tif`, the Moon's heights | NASA | Free, name the source | 2.1 MB | `phases`, `tides` |
+| 3 | Shvan '92 Ambulance | Daniel Zhabotinsky | CC BY | 13.7 MB | `siren` |
+| 4 | Inline-4 Engine | rafaelaraujo55 | CC BY | 6.2 MB | `engine` |
+| 5 | Home & Kitchen Furniture Pack | Aghasonic | CC BY | 0.4 MB | `wifi`, `fridge` |
+
+- Numbers 1 and 2 can be fetched without an account.
+- **Numbers 3 to 5 need an account at Sketchfab.** We don't make accounts or sign in for you. You would download them and put them into a folder that we name.
+- The originals stay out of the repository. Only our changed versions get in.
+- If you say no to 3 to 5, we model all of it ourselves. The ambulance and the engine will then look simpler.
+
+## Part E: the order, and what could go wrong
+
+Each group goes the same way: measure, build, look from eight sides and on a phone, measure again, show you, stop. Each group gets its own branch, and is merged when you say yes.
+A group only starts when you have judged the one before.
+
+| Group | Labs | What could go wrong | What we do about it |
+| --- | --- | --- | --- |
+| 0 Archive | the 22 | Old links break. Resting labs rot | A short page for each old link. All unit tests go on. The switch builds all 55 |
+| 1 Quick wins | `phases` 1 to 3, `orbit`, speed of `galaxies` and `boom` | Too fast to follow. The effect in `orbit` looks larger than it is | You judge the speed first. The size of the push stands in numbers beside the flame |
+| 2 The sea | `sailing` | It is slow without a chip. The waves hide the wind. Gusts break the goals | It is the trial. If it is too slow, the ring of moving water gets smaller. Both goals are played by a test |
+| 3 The sea again | `ship`, `bluesky` | Drawn waves disagree with the solver. The mirror shows the wrong colours | Tests compare the height at the hull, and the colours at four heights of the Sun |
+| 4 The Moon | `phases` 4 to 7, `tides` | The Moon is turned the wrong way. The bay is too heavy | Compared with NASA's picture for three places. The bay's rocks are few shapes, used often |
+| 5 Deep sky | `blackhole`, `galaxies` | A seam round the hole. The sky outshines the ring. Too many points | Pictures from all sides. The ring is always the brightest. The number of points goes down on slow computers, the solver's stars don't |
+| 6 Sound | `boom`, `siren` | It frightens someone. Browsers block it | Off at first, a limit on the volume, a real button. The lab works without it |
+| 7 At home | `wifi`, `fridge` | Furniture hides the signal or the pipes | Walls and furniture stay low. Colours with a meaning are used for nothing else |
+| 8 Models that move | `billiards`, `engine` | Dragging turns the camera. The free block doesn't fit our parts | The table first, then the cue. The solver's sizes win, and the block is changed to fit |
+| 9 On a table | `gas`, `glasses`, `doubleslit` | The eye is unpleasant. The glow is taken for the beam | "Slightly more real" is the limit. The page says what the glow is |
+| 10 Places | `wing`, `seasons` | The lightning lab changes by accident. Green is taken for something with a meaning | Its pictures are compared before and after. Arcs and shadow get a white edge |
+| 11 Round the Earth | `fibre`, `gps` | Over 600 KB. Two pictures at once confuse | The size is checked first, with bare shapes. If two pictures don't work on a phone, you see both ways before we go on |
+
+**For all of them:** if a prettier scene makes the lesson harder to see, the lesson wins. If a page goes over a limit, the scene gets simpler, not the physics.
+
+## Part F: questions for the owner
+
+"Yes to all" takes every pick.
+
+1. **May these pages be slower than the 10% rule allows, as long as none is slower than the roller coaster?** Pick: yes. A real place can't be as fast as an empty one. You accepted this for the drone, the turbine, the station and the skater.
+2. **May free models other than trees be used, and may we have the five files?** Pick: yes, for the ambulance, the engine block and the furniture, and the two maps of the Moon. These gain most. All else we model ourselves.
+3. **`phases`: drag the Moon only through the night half, or all the way round?** Pick: all the way round, with the night half marked. Otherwise the new moon and all crescents are gone.
+4. **`sailing`: real gusts, or only drawn ones?** Pick: real, but mild. A dark patch on the water that does nothing to the boat would teach something wrong. The cost: a change to the solver, and both goals are checked again.
+5. **`boom`: what does "faster" mean?** Pick: the jet crosses the screen twice as fast. The other way is a higher speed at the start, which also makes the cone narrower.
+6. **Sound: on a button, off at first? And for `siren` too?** Pick: yes to both. The siren's lab is about a note that changes, so hearing it is the quickest way to understand it.
+7. **`billiards`: is it all right to change the two goals?** Pick: yes. With your arrow the old ones are too easy.
+8. **`wing`: did you mean that it should stay night, and get a landscape?** Pick: yes. Today there is none.
+
+**No eighth shader** is needed, as far as we can tell now. If the trial of the sea or the sky shows otherwise, we ask first. **No new dependency** is needed.
+
+## Checklist: your notes, one by one
+
+| Your words | Where |
+| --- | --- |
+| Archive: cat, balloon, singer and glass, rainbow, microwave, atoms, eclipse, Jupiter probe, three bodies, planets we can't see, earth and weather, body | Part A |
+| Cue ball: an arrow where it will land | `billiards` 1 to 3 |
+| Cue ball: models for real balls and tables | `billiards` 5 to 7, Part D |
+| Cue ball: control the cue with the mouse | `billiards` 4 |
+| Wings: better plane, perhaps the lightning lab's | `wing` 1, Part B 6 |
+| Wings: better runway | `wing` 2, 4 |
+| Wings: keep the landscape at night | `wing` 3, question 8 |
+| Boat: open sea | `sailing` 1, Part B 1 |
+| Boat: more realistic wind | `sailing` 2, question 4 |
+| Boat: better model, look online | `sailing` 3, Part D |
+| Ship: open sea from the boat's lab | `ship` 1 |
+| Ship: more realistic, perhaps see-through | `ship` 2, 3, 5 |
+| Sunset: an open world, not inside an arc | `bluesky` 1 |
+| Sunset: more realistic Sun | `bluesky` 2, Part B 2 |
+| Sunset: the same sea | `bluesky` 1 |
+| Sunset: drag the Sun | `bluesky` 3 |
+| Glasses: a slightly more realistic eye | `glasses` 1 to 3 |
+| Fibre: the Earth behind, a close-up on top | `fibre` 1, 2 |
+| Double slit: a realistic source that gives out light | `doubleslit` 1, 2 |
+| Ambulance: more realistic, a city | `siren` 1, 2 |
+| Ambulance: a better ambulance | `siren` 3 |
+| Boom: sound in both parts | `boom` 2, 3, Part B 4 |
+| Boom: the plane flies faster | `boom` 1, question 5 |
+| Boom: better landscape | `boom` 5 |
+| Boom: sound waves from the plane | `boom` 4 |
+| Wi-Fi: more realistic home | `wifi` 1 |
+| Wi-Fi: no black background | `wifi` 2 |
+| Wi-Fi: drag the router | `wifi` 3 |
+| Wi-Fi: always show its waves | `wifi` 5 to 7 |
+| GPS: better satellites, try the model we have | `gps` 1 |
+| Heat: more realistic bottle and liquid | `gas` 1 to 3 |
+| Fridge: a kitchen behind it | `fridge` 1, 2 |
+| Fridge: a better fridge | `fridge` 3 |
+| Piston: a model of a real engine or engine bay | `engine` 1 to 5, Part D. **Not done:** a detailed engine bay, because it is too heavy |
+| Space station: pushes and brakes easier to notice | `orbit` 1, 2 |
+| Seasons: a landscape behind it | `seasons` 1 to 3 |
+| Moon: the shadow falls on the "From Earth" picture | `phases` 1 |
+| Moon: only the night half can be turned | `phases` 2. **Not done as written:** question 3 |
+| Moon: drag the Moon | `phases` 3 |
+| Moon: a realistic Moon in 3D | `phases` 4, 6, Part B 2 |
+| Moon: a landscape like the boat's, with the real Sun and Moon | `phases` 5, 6 |
+| Tides: the realistic Moon | `tides` 1, 2 |
+| Tides: a realistic bay, perhaps the open sea | `tides` 3, 4 |
+| Black hole: stars, galaxies, clusters behind it | `blackhole` 1, 2 |
+| Galaxies: travel faster | `galaxies` 1 |
+| Galaxies: more realistic, look online | `galaxies` 3, 4, Part D |
+| Galaxies: a background like the black hole's | `galaxies` 5 |
+| Look online for models and pictures | Part D |
