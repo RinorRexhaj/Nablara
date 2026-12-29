@@ -1,6 +1,6 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Group 0, the archive, is the first to be built. Of the other groups nothing is built, and no model or map is
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Group 0, the archive, is built, but not merged: it waits for the owner's look. Of the other groups nothing is built, and no model or map is
 downloaded. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 

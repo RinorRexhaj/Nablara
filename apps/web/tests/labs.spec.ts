@@ -314,7 +314,9 @@ test.describe('the sidebar', () => {
         found.push(here);
       }
       expect(found[1]).toEqual(found[0]);
-      expect(found[0]?.moon).toEqual(expect.arrayContaining(['/labs/phases/', '/labs/tides/']));
+      const ids = CATEGORIES.flatMap(({ labs }) => labs).map(({ id }) => id);
+      const moon = ids.filter((id) => ['phases', 'eclipse', 'tides'].includes(id)); // of these, the ones that don't rest
+      expect(found[0]?.moon).toEqual(moon.map((id) => `/labs/${id}/`));
       expect(found[0]?.Andromeda).toEqual(['/labs/galaxies/']);
     });
   });
