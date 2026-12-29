@@ -45,7 +45,7 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
   dark.material.opacity = 0.9;
   // The Moon's way: thin on the side of the Sun, and thick over the night side of Earth.
   kit.lines(
-    ROUND.slice(1).flatMap((to, i) => [ROUND[i] ?? to, to]),
+    ROUND.slice(1).flatMap((to, i) => ((ROUND[i] ?? to)[0] + to[0] < 0 ? [ROUND[i] ?? to, to] : [])),
     'shade',
   );
   const thick = Array.from({ length: 49 }, (_, i) => moonAt(FULL / 2 + (i * Math.PI) / 48));
