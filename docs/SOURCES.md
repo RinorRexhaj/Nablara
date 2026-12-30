@@ -47,6 +47,7 @@ whole page. Before the first public release, somebody should open each one.
 | `fireworks` | Blue is the hardest colour, because copper salts break apart in the heat | [The Conversation](https://theconversation.com/red-white-but-rarely-blue-the-science-of-fireworks-colors-explained-119284), [NOVA](https://www.pbs.org/wgbh/nova/article/fireworks-chemistry-colors) |
 | `eclipse` | The longest total eclipse lasts 7.5 minutes | [NASA](https://science.gsfc.nasa.gov/attic/sunearthday.nasa.gov/2006/facts.php) |
 | `tides` | The Bay of Fundy swings in about 13 hours, and its tides reach 16 metres | [Garrett, 1972](https://www.doi.org/10.1038/238441A0), [Government of Canada](https://tides.gc.ca/en/about-tides-and-currents) |
+| `phases`, `tides` | What the Moon looks like: its colours and heights | [NASA's CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) |
 | `slingshot` | Ulysses passed Jupiter in February 1992 to leave the plane of the planets | [ESA](https://www.cosmos.esa.int/web/ulysses/jupiter-flyby) |
 | | Probes to Mercury brake at planets, and Voyager 2 gained speed at Jupiter | [Gravity assist](https://en.wikipedia.org/wiki/Gravity_assist) |
 | `threebody` | The path in the shape of an eight was found by computer in 1993 | [Chenciner and Montgomery](https://arxiv.org/abs/math/0011268), [Scientific American](https://www.scientificamerican.com/article/the-three-body-problem/) |

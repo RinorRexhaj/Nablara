@@ -192,7 +192,7 @@ export default lab({
     unseen:
       'A long bay by dusk, cut open from the side. Behind it stand red cliffs with firs, and the Moon stands over the open sea and changes its shape with the days. The tide comes in from the open sea on the left. At the closed end on the right, a boat beside a high pier rises and falls by many metres when the bay is about 300 kilometres long. At low water it lies on the mud between rocks.',
     simplified: [
-      'The bay is a straight channel, 75 metres deep everywhere. The real one gets narrower and shallower toward its end.',
+      'The bay is a straight channel, 75 metres deep everywhere. The real one gets narrower and shallower toward its end. The picture shows only the uppermost metres, and mud at the end.',
       'Boat, pier and person are drawn far too large for the bay, but true to the height of the water.',
       MOON_IS,
       'It always stays dusk here, and the Moon stays in its place, eight times as wide as it looks. Really it would cross the sky once in four seconds. Only its shape follows the days.',
