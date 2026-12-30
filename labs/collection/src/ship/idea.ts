@@ -1,7 +1,9 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { BLOCK, type BlockParams, type BlockState, TANK } from '@nablara/sim/float';
-import { BoxGeometry, type BufferGeometry, DoubleSide, Mesh, MeshLambertMaterial } from 'three';
+import { BoxGeometry, type BufferGeometry, DoubleSide, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+import { MIDDLE } from './size.ts';
 
 /** One scene unit is 20 cm. The surface of the water is at 0. */
 const UNIT = 0.2;
@@ -78,6 +80,8 @@ const idea: SceneMaker<BlockParams, BlockState> = (kit) => {
   const load = kit.solid({ land: [new BoxGeometry(1, 1, 1)] });
   const push = kit.arrow('push', 0.12);
   const weight = kit.arrow('push', 0.12);
+  const [pushes, weighs] = [kit.label('Push', [0, 0, 0], true), kit.label('Weight', [0, 0, 0], true)];
+  const [right, look] = [new Vector3(), new Vector3(0, MIDDLE, 0)];
   return {
     begin: (_, p) => box.take(hull(p.wide)),
     draw(s, p) {
@@ -91,10 +95,23 @@ const idea: SceneMaker<BlockParams, BlockState> = (kit) => {
       const heavy = Math.cbrt(p.load / 2600) / UNIT;
       load.scale.setScalar(Math.min(heavy, side * 0.8));
       load.position.y = bottom + 0.05 + load.scale.y / 2 + (p.wide < 0.12 ? HIGH : 0);
-      const out = side / 2 + 0.3;
       const middle = bottom + HIGH / 2;
-      push.set(out, middle, 0.1, 0, s.push, 0, 0.0058);
-      weight.set(out + 0.22, middle, 0.1, 0, -s.weight, 0, 0.0058);
+      // Who comes close gets to the box, wherever it is.
+      const { camera } = kit;
+      const away = camera.position.distanceTo(look);
+      const close = camera.type === 'OrthographicCamera' ? 0 : 1 - Math.min(1, Math.max(0, (away - 3.3) / 2.2));
+      look.y = MIDDLE + (middle - MIDDLE) * close;
+      kit.follow(0, look.y - MIDDLE, 0);
+      // The arrows stand beside the box, as it looks from here. So it never hides them.
+      right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
+      const out = (side / 2) * (Math.abs(right.x) + Math.abs(right.z)) + 0.25;
+      const at = (far: number) => [right.x * far, middle, right.z * far] as const;
+      push.set(...at(out), 0, s.push, 0, 0.0058);
+      weight.set(...at(out + 0.26), 0, -s.weight, 0, 0.0058);
+      const [px, , pz] = at(out);
+      pushes.set(px, middle + 0.0058 * s.push + 0.14, pz);
+      const [wx, , wz] = at(out + 0.26);
+      weighs.set(wx, middle - 0.0058 * s.weight - 0.14, wz);
     },
   };
 };

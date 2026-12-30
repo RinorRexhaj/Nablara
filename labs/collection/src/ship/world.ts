@@ -1,117 +1,217 @@
-import type { SceneMaker } from '@nablara/lab/kit';
-import { scatter } from '@nablara/scene/pieces';
-import { CARGO, SHIP, type ShipParams, type ShipState, shipAt } from '@nablara/sim/float';
-import { BoxGeometry, Group, InstancedMesh, Matrix4, MeshLambertMaterial, PlaneGeometry } from 'three';
-import { plate } from '../shared/shapes.ts';
+import type { Force, Kit, SceneMaker } from '@nablara/lab/kit';
+import { Sea } from '@nablara/scene/sea';
+import { righting, SHIP, type ShipParams, type ShipState, shipAt, swellAt, swellSlope } from '@nablara/sim/float';
+import { roughness } from '@nablara/sim/sea';
+import {
+  BackSide,
+  BufferAttribute,
+  Color,
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  type MeshLambertMaterial,
+  PlaneGeometry,
+  Vector3,
+} from 'three';
+import { clearSky } from '../air.ts';
+import { vessel } from './model.ts';
+import { CLEAR_FROM, CLEAR_TO, CUT, STERN, waterline } from './shape.ts';
+import { ALONG, PACE, SMALL, swellNow, UNIT, WIND } from './size.ts';
 
-/** One scene unit is 20 m across the ship. Its length is drawn much too short, or it wouldn't fit. */
-const UNIT = 20;
-const WIDE = SHIP.wide / UNIT;
-const HIGH = SHIP.high / UNIT;
-/** Rows of drawn containers: across, along and upward. Each stands for many. */
-const [ACROSS, ALONG, UP] = [11, 6, 13];
-const LONG = 3.4;
+const SUN: [number, number, number] = [3.1, 3.4, 3.6];
+/** The arrows stand here, m. Cut open, that is just behind the cut. */
+const ARROWS = CUT - 4;
+/** Scene units of an arrow for each kilogram. Both arrows are as long, because the water carries the whole ship. */
+const LONG = 1.25 / 265e6;
+/** Cut open, the water is a wall of this many strips, behind the ship. */
+const STRIPS = 96;
+/** The lid on the hold has so many places along it, and lies this far above the water, m: more than the small waves are high. */
+const [STATIONS, DRY] = [40, 1.8];
+const DASHES = 24;
+const [WALL_WIDE, WALL_DEEP] = [9, 3.2];
+
+/** An arrow that shows through whatever is in front of it, but a little paler there. Its name stands at its end. */
+function through(kit: Kit, name: string): (x: number, y: number, up: 1 | -1, long: number) => void {
+  const solid = kit.arrow('push', 0.05);
+  const ghost = kit.arrow('push', 0.05);
+  ghost.traverse((part) => {
+    const { material } = part as Mesh<never, MeshLambertMaterial>;
+    if (!material) return;
+    // Its white edge would hide the arrow itself.
+    if (material.side === BackSide) part.visible = false;
+    material.transparent = true;
+    material.opacity = 0.8;
+    material.depthTest = false;
+    part.renderOrder += 6;
+  });
+  const word = kit.label(name, [0, 0, 0], true);
+  return (x, y, up, long) => {
+    // The tip is where the force meets the ship.
+    const [from, z] = [y - up * long, ARROWS / UNIT];
+    const set = (arrow: Force) => arrow.set(x, from, z, 0, up, 0, long);
+    set(solid);
+    set(ghost);
+    word.set(x, from - up * 0.12, z);
+  };
+}
 
 const world: SceneMaker<ShipParams, ShipState> = (kit) => {
-  kit.light([-3, 5, 5]);
-  kit.stars(500);
-  const ship = kit.add(new Group());
-  // A slice of the hull, open in front, so that its load can be seen.
-  const half = WIDE / 2;
-  const skin = 0.07;
-  const outer: [number, number][] = [
-    [-half, HIGH],
-    [-half, 0.3],
-    [-half + 0.08, 0.09],
-    [-half + 0.28, 0],
-    [half - 0.28, 0],
-    [half - 0.08, 0.09],
-    [half, 0.3],
-    [half, HIGH],
-  ];
-  const inner = outer
-    .toReversed()
-    .map(([x, y]): [number, number] => [x - Math.sign(x) * skin, y + (y < 0.31 ? skin * 1.6 : 0)]);
-  const body = kit.solid(
-    {
-      shade: [plate([...outer, ...inner], LONG).translate(0, 0, -LONG / 2 + 0.4)],
-      line: [new BoxGeometry(WIDE - skin, HIGH - 0.1, 0.06).translate(0, HIGH / 2 + 0.05, 0.4 - LONG)],
-    },
-    { edge: 'lit', edgeOpacity: 0.7 },
+  const haze = kit.color('ground');
+  const sky = clearSky(SUN, haze);
+  kit.daylight({
+    sun: SUN,
+    high: sky,
+    reach: 5.6,
+    clear: 40,
+    gone: 160,
+    exposure: 1.05,
+    shine: 4,
+    sunlight: 0xfff0dc,
+    fill: 1.7,
+    above: 0xc9deff,
+    below: 0x3f6a8c,
+  });
+  const sea = kit.add(
+    new Sea({
+      unit: UNIT,
+      // The wind blows to the right, and so do all waves.
+      waves: SMALL,
+      roughness: roughness(WIND),
+      wind: Math.PI / 2,
+      sun: SUN,
+      heaven: sky,
+      haze,
+      swell: ALONG,
+      // Its picture in the water is as long as the ship.
+      slim: 0.95,
+    }),
   );
-  body.material.color.setScalar(1.6);
-  ship.add(body);
-  ship.add(
-    kit.solid(
-      {
-        ink: [
-          new BoxGeometry(WIDE * 0.98, 0.22, 0.16).translate(0, HIGH + 1.95, 0.3 - LONG),
-          new BoxGeometry(0.6, 2, 0.14).translate(0, HIGH + 0.95, 0.3 - LONG),
-        ],
-      },
-      { edge: null },
+  // Drawn after the ship, so that no water is worked out where the ship hides it.
+  sea.renderOrder = 1;
+  const { whole, load, section } = vessel();
+  whole.scale.setScalar(1 / UNIT);
+  const ship = kit.add(new Group().add(whole));
+
+  // No water is in the hold, although one can look into it. An invisible lid lies on it, drawn after the ship and before the sea. So the sea
+  // is hidden there, and what is in the hold stays.
+  const lid = kit.add(
+    new Mesh(new PlaneGeometry(1, 1, 1, STATIONS), new MeshBasicMaterial({ colorWrite: false, side: DoubleSide })),
+  );
+  lid.renderOrder = 0.5;
+  lid.frustumCulled = false;
+
+  // Cut open, the water is cut too, and its edge is the solver's wave alone.
+  const sheet = new PlaneGeometry(2 * WALL_WIDE, 1, STRIPS, 1);
+  const edge = sheet.attributes.position as BufferAttribute;
+  const [top, bottom] = [new Color('#3f86a8'), new Color('#0d3a58')];
+  sheet.setAttribute(
+    'color',
+    new BufferAttribute(
+      new Float32Array([...Array(edge.count).keys()].flatMap((i) => (i <= STRIPS ? top : bottom).toArray())),
+      3,
     ),
   );
+  const wall = kit.add(new Mesh(sheet, new MeshBasicMaterial({ vertexColors: true })));
+  wall.position.z = (STERN - 20) / UNIT;
+  wall.frustumCulled = false;
+  const rim = kit.curve(STRIPS, 'lit', 2);
 
-  const cargo = new InstancedMesh(new BoxGeometry(0.238, 0.13, 0.46), new MeshLambertMaterial(), ACROSS * ALONG * UP);
-  cargo.frustumCulled = false;
-  ship.add(cargo);
-  const [light, heavy] = [kit.color('lit'), kit.color('soft')];
-  const matrix = new Matrix4();
-  let loaded = '';
-  const load = (p: Readonly<ShipParams>) => {
-    const levels = Math.round((p.boxes / CARGO.most) * ACROSS * ALONG * UP);
-    let n = 0;
-    for (let up = 0; up < UP; up++)
-      for (let i = 0; i < ACROSS * ALONG; i++) {
-        if (n >= levels) break;
-        const [a, b] = [i % ACROSS, Math.floor(i / ACROSS)];
-        matrix.makeTranslation((a - (ACROSS - 1) / 2) * 0.262, 0.24 + up * 0.152, 0.12 - b * 0.5);
-        cargo.setMatrixAt(n, matrix);
-        const share = up / Math.max(1, Math.ceil(levels / (ACROSS * ALONG)) - 1);
-        const low = p.top === 0.5 ? scatter(n, 3) : p.top > 0.5 ? 1 - share : share;
-        cargo.setColorAt(n, low < 0.4 ? heavy : light);
-        n++;
-      }
-    cargo.count = n;
-    cargo.instanceMatrix.needsUpdate = true;
-    if (cargo.instanceColor) cargo.instanceColor.needsUpdate = true;
+  const line = new Float32Array(3 * (STRIPS + 1));
+
+  const [down, up] = [through(kit, 'Weight'), through(kit, 'Push of the water')];
+  // Two upright dashed lines, one through each arrow. When the ship leans, one sees that they are not the same any more.
+  const plumb = kit.moving(2 * DASHES, 'push');
+  plumb.material.depthTest = false;
+  plumb.renderOrder = 9;
+  const dash = (x: number, from: number, to: number) => {
+    for (let i = 0; i < DASHES; i++) {
+      const y = (n: number) => from + ((to - from) * n) / DASHES;
+      plumb.line(x, y(i), ARROWS / UNIT, x, y(i + 0.55), ARROWS / UNIT);
+    }
   };
-
-  // The sea: a sheet that waves, half see-through, so that the hull below shows.
-  const sea = new PlaneGeometry(14, 9, 80, 1).rotateX(-Math.PI / 2);
-  const surface = kit.mold('lit');
-  surface.take(sea);
-  surface.material.transparent = true;
-  surface.material.opacity = 0.42;
-  surface.material.depthWrite = false;
-  surface.renderOrder = 3;
-  const down = kit.arrow('push', 0.11);
-  const up = kit.arrow('push', 0.11);
+  const corners = Array.from({ length: 12 }, () => new Vector3());
   return {
-    draw(s, p) {
-      const { draught, middle } = shipAt(p);
-      const wanted = `${p.boxes} ${p.top}`;
-      if (wanted !== loaded) load(p);
-      loaded = wanted;
-      // The ship leans about the middle of its width, at the surface.
-      ship.rotation.z = -s.lean;
-      const deep = draught / UNIT;
-      ship.position.set(-deep * Math.sin(s.lean), -deep * Math.cos(s.lean), 0);
-      const at = sea.attributes.position;
-      const [tall, length] = [p.waves / 2 / UNIT, 300 / UNIT];
-      for (let i = 0; i < (at?.count ?? 0); i++)
-        at?.setY(i, tall * Math.sin((2 * Math.PI * (at?.getX(i) ?? 0)) / length - s.wave));
-      if (at) at.needsUpdate = true;
-      sea.computeVertexNormals();
-      // The weight pulls at the middle of its mass. The water pushes at the middle of the hull that is under water.
+    draw(s, p, time) {
+      const { draught, middle, steady, mass } = shipAt(p);
+      load.show(p.boxes, p.top);
+      const { camera } = kit;
+      const open = kit.view === 1 && camera.type === 'OrthographicCamera';
+      sea.visible = lid.visible = !open;
+      wall.visible = rim.visible = section.visible = open;
+      const near = open ? camera.position.z - CUT / UNIT : 0.05;
+      if (camera.near !== near) {
+        camera.near = near;
+        camera.updateProjectionMatrix();
+      }
+
+      // It rides on the wave: the water in the middle of its width always reaches as high up its hull. It leans about that place.
       const [sin, cos] = [Math.sin(s.lean), Math.cos(s.lean)];
-      const front = 0.55;
-      const [gx, gy] = [((middle - draught) / UNIT) * sin, ((middle - draught) / UNIT) * cos];
-      const out = ((SHIP.wide ** 2 / (12 * draught)) * Math.tan(s.lean)) / UNIT;
-      const [bx, by] = [(-deep / 2) * sin + out * cos, (-deep / 2) * cos - out * sin];
-      down.set(gx, gy, front, 0, -1, 0, 0.75);
-      up.set(bx, by, front, 0, 1, 0, 0.75);
+      const heave = swellAt(0, p.waves, s.wave);
+      whole.rotation.z = -s.lean;
+      whole.position.set((-draught * sin) / UNIT, (heave - draught * cos) / UNIT, 0);
+
+      const clock = kit.calm ? 0 : time / PACE;
+      sea.flow(clock);
+      sea.swell(...swellNow(p.waves, s.wave));
+      const water = (x: number) => swellAt(x, p.waves, s.wave) - heave;
+      const holds = lid.geometry.attributes.position as BufferAttribute;
+      for (let i = 0; i <= STATIONS; i++) {
+        const z = CLEAR_FROM + ((CLEAR_TO - CLEAR_FROM) * i) / STATIONS;
+        for (const [n, x] of waterline(z, s.lean, draught, water).entries())
+          holds.setXYZ(2 * i + n, x / UNIT, (heave + water(x) + DRY) / UNIT, z / UNIT);
+      }
+      holds.needsUpdate = true;
+      // Its picture in the water: one sheet along it, and one across at the bridge.
+      const high = (heave + 56 - draught) / UNIT;
+      const foot = heave / UNIT;
+      const lay = (n: number, [ax, az]: [number, number], [bx, bz]: [number, number]) => {
+        for (const [i, [x, y, z]] of (
+          [
+            [ax, foot, az],
+            [bx, foot, bz],
+            [bx, high, bz],
+            [ax, foot, az],
+            [bx, high, bz],
+            [ax, high, az],
+          ] as const
+        ).entries())
+          corners[n + i]?.set(x, y, z);
+      };
+      lay(0, [0, STERN / UNIT], [0, 180 / UNIT]);
+      lay(6, [-30 / UNIT, 70 / UNIT], [30 / UNIT, 70 / UNIT]);
+      sea.mirror(corners, [0.55, 0.55, 0.55, 0.55], ship.position, 5.4);
+
+      if (open) {
+        for (let i = 0; i <= STRIPS; i++) {
+          const x = edge.getX(i);
+          const y = swellAt(x * UNIT, p.waves, s.wave) / UNIT;
+          edge.setXY(i, x, y);
+          edge.setXY(i + STRIPS + 1, x, -WALL_DEEP);
+          line.set([x, y, wall.position.z + 0.02], 3 * i);
+        }
+        rim.through(line);
+      }
+      edge.needsUpdate = open;
+
+      // The weight pulls at the middle of the mass. The water pushes at the middle of the hull that is under water, and how far beside the
+      // weight that is comes from the solver.
+      const lean = s.lean - swellSlope(p.waves, s.wave);
+      const gx = (middle - draught) * sin;
+      const gy = heave + (middle - draught) * cos;
+      const below = SHIP.wide ** 2 / (12 * draught);
+      const [bx, by] = [below * Math.tan(lean), draught / 2 + (below / 2) * Math.tan(lean) ** 2];
+      const long = mass * LONG;
+      const pushed = [
+        (gx + righting(lean, { draught, steady })) / UNIT,
+        (heave + (by - draught) * cos - bx * sin) / UNIT,
+      ] as const;
+      down(gx / UNIT, gy / UNIT, -1, long);
+      up(...pushed, 1, long);
+      plumb.wipe();
+      dash(gx / UNIT, gy / UNIT, pushed[1] - long);
+      dash(pushed[0], pushed[1], gy / UNIT + long);
+      plumb.show();
     },
   };
 };

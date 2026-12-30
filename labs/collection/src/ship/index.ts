@@ -1,5 +1,7 @@
 import { lab, part } from '@nablara/lab/define';
 import { BLOCK, BlockSolver, CARGO, floatsAt, ShipSolver, shipAt } from '@nablara/sim/float';
+import { CUT } from './shape.ts';
+import { MIDDLE, PACE, UNIT } from './size.ts';
 
 const CM = 0.01;
 const DEGREE = Math.PI / 180;
@@ -80,7 +82,8 @@ export default lab({
       { name: '3D', from: [0.6, 0.42, 1.8], fit: [3.2, 2.05] },
       { name: 'From the side', from: [0, 0, 1], fit: [3, 1.75], flat: true },
     ],
-    middle: [0, -0.8, 0],
+    middle: [0, MIDDLE, 0],
+    nearest: 3.2,
     unseen:
       'A block of steel sinks in a tank of water. Shaped into a wide box, the same steel floats, and can even carry a load.',
     simplified: [
@@ -97,10 +100,11 @@ export default lab({
   }),
   world: part({
     title: 'Loading a giant',
-    intro: 'A ship of 400 metres, cut open. It has to carry 20,000 containers, and it must not tip over.',
+    intro: 'A ship of 400 metres has to carry 20,000 containers, and it must not tip over.',
     place: 'A container ship',
+    day: true,
     solver: () => new ShipSolver(),
-    start: { boxes: 8000, top: 1, aside: 0, waves: 2 },
+    start: { boxes: 16000, top: 1, aside: 0, waves: 2 },
     controls: [
       {
         kind: 'slider',
@@ -137,7 +141,7 @@ export default lab({
         live: true,
       },
     ],
-    pace: 6,
+    pace: PACE,
     again: 'Start over',
     ended: (s) => s.over === 1,
     goals: [
@@ -177,18 +181,22 @@ export default lab({
     ],
     key: [
       { mark: 'push', color: 'push', text: 'Its weight, and the push of the water' },
-      { mark: 'area', color: 'soft', text: 'Heavy containers' },
-      { mark: 'area', color: 'lit', text: 'Light ones' },
+      { mark: 'dash', color: 'push', text: 'The line each of them pulls or pushes along' },
+      { mark: 'area', color: '#46586a', text: 'Dark: heavy containers' },
+      { mark: 'pane', color: '#e6ddc6', text: 'Pale: light ones' },
     ],
     views: [
-      { name: '3D', from: [0.95, 0.42, 1.5], fit: [3.2, 2] },
-      { name: 'From the front', from: [0, 0, 1], fit: [3.1, 1.95], flat: true },
+      { name: '3D', from: [1, 0.34, 0.8], fit: [5.5, 3.3] },
+      { name: 'Cut open', from: [0, 0, 1], at: [0, 0.25, CUT / UNIT], fit: [2.7, 1.95], flat: true },
     ],
     middle: [0, 0.35, 0],
+    nearest: 5.6,
     unseen:
-      'A container ship in waves, seen from the front. With heavy containers at the bottom it stays upright. With too many heavy ones on top, it leans over.',
+      'A container ship on the open sea, with waves from the side. The near side of its hull is clear, so that its load can be seen. With heavy containers at the bottom it stays upright. With too many heavy ones on top, it leans over.',
     simplified: [
-      'It has the size of the largest ships: 400 by 61 metres. You see one slice of it, and each box in it stands for many.',
+      'It has the size of the largest ships: 400 by 61 metres. The side of the hull near you is drawn clear, and each box in it stands for about five containers.',
+      'Only the long waves from the side are worked out, and only they move the ship. The small ones are just drawn.',
+      'It goes up and down with the water under its middle, so it always lies as deep as in a calm sea.',
       'The containers weigh ten tonnes each on average.',
       'The hull is worked out as a plain box that is shorter than the ship, because a real hull is narrow at both ends.',
       'Real ships also fill tanks at the bottom with sea water, to bring their weight down.',
