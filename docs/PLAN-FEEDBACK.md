@@ -111,7 +111,7 @@ Read on 2026-12-29 and 30. We copied no code. "Our pick" is what the sea on the 
 | A few large waves that move corners, small ones in a picture | [GPU Gems, chapter 1](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models) | None seen on the page | Nearly the same look | Under 0.3 ms of our own work (**measured**) | **Yes**, 20 waves and three layers of ripples |
 | Sharp crests: water also moves to and fro (Gerstner) | The same | The same | Pointed crests, flat troughs | Little | **Yes** |
 | Mirror that grows toward the horizon (Fresnel), and small waves that become roughness far away | [Bruneton and others, 2010](https://evasion.inrialpes.fr/Publications/2010/BNH10). We could read [slides about it](https://cgg.mff.cuni.cz/%7Ejaroslav/teaching/2012-npgr031/prezentace/Realtime%20Realistic%20Ocean%20Lighting.pdf), not the paper | No code offered | No flicker, and a sea that is darker than the sky at the horizon | Little | **Yes**, with a formula of our own for the slopes one sees |
-| The Sun's glitter from how steep the sea is | [Cox and Munk, 1954](https://data-ww3.ifremer.fr/BIB/Cox_Munk_JOSA1954.pdf), formula in [Wu, 1990](https://data-ww3.ifremer.fr/BIB/Wu_RS1990.pdf) | Formulas only | A broad path of light far away, sparks close by. Gusts turn darker by themselves | Little | **Yes** |
+| The Sun's glitter from how steep the sea is | [Cox and Munk, 1954](https://data-ww3.ifremer.fr/BIB/Cox_Munk_JOSA1954.pdf), formula in [Mobley, 2015](https://misclab.umeoce.maine.edu/ftp/classes/OO2015/Readings/Mobley_PolarizedRefl_AO2015_corrected.pdf) | Formulas only | A broad path of light far away, sparks close by. Gusts turn darker by themselves | Little | **Yes** |
 | Light through crests | [fftWater](https://github.com/iamyoukou/fftWater) describes one way | MIT | Greener crests against the Sun | Nothing | **Yes**, a simple rule of our own |
 | Whitecaps | [Monahan's rule](https://acp.copernicus.org/articles/16/13725/2016/acp-16-13725-2016.pdf) | Formulas only | At 6 m/s only about 0.2% of the sea is white (**worked out**) | Nothing | **Yes**, and few |
 | Horizon | Our photos below | | A crisp line, never lost in haze | Nothing | **Yes** |
@@ -183,11 +183,21 @@ For comparison: the roller coaster has 586 KB, 49 calls, 84,682 triangles and 29
 | 1 | It sails on a lake with trees round it | The open sea. All words about a lake change, also the one for leaving it | No land from any side. No text says "lake" |
 | 2 | The wind is even, and drawn as straight dashes | Mild gusts that the solver knows, like those of the wind turbine: a quarter stronger or weaker at most, the same each time. They are seen as dark patches that move over the water. Thin soft lines show the direction (question 4) | With no gusts the solver gives exactly today's answer. The average wind is the same. Both goals are reached with the old moves, or their limit is worked out again |
 | 3 | The boat is very plain, and its sail is dark on dark water | A model of our own: a small boat with one mast, a white main sail and a front sail, ropes, a rudder. Code draws the sails, because their angle is a setting | You recognise the angle of the sail in the opening view and on a phone |
-| 4 | Boat and buoy are about ten times too large | They stay large, or you wouldn't see them. The waves close by are drawn to fit the boat, and the page says both | The waves are at most a third as high as the side of the drawn boat |
+| 4 | Boat and buoy are too large: the boat about five times, not ten as the old page said | They stay large, or you wouldn't see them. The waves have their real size, which fits the drawn boat. The page says both | The waves are at most a third as high as the side of the drawn boat |
 | 5 | The closest zoom shows only water | The camera goes along with the boat | At the closest zoom the boat fills the picture |
 | 6 | The zigzag must stay readable | The path keeps its white edge | It stands out from the dark patches |
 
 **Budget:** 304 KB → 420 KB; 13 → 30 calls; 6,294 → 50,000 triangles; 12 MB of pictures.
+
+**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. **Measured:** 420 KB, 27 calls, 52,897 triangles with shadows (a little over the
+budget, about half of the limit), 9 MB of pictures. Time for a frame at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop:
+
+| | Before | Now | Roller coaster |
+| --- | --- | --- | --- |
+| Without a graphics chip | 16.5 ms | 81 ms | 99 ms |
+| With an Intel graphics chip | 2.2 ms | 3.9 ms | 4.3 ms |
+
+**Not measured:** a real Chromebook.
 
 ### `ship`: the steel ship
 

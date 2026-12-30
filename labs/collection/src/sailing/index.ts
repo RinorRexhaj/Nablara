@@ -217,7 +217,7 @@ export default lab({
       '= *gain* = *speed* · cos(*bow away from the wind*)',
       'At 0° the boat stands still, and at 90° it gains nothing. The best is about halfway.',
     ],
-    picture: { seconds: 9, set: { heading: 50 * DEGREE }, frame: [0.5, 0.1, 0.8] },
+    picture: { seconds: 5, set: { heading: 50 * DEGREE }, frame: [-0.08, -0.12, 0.88] },
     scene: () => import('./world.ts'),
   }),
 });

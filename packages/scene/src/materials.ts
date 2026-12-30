@@ -19,7 +19,7 @@ import {
   ZeroFactor,
 } from 'three';
 
-/** Every custom shader lives in this file. Keep it to about seven, so a later move to WebGPU stays small. */
+/** Every custom shader lives in this file. Keep it to about eight, so a later move to WebGPU stays small. */
 
 /** Makes a path fade away behind the thing that draws it. */
 export interface Fade {
