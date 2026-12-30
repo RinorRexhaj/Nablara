@@ -86,6 +86,14 @@ export default lab({
     readouts: [
       { label: 'Waves at the listener', value: (s) => `${s.arrived[0] ?? 0}` },
       {
+        label: 'Note of the hum there',
+        value: (s, p) => {
+          const waves = sourceArriving(s.time, p, FROM, EAR);
+          const notes = waves.map(({ hz }) => Math.round(Math.min(2000, hz))).join(' and ');
+          return waves.length ? `${notes} Hz` : 'silent';
+        },
+      },
+      {
         label: 'Tip of the cone',
         value: (_, p) => (cone(p.speed / SOUND) ? `${Math.round(2 * (cone(p.speed / SOUND) ?? 0))}°` : 'no cone'),
       },

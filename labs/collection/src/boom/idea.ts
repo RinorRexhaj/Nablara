@@ -1,13 +1,16 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { person } from '@nablara/scene/pieces';
-import { CRESTS, SOUND, type SourceParams, type SourceState } from '@nablara/sim/sound';
+import { CRESTS, firstArrival, SOUND, type SourceParams, type SourceState } from '@nablara/sim/sound';
 import { BoxGeometry } from 'three';
 import { jet } from '../shared/jet.ts';
 import { rings } from '../shared/rings.ts';
+import { EAR, FROM } from './places.ts';
 
 /** One scene unit is 5 m. The plane flies at y = 0, and the listener stands below. */
 const UNIT = 5;
 const GROUND = -8 / UNIT;
+/** How long the flash of the bang is seen, in the lab's own seconds. */
+const FLASH = 0.025;
 
 const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
   kit.light([-2, 4, 4]);
@@ -20,6 +23,9 @@ const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
   const waves = rings(kit, CRESTS, false);
   const edges = [kit.curve(1, 'push', 4), kit.curve(1, 'push', 4)];
   const [near, far] = [kit.color('field'), kit.color('ground')];
+  // The bang, seen where and when it is heard.
+  const burst = rings(kit, 3, false);
+  const word = kit.label('Boom!', [0, -99, 0], true);
   return {
     draw(s, p) {
       const x = s.x / UNIT;
@@ -39,6 +45,14 @@ const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
           );
       }
       waves.show();
+      const since = p.speed > 0.999 * SOUND ? s.time - firstArrival(p, FROM, EAR) : -1;
+      const flash = since >= 0 && since < FLASH;
+      burst.wipe();
+      if (flash)
+        for (let i = 0; i < 3; i++)
+          burst.ring(EAR[0] / UNIT, EAR[1] / UNIT, 0.02, 0.12 + (since / FLASH) * 0.5 + i * 0.1, kit.color('push'));
+      burst.show();
+      word.set(EAR[0] / UNIT + 0.55, since >= 0 ? EAR[1] / UNIT + 0.2 : -99, 0);
       // The edge that all waves touch: from the plane back to where the first wave touches it.
       const mach = p.speed / SOUND;
       const first = (s.time * SOUND) / UNIT;

@@ -130,9 +130,23 @@
 .hear-note::first-line {
   background: color-mix(in srgb, var(--ground) 88%, transparent);
 }
-.stage:has(.under) > .slow {
-  max-width: 30%;
-  text-align: right;
+/* The row under the scene is wide with "Sound" in it, so the note about time stands above it where there is little room. */
+@media (max-width: 1299px), (max-height: 520px) {
+  .stage:has(.under) > .slow {
+    bottom: calc(var(--s-4) + 44px);
+    text-align: right;
+  }
+}
+@media (max-width: 599px), (max-height: 520px) {
+  .under {
+    left: var(--s-1);
+    bottom: var(--s-1);
+    max-width: calc(100% - 2 * var(--s-1));
+  }
+  /* The stronger of the rules above is the one for numbers, so this one has to be stronger still. */
+  .stage:has(.under):has(.readouts) > .slow {
+    bottom: calc(var(--s-1) + 44px);
+  }
 }
 
 /* ---------- a button in the panel that does something in the scene */
