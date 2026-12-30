@@ -48,6 +48,13 @@ export interface SeaOptions {
   sunlight?: Color;
   /** How much stronger the wind is at a place, as a share: x and z in metres. It has to repeat after `again` metres both ways. */
   gusts?: { at: (x: number, z: number) => number; again: number };
+  /**
+   * A long wave whose height comes from a solver, for `swell`: radians per metre. It runs under the others, goes only up and down, and is
+   * exactly as high as the solver says.
+   */
+  swell?: readonly [kx: number, kz: number];
+  /** How far beside its middle the mirror image of what stands there can lie, as a share of the `reach` in `mirror`. */
+  slim?: number;
   /** Corners of the grid across and up the screen. */
   grid?: readonly [number, number];
 }
@@ -63,6 +70,9 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
   private readonly waves: readonly SeaWave[];
   private readonly cells: readonly [number, number];
   private readonly wind: number;
+  private readonly long: readonly [kx: number, kz: number];
+  /** The solver's wave now: half its height, m, and where it is, in radians. */
+  private rise: readonly [size: number, turn: number] = [0, 0];
 
   constructor(options: SeaOptions) {
     const { unit, level = 0, waves, roughness, wind = 0, sun, heaven, haze, grid = [90, 140], gusts } = options;
@@ -76,6 +86,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       gustsAgain: (gusts?.again ?? 1) / unit,
       metre: 1 / unit,
       wind,
+      ...(options.swell && { swell: true }),
+      ...(options.slim && { slim: options.slim }),
     });
     super(gridOf(...grid), material);
     this.unit = unit;
@@ -83,6 +95,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     this.waves = waves.slice(0, SEA_WAVES);
     this.cells = grid;
     this.wind = wind;
+    this.long = options.swell ?? [0, 0];
     this.frustumCulled = false;
     this.renderOrder = -5;
     const u = material.uniforms as Record<string, { value: unknown }>;
@@ -132,6 +145,14 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     (gustsAt as { value: { set(x: number, y: number): void } }).value.set(-gone[0] / this.unit, -gone[1] / this.unit);
   }
 
+  /** Where the solver's wave is now: the water there stands `size` · cos(kx · x + kz · z + turn) higher, in metres. */
+  swell(size: number, turn: number): void {
+    this.rise = [size, turn];
+    const [kx, kz] = this.long;
+    const { swell } = this.material.uniforms as { swell?: { value: Vector4 } };
+    swell?.value.set(kx * this.unit, kz * this.unit, size / this.unit, turn % (2 * Math.PI));
+  }
+
   /**
    * What stands on the water shows in it, broken by the ripples, and throws a shadow on it: at most `SEA_THINGS` triangles, three corners each
    * in the scene, and how bright each is. Only within `reach` of `at`, so that the rest of the sea costs nothing more.
@@ -163,6 +184,11 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       }
       [px, pz] = [x * this.unit - dx, z * this.unit - dz];
     }
+    const [[kx, kz], [size, turn]] = [this.long, this.rise];
+    const swell = kx * x * this.unit + kz * z * this.unit + turn;
+    up += size * Math.cos(swell);
+    sx -= size * Math.sin(swell) * kx;
+    sz -= size * Math.sin(swell) * kz;
     return [this.level + up / this.unit, sx, sz];
   }
 
@@ -183,7 +209,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
         if (z < 1 || z > 1) top = Math.min(top, y);
       }
     }
-    const [wide, low] = [1.12, -1.18];
+    // A high swell lifts the nearest water, so there the grid has to begin further below the picture.
+    const [wide, low] = [1.12, this.long[0] || this.long[1] ? -1.7 : -1.18];
     const corner = (x: number, y: number, z: number) => new Vector3(x, y, z).unproject(camera);
     for (const [list, z] of [
       [(near as { value: Vector3[] }).value, -1],
