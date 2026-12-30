@@ -194,7 +194,7 @@ export default lab({
       '= *left of the light* = e^−*air on the way* · *how often*^',
       'Violet waves are even shorter. But there is less violet in sunlight, and our eyes see it badly.',
     ],
-    picture: { seconds: 0.5, set: { sun: 6 * DEGREE } },
+    picture: { seconds: 1.4, set: { sun: 6 * DEGREE } },
     scene: async () => {
       const [{ world }, palm] = await Promise.all([
         import('./world.ts'),
