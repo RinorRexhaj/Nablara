@@ -143,8 +143,8 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
       const lit = s.there === 1;
       buoy.light(lit ? (kit.calm ? 1 : 0.8 + 0.2 * Math.cos(Math.PI * clock)) : 0);
       kit.names.rename(name, lit ? `Buoy, reached in ${asClock(s.arrived)}` : 'Buoy');
-      name.x = buoy.position.x;
-      // From above, the name stands beside it, not on it.
+      // From above, the name stands beside it, not on it. The longer one starts at the buoy, clear of the numbers on a phone.
+      name.x = buoy.position.x + (kit.view === 1 && lit ? 0.95 : 0);
       name.z = buoy.position.z + (kit.view === 1 ? 0.32 : 0);
       buoy.rotation.set(-0.7 * bz, 0, 0.7 * bx);
       const [wx, wy, wz] = [x - 0.5, 0.3, z - 0.42];

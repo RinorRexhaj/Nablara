@@ -193,7 +193,7 @@ export default lab({
     ],
     key: [
       { mark: 'dash', color: 'line', text: 'Way of the Sun and the Moon' },
-      { mark: 'dot', color: '#ffd27a', text: 'Sun' },
+      { mark: 'sun', color: '#ffd27a', text: 'Sun' },
     ],
     views: [
       { name: '3D', from: [0.12, 0.2, 1.6], fit: [3.1, 1.95] },

@@ -265,10 +265,11 @@ Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Wind
 | --- | --- | --- | --- | --- | --- |
 | Without a graphics chip, opening view | 18.5 ms | 63 ms | 14.6 ms | 61 ms | 95 to 103 ms |
 | Without one, closest zoom | | 87 ms | | 57 ms | 95 ms |
-| With an Intel graphics chip, opening view | 2.3 ms | 5.1 ms | 2.4 ms | 2.7 ms | 4.2 to 5.1 ms |
-| With one, closest zoom | | 4.8 ms | 2.2 ms | 2.5 ms | 4.0 to 4.5 ms |
+| With an Intel graphics chip, opening view | 2.3 ms | 3.9 to 4.9 ms | 2.4 ms | 2.7 ms | 4.5 to 5.0 ms |
+| With one, closest zoom | | 6.1 to 6.7 ms | 2.2 ms | 2.5 ms | 4.8 to 5.7 ms |
 
-With a chip, `ship` is level with the roller coaster, within what the numbers jump about, and close up up to 0.8 ms slower. Without one it is a third faster.
+With a chip, `ship` is level with the roller coaster in the opening view: 3.9 to 4.9 ms against 4.5 to 5.0. **Close up it is slower:** 6.1 to 6.7 ms against 4.8 to 5.7, measured in turns three times. It was as slow before the last changes (6.1 to 7.7).
+Without a chip it is a third faster in the opening view, and 8% faster close up.
 For each move of the Sun, the solver takes about 2 ms, as before, and about 5 ms once after a change of the air (**measured**).
 
 **Beside real photos:** the [Emma Maersk](https://commons.wikimedia.org/wiki/File:2023_Emma_Maersk_-_IMO_9321483_-_by_2eight_-_9SC4259.jpg) has rust, stains and a rougher load. Ours is as clean as a model, on purpose
