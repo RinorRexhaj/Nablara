@@ -1,25 +1,31 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { type Point, scatter } from '@nablara/scene/pieces';
+import { Orb, type Point, scatter } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import { GUST, GUSTS_AGAIN, gustAt, type SailParams, type SailState } from '@nablara/sim/sail';
 import { Color, Vector3 } from 'three';
-import { clearSky } from '../air.ts';
-import { mark } from './buoy.ts';
-import { BUOY, PACE } from './index.ts';
+import { clearSky, sunlightFrom } from '../air.ts';
+import { Mark } from './buoy.ts';
+import { asClock, BUOY, PACE } from './index.ts';
 import { BOAT, ROUGH, UNIT, WAVES } from './size.ts';
 import { sloop } from './sloop.ts';
 import { Wake } from './wake.ts';
 
 /** The buoy lies toward −z, and so does the wind. The start and the buoy are as far from the middle. */
 const MIDDLE = 110 / UNIT;
-const SUN: Point = [-4.2, 3.7, -1.1];
+/** Late in the afternoon the sun is 15° high, so one sees it over the water. */
+const SUN: Point = [-4.2, 1.16, -1.1];
+const DEGREE = Math.PI / 180;
 /** Lines in the air round the boat, each of so many pieces, and how large that piece of air is. */
 const [LINES, PIECES] = [30, 8];
 const AIR = { wide: 3.4, long: 4.4, high: 0.62 };
 
+/** How far a place lies outside a stretch from −half to half. */
+const beyond = (v: number, half: number) => Math.sign(v) * Math.max(0, Math.abs(v) - half);
+
 const world: SceneMaker<SailParams, SailState> = (kit) => {
   const haze = kit.color('ground');
-  const sky = clearSky(SUN, haze);
+  const sky = clearSky(SUN, haze, { whole: true });
+  const sunlight = sunlightFrom(SUN);
   const lamp = kit.daylight({
     sun: SUN,
     high: sky,
@@ -28,7 +34,7 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
     gone: 160,
     exposure: 1.05,
     shine: 4,
-    sunlight: 0xfff0dc,
+    sunlight: sunlight.getHex(),
     fill: 1.7,
     above: 0xc9deff,
     below: 0x3f6a8c,
@@ -42,23 +48,29 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
       sun: SUN,
       heaven: sky,
       haze,
+      sunlight: sunlight.clone().multiplyScalar(3.2),
       gusts: { at: (x, z) => gustAt(x, UNIT * MIDDLE - z), again: GUSTS_AGAIN },
     }),
   );
+  const orb = kit.add(new Orb());
+  // It is so bright that eye and film see it nearly white.
+  const face = sunlight.clone().lerp(new Color(0xffffff), 0.6);
+  const toOrb = new Vector3(...SUN).normalize();
   const boat = sloop();
   boat.whole.scale.setScalar(BOAT);
-  const buoy = mark();
+  const buoy = new Mark();
   buoy.position.set(BUOY[0] / UNIT, 0, -BUOY[1] / UNIT + MIDDLE);
   const wake = new Wake();
   kit.add(boat.whole, buoy, wake);
-  const name = kit.label('Buoy', [buoy.position.x, 0.42, buoy.position.z]);
+  const home = buoy.position.clone();
+  const name = kit.label('Buoy', [buoy.position.x, 0.5, buoy.position.z], true);
 
   const ring: Point[] = [];
   for (let i = 0; i < 40; i++)
     for (const n of [i, i + 0.6]) {
       const turn = (n * Math.PI) / 20;
       const wide = BUOY[2] / UNIT;
-      ring.push([name.x + wide * Math.cos(turn), 0.016, name.z + wide * Math.sin(turn)]);
+      ring.push([home.x + wide * Math.cos(turn), 0.016, home.z + wide * Math.sin(turn)]);
     }
   kit.lines(ring, 'lit');
   const path = kit.path('plus', { spacing: 0.04 });
@@ -100,7 +112,10 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
         near = kit.camera.type === 'OrthographicCamera' ? 0 : 1 - Math.min(1, Math.max(0, (away - 2) / 3));
       }
       here.set(x * near, 0, z * near);
+      // Far out, the view goes along so far that the boat stays in it.
+      if (near === 0) here.set(beyond(x, 1.35), 0, beyond(z, 1.1));
       kit.follow(here.x, 0, here.z);
+      orb.show(kit.camera.position, toOrb, face, 14 * DEGREE, 0.9);
 
       const [ahead, aside] = [
         [Math.sin(s.heading), -Math.cos(s.heading)],
@@ -121,10 +136,21 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
       lamp.position.copy(whole.position).add(toSun);
       lamp.target.updateMatrixWorld();
 
+      // The boat pushes it to the side where it sails past.
+      const [ox, oz] = [home.x - x, home.z - z];
+      const [front, beside] = [ox * ahead[0] + oz * ahead[1], ox * aside[0] + oz * aside[1]];
+      const room = 0.17 * Math.sqrt(Math.max(0, 1 - (front / 0.36) ** 2));
+      const move = Math.max(0, room - Math.abs(beside)) * (beside < 0 ? -1 : 1);
+      buoy.position.set(home.x + move * aside[0], 0, home.z + move * aside[1]);
       const [high, bx, bz] = sea.at(buoy.position.x, buoy.position.z, water);
       buoy.position.y = high;
+      // The lamp comes on and fades every two seconds of the viewer's time. It never goes out, and with less motion it stays on.
+      const lit = s.there === 1;
+      buoy.light(lit ? (kit.calm ? 1 : 0.8 + 0.2 * Math.cos(Math.PI * clock)) : 0);
+      kit.names.rename(name, lit ? `Buoy, reached in ${asClock(s.arrived)}` : 'Buoy');
+      name.x = buoy.position.x;
       // From above, the name stands beside it, not on it.
-      name.z = buoy.position.z - (kit.view === 1 ? 0.22 : 0);
+      name.z = buoy.position.z + (kit.view === 1 ? 0.32 : 0);
       buoy.rotation.set(-0.7 * bz, 0, 0.7 * bx);
       const [wx, wy, wz] = [x - 0.5, 0.3, z - 0.42];
       blows.set(wx, wy, wz, 0, 0, s.wind, 0.075);

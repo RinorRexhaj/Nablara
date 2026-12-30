@@ -53,6 +53,14 @@ export function clearSky([x, y, z]: Point, haze: Color, { mist = LOW_HAZE, whole
   };
 }
 
+/** The light of the sun itself after its way through the air and the ozone, as bright in its strongest colour as white light. */
+export function sunlightFrom([x, y, z]: Point): Color {
+  const solver = new SkySolver();
+  solver.reset({ sun: Math.atan2(y, Math.hypot(x, z)), air: 1 }, 1);
+  const [r = 1, g = 1, b = 1] = solver.read({ colour: new Float64Array(), sun: [], arrives: 0 }).sun;
+  return new Color(r, g, b).multiplyScalar(1 / Math.max(r, g, b));
+}
+
 /**
  * How land looks from far away: its own light fades on the way, and the light of the air comes on top. Both go faster for blue
  * light than for red, by the same rule as in the sky. `far` is 1 where a third of its green light is left.
