@@ -784,16 +784,15 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       void main() {
         vec3 from = near[0] + near[1] * position.x + near[2] * position.y;
         vec3 way = far[0] + far[1] * position.x + far[2] * position.y - from;
-        float away = (level - from.y) / min(way.y, -1e-9);
-${
-  tide
-    ? `
+        float away = (level - from.y) / min(way.y, -1e-9);${
+          tide
+            ? `
         // In front of the cut there is no water. Corners from there slide along their line of sight to its edge.
         float stop = (bay.z - from.z) / (abs(way.z) < 1e-6 ? 1e-6 : way.z);
         if (way.z < 0.0) away = max(away, stop);
         else if (from.z < bay.z) away = min(away, stop);`
-    : ''
-}
+            : ''
+        }
         vec3 at = from + way * away;${
           tide
             ? `
@@ -844,8 +843,7 @@ ${
         shape.xy += carried * clamp(vec2(breaker(at.xz + vec2(aside, 0.0), there), breaker(at.xz + vec2(0.0, aside), there)) - swellHigh, -aside, aside) / aside;
         surf = vec3(shoreTime + here.g, here.b * smoothstep(0.0, 0.05, here.r), here.a);`
     : ''
-}
-${
+}${
   tide
     ? `
         if (at.z > bay.w) {

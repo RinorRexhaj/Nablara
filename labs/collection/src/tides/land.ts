@@ -103,15 +103,22 @@ export class Land extends Group {
     const paint: number[] = [];
     const uv: number[] = [];
     const bands: number[] = [];
-    for (const z of zs)
-      for (const x of xs) {
-        const [y, deep] = [ground(x, z, long), inland(x, z, long)];
+    const highs = Float32Array.from(zs.flatMap((z) => xs.map((x) => ground(x, z, long))));
+    /** How steeply the ground rises between two neighbours in the list. */
+    const slope = (a: number, b: number, apart: number) => ((highs[b] as number) - (highs[a] as number)) / apart;
+    for (const [j, z] of zs.entries())
+      for (const [i, x] of xs.entries()) {
+        const at = j * xs.length + i;
+        const [y, deep] = [highs[at] as number, inland(x, z, long)];
         field.push(x, y, z);
         // Along the cliff and up, so that its roughness isn't pulled long.
         if (deep > 0 && deep < 0.3) uv.push((x + z) / 0.9, y / 0.9);
         else uv.push(x / 0.9, z / 0.9);
-        const flat = ground(x + 0.02, z, long) - y;
-        const steep = Math.hypot(flat, ground(x, z + 0.02, long) - y) / 0.02;
+        const [a, b] = [i ? 1 : 0, j ? xs.length : 0];
+        const steep = Math.hypot(
+          a ? slope(at - a, at, x - (xs[i - 1] as number)) : 0,
+          b ? slope(at - b, at, z - (zs[j - 1] as number)) : 0,
+        );
         const top = deep > 0.12 ? 1 - Math.min(1, Math.max(0, (steep - 0.9) / 1.4)) : 0;
         // Only a cliff shows its layers. Level ground has the colour of none.
         bands.push((x + z) / 2.4, deep > 0 && deep < 0.32 ? y / 1.3 : PLAIN);
