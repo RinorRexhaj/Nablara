@@ -1,0 +1,75 @@
+import {
+  BufferAttribute,
+  CircleGeometry,
+  type Color,
+  DataTexture,
+  Group,
+  LinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  Sprite,
+  SpriteMaterial,
+  Vector3,
+} from 'three';
+
+/** The sun and the moon are this wide in the sky, in radians: about half a degree. */
+const WIDE = (0.53 * Math.PI) / 180;
+/** So far from the eye it is drawn. Nothing hides it but what is drawn later. */
+const FAR = 60;
+
+/**
+ * The sun or the moon as one sees them from the ground: in their true size, with a glow around, which comes from the air and from the eye.
+ * It is drawn right after the sky, so land and sea hide what is below the horizon.
+ */
+export class Orb extends Group {
+  /** Where its middle is in the scene. */
+  readonly at = new Vector3();
+  private readonly disc: Mesh<CircleGeometry, MeshBasicMaterial>;
+  private readonly glow: Sprite;
+
+  /** `edge` is how bright its edge is against its middle. The sun gets darker there, because one sees less deep into it. */
+  constructor(edge = 0.8) {
+    super();
+    const shape = new CircleGeometry(FAR * Math.tan(WIDE / 2), 40);
+    const at = shape.attributes.position as BufferAttribute;
+    const paint = new Float32Array(at.count * 3).fill(edge).fill(1, 0, 3);
+    shape.setAttribute('color', new BufferAttribute(paint, 3));
+    const always = { depthTest: false, depthWrite: false, fog: false, toneMapped: false };
+    this.disc = new Mesh(shape, new MeshBasicMaterial({ vertexColors: true, ...always }));
+    const map = halo();
+    const material = new SpriteMaterial({ map, transparent: true, ...always });
+    material.addEventListener('dispose', () => map.dispose());
+    this.glow = new Sprite(material);
+    this.glow.renderOrder = -9;
+    this.disc.renderOrder = -8;
+    this.disc.frustumCulled = this.glow.frustumCulled = false;
+    this.add(this.glow, this.disc);
+  }
+
+  /** `way` leads to it from the eye, with a length of 1. `wide` is how far the glow reaches, in radians, and `strong` how bright it is. */
+  show(eye: Vector3, way: Vector3, color: Color, wide: number, strong: number): void {
+    this.at.copy(eye).addScaledVector(way, FAR);
+    this.disc.position.copy(this.at);
+    this.disc.lookAt(eye);
+    this.disc.material.color.copy(color);
+    this.glow.position.copy(this.at);
+    this.glow.scale.setScalar(2 * FAR * Math.tan(wide));
+    this.glow.material.color.copy(color);
+    this.glow.material.opacity = strong;
+  }
+}
+
+/** Bright in the middle, and then fainter for a long way, until it ends without an edge. */
+function halo(size = 128): DataTexture {
+  const pixels = new Uint8Array(size * size * 4).fill(255);
+  for (let j = 0, k = 3; j < size; j++)
+    for (let i = 0; i < size; i++, k += 4) {
+      const far = Math.min(1, Math.hypot(i + 0.5 - size / 2, j + 0.5 - size / 2) / (size / 2));
+      const light = 0.75 / (1 + (far / 0.045) ** 2) + 0.25 / (1 + (far / 0.2) ** 2);
+      pixels[k] = Math.round(255 * light * (1 - far * far) ** 2);
+    }
+  const map = new DataTexture(pixels, size, size);
+  map.minFilter = map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
