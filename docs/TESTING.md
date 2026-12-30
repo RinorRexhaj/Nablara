@@ -113,6 +113,9 @@ as it is in the list, and labs that rest go on being tested.
 
 - The sailing boat does the same without gusts. With them, the mean wind over the whole sea is exactly the same, the wind changes by a quarter at most, and both goals
   are played with the same moves as before. The boat leans just so far that its weight holds the push. The drawn waves are at most a third as high as its side.
+- In `ship` the water at the hull is as high as in the solver, at every wave height and on both sides. The hull has the solver's length and width.
+- In `bluesky` the Sun and six places of the sky have the colours from before the sea came, at 0°, 5°, 30° and 90°, with air and with four times as much. The sky that is drawn and the one
+  that the sea mirrors are compared with the same numbers, also without air. The beach ends under water on every side.
 - Without gusts the wind turbine gives the numbers from before there were any, bit for bit. After a change of the wind its blades catch up as the exact
   answer says, within 0.02%. In an even wind the blades catch what the generator makes, within 0.5%. In long gusts the mean power is that of the mean third power of the wind, within 1%. No energy is lost.
 - In `generator` the land reaches the mist on every side, in eight steps all round, zoomed out as far as it goes and within the limits. No hill reaches the

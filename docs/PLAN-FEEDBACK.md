@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Group 0, the archive, is built, but not merged: it waits for the owner's look. Of the other groups nothing is built, and no model or map is
-downloaded. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0, 1 and 2 are built and merged into `main`. Group 3, `ship` and
+`bluesky`, is built on a branch and waits for the owner's look. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -61,7 +61,7 @@ These faults aren't in the notes, or the notes had them differently.
 
 "For now" means that they come back. So nothing is deleted.
 
-**Built on 2026-12-29**, on a branch of its own, and waiting for the owner's look. Four things in the plan were not quite right, and are corrected in the table:
+**Built on 2026-12-29**, and merged into `main`. Four things in the plan were not quite right, and are corrected in the table:
 
 - There are no links from one lab to the next. After the last goal a lab leads to all labs, so nothing had to change there.
 - "33 labs" isn't written into a test. It works the number out from the list, or bringing a lab back would take more than one line.
@@ -95,7 +95,7 @@ These faults aren't in the notes, or the notes had them differently.
 - The corners of the water lie in even rows on the screen, up to the horizon. So the sea has no edge, and no corner is wasted. What the corners can't carry far away, a picture of
   ripples carries, and what is smaller than a dot on the screen makes the water rough.
 - **Two kinds of waves.** The labs run at very different speeds, from standing still to six hours a second. Waves on that clock would be frantic or frozen.
-  - *From the solver:* in `ship` the height and the phase of each wave, and in `tides` the level of the water. The drawn water agrees with the solver.
+  - *From the solver:* in `ship` the long wave (the setting `swell`), and in `tides` the level of the water. The drawn water agrees with the solver.
   - *Only drawn:* everywhere else, on a calm clock of their own. They stop with Pause and with reduced motion. The page says that they are only drawn.
 - **Cost:** 25,200 triangles and 1 draw call (**worked out**), about 0.4 MB of pictures.
 - **It is done when** it has no edge from any side or height, no pattern that visibly repeats, and the horizon is straight at the farthest zoom.
@@ -189,7 +189,7 @@ For comparison: the roller coaster has 586 KB, 49 calls, 84,682 triangles and 29
 
 **Budget:** 304 KB → 420 KB; 13 → 30 calls; 6,294 → 50,000 triangles; 12 MB of pictures.
 
-**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. **Measured:** 420 KB, 27 calls, 41,797 triangles with shadows, 9 MB of pictures. Time for a frame at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop:
+**Built on 2026-12-30**, and merged into `main`. All six rows hold. **Measured:** 420 KB, 27 calls, 41,797 triangles with shadows, 9 MB of pictures. Time for a frame at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop:
 
 | | Before | Now | Roller coaster |
 | --- | --- | --- | --- |
@@ -214,6 +214,17 @@ At the closest zoom with a chip it is level with the roller coaster, within what
 
 **Budget:** 311 KB → 440 KB; 10 → 35 calls; 4,564 → 75,000 triangles; 12 MB of pictures.
 
+**Built on 2026-12-30** on a branch, and waiting for the owner's look. All five rows hold. Where the plan was wrong or open:
+
+- **The old drawing was out of step with its solver.** The solver only knew how steep its wave is, and the water was drawn a quarter of a wave away from that. Now the solver
+  says how high the water is too. Its numbers for the ship are the same as before, step for step.
+- **How the two kinds of waves go together:** the small ones are always the same, those of a wind of 6 m/s, and shorter than the ship is wide. So they never look like the wave that tips it. The
+  solver's wave goes up and down only, and is drawn exactly as high as it is.
+- **Code draws the hull, not Blender.** The hull, its glass side, the water kept out of the hold and the tests all have to follow the same curve.
+- A drawn box stands for about five containers. 20,000 single ones would be too many triangles.
+
+**Measured:** 407 KB, 33 calls, about 60,600 triangles with shadows, 8 MB of pictures. The times are under `bluesky`.
+
 ### `bluesky`: the sunset
 
 | | Fault | What we do | It is done when |
@@ -222,10 +233,33 @@ At the closest zoom with a chip it is level with the roller coaster, within what
 | 2 | The Sun is a white ball, far too large | The shared Sun, at its true size, with a glow | It turns orange and red as the solver says |
 | 3 | The Sun can only be moved with a slider | Drag it up and down in the sky. The slider stays | The Sun follows a finger on a phone, and the camera stands still |
 | 4 | The colours must stay right | They still come from this lab's own solver. The sea mirrors the same colours | Compared at 0°, 5°, 30° and 90°: the same numbers as today |
-| 5 | "No air" and "four times the air" | Both still work, also in the mirror of the sea. Without air the sky is black with stars. Then the page adds: without air the sea would boil away, and it is only drawn | Looked at in all three |
+| 5 | "No air" and "four times the air" | Both still work, also in the mirror of the sea. Without air the sky is black with stars. Then the page adds: without air the sea would boil and freeze, and it is only drawn | Looked at in all three |
 | 6 | "From above" makes no sense without a dome | A new second view: "Look at the Sun" | Both views are named by what they show |
 
 **Budget:** 317 KB → 400 KB; 8 → 25 calls; 10,786 → 45,000 triangles; 12 MB of pictures.
+
+**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. Where the plan was wrong or open:
+
+- The plan said that the sea would "boil away" without air. Water without air boils and freezes, so the page says that.
+- The lab opens with the Sun at 25°, not at 55°. Higher up it is outside the picture, and nobody would find that it can be taken.
+- The beach is a small bank of sand with water on every side. So it has no edge that one could see, and the Sun can set over water from every side.
+- The physics counts light scattered once and no ozone, as before. So the sky high above a low Sun is grey-green rather than blue. The page says it.
+
+**Measured:** 430 KB, 6 calls, 50,572 triangles with shadows, 9 MB of pictures. That is 30 KB and 5,600 triangles over the budget, because the person is now the real figure of the other labs, and well
+inside the limits of a page.
+
+Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop (**measured**, medians; they jump by 10 to 20%):
+
+| | `ship` before | `ship` now | `bluesky` before | `bluesky` now | Roller coaster |
+| --- | --- | --- | --- | --- | --- |
+| Without a graphics chip, opening view | 18.5 ms | 68 to 78 ms | 14.6 ms | 57 ms | 96 ms |
+| Without one, closest zoom | | 89 ms | | 52 ms | 98 ms |
+| With an Intel graphics chip, opening view | 2.3 ms | 5.0 ms | 2.4 ms | 3.0 ms | 5.0 ms |
+| With one, closest zoom | | 5.2 ms | 2.2 ms | 3.2 ms | 4.1 to 4.2 ms |
+
+With a chip, `ship` is level with the opening view of the roller coaster. Close up it is about 1 ms slower than the coaster close up. `sailing` looks the same as before and is as fast, because its shader has not changed.
+
+**Not measured:** a real Chromebook.
 
 ### `phases`: the shapes of the Moon
 

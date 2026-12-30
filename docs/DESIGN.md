@@ -44,7 +44,7 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 
 | Element | Rule | How to check it |
 | --- | --- | --- |
-| Camera | Two or three named presets: "3D", and one or two flat views that show the idea best. Orbit has no roll and a clamped pitch. Dragging an object never orbits. Where a thing is so large that the camera could get inside it, the view limits how close one can zoom | The core task can be finished without orbiting |
+| Camera | Two or three named presets: "3D", and one or two flat views that show the idea best. Where one stands in a place and looks at the sky, both are named by what they show (`bluesky`). Orbit has no roll and a clamped pitch. Dragging an object never orbits. Where a thing is so large that the camera could get inside it, the view limits how close one can zoom | The core task can be finished without orbiting |
 | Projection | Set by the preset: "3D" has perspective, and the flat views are orthographic and to scale. Turning a flat view by hand goes back to 3D | In orthographic presets, on-screen lengths match state within 1 px |
 | Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
 | Direct manipulation | A thing that can be taken moves along a line, on a plane or on a ball, and changes one or two settings that also have a slider. The pointer becomes a hand over it. Where the way isn't obvious, a line shows it while the thing is held. A thing can also be its own pedal: it acts while it is held, and stops when it is let go. If it fills the picture, a press on it turns the view | No drag moves an object along the view direction. The slider follows, keeps its steps, and stops where it ends |
@@ -119,6 +119,8 @@ This is part of done, not a later pass.
   white lines that mean something, such as the wind.
 - **The open sea is `@nablara/scene/sea`.** It goes to the horizon on every side. Its waves are only drawn, at their real size and speed on a clock of their
   own, and the lab says so. For people who turn motion off they stand still, also after Play. The water of lakes and rivers stays the older `Water`.
+  A long wave of a solver can run under them (`swell`), and is then exactly as high as the solver says. `shine` gives the sea another light, such as a sunset.
+- **The Sun or the Moon in the sky is an `Orb`** from `@nablara/scene/pieces`: its true size, and a glow so that one finds it.
 - **One low, warm sun, soft shadows and the colours of film** are on trial in `motor` only. Every colour with a meaning stays as it is there.
 - One shared library of 8 to 12 materials across all labs, so they look like one product.
 - Apparatus stays quiet and neutral. The physics gets the colour.
