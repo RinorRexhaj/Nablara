@@ -853,7 +853,7 @@ ${
 }
         // What the corners are too far apart to carry, the picture with the widest ripples carries instead.
         instead = sqrt(share.x * share.x + shape.z / square);
-        vec3 moved = at + move;
+        vec3 moved = at + move;${tide ? '\n        moved.z = min(moved.z, bay.z);' : ''}
         place = moved;
         // A gust as wide as a few corners can't be drawn as a patch any more.
         gust = (textureLod(gusts, (at.xz + gustsAt) / gustsAgain, 0.0).r * 2.0 - 1.0) * (1.0 - smoothstep(0.02, 0.09, max(side, deepApart) / gustsAgain));
@@ -926,8 +926,8 @@ ${
       void main() {${
         tide
           ? `
-        // Along the cut the corners can lie far apart. Nothing between two of them stands higher than the water.
-        if (place.z > bay.z - 0.05 && place.y > level + filled(place.x) + 0.04) discard;`
+        // Along the cut the corners can lie far apart. What is between two of them stands no higher or lower than the water.
+        if (place.z > bay.z - 0.05 && abs(place.y - level - filled(place.x)) > 0.04) discard;`
           : ''
       }
         vec3 eye = dot(flatView, flatView) > 0.5 ? flatView : normalize(cameraPosition - place);

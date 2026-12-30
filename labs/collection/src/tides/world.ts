@@ -231,8 +231,8 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
   const edge = kit.curve(PIECES, new Color('#d8ecf5'), 2.5);
   kit.lines(
     [
-      [-7, 0, FRONT + 0.02],
-      [LAST, 0, FRONT + 0.02],
+      [-7, 0, FRONT + 0.035],
+      [LAST, 0, FRONT + 0.035],
     ],
     'ink',
     0.6,
@@ -333,12 +333,12 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
         const low = floor[i] as number;
         const high = Math.max(low, sea.at(x, FRONT, clock)[0]);
         at.setXYZ(i * 2, x, high, FRONT + 0.012).setXYZ(i * 2 + 1, x, Math.min(low, high), FRONT + 0.012);
-        if (i > 0 && high > low) points.push(x, high, FRONT + 0.014);
+        if (i > 0 && high > low) points.push(x, high + 0.006, FRONT + 0.03);
       }
       at.needsUpdate = true;
       edge.through(points);
 
-      shore.each(level, (x, y, z, wx, wz, i) => {
+      shore.each(level, (x, y, z, wx, wz, i, there) => {
         // It laps to and fro a little.
         const laps = 0.5 + 0.5 * Math.sin(clock * 1.9 + 5 * x + 7 * z);
         const wide = 0.035 + 0.05 * laps;
@@ -347,8 +347,8 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
         laceAt.setXYZ(i * 3 + 1, x + (wx * wide) / 2, y + 0.018, z + (wz * wide) / 2);
         laceAt.setXYZ(i * 3 + 2, x + wx * wide * 2, y + 0.012, z + wz * wide * 2);
         laceWhite
-          .setW(i * 3, 0.7)
-          .setW(i * 3 + 1, 0.55 + 0.3 * laps)
+          .setW(i * 3, there ? 0.7 : 0)
+          .setW(i * 3 + 1, there ? 0.55 + 0.3 * laps : 0)
           .setW(i * 3 + 2, 0);
       });
       laceAt.needsUpdate = laceWhite.needsUpdate = true;

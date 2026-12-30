@@ -304,7 +304,8 @@ export class Waterline {
         const v = from + ((to - from) * i) / steps;
         while (k < this.heights && high(v) >= this.height(k)) at[k++] = v;
       }
-      while (k < this.heights) at[k++] = to;
+      // Higher than the land is here. No water meets it.
+      while (k < this.heights) at[k++] = Number.NaN;
       return at;
     };
     for (let x = mouth + 0.1; x < END + 0.7; x += 0.07)
@@ -322,16 +323,17 @@ export class Waterline {
   /** For each line: where it is, and which way leads into the water. */
   each(
     level: (x: number) => number,
-    tell: (x: number, y: number, z: number, wx: number, wz: number, i: number, part: number) => void,
+    tell: (x: number, y: number, z: number, wx: number, wz: number, i: number, there: boolean) => void,
   ): number {
     let i = 0;
     for (const { fixed, along, at } of this.lines) {
-      const y = level(along === 'z' ? fixed : (at[14] as number));
+      const y = level(along === 'z' ? fixed : LAST);
       const k = Math.min(this.heights - 1.001, Math.max(0, ((y + 1.35) / 2.45) * (this.heights - 1)));
       const n = Math.floor(k);
       const v = (at[n] as number) + ((at[n + 1] as number) - (at[n] as number)) * (k - n);
-      if (along === 'z') tell(fixed, y, v, 0, 1, i, 0);
-      else tell(v, y, fixed, -1, 0, i, 1);
+      const there = !Number.isNaN(v);
+      if (along === 'z') tell(fixed, y, there ? v : BACK - 0.2, 0, 1, i, there);
+      else tell(there ? v : LAST, y, fixed, -1, 0, i, there);
       i++;
     }
     return i;
