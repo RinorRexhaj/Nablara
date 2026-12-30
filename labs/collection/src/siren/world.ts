@@ -1,107 +1,97 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { person, scatter, solid } from '@nablara/scene/pieces';
+import { person } from '@nablara/scene/pieces';
 import { type PassParams, type PassState, SIREN, SOUND } from '@nablara/sim/sound';
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group } from 'three';
-import { rings } from '../shared/rings.ts';
+import { Color, OrthographicCamera, type PointsMaterial, Vector3 } from 'three';
+import { closer } from '../shared/closer.ts';
+import { FAR, KERB, NEAR, ROAD, street } from './street.ts';
+import { van } from './van.ts';
 
 /** One scene unit is 7 m. */
 const UNIT = 7;
 /** Every sixteenth wave is drawn. */
 const SOME = 16 / SIREN;
-const WAVES = 9;
+const [WAVES, ROUND] = [9, 96];
+/** The waves are the only pale lines on the ground. */
+const PALE = '#dce9ff';
+/** The camera looks here, until one zooms in: then it goes to the ambulance. */
+const MIDDLE = [0, 0.3, 0.7] as const;
+/** How far the camera stands at first in 3D, and how close it comes to the ambulance. */
+const [START, CLOSEST] = [8.8, 1.7];
 
 const world: SceneMaker<PassParams, PassState> = (kit) => {
-  kit.outdoors(0, 8, { share: 0.34, light: [-3, 5, 5] });
-  kit.stars(500);
-  kit.solid({ body: [new BoxGeometry(14, 0.01, 1.05).translate(0, 0.006, 0)] }, { edge: null });
-  kit.solid(
-    {
-      line: Array.from({ length: 16 }, (_, i) =>
-        new BoxGeometry(0.42, 0.012, 0.03).translate(-6.4 + i * 0.86, 0.008, 0),
-      ),
-    },
-    { edge: null },
-  );
-  // Houses behind the road, with some windows lit.
-  const houses = Array.from({ length: 11 }, (_, i) => ({
-    x: -5.6 + i * 1.12,
-    wide: 0.75 + 0.3 * scatter(i, 1),
-    high: 0.7 + 0.8 * scatter(i, 2),
-  }));
-  kit.solid(
-    { shade: houses.map(({ x, wide, high }) => new BoxGeometry(wide, high, 0.7).translate(x, high / 2, -1.75)) },
-    { edge: 'line', edgeOpacity: 0.5 },
-  );
-  const windows = houses.flatMap(({ x, wide, high }, n) =>
-    Array.from({ length: 6 }, (_, i) => i)
-      .filter((i) => scatter(n * 7 + i, 3) > 0.62 && 0.25 + Math.floor(i / 3) * 0.4 < high - 0.1)
-      .map((i) =>
-        new BoxGeometry(0.1, 0.14, 0.01).translate(
-          x + ((i % 3) - 1) * wide * 0.28,
-          0.25 + Math.floor(i / 3) * 0.4,
-          -1.39,
-        ),
-      ),
-  );
-  kit.add(solid([[new Color('#ffd9a0'), windows]], null));
-  const van = kit.add(new Group());
-  van.add(
-    kit.solid(
-      {
-        ink: [
-          new BoxGeometry(0.62, 0.34, 0.3).translate(-0.12, 0.25, 0),
-          new BoxGeometry(0.24, 0.22, 0.29).translate(0.31, 0.19, 0),
-        ],
-        shade: [
-          new BoxGeometry(0.1, 0.1, 0.3).translate(0.37, 0.25, 0),
-          ...[-0.27, 0.27].flatMap((x) =>
-            [-0.13, 0.13].map((z) =>
-              new CylinderGeometry(0.065, 0.065, 0.05, 18).rotateX(Math.PI / 2).translate(x, 0.065, z),
-            ),
-          ),
-        ],
-        push: [new BoxGeometry(0.62, 0.05, 0.305).translate(-0.12, 0.2, 0)],
-      },
-      { edge: null },
-    ),
-  );
-  const lamp = kit.shine(1, new Color('#5a86ff'), 0.9);
-  van.add(lamp);
-  lamp.position.set(0.02, 0.47, 0);
+  const night = new Color('#161c2c');
+  const sun = kit.daylight({
+    sun: [-2, 5, 3],
+    low: night,
+    high: new Color('#04060d'),
+    shine: 0.7,
+    sunlight: 0xaebfe8,
+    fill: 1.25,
+    above: 0x93a4cc,
+    below: 0x3a3026,
+    clear: 14,
+    gone: 34,
+  });
+  // The lamps make the light of this street, and they cast none of these shadows.
+  sun.castShadow = false;
+  kit.shadows = false;
+  // The stars are far beyond the haze.
+  (kit.stars(350).material as PointsMaterial).fog = false;
+  const town = street(kit);
+  const ambulance = van(kit);
   const you = kit.solid({ ink: person() }, { edge: null });
   you.scale.setScalar(0.26);
+  // The listener is easy to find in the dark.
+  you.material.emissive.set('#6f7787');
   you.rotation.y = Math.PI / 2;
-  kit.solid(
-    {
-      shade: Array.from({ length: 9 }, (_, i) =>
-        new ConeGeometry(0.14, 0.55, 9).translate(-5 + i * 1.25, 0.27, 3 + scatter(i, 5) * 0.8),
-      ),
-    },
-    { edge: null },
-  );
-  const waves = rings(kit, WAVES, true, 0.9);
-  const [near, far] = [kit.color('field'), kit.color('ground')];
+  const waves = kit.strokes(WAVES * ROUND, new Color(PALE), 2, false, true);
+  const turns = Array.from({ length: ROUND + 1 }, (_, i) => (i * 2 * Math.PI) / ROUND);
+  const lead = closer(kit);
+  const [look, spot] = [new Vector3(), new Vector3()];
   return {
     draw(s, p, time) {
-      van.position.x = s.x / UNIT;
-      lamp.material.opacity = 0.25 + 0.7 * Math.max(0, Math.sin(time * 34));
-      you.position.set(0, 0, p.away / UNIT);
+      const x = s.x / UNIT;
+      ambulance.group.position.x = x;
+      const blink = 0.25 + 0.7 * Math.max(0, Math.sin(time * 34));
+      ambulance.lamp.material.opacity = blink;
+      const away = p.away / UNIT;
+      you.position.set(0, away > ROAD ? KERB : 0, away);
+      // The picture widens while the ambulance is far away, so that it never leaves it.
+      const back = Math.max(1, (Math.abs(x) + 0.5) / 5);
+      kit.standBack(back, 1);
+      // Who zooms in goes along with the ambulance.
+      look.set(...MIDDLE);
+      spot.set(x, 0.25, 0);
+      const { camera } = kit;
+      if (camera instanceof OrthographicCamera) {
+        // Seen from above, zooming in makes the picture larger and brings the camera no closer.
+        look.lerp(spot, Math.min(1, Math.max(0, (camera.zoom * back - 1) / 2)));
+        kit.follow(look.x, look.y, look.z);
+      } else look.lerp(spot, lead(MIDDLE, [[spot.x, spot.y, spot.z]], START * back, () => CLOSEST) ** 2);
+      town.look(look, x, blink);
       waves.wipe();
       // As if a lamp flashed in time with the waves: you see others each time, a little further on.
       const drift = (time * 4) % 1;
       for (let i = 0; i < WAVES; i++) {
         const age = (i + drift) * SOME;
         const r = (age * SOUND) / UNIT;
-        waves.ring(
-          (s.x - p.speed * age) / UNIT,
-          0.25,
-          0,
-          r,
-          near.clone().lerp(far, Math.min(0.85, r / 11)),
-          (x, z) => z > -1.3 && z < 4.6 && Math.abs(x) < 7,
-        );
+        const middle = (s.x - p.speed * age) / UNIT;
+        // Weaker the further it has gone.
+        const strength = 1 - Math.min(0.75, r / 11);
+        for (let k = 0; k < ROUND; k++) {
+          const [a, b] = [turns[k] as number, turns[k + 1] as number];
+          const [ax, az, bx, bz] = [
+            middle + r * Math.cos(a),
+            r * Math.sin(a),
+            middle + r * Math.cos(b),
+            r * Math.sin(b),
+          ];
+          // Up to the fronts of the houses.
+          if (az > FAR && az < NEAR && bz > FAR && bz < NEAR && Math.abs(ax) < 10)
+            waves.line(ax, 0.25, az, bx, 0.25, bz, strength);
+        }
       }
-      waves.show();
+      waves.done();
     },
   };
 };
