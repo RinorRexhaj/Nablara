@@ -302,7 +302,7 @@ Part 2, "In the real world":
 **Built on 2026-12-30** on a branch, and waiting for the owner's look. All rows hold. Where the plan was wrong or open:
 
 - **Part 1 can't stay under 420 KB.** Both parts of a lab load together, so the first one always carries the files of the second too. The limit of 600 KB for a page holds.
-- **"From above" makes no sense where one stands on a beach.** The views are "On the beach" and "The Moon", as in `bluesky`. The second one follows the Moon across the sky.
+- **"From above" makes no sense where one stands on a beach.** The views are "On the beach" and "Moon", as in `bluesky`. The second one follows the Moon across the sky.
 - The night is drawn far brighter than it is, or one would see nothing. The page says so.
 
 **Measured,** at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop. Part 1: 485 KB, 14 calls, 23,714 triangles, 22 MB of pictures. Part 2: 477 KB, 12 calls, at most 58,342 triangles, 19 MB. The times are under `tides`.
