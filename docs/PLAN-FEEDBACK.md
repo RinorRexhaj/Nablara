@@ -254,10 +254,14 @@ Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Wind
 | --- | --- | --- | --- | --- | --- |
 | Without a graphics chip, opening view | 18.5 ms | 68 to 78 ms | 14.6 ms | 57 ms | 96 ms |
 | Without one, closest zoom | | 89 ms | | 52 ms | 98 ms |
-| With an Intel graphics chip, opening view | 2.3 ms | 5.0 ms | 2.4 ms | 3.0 ms | 5.0 ms |
-| With one, closest zoom | | 5.2 ms | 2.2 ms | 3.2 ms | 4.1 to 4.2 ms |
+| With an Intel graphics chip, opening view | 2.3 ms | 4.2 ms | 2.4 ms | 3.0 ms | 5.1 ms |
+| With one, closest zoom | | 4.8 ms | 2.2 ms | 3.2 ms | 4.3 ms |
 
-With a chip, `ship` is level with the opening view of the roller coaster. Close up it is about 1 ms slower than the coaster close up. `sailing` looks the same as before and is as fast, because its shader has not changed.
+With a chip, the slowest view of `ship` is a little faster than the slowest view of the roller coaster. But close up, `ship` is 0.5 ms slower than the coaster close up.
+Dragging the Sun takes 3.4 ms of work for each move, 2.3 of them in the solver as before. `sailing` looks the same as before and is as fast, because its shader has not changed.
+
+**Beside real photos:** the [Emma Maersk](https://commons.wikimedia.org/wiki/File:2023_Emma_Maersk_-_IMO_9321483_-_by_2eight_-_9SC4259.jpg) has rust, stains and a rougher load. Ours is as clean as a model, on purpose
+in part, because the colours of the load mean something. A [sunset at sea](https://commons.wikimedia.org/wiki/File:Sunset_2007-1.jpg) has clouds lit from below and deeper reds. Ours is clear and yellower, because the lab counts light scattered once.
 
 **Not measured:** a real Chromebook.
 
