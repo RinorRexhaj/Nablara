@@ -57,8 +57,8 @@ out. The checks are in [`packages/sim/test`](../packages/sim/test/), and each te
 | `orbit` | Leapfrog | Kepler, and the ellipse of the exact answer |
 | `three-bodies` | Several tries with smaller and smaller steps, and the answer that they head for | The path in the shape of an eight; the exact triangle |
 | `slingshot` | Short steps close to the planet | The exact angle and speed of a flyby |
-| `galaxies` | Two centres pull 1,600 stars that don't pull each other | The orbit of two points; the measured speed of the Sun |
-| `blackhole` | A table of light rays | Einstein's formula, and the measured width of the ring |
+| `galaxies` | Two centres pull 1,600 stars that don't pull each other | The orbit of two points; the measured speed of the Sun; the time of the merger that astronomers found |
+| `blackhole` | A table of light rays. The falling star is 2,400 grains, each on Einstein's way by itself | Einstein's formula, and the measured width of the ring. For the star: the time of a fall from rest and of a circle, and each grain's energy |
 | `quake` | Rays through an Earth made of shells | Two media with exact paths, and tables of travel times |
 | `tsunami` | Shallow water in one line, with a limit on its slopes | √(g·depth), Green's law, a buoy in 2011 |
 | `hurricane` | Wind on a turning ground, and energy from the sea | Circles of the exact size; tables of water vapour |

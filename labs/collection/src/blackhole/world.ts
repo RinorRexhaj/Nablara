@@ -19,7 +19,7 @@ import {
   seenAt,
   WIDE,
 } from '@nablara/sim/blackhole';
-import { EACH, GONE, GRAINS, keptFrom, RADIUS, STRANDS } from '@nablara/sim/tornstar';
+import { BROKEN, EACH, GONE, GRAINS, keptFrom, RADIUS, STRANDS } from '@nablara/sim/tornstar';
 import {
   AdditiveBlending,
   BufferGeometry,
@@ -97,10 +97,22 @@ const world: SceneMaker<HoleParams, HoleState> = (kit) => {
       // Where the stream is thin, each grain shines for a longer piece of it, until hardly anything is left there.
       const gap = (k: number) => Math.hypot(...[0, 1, 2].map((d) => (s.grains[k + d] ?? 0) - (s.grains[i + d] ?? 0)));
       const apart = Math.max(n % GRAINS ? gap(i - EACH) : 0, (n + 1) % GRAINS ? gap(i + EACH) : 0);
-      const piece = Math.min(4, Math.max(1, apart / CLOSE)) ** 0.7 * Math.min(1, Math.max(0, 1.5 - apart));
+      const piece = Math.min(4, Math.max(1, apart / CLOSE)) ** 0.7 * Math.min(1, Math.max(0, BROKEN - apart));
       const shine = GLOW * piece * Math.min(1.5, keptFrom(grain, 0, aim, out) ** 1.5);
       star.color(n, light.setRGB(shine * 0.62, shine * 0.8, shine, SRGBColorSpace));
     }
+    // Light from two neighbours can come round the hole on different sides. No line leads across it then.
+    const { array } = star.at;
+    const index = strands.geometry.index;
+    for (let k = 0; index && k < pairs.length; k += 2) {
+      const [a, b] = [pairs[k] ?? 0, pairs[k + 1] ?? 0];
+      const [x, y, u, v] = [array[3 * a] ?? 0, array[3 * a + 1] ?? 0, array[3 * b] ?? 0, array[3 * b + 1] ?? 0];
+      const across =
+        Math.hypot(u - x, v - y) > 0.5 &&
+        Math.hypot(x + u, y + v) / 2 < 0.93 * Math.min(Math.hypot(x, y), Math.hypot(u, v));
+      index.setX(k + 1, across ? a : b);
+    }
+    if (index) index.needsUpdate = true;
     star.show();
   }
   kit.add(flat);

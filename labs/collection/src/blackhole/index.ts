@@ -189,7 +189,7 @@ export default lab({
       'The gas forms a thin, flat disc here. Around the real hole it is thicker and in turmoil.',
       'The hole doesn’t turn, and the light of the knot in the gas needs no time to arrive.',
       'The colours are made up. The telescopes caught radio waves, which have no colour. A real red giant is orange. This one is blue, so that you can tell it from the gas.',
-      'The star is drawn 70 times too large, or you would hardly see it. How it is stretched stays the same. The gas doesn’t slow it down.',
+      'The star is drawn 70 times too large, or you would hardly see it. Until it reaches the hole, it is stretched as much as a small one. But a part of it misses the hole only because it is so large here. The real star would fall in whole. The gas doesn’t slow it down.',
       'The hole also bends the light of the stars behind it. That is left out here.',
       'How fast the glow fades outward was chosen so that the ring is as wide as the real one.',
     ],

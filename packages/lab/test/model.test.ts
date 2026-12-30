@@ -244,3 +244,27 @@ test('one press of Step can depend on the state', () => {
   model.stepForward();
   assert.ok(Math.abs(model.time - 2.6) < 1e-9);
 });
+
+test('with a rest, a run slows down before its end, and still ends in the same state', () => {
+  const [plain, slow] = [walk(), { ...walk(), rest: { at: 10, seconds: 4 } }].map((part) => {
+    const model = new LabModel({ ...part, ended: (_: State, __: Params, time: number) => time > 10 });
+    model.launch();
+    let frames = 0;
+    const paces: number[] = [];
+    while (!model.getStatus().ended && frames < 60 * 60) {
+      model.advance(1 / 60);
+      paces.push(model.runner.timeScale);
+      frames++;
+    }
+    return { model, frames, paces };
+  }) as [Run, Run];
+  type Run = { model: LabModel<Params, State>; frames: number; paces: number[] };
+  assert.ok(slow.model.getStatus().ended, 'it does end');
+  assert.ok(slow.frames > plain.frames + 60 && slow.frames < plain.frames + 60 * 5, `${slow.frames} frames`);
+  assert.equal(slow.paces[60], 1, 'at first it runs as usual');
+  assert.ok((slow.paces.at(-1) ?? 1) < 0.2, 'at the end it hardly moves');
+  for (let i = 1; i < slow.paces.length; i++)
+    assert.ok((slow.paces[i] ?? 0) <= (slow.paces[i - 1] ?? 0), 'never faster');
+  assert.equal(slow.model.runner.tick, plain.model.runner.tick);
+  assert.deepEqual(slow.model.runner.curr, plain.model.runner.curr);
+});

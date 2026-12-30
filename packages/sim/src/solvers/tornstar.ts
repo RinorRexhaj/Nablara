@@ -14,7 +14,10 @@ export const EACH = 6;
  */
 const GIANT_STAR = { radius: 6.96e7, hole: 6.5e9, horizon: 1.92e10 };
 export const TORN = (GIANT_STAR.radius * Math.cbrt(GIANT_STAR.hole)) / GIANT_STAR.horizon;
-/** It is drawn this large, because nobody would see its true size. How a small thing is stretched doesn't depend on its size. */
+/**
+ * It is drawn this large, because nobody would see its true size. Until it reaches the hole, it is stretched about as much as a small one. But a
+ * large one reaches so far to the side that a part of it misses the hole. On this way, a star of the true size falls in whole.
+ */
 export const RADIUS = 0.26;
 export const LARGER = RADIUS / (GIANT_STAR.radius / GIANT_STAR.horizon);
 /** Where it comes into the picture, and how much it turns around the hole. With 2 or more, it would get away again. */
@@ -22,6 +25,8 @@ const [START, TURN] = [12, 1.97];
 /** Its way lies in the plane of these two directions: right, up, and toward the eye. */
 const OUT = [0.9, 0.42, 0.12] as const;
 const SIDE = [-0.4, 0.88, -0.26] as const;
+/** Where two grains in a row are farther apart than this, the stream is broken: hardly anything is left there. */
+export const BROKEN = 1.5;
 /** Closer than this, light is so weak and late that nothing is seen any more. */
 export const GONE = 1.02;
 
@@ -30,7 +35,7 @@ export interface Star {
   star: number;
   /** x, y, z and speeds: of its middle, and then of each grain, strand by strand. */
   grains: Float64Array;
-  /** How many times as long as at first the stream is. */
+  /** How many times as long as at first the stream has become, without the places where it is broken. */
   long: number;
   /** The share of the star that has reached the hole. */
   lost: number;
@@ -141,11 +146,12 @@ export function moveStar(s: Star, h: number): void {
     s.star = 0;
     return;
   }
-  // The strand through its middle, for as much of it as can still be seen.
+  // The strand through its middle.
   let sum = 0;
   for (let j = 1; j < GRAINS; j++) {
     const [a, b] = [j * EACH, (1 + j) * EACH];
-    sum += Math.hypot(...[0, 1, 2].map((k) => at(g, b + k) - at(g, a + k)));
+    const piece = Math.hypot(...[0, 1, 2].map((k) => at(g, b + k) - at(g, a + k)));
+    if (piece < BROKEN) sum += piece;
   }
   s.long = Math.max(s.long, sum / (2 * RADIUS));
 }
