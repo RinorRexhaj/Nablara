@@ -193,7 +193,7 @@ export default lab({
     ],
     key: [
       { mark: 'line', color: 'field', text: 'Wind' },
-      { mark: 'area', color: '#1c4a78', text: 'Gust: stronger wind' },
+      { mark: 'area', color: '#1a3350', text: 'Gust: stronger wind' },
       { mark: 'path', color: 'plus', text: 'Your way' },
     ],
     views: [
