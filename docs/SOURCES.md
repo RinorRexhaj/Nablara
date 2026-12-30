@@ -77,8 +77,16 @@ whole page. Before the first public release, somebody should open each one.
 | `mri` | How fast brain tissue settles at 3 tesla | [Wansapura and others](https://utsouthwestern.elsevierpure.com/en/publications/nmr-relaxation-times-in-the-human-brain-at-30-tesla), [ISMRM 2006](https://cds.ismrm.org/protected/06MProceedings/PDFfiles/00959.pdf), [PMC6786861](https://pmc.ncbi.nlm.nih.gov/articles/PMC6786861) |
 | `ct` | Doses of a scan, and of a year of ordinary life | [ACR](https://www.acr.org/-/media/ACR/Files/Radiology-Safety/Radiation-Safety/Dose-Reference-Card.pdf), [FDA](https://www.fda.gov/radiation-emitting-products/medical-x-ray-imaging/what-are-radiation-risks-ct) |
 | | How much X-ray light bone, lung, fat and water swallow | NIST: [bone](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/bone.html), [lung](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/lung.html), [fat](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/adipose.html), [water](https://physics.nist.gov/PhysRefData/XrayMassCoef/ComTab/water.html) |
+| `sailing` | How high and how long waves are after 20 km of open water: the North Sea spectrum of 1973 (JONSWAP) | [Stewart, chapter 16.4](https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Physical_Oceanography_(Stewart)/16:_Ocean_Waves/16.4:_Ocean-Wave_Spectra) |
+| | How steep the sea is in a wind, from the Sun's glitter: Cox and Munk, 1954 | [the paper](https://data-ww3.ifremer.fr/BIB/Cox_Munk_JOSA1954.pdf), its formula seen in [Mobley, 2015](https://misclab.umeoce.maine.edu/ftp/classes/OO2015/Readings/Mobley_PolarizedRefl_AO2015_corrected.pdf) |
+| | How much of the sea is white, at 6 m/s about 0.2% | [A study of whitecaps, 2016](https://acp.copernicus.org/articles/16/13725/2016/acp-16-13725-2016.pdf) |
+| | Gusts are seen as dark patches on the water, "cat's paws" | [Oceanography 101](https://geo.libretexts.org/Bookshelves/Oceanography/Oceanography_101_(Miracosta)/10%3A_Waves/10.08%3A_Cat's_Paws) |
+| | The waves behind a boat stay within 19.5° to each side | [Kelvin wake](https://en.wikipedia.org/wiki/Kelvin_wake_pattern). For very fast boats it is [disputed](https://arxiv.org/pdf/1304.2653) |
 
 ## Not settled
+
+- **How high the waves are after 20 km of a moderate breeze** (`sailing`). The 1973 study gives a spectrum and a formula for the energy, and they differ: about 0.56 m
+  against 0.44 m. The lab draws the spectrum.
 
 - **How fast lithium moves inside graphite** (`battery`). Measured values go from 10⁻¹⁶ to 10⁻¹¹ m²/s
   ([a study of cracks in graphite](https://iopscience.iop.org/article/10.1149/2.0281504jes)). The lab uses 10⁻¹⁴.

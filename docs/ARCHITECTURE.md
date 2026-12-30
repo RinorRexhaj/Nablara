@@ -64,10 +64,10 @@ It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompi
 
 To keep a later move to WebGPU small:
 
-- Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about seven.
-  There are seven, so the cap is reached: the ribbon that draws a path, the light in the sky from space and from the ground, the thin
-  air round Earth, Earth close up under the space station, the bent light round a black hole, and paint under a clear coat, which also
-  draws clear glass. The last one is there for speed: without a graphics chip, the car's paint and glass took about 8 of 36 ms with three.js's own
+- Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about eight.
+  There are eight, so the cap is reached: the ribbon that draws a path, the light in the sky from space and from the ground, the thin
+  air round Earth, Earth close up under the space station, the bent light round a black hole, paint under a clear coat, which also
+  draws clear glass, and the open sea. The one for paint is there for speed: without a graphics chip, the car's paint and glass took about 8 of 36 ms with three.js's own
   material, and take about 3 with ours (**measured** on 2026-12-27).
 - `onBeforeCompile` is not used anywhere.
 - Solvers stay on the CPU until a lab proves it needs compute.
@@ -409,7 +409,7 @@ With the pictures of Earth, all three views together have 31.9 MB of pictures. "
 | Physics per frame, mean, at the most expensive of six settings | 1.2 ms | under 0.1 ms |
 
 Scenes by day use one shadow map of 1024 px on every device, which is more than the budget allows a low Chromebook. What that
-costs there isn't known: it goes on the list for S2. Six labs are by day. They draw 56,000 to
+costs there isn't known: it goes on the list for S2. Eight labs are by day. They draw 56,000 to
 96,000 triangles, shadows included, in 26 to 73 draw calls. One person costs 9,572 of them with the
 shadow, so a scene by day with more than seven people needs a lighter figure or fewer shadows. `freekick` had seven until dummies
 replaced six of them. With all seven its work per frame was 0.6 ms, and 1.1 ms in the slowest 1%. With the processor slowed 6 times it was 2.9 ms and 6.3 ms. On integrated Intel graphics,

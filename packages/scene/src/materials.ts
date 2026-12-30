@@ -15,10 +15,11 @@ import {
   type Texture,
   Vector2,
   Vector3,
+  Vector4,
   ZeroFactor,
 } from 'three';
 
-/** Every custom shader lives in this file. Keep it to about seven, so a later move to WebGPU stays small. */
+/** Every custom shader lives in this file. Keep it to about eight, so a later move to WebGPU stays small. */
 
 /** Makes a path fade away behind the thing that draws it. */
 export interface Fade {
@@ -641,6 +642,239 @@ export function holeMaterial(
         float solid = max(shine, 1.0 - smoothstep(critical * 0.98, critical * 1.02, beside));
         gl_FragColor = vec4(color / max(solid, 0.001), solid);
         #include <colorspace_fragment>
+      }`,
+  });
+}
+
+/** How many large waves move the corners of the open sea. */
+export const SEA_WAVES = 20;
+/** Three sizes of ripples lie on them, all from one picture: how wide it is laid, m, and how far it is turned from the wind, radians. */
+export const SEA_RIPPLES = [
+  [97, 0.27],
+  [31, -0.4],
+  [7.1, 0.12],
+] as const;
+
+/** How many triangles can stand on the sea and show in it. */
+export const SEA_THINGS = 4;
+
+export interface SeaLooks {
+  /** `ripples` in a tile: how the water slopes along and across the wind, the square of that, and how high it is. */
+  ripples: Texture;
+  /** How steep the ripples in the picture are at most, and the mean square of their slope. */
+  steepest: number;
+  square: number;
+  /** The sky, straight up in the middle and the horizon on a circle round it. */
+  sky: Texture;
+  /** Where the wind is stronger or weaker. It repeats after `gustsAgain` scene units. */
+  gusts: Texture;
+  gustsAgain: number;
+  /** Scene units in a metre. */
+  metre: number;
+  /** Which way the wind blows, as an angle from +z toward +x. */
+  wind: number;
+}
+
+/**
+ * The open sea, as far as the horizon. Its corners lie on the screen, in even rows from the lower edge up to the horizon, and are put on
+ * the water from there, so there is no edge and no corner is wasted. Large waves move them. Waves smaller than that are in a
+ * picture, and those smaller than a dot on the screen make the water rough: it then mirrors the sky from higher up and spreads out
+ * the light of the sun. So nothing is lost and nothing flickers, however far away it is.
+ */
+export function seaMaterial(looks: SeaLooks): ShaderMaterial {
+  return new ShaderMaterial({
+    toneMapped: false,
+    uniforms: {
+      ripples: { value: looks.ripples },
+      steepest: { value: looks.steepest },
+      square: { value: looks.square },
+      sky: { value: looks.sky },
+      gusts: { value: looks.gusts },
+      gustsAgain: { value: looks.gustsAgain },
+      gustsAt: { value: new Vector2() },
+      metre: { value: looks.metre },
+      level: { value: 0 },
+      // Where the lower left corner of the grid is on the near and on the far side of what the camera sees, and how far it is from there
+      // to the right and to the upper edge.
+      near: { value: [new Vector3(), new Vector3(), new Vector3()] },
+      far: { value: [new Vector3(), new Vector3(), new Vector3()] },
+      /** How far apart the corners are, as an angle or, in a flat view, in scene units. */
+      apart: { value: new Vector2() },
+      /** Points to a flat view's camera, or is zero. */
+      flatView: { value: new Vector3() },
+      waves: { value: Array.from({ length: SEA_WAVES }, () => new Vector4()) },
+      drift: { value: Array.from({ length: SEA_RIPPLES.length }, () => new Vector2()) },
+      /** How the slopes of each size of ripples count, and the mean square of what is smaller than all of them. */
+      share: { value: new Vector4() },
+      sun: { value: new Vector3(0, 1, 0) },
+      sunlight: { value: new Vector3(1, 1, 1) },
+      deep: { value: new Vector3() },
+      through: { value: new Vector3() },
+      haze: { value: new Vector3() },
+      /** Triangles that stand on the water, such as sails: three corners each, how bright each is, and where all of them are, with a reach. */
+      things: { value: Array.from({ length: 3 * SEA_THINGS }, () => new Vector3()) },
+      bright: { value: new Vector4() },
+      near4: { value: new Vector4(0, 0, 0, 0) },
+      hazeFar: { value: 60 },
+      foam: { value: 1 },
+    },
+    vertexShader: `
+      uniform vec3 near[3], far[3], flatView;
+      uniform vec2 apart, gustsAt;
+      uniform vec4 waves[${SEA_WAVES}];
+      uniform float level, metre, gustsAgain, hazeFar, square;
+      uniform vec4 share;
+      uniform sampler2D gusts;
+      varying vec3 place;
+      varying vec2 still;
+      varying vec4 shape; // slope x and z, how much of it is lost, how close the crest is to breaking
+      varying float gust, high, misty, instead;
+      void main() {
+        vec3 from = near[0] + near[1] * position.x + near[2] * position.y;
+        vec3 way = far[0] + far[1] * position.x + far[2] * position.y - from;
+        float away = (level - from.y) / min(way.y, -1e-9);
+        vec3 at = from + way * away;
+        still = at.xz;
+        bool deepView = dot(flatView, flatView) < 0.5;
+        float dist = length(way) * away;
+        vec2 ahead = normalize(way.xz + vec2(1e-6, 0.0));
+        // Corners get further apart with the distance, ahead much faster than sideways.
+        float side = deepView ? dist * apart.x : apart.x;
+        float deepApart = deepView ? dist * apart.y * dist / max(from.y - level, 1e-3) : apart.y;
+        vec3 move = vec3(0.0);
+        shape = vec4(0.0);
+        for (int i = 0; i < ${SEA_WAVES}; i++) {
+          vec4 w = waves[i];
+          float turn = max(abs(dot(w.xy, ahead)) * deepApart, abs(w.x * ahead.y - w.y * ahead.x) * side);
+          float keep = 1.0 - smoothstep(0.7, 1.9, turn);
+          float k = length(w.xy);
+          float phase = dot(w.xy, at.xz) + w.w;
+          float s = sin(phase), c = cos(phase);
+          float steep = w.z * k;
+          move += keep * w.z * vec3(-w.x / k * s, c, -w.y / k * s);
+          shape.xy -= keep * w.z * s * w.xy;
+          shape.z += (1.0 - keep * keep) * steep * steep * 0.5;
+          shape.w += keep * steep * c;
+        }
+        shape.xy /= 1.0 - min(shape.w, 0.6);
+        high = move.y;
+        // What the corners are too far apart to carry, the picture with the widest ripples carries instead.
+        instead = sqrt(share.x * share.x + shape.z / square);
+        vec3 moved = at + move;
+        place = moved;
+        // A gust as wide as a few corners can't be drawn as a patch any more.
+        gust = (textureLod(gusts, (at.xz + gustsAt) / gustsAgain, 0.0).r * 2.0 - 1.0) * (1.0 - smoothstep(0.02, 0.09, max(side, deepApart) / gustsAgain));
+        // And they end before anyone can see that they come again.
+        if (deepView) gust *= 1.0 - smoothstep(0.3, 0.6, dist / gustsAgain);
+        misty = deepView ? 0.5 - 0.5 * exp(-dist / hazeFar) : 0.0;
+        gl_Position = projectionMatrix * viewMatrix * vec4(moved, 1.0);
+        // The far side of what the camera sees is much closer than the horizon.
+        gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99999);
+      }`,
+    fragmentShader: `
+      uniform sampler2D ripples, sky;
+      uniform vec3 flatView, sun, sunlight, deep, through, haze;
+      uniform vec2 drift[${SEA_RIPPLES.length}];
+      uniform vec4 share;
+      uniform float steepest, metre, foam;
+      uniform vec3 things[12];
+      uniform vec4 bright, near4;
+      varying vec3 place;
+      varying vec2 still;
+      varying vec4 shape;
+      varying float gust, high, misty, instead;
+      const float PI = 3.14159265;
+      vec2 slope = vec2(0.0);
+      float rough = 0.0, bumps = 0.0;
+      // What a flat mirror of water gives back, by Schlick's rule. Written out, because a power costs much without a graphics chip.
+      float mirrored(float facing) {
+        float low = 1.0 - facing, two = low * low;
+        return 0.02 + 0.98 * two * two * low;
+      }
+      // How much of what stands on the water a ray meets, with soft edges: brightness, and how much of the sky it hides.
+      vec2 meets(vec3 from, vec3 way) {
+        vec2 found = vec2(0.0);
+        for (int i = 0; i < ${SEA_THINGS}; i++) {
+          vec3 a = things[3 * i], one = things[3 * i + 1] - a, two = things[3 * i + 2] - a;
+          vec3 p = cross(way, two);
+          float size = dot(one, p);
+          if (abs(size) < 1e-7) continue;
+          vec3 t = from - a, q = cross(t, one);
+          float u = dot(t, p) / size, v = dot(way, q) / size;
+          float hides = step(0.0, dot(two, q) / size) * smoothstep(-0.03, 0.05, min(min(u, v), 1.0 - u - v));
+          found = mix(found, vec2(bright[i], 1.0), hides);
+        }
+        return found;
+      }
+      // Whether a ray from there, seen from above, goes toward the middle and by it closely enough.
+      bool passes(vec2 from, vec2 way) {
+        float beside = from.x * way.y - from.y * way.x, wide = 0.27 * near4.w;
+        return dot(from, from) < wide * wide || (dot(from, way) < 0.0 && beside * beside < wide * wide * dot(way, way));
+      }
+      void add(int n, float wide, float c, float s, float strong) {
+        mat2 turned = mat2(c, s, -s, c);
+        vec4 dot4 = texture2D(ripples, turned * still / (wide * metre) + drift[n]);
+        vec2 lean = (dot4.xy * 2.0 - 1.0) * steepest;
+        slope += strong * (lean * turned);
+        rough += strong * strong * max(0.0, dot4.z * 2.0 * steepest * steepest - dot(lean, lean));
+        bumps += strong * (dot4.w - 0.5);
+      }
+      void main() {
+        vec3 eye = dot(flatView, flatView) > 0.5 ? flatView : normalize(cameraPosition - place);
+        slope = shape.xy;
+        // A gust makes small ripples steeper first.
+        float blows = 1.0 + gust;
+        ${SEA_RIPPLES.map(([wide, turn], n) => `add(${n}, ${wide.toFixed(2)}, ${Math.cos(looks.wind + turn).toFixed(5)}, ${Math.sin(looks.wind + turn).toFixed(5)}, ${['instead', 'share.y * (1.0 + 0.5 * gust)', 'share.z * blows'][n]});`).join('\n        ')}
+        rough += share.w * blows * blows;
+        float spread = rough * 0.5; // along each of the two directions
+        vec2 toEye = eye.xz / max(length(eye.xz), 1e-4);
+        vec3 up = normalize(vec3(-slope.x, 1.0, -slope.y));
+        // Of rough water one sees the sides that lean toward the eye, the more the lower one looks. This is their mean for slopes
+        // that spread like a bell curve: exact from above, and exact along the water.
+        float facing = max(dot(up, eye), 0.0);
+        float lean = spread / (facing + 0.8 * sqrt(spread) + 1e-4);
+        up = normalize(up + vec3(toEye.x, 0.0, toEye.y) * lean);
+        facing = clamp(dot(up, eye), 0.0, 1.0);
+        float mirrors = mirrored(facing);
+        vec3 back = reflect(-eye, up);
+        back.y = abs(back.y);
+        back = normalize(back + vec3(0.0, 0.02, 0.0));
+        vec3 seen = texture2D(sky, 0.5 + 0.5 * back.xz / (1.0 + back.y)).rgb;
+        seen *= seen; // the picture holds roots
+        vec2 thing = vec2(0.0);
+        float shadow = 0.0;
+        vec2 apart2 = place.xz - near4.xz;
+        if (dot(apart2, apart2) < near4.w * near4.w) {
+          // Most rays pass far beside everything that stands there. That is quick to see from above.
+          if (passes(apart2, back.xz)) thing = meets(place, back);
+          if (passes(apart2, sun.xz)) shadow = meets(place, sun).y;
+          seen = mix(seen, vec3(thing.x), thing.y);
+        }
+        // Light that comes out of the water, more of it through a crest with the sun behind.
+        float behind = max(0.0, dot(-eye.xz, sun.xz));
+        vec3 inside = deep * (0.7 + 0.3 * up.y) + through * max(0.0, high / metre + 0.15) * (0.2 + 1.6 * behind * behind);
+        // Sides that lean toward the sun let more of its light in. Gusts make the water darker. How much is by eye.
+        inside *= max(0.3, 1.0 + 1.3 * dot(slope, -sun.xz) - 0.42 * gust);
+        inside *= 1.0 - 0.45 * shadow;
+        vec3 light = mix(inside, seen * (1.0 - 0.3 * gust * (1.0 - thing.y)), mirrors);
+        // The glitter of the sun: how many of the small sides lean just so that they mirror it.
+        vec3 half3 = normalize(eye + sun);
+        vec2 off = -half3.xz / half3.y - slope;
+        float narrow = spread + 0.0004;
+        float many = exp(-dot(off, off) / (2.0 * narrow)) / (2.0 * PI * narrow);
+        float up4 = half3.y * half3.y;
+        light += (1.0 - shadow) * sunlight * many * mirrored(max(dot(eye, half3), 0.0)) / (4.0 * up4 * up4 * max(eye.y, 0.12));
+        // A crest breaks where it is steepest, and its foam is torn.
+        float breaks = shape.w + 0.25 * bumps + 0.12 * gust;
+        float white = foam * smoothstep(0.34, 0.5, breaks) * smoothstep(0.02, 0.3, bumps + 0.1);
+        light = mix(light, vec3(0.82, 0.87, 0.9), clamp(white, 0.0, 0.9));
+        light = mix(light, haze, misty);
+        // Too bright for a screen turns white softly. Up to a half nothing changes.
+        vec3 over = max(light - 0.5, 0.0);
+        light = min(light, 0.5) + over / (1.0 + 2.0 * over);
+        // The screen's own curve, made of roots, which are cheap.
+        vec3 root = sqrt(light);
+        gl_FragColor = vec4(1.2737 * root + -0.0650 * sqrt(root) - 0.2149 * light, 1.0);
       }`,
   });
 }

@@ -87,6 +87,8 @@ export class Kit {
    * each picture, and on again when something changed. That saves a second drawing of it all.
    */
   shading = true;
+  /** People who turn motion off. What moves only to look alive then stays as it is, also after Play. */
+  readonly calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   /** How bright the picture is on film, or 0 for a picture whose colours are drawn as they are. */
   exposure = 0;
   readonly scene = new Scene();

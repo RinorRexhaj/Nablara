@@ -89,14 +89,44 @@ These faults aren't in the notes, or the notes had them differently.
 
 **Labs:** `sailing` (trial), `ship`, `bluesky`, `phases`, `tides`.
 
-- One module, `sea.ts`, on top of `Water` in `packages/scene`. Settings: how rough, wind direction, Sun, day or night.
-- Rings of water reach to the horizon. Close by, code moves the corners of the water. Far away, only the picture of ripples moves.
-- **No new shader.** `Water` already mirrors a small painted sky. Today it has hills in it. The sea gets one without hills, painted again when the Sun moves.
+- One module, `@nablara/scene/sea`. Settings: the waves, how rough, wind direction, Sun, sky, gusts.
+- **An eighth shader, against the first version of this plan.** The owner wrote later: "the water in the lakes and rivers in the other labs is not good enough to
+  be the open sea", and asked for water as real as we can make it. The old `Water` was tried beside two new ones and lost clearly. The owner decided on 2026-12-30 that the eighth shader stays.
+- The corners of the water lie in even rows on the screen, up to the horizon. So the sea has no edge, and no corner is wasted. What the corners can't carry far away, a picture of
+  ripples carries, and what is smaller than a dot on the screen makes the water rough.
 - **Two kinds of waves.** The labs run at very different speeds, from standing still to six hours a second. Waves on that clock would be frantic or frozen.
   - *From the solver:* in `ship` the height and the phase of each wave, and in `tides` the level of the water. The drawn water agrees with the solver.
   - *Only drawn:* everywhere else, on a calm clock of their own. They stop with Pause and with reduced motion. The page says that they are only drawn.
-- **Proposed cost:** 25,000 triangles, 3 draw calls, 6 MB of pictures, 10 KB of code.
+- **Cost:** 25,200 triangles and 1 draw call (**worked out**), about 0.4 MB of pictures.
 - **It is done when** it has no edge from any side or height, no pattern that visibly repeats, and the horizon is straight at the farthest zoom.
+
+#### How others make the sea, and what we take
+
+Read on 2026-12-29 and 30. We copied no code. "Our pick" is what the sea on the branch does.
+
+| Technique | Where | Licence of its code | What it gives | What it costs | Our pick |
+| --- | --- | --- | --- | --- | --- |
+| Waves from a measured spectrum | [Stewart, chapter 16.4](https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Physical_Oceanography_(Stewart)/16:_Ocean_Waves/16.4:_Ocean-Wave_Spectra) | Formulas only | The right mix of long and short waves for the wind | Nothing | **Yes**: the North Sea's, 1973 |
+| Fourier sum of many waves | [Tessendorf](https://jtessen.people.clemson.edu/reports/papers_files/coursenotes2004.pdf), [fft-ocean](https://github.com/jbouny/fft-ocean), [fftWater](https://github.com/iamyoukou/fftWater) | Notes: none given. The two others: MIT | The richest surface | 3.5 to 3.9 ms of our own work a frame on a fast computer (**measured**), far more on a Chromebook | No. It was trial C |
+| A few large waves that move corners, small ones in a picture | [GPU Gems, chapter 1](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models) | None seen on the page | Nearly the same look | Under 0.3 ms of our own work (**measured**) | **Yes**, 20 waves and three layers of ripples |
+| Sharp crests: water also moves to and fro (Gerstner) | The same | The same | Pointed crests, flat troughs | Little | **Yes** |
+| Mirror that grows toward the horizon (Fresnel), and small waves that become roughness far away | [Bruneton and others, 2010](https://evasion.inrialpes.fr/Publications/2010/BNH10). We could read [slides about it](https://cgg.mff.cuni.cz/%7Ejaroslav/teaching/2012-npgr031/prezentace/Realtime%20Realistic%20Ocean%20Lighting.pdf), not the paper | No code offered | No flicker, and a sea that is darker than the sky at the horizon | Little | **Yes**, with a formula of our own for the slopes one sees |
+| The Sun's glitter from how steep the sea is | [Cox and Munk, 1954](https://data-ww3.ifremer.fr/BIB/Cox_Munk_JOSA1954.pdf), formula in [Mobley, 2015](https://misclab.umeoce.maine.edu/ftp/classes/OO2015/Readings/Mobley_PolarizedRefl_AO2015_corrected.pdf) | Formulas only | A broad path of light far away, sparks close by. Gusts turn darker by themselves | Little | **Yes** |
+| Light through crests | [fftWater](https://github.com/iamyoukou/fftWater) describes one way | MIT | Greener crests against the Sun | Nothing | **Yes**, a simple rule of our own |
+| Whitecaps | [Monahan's rule](https://acp.copernicus.org/articles/16/13725/2016/acp-16-13725-2016.pdf) | Formulas only | At 6 m/s only about 0.2% of the sea is white (**worked out**) | Nothing | **Yes**, and few |
+| Horizon | Our photos below | | A crisp line, never lost in haze | Nothing | **Yes** |
+
+**The real sea we compare with:** [force 3](https://commons.wikimedia.org/wiki/File:Beaufort_scale_3.jpg) and [force 4](https://commons.wikimedia.org/wiki/File:Beaufort_scale_4.jpg), photos by the US weather service with the wind
+written under them. A sailing boat [against the horizon](https://unsplash.com/photos/white-sailboat-on-body-of-water-a36uvmOSjo4), [from the side](https://unsplash.com/photos/a-white-sailboat-floating-on-top-of-a-body-of-water-tT9oVxaNR8E) and
+[from above, with its wake](https://unsplash.com/photos/aerial-photograph-of-white-sailboat-on-calm-body-of-water-A-KUsvLSFhg). [A video of small waves](https://commons.wikimedia.org/wiki/File:Sea_Arran1.ogv).
+
+**The three trials**, water alone at 1440 × 900 and pixel ratio 1.5, in milliseconds a frame (**measured** 2026-12-29 on a fast Windows desktop, seen from the air):
+
+| Trial | Without a graphics chip | With one | What it looked like |
+| --- | --- | --- | --- |
+| A: the old `Water` without hills | 60 | 2.3 | Like dented plastic. Its horizon is lost in the haze |
+| B: 20 waves and three layers of ripples | 124 at first, **66** after work on it | 3.4 at first | Like a photo |
+| C: Fourier sum, 128 × 128 waves | 137 at first, not worked on | 8.4 | A little richer far away than B at first. B then got that too |
 
 ### 2. The Sun and the Moon
 
@@ -115,7 +145,7 @@ These faults aren't in the notes, or the notes had them differently.
 - `blackhole` stands in the middle of M87: the smooth yellowish light of its old stars, many star clusters as small round spots, and a few galaxies of the Virgo cluster.
 - `galaxies` stands between galaxies: nearly black, with small faint far galaxies of different shapes, some in groups.
 - A script paints both from the pictures in the table below. One picture for each, up to 60 KB. Bright stars stay sharp points.
-- **No eighth shader.** The hole's own shader gets one more look-up, into this picture.
+- **No new shader.** The hole's own shader gets one more look-up, into this picture.
 
 ### 4. Sound
 
@@ -153,11 +183,24 @@ For comparison: the roller coaster has 586 KB, 49 calls, 84,682 triangles and 29
 | 1 | It sails on a lake with trees round it | The open sea. All words about a lake change, also the one for leaving it | No land from any side. No text says "lake" |
 | 2 | The wind is even, and drawn as straight dashes | Mild gusts that the solver knows, like those of the wind turbine: a quarter stronger or weaker at most, the same each time. They are seen as dark patches that move over the water. Thin soft lines show the direction (question 4) | With no gusts the solver gives exactly today's answer. The average wind is the same. Both goals are reached with the old moves, or their limit is worked out again |
 | 3 | The boat is very plain, and its sail is dark on dark water | A model of our own: a small boat with one mast, a white main sail and a front sail, ropes, a rudder. Code draws the sails, because their angle is a setting | You recognise the angle of the sail in the opening view and on a phone |
-| 4 | Boat and buoy are about ten times too large | They stay large, or you wouldn't see them. The waves close by are drawn to fit the boat, and the page says both | The waves are at most a third as high as the side of the drawn boat |
+| 4 | Boat and buoy are too large: the boat about five times, not ten as the old page said | They stay large, or you wouldn't see them. The waves have their real size, which fits the drawn boat. The page says both | The waves are at most a third as high as the side of the drawn boat |
 | 5 | The closest zoom shows only water | The camera goes along with the boat | At the closest zoom the boat fills the picture |
 | 6 | The zigzag must stay readable | The path keeps its white edge | It stands out from the dark patches |
 
 **Budget:** 304 KB → 420 KB; 13 → 30 calls; 6,294 → 50,000 triangles; 12 MB of pictures.
+
+**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. **Measured:** 420 KB, 27 calls, 41,797 triangles with shadows, 9 MB of pictures. Time for a frame at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop:
+
+| | Before | Now | Roller coaster |
+| --- | --- | --- | --- |
+| Without a graphics chip, opening view | 16.7 ms | 81 ms | 99 ms |
+| Without one, closest zoom | | 86 ms | |
+| With an Intel graphics chip, opening view | 2.0 ms | 3.7 ms | 4.2 ms |
+| With one, closest zoom | | 4.3 ms | |
+
+At the closest zoom with a chip it is level with the roller coaster, within what the numbers jump about. In every other view it is faster.
+
+**Not measured:** a real Chromebook.
 
 ### `ship`: the steel ship
 
@@ -511,7 +554,7 @@ A group only starts when you have judged the one before.
 7. **`billiards`: is it all right to change the two goals?** **Decided:** yes. With your arrow the old ones are too easy.
 8. **`wing`: did you mean that it should stay night, and get a landscape?** **Decided:** yes. Today there is none.
 
-**No eighth shader** is needed, as far as we can tell now. If the trial of the sea or the sky shows otherwise, we ask first. **No new dependency** is needed.
+**An eighth shader** is on the branch of group 2, for the open sea. The trial showed that it is needed, and the owner decided on 2026-12-30 to keep it. For the sky none is needed, as far as we can tell now. **No new dependency** is needed.
 
 ## Checklist: your notes, one by one
 
