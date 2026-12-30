@@ -677,6 +677,11 @@ export interface SeaLooks {
   swell?: boolean;
   /** How far beside the middle of what stands on the water its mirror image can lie, as a share of its reach. */
   slim?: number;
+  /**
+   * A beach in the sea. Each place of the picture says how high the swell is there, in metres, how many waves earlier it comes there, how much
+   * of it breaks, and how far out the place lies, in metres. `around` is how far the picture reaches from the middle, in scene units.
+   */
+  shore?: { map: Texture; around: readonly [number, number] };
 }
 
 /**
@@ -687,7 +692,7 @@ export interface SeaLooks {
  * `swell` adds its lines only where a scene asks for them, so the other scenes don't pay for it.
  */
 export function seaMaterial(looks: SeaLooks): ShaderMaterial {
-  const { swell, slim = 0.27 } = looks;
+  const { swell, slim = 0.27, shore } = looks;
   return new ShaderMaterial({
     toneMapped: false,
     uniforms: {
@@ -724,6 +729,13 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       hazeFar: { value: 60 },
       foam: { value: 1 },
       ...(swell && { swell: { value: new Vector4() } }),
+      ...(shore && {
+        shore: { value: shore.map },
+        shoreAround: { value: new Vector2(...shore.around) },
+        shoreTime: { value: 0 },
+        froth: { value: new Vector3(1, 1, 1) },
+        ground: { value: new Vector3() },
+      }),
     },
     vertexShader: `
       uniform vec3 near[3], far[3], flatView;
@@ -735,7 +747,22 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       varying vec3 place;
       varying vec2 still;
       varying vec4 shape; // slope x and z, how much of it is lost, how close the crest is to breaking
-      varying float gust, high, misty, instead;${swell ? '\n      uniform vec4 swell;' : ''}
+      varying float gust, high, misty, instead;${swell ? '\n      uniform vec4 swell;' : ''}${
+        shore
+          ? `
+      uniform sampler2D shore;
+      uniform vec2 shoreAround;
+      uniform float shoreTime;
+      varying vec3 surf; // which part of a wave is here, how much of it breaks, how far out this is
+      // How high the swell stands. Out at sea it is round. Where it breaks its front is steep, and its back is long.
+      float breaker(vec2 at, out vec4 here) {
+        here = textureLod(shore, 0.5 + 0.5 * at / shoreAround, 0.0);
+        float u = fract(shoreTime + here.g), back = 1.0 - u / 0.84;
+        float steep = u > 0.84 ? smoothstep(0.84, 1.0, u) : back * back;
+        return here.r * metre * (mix(0.5 + 0.5 * cos(6.2831853 * u), steep, here.b) - 0.35);
+      }`
+          : ''
+      }
       void main() {
         vec3 from = near[0] + near[1] * position.x + near[2] * position.y;
         vec3 way = far[0] + far[1] * position.x + far[2] * position.y - from;
@@ -775,6 +802,17 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
         shape.xy -= swellKeep * swell.z * sin(swellPhase) * swell.xy;`
             : ''
         }
+${
+  shore
+    ? `
+        vec4 here, there;
+        float swellHigh = breaker(at.xz, here), aside = 0.08 * metre;
+        float carried = 1.0 - smoothstep(0.35, 1.1, max(side, deepApart) / metre);
+        move.y += carried * swellHigh;
+        shape.xy += carried * clamp(vec2(breaker(at.xz + vec2(aside, 0.0), there), breaker(at.xz + vec2(0.0, aside), there)) - swellHigh, -aside, aside) / aside;
+        surf = vec3(shoreTime + here.g, here.b * smoothstep(0.0, 0.05, here.r), here.a);`
+    : ''
+}
         // What the corners are too far apart to carry, the picture with the widest ripples carries instead.
         instead = sqrt(share.x * share.x + shape.z / square);
         vec3 moved = at + move;
@@ -799,7 +837,13 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       varying vec3 place;
       varying vec2 still;
       varying vec4 shape;
-      varying float gust, high, misty, instead;
+      varying float gust, high, misty, instead;${
+        shore
+          ? `
+      varying vec3 surf;
+      uniform vec3 froth, ground;`
+          : ''
+      }
       const float PI = 3.14159265;
       vec2 slope = vec2(0.0);
       float rough = 0.0, bumps = 0.0;
@@ -870,6 +914,13 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
         // Light that comes out of the water, more of it through a crest with the sun behind.
         float behind = max(0.0, dot(-eye.xz, sun.xz));
         vec3 inside = deep * (0.7 + 0.3 * up.y) + through * max(0.0, high / metre + 0.15) * (0.2 + 1.6 * behind * behind);
+${
+  shore
+    ? `
+        // Where it is shallow, the sand under the water shows.
+        if (surf.z < 5.0) inside = mix(inside, ground, 0.8 * exp(-1.1 * max(surf.z, 0.0)));`
+    : ''
+}
         // Sides that lean toward the sun let more of its light in. Gusts make the water darker. How much is by eye.
         inside *= max(0.3, 1.0 + 1.3 * dot(slope, -sun.xz) - 0.42 * gust);
         inside *= 1.0 - 0.45 * shadow;
@@ -885,6 +936,19 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
         float breaks = shape.w + 0.25 * bumps + 0.12 * gust;
         float white = foam * smoothstep(0.34, 0.5, breaks) * smoothstep(0.02, 0.3, bumps + 0.1);
         light = mix(light, vec3(0.82, 0.87, 0.9), clamp(white, 0.0, 0.9));
+${
+  shore
+    ? `
+        // The breaking front is all foam. Behind it the foam tears into a net, and close to the beach some of it stays.
+        // Out at sea there is none of it, and nothing to work out.
+        if (surf.y > 0.0 || surf.z < 1.3) {
+        float part = fract(surf.x);
+        float thick = max(smoothstep(0.9, 0.96, part), 0.95 * exp(-3.6 * part)) * surf.y + 0.34 * (1.0 - smoothstep(0.1, 1.3, surf.z));
+        float net = texture2D(ripples, still / (3.1 * metre)).a + 0.7 * texture2D(ripples, still.yx / (1.3 * metre)).a - 0.85;
+        light = mix(light, froth * (0.88 + 0.5 * net), 0.95 * smoothstep(0.3, 0.85, thick + 1.9 * net * min(1.0, 2.5 * thick)));
+        }`
+    : ''
+}
         light = mix(light, haze, misty);
         // Too bright for a screen turns white softly. Up to a half nothing changes.
         vec3 over = max(light - 0.5, 0.0);

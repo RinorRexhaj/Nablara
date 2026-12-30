@@ -26,6 +26,14 @@ export interface SeaWave {
   omega: number;
   phase: number;
 }
+/** A beach in the middle of the scene, for the swell that breaks on it. What `map` holds stands at `shore` in `SeaLooks`. */
+export interface Shore {
+  map: DataTexture;
+  /** How far the map reaches from the middle to the right and to the viewer, in metres. */
+  reach: readonly [number, number];
+  /** Seconds from one wave to the next. */
+  every: number;
+}
 export interface SeaOptions {
   /** Metres in a scene unit. */
   unit: number;
@@ -55,6 +63,8 @@ export interface SeaOptions {
    * exactly as high as the solver says.
    */
   swell?: readonly [kx: number, kz: number];
+  /** Where waves break. The map belongs to the sea from then on. */
+  shore?: Shore;
   /** How far beside its middle the mirror image of what stands there can lie, as a share of the `reach` in `mirror`. */
   slim?: number;
   /** Corners of the grid across and up the screen. */
@@ -72,6 +82,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
   private readonly waves: readonly SeaWave[];
   private readonly cells: readonly [number, number];
   private readonly wind: number;
+  private readonly every: number;
   private readonly long: readonly [kx: number, kz: number];
   /** The solver's wave now: half its height, m, and where it is, in radians. */
   private rise: readonly [size: number, turn: number] = [0, 0];
@@ -90,6 +101,9 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       wind,
       ...(options.swell && { swell: true }),
       ...(options.slim && { slim: options.slim }),
+      ...(options.shore && {
+        shore: { map: options.shore.map, around: [options.shore.reach[0] / unit, options.shore.reach[1] / unit] },
+      }),
     });
     super(gridOf(...grid), material);
     this.unit = unit;
@@ -98,6 +112,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     this.cells = grid;
     this.wind = wind;
     this.long = options.swell ?? [0, 0];
+    this.every = options.shore?.every ?? 0;
     this.frustumCulled = false;
     this.renderOrder = -5;
     const u = material.uniforms as Record<string, { value: unknown }>;
@@ -119,13 +134,15 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     (u.share as { value: Vector4 }).value.set(each * 0.6, each * 0.9, each, rest * 0.4);
     material.addEventListener('dispose', () => {
       for (const name of ['ripples', 'sky', 'gusts']) (u[name] as { value: DataTexture }).value.dispose();
+      options.shore?.map.dispose();
     });
     this.onBeforeRender = (_, __, camera) => this.lay(camera as PerspectiveCamera | OrthographicCamera);
   }
 
   /** Where the waves are after so many seconds of theirs. `gone` is how far the wind has carried the gusts, m: to the right, and to the viewer. */
   flow(time: number, gone: readonly [number, number] = [0, 0]): void {
-    const { waves, drift, gustsAt } = this.material.uniforms as Record<string, { value: never }>;
+    const { waves, drift, gustsAt, shoreTime } = this.material.uniforms as Record<string, { value: never }>;
+    if (shoreTime) (shoreTime as { value: number }).value = (time / this.every) % 1;
     for (const [i, { kx, kz, size, omega, phase }] of this.waves.entries())
       (waves as { value: Vector4[] }).value[i]?.set(
         kx * this.unit,
@@ -176,10 +193,26 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     deep,
     through,
     foam,
-  }: Pick<SeaOptions, 'sun' | 'heaven'> & { sunlight: Color; deep: Color; through: Color; foam: number }): void {
+    froth,
+    ground,
+  }: Pick<SeaOptions, 'sun' | 'heaven'> & {
+    sunlight: Color;
+    deep: Color;
+    through: Color;
+    foam: number;
+    /** At a shore: white foam in this light, and sand under shallow water. */
+    froth?: Color;
+    ground?: Color;
+  }): void {
     const u = this.material.uniforms as Record<string, { value: unknown }>;
     (u.sun as { value: Vector3 }).value.set(...sun).normalize();
-    for (const [name, { r, g, b }] of Object.entries({ sunlight, deep, through }))
+    for (const [name, { r, g, b }] of Object.entries({
+      sunlight,
+      deep,
+      through,
+      ...(froth && { froth }),
+      ...(ground && { ground }),
+    }))
       (u[name] as { value: Vector3 }).value.set(r, g, b);
     (u.foam as { value: number }).value = foam;
     const { value: picture } = u.sky as { value: DataTexture };

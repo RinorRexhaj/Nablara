@@ -41,7 +41,7 @@ test.describe('with the scene standing still', () => {
     { what: 'a magnet of the motor', path: 'motor/', at: [0.64, 0.52], by: [90, 0], changes: [2] },
     { what: 'the charged ball', path: 'plane/', at: [0.735, 0.49], by: [-60, 0], changes: [1] },
     { what: 'the Moon', path: 'phases/', at: [0.235, 0.645], by: [120, 60], changes: [0] },
-    { what: 'the sun over the sea', path: 'bluesky/real-world/', at: [0.774, 0.215], by: [-200, 150], changes: [0, 1] },
+    { what: 'the sun over the sea', path: 'bluesky/real-world/', at: [0.761, 0.453], by: [-200, 90], changes: [0, 1] },
   ] as const)
     test(`${what} can be taken, and the scene turns only beside it`, async ({ page }) => {
       await page.goto(`/labs/${path}`);
@@ -65,6 +65,7 @@ test.describe('with the scene standing still', () => {
     await page.goto('/labs/bluesky/real-world/');
     const scene = page.locator('.scene canvas');
     await expect(scene).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('slider', { name: 'Height of the sun' }).fill('25');
     await button(page, 'Look at the sun').click();
     await expect(button(page, 'Look at the sun')).toHaveAttribute('aria-pressed', 'true');
     const box = await scene.boundingBox();
