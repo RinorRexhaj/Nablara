@@ -8,13 +8,18 @@ import { carParts } from './car.ts';
 import { PARTS } from './play.ts';
 
 /** Half of what the camera sees from top to bottom, as in viewpoint.ts. */
-const HALF = Math.tan((17 * Math.PI) / 180);
+const half = (field = 34) => Math.tan((field * Math.PI) / 360);
 
 test('no view opens closer to its middle, or further from it, than one can zoom there', () => {
   for (const { name, part } of PARTS)
     for (const view of part.views) {
-      if (view.flat) continue;
-      const [away, nearest, farthest] = [view.fit[1] / HALF, view.nearest ?? part.nearest ?? 1, part.farthest ?? 20];
+      // Out of somebody's eyes, nobody can zoom.
+      if (view.flat || view.eyes) continue;
+      const [away, nearest, farthest] = [
+        view.fit[1] / half(view.field),
+        view.nearest ?? part.nearest ?? 1,
+        part.farthest ?? 20,
+      ];
       const words = `${name}, ${view.name}: ${away.toFixed(2)} away, and the limits are ${nearest} and ${farthest}`;
       assert.ok(away >= nearest && away <= farthest, words);
     }

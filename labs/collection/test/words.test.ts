@@ -36,7 +36,8 @@ for (const { name, part, lab } of PARTS)
         simplified.length >= 2 &&
         rule.length >= 2,
     );
-    assert.equal(views[0]?.name, '3D');
+    // Where one can also look out of somebody's eyes, both views are named by what they show.
+    assert.equal(views[0]?.name, views.some(({ eyes }) => eyes) ? 'On the beach' : '3D');
     assert.ok(unseen.length > 60);
     assert.equal(part === lab.world, !!part.place);
     for (const { text, praise } of goals) {

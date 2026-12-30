@@ -41,11 +41,12 @@ test.describe('with the scene standing still', () => {
     { what: 'a magnet of the motor', path: 'motor/', at: [0.64, 0.52], by: [90, 0], changes: [2] },
     { what: 'the charged ball', path: 'plane/', at: [0.735, 0.49], by: [-60, 0], changes: [1] },
     { what: 'the Moon', path: 'phases/', at: [0.235, 0.645], by: [120, 60], changes: [0] },
+    { what: 'the sun over the sea', path: 'bluesky/real-world/', at: [0.774, 0.215], by: [0, 150], changes: [0] },
   ] as const)
     test(`${what} can be taken, and the scene turns only beside it`, async ({ page }) => {
       await page.goto(`/labs/${path}`);
       await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
-      const threeD = button(page, '3D');
+      const threeD = page.locator('.views button').first();
       const start = await settings(page);
       await drag(page, at, by, async () => {
         await expect.poll(() => cursor(page)).toBe('grab');
