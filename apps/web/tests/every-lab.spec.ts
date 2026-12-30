@@ -248,6 +248,7 @@ for (const [what, width, height] of [
   ['a narrow phone', 360, 740],
   ['a wide phone', 428, 746],
   ['a phone with wide letters', 375, 667],
+  ['an embed with wide letters', 640, 360],
   ['a computer with wide letters', 1440, 900],
 ] as const)
   test(`on ${what}, nothing covers the names of our galaxy and Andromeda`, async ({ page }) => {
@@ -255,7 +256,7 @@ for (const [what, width, height] of [
     if (what.endsWith('letters'))
       await page.addInitScript(() => {
         const wide = new CSSStyleSheet();
-        wide.replaceSync('.names .place { font-family: Verdana, "DejaVu Sans", sans-serif !important; }');
+        wide.replaceSync('* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }');
         document.adoptedStyleSheets = [wide];
       });
     await page.setViewportSize({ width, height });

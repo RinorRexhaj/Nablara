@@ -21,6 +21,8 @@ const SCALE = 30.66;
 /** Distance of the Sun from the middle of our galaxy. */
 const SUN = 8.2;
 const NAMES = ['Our galaxy', 'Andromeda'];
+/** What is written at the scale. */
+const FAR = '100,000 light years';
 /** Every how many steps of the solver we know a place ahead. */
 const EACH = 3;
 /** The most pieces that one path is drawn with. */
@@ -67,7 +69,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
   // On some systems the letters are wider.
   const half = Math.max(NAME, ...names.map((name) => kit.names.halfWidth(name)));
   const bar = kit.moving(3, 'soft');
-  const long = kit.label('100,000 light years', [0, 0, 0]);
+  const long = kit.label(FAR, [0, 0, 0]);
   const longHalf = Math.max(70, kit.names.halfWidth(long) + 6);
   // Where they will go, worked out at the start, and faintly where they have been. In the solver's units, so it zooms with the rest.
   const paths = kit.add(new Group());
@@ -217,15 +219,18 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
       ];
       const begin = seen.copy(camera.position).addScaledVector(front, away);
       const { corner, bottom } = kit.room;
-      const beside = corner > 130;
+      const beside = corner > 2 * longHalf - 10;
+      // In a low picture with no room beside the numbers, there is none at all: a galaxy could be anywhere else.
+      const room = beside || kit.tall > 400;
+      kit.names.rename(long, room ? FAR : '');
       const inset = Math.max(12 * pixel, longHalf * pixel - (SCALE * zoom) / 2);
       begin.addScaledVector(right, beside ? wide - inset - SCALE * zoom : inset - wide);
       begin.addScaledVector(high, beside ? tall - 32 * pixel : (bottom + 14) * pixel - tall);
       const end = spot.copy(begin).addScaledVector(right, SCALE * zoom);
       const tick = 4 * pixel;
       bar.wipe();
-      bar.line(begin.x, begin.y, begin.z, end.x, end.y, end.z);
-      for (const { x, y, z } of [begin, end])
+      if (room) bar.line(begin.x, begin.y, begin.z, end.x, end.y, end.z);
+      for (const { x, y, z } of room ? [begin, end] : [])
         bar.line(
           x - high.x * tick,
           y - high.y * tick,
