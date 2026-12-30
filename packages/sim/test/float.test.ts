@@ -7,7 +7,10 @@ import {
   SHIP,
   ShipSolver,
   type ShipState,
+  SWELL,
   shipAt,
+  swellAt,
+  swellSlope,
 } from '../src/solvers/float.ts';
 
 const drop = (wide: number, load: number) => {
@@ -62,4 +65,19 @@ test('with all heavy boxes on top of a full load, it tips over by itself', () =>
   assert.ok(shipAt({ boxes: 20000, top: 1, aside: 0, waves: 0 }).steady < 0);
   assert.ok(run(1).most > 0.15, `${run(1).most}`);
   assert.ok(run(0).most < 0.03);
+});
+
+test('the wave is as high as the setting says, and slopes under the ship just as the ship feels it', () => {
+  for (let waves = 0; waves <= 8; waves++)
+    for (let wave = 0; wave < 6.3; wave += 0.37) {
+      const e = 0.01;
+      const falls = (swellAt(-e, waves, wave) - swellAt(e, waves, wave)) / (2 * e);
+      assert.ok(Math.abs(falls - swellSlope(waves, wave)) < 1e-6, `${waves} m`);
+      const heights = Array.from({ length: 301 }, (_, x) => swellAt(x, waves, wave));
+      assert.ok(Math.abs(Math.max(...heights) - Math.min(...heights) - waves) < 0.001);
+    }
+});
+
+test('a wave of that length takes about that long from crest to crest in deep water', () => {
+  assert.ok(Math.abs(Math.sqrt((2 * Math.PI * SWELL.long) / 9.81) / SWELL.time - 1) < 0.02);
 });
