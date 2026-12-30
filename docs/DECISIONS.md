@@ -11,7 +11,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
-| 2026-12-30 | **No person stands on the beach of `phases` either.** | The owner: "remove the person on the beach". |
+| 2026-12-30 | **No person stands on the beach of `phases` either, nor on the pier of `tides`.** | The owner: "remove the person on the beach", and then: "why was the person in the bay not removed?" |
 | 2026-12-30 | **In `phases`, the view "On the beach" turns along with the Moon,** from where it rises to where it sets, and waits in the east while it is down. The clock runs at 30 minutes a second. | The owner: "fix the moon's beach view". The Moon left the picture after three seconds, and in Australia it never came in. |
 | 2026-12-30 | **In `bluesky` waves break on the shore.** Foam runs up the sand and back. | The owner: "at the moment the water just vanishes into it". |
 | 2026-12-30 | **`bluesky` opens with the Sun at 12°, not 25°.** Whatever stands before the Sun hides it, in every lab. | The owner: it started "too high up" and was confusing to grab by the words, and it shone through the palm. |

@@ -1,6 +1,6 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { faceEarth, Moon } from '@nablara/scene/moon';
-import { Orb, type Point, person, repaint, sky, solid } from '@nablara/scene/pieces';
+import { Orb, type Point, repaint, sky, solid } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import { lit } from '@nablara/sim/moon';
 import { roughness, wavesOf } from '@nablara/sim/sea';
@@ -132,15 +132,6 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
             ),
             ...[-0.2, 0.45, 1.05].map((y) => new BoxGeometry(0.4, 0.035, 0.03).translate(END + 0.84, y, 0.29)),
           ],
-        ],
-        [
-          dark,
-          person({ right: [0.3, 1.2, 0.2] }).map((shape) =>
-            shape
-              .scale(TALL, TALL, TALL)
-              .rotateY(Math.PI)
-              .translate(END + 0.85, DECK + 0.035, 0.05),
-          ),
         ],
       ],
       null,
