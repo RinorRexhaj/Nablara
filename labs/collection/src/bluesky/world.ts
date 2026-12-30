@@ -15,6 +15,8 @@ const CREST: Point = [0.006, 0.035, 0.036];
 /** What comes back from white foam, and from sand under shallow water. */
 const FOAM: Point = [0.62, 0.64, 0.65];
 const SHALLOW: Point = [0.16, 0.2, 0.15];
+/** With less motion the water stands still at this moment, s: a wave has just broken. */
+const STILL = 1.5;
 /** So high above the sand are the eyes that look at the sun, m. */
 const STANDING = 1.66;
 /** Higher than this, a small step takes the sun half round the sky. So it keeps its direction when somebody drags it there. */
@@ -104,8 +106,9 @@ export const world =
     let aimed = '';
     return {
       draw(s, p, time) {
-        sea.flow(kit.calm ? 0 : time);
-        wash.flow(kit.calm ? 0 : time);
+        const clock = kit.calm ? STILL : time;
+        sea.flow(clock);
+        wash.flow(clock);
         last = p.round ?? TOWARD;
         way.set(...toSun(p.sun, last));
         if (aimed !== `${p.sun} ${last}`) {
