@@ -200,7 +200,7 @@ export default lab({
     ],
     views: [
       { name: 'On the beach', from: [0.02, 0.05, 1], fit: [4.6, 4.6], field: 74, rise: 0.33 },
-      { name: 'Look at the Moon', from: [0, 0, 1], fit: [0.045, 0.045], field: 18, eyes: true },
+      { name: 'The Moon', from: [0, 0, 1], fit: [0.045, 0.045], field: 18, eyes: true },
     ],
     middle: [0, 1.7, 0],
     nearest: 2.4,
