@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0, 1 and 2 are built and merged into `main`. Group 3, `ship` and
-`bluesky`, is built on a branch and waits for the owner's look. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 3 are built and merged into `main`. A second round for
+`bluesky`, with waves on the shore, is on a branch and waits for the owner's look. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -247,7 +247,7 @@ in every wave.
 **Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. Where the plan was wrong or open:
 
 - The plan said that the sea would "boil away" without air. Water without air boils and freezes, so the page says that.
-- The lab opens with the Sun at 25°, not at 55°. Higher up it is outside the picture, and nobody would find that it can be taken.
+- The lab opens with the Sun at 12°, not at 55°. Higher up it is outside the picture or near the words, and nobody would find that it can be taken.
 - The beach is a small bank of sand with water on every side. So it has no edge that one could see, and the Sun can set over water from every side.
 
 **Changed on 2026-12-30 after the owner's look:**
@@ -255,18 +255,19 @@ in every wave.
 - **The sky counts ozone and all rounds of scattering.** Before, it was olive brown overhead at sunset. Now it is blue there, and warm only near the horizon. Nothing is tinted. With four times the air there is four times the ozone too,
   so with the Sun at 5° even that sky is blue overhead.
 - The Sun can be dragged sideways as well, a slider "Direction" does the same, and a palm with coconuts stands where the person stood.
+- Waves break on the shore, and their foam runs up the sand and back. Before, the water just ended at the sand. The Sun's glow no longer shines through what stands before it, also in `ship` and `sailing`.
 
-**Measured:** 454 KB, 6 calls, 55,594 triangles with shadows, 9 MB of pictures. That is 54 KB and 10,600 triangles over the budget, because every leaflet of the palm is a real shape, and well
+**Measured:** 481 KB, 10 calls, 67,114 triangles with shadows, 9 MB of pictures. That is 81 KB and 22,000 triangles over the budget, because of the palm, whose leaflets are real shapes, and the surf, and well
 inside the limits of a page.
 
 Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop (**measured**, medians; they jump by 10 to 20%):
 
 | | `ship` before | `ship` now | `bluesky` before | `bluesky` now | Roller coaster |
 | --- | --- | --- | --- | --- | --- |
-| Without a graphics chip, opening view | 18.5 ms | 63 ms | 14.6 ms | 61 ms | 95 to 103 ms |
-| Without one, closest zoom | | 87 ms | | 57 ms | 95 ms |
-| With an Intel graphics chip, opening view | 2.3 ms | 3.9 to 4.9 ms | 2.4 ms | 2.7 ms | 4.5 to 5.0 ms |
-| With one, closest zoom | | 6.1 to 6.7 ms | 2.2 ms | 2.5 ms | 4.8 to 5.7 ms |
+| Without a graphics chip, opening view | 18.5 ms | 63 ms | 14.6 ms | 73 ms | 95 to 107 ms |
+| Without one, closest zoom | | 87 ms | | 66 to 82 ms | 95 ms and more |
+| With an Intel graphics chip, opening view | 2.3 ms | 3.9 to 4.9 ms | 2.4 ms | 3.1 ms | 4.5 to 5.0 ms |
+| With one, closest zoom | | 6.1 to 6.7 ms | 2.2 ms | 2.9 ms | 4.8 to 5.7 ms |
 
 With a chip, `ship` is level with the roller coaster in the opening view: 3.9 to 4.9 ms against 4.5 to 5.0. **Close up it is slower:** 6.1 to 6.7 ms against 4.8 to 5.7, measured in turns three times. It was as slow before the last changes (6.1 to 7.7).
 Without a chip it is a third faster in the opening view, and 8% faster close up.

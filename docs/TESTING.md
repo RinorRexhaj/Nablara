@@ -118,6 +118,8 @@ as it is in the list, and labs that rest go on being tested.
   1%. Counting 120,000 single packets of light gives the same shares, within half a percent of the light that came in. Ozone makes as much of the blue overhead as a published calculation says, within 6 points.
   No sky sends down more light than comes in.
 - In `sailing` the run goes on after the buoy with the time of arrival fixed, also when a frame falls between two steps. Who comes late never gets the goal for a quick way.
+- In `bluesky` the drawn waves come later the closer to the shore, are never higher than 0.78 times the depth, and break near the beach on every side. The water runs up the sand and back before the next wave, without a jump.
+  The Sun and its glow are drawn before all solid things, so a palm or a ship hides them.
 - In `bluesky` the sky is blue overhead and warm at the horizon with a low Sun, and turns with the Sun without changing its colours. The sky that is drawn and the one
   that the sea mirrors are compared with the same numbers, also without air. The beach ends under water on every side.
   A frame that mixes the old light with the new one is never kept. In the browser, the Sun is dragged in both views, and the camera stands still also after it is let go.

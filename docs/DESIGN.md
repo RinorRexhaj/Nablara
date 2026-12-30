@@ -120,6 +120,7 @@ This is part of done, not a later pass.
 - **The open sea is `@nablara/scene/sea`.** It goes to the horizon on every side. Its waves are only drawn, at their real size and speed on a clock of their
   own, and the lab says so. For people who turn motion off they stand still, also after Play. The water of lakes and rivers stays the older `Water`.
   A long wave of a solver can run under them (`swell`), and is then exactly as high as the solver says. `shine` gives the sea another light, such as a sunset.
+  Where there is a beach (`shore`), waves slow down, stand up and break on it. Water never just ends at the sand.
   Where the sea glitters, the Sun stands in the sky too (`Orb`), low enough that one sees it when looking there from close over the water.
 - **The Sun or the Moon in the sky is an `Orb`** from `@nablara/scene/pieces`: its true size, and a glow so that one finds it.
 - **One low, warm sun, soft shadows and the colours of film** are on trial in `motor` only. Every colour with a meaning stays as it is there.
