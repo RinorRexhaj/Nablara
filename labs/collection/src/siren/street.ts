@@ -36,6 +36,8 @@ export const [FAR, NEAR] = [-1.25, 3.5];
 export const [ROAD, KERB] = [0.72, 0.022];
 /** The street is built this far each way. Beyond it there is only the road, going into the dark. */
 const LONG = 11;
+/** The street lamps: nine by each kerb and nine by the near houses. */
+const LAMPS = 27;
 /** One floor of a house. */
 const FLOOR = 0.42;
 
@@ -327,7 +329,7 @@ export function street(kit: Kit) {
     for (let x = -12; x <= 12; x += 0.45)
       block(ground, '#30333a', 0.008, 0.001, 9 - from, x, KERB + 0.001, (toward * (from + 9)) / 2);
   }
-  for (const z of [-ROAD, ROAD]) block(ground, '#7d828c', 40, KERB + 0.008, 0.05, 0, (KERB + 0.008) / 2, z);
+  for (const z of [-ROAD, ROAD]) block(ground, '#474c56', 40, KERB + 0.008, 0.05, 0, (KERB + 0.008) / 2, z);
   // Lines on the road, darker than the waves.
   for (let x = -18; x <= 18; x += 0.86) block(ground, '#6d7079', 0.42, 0.002, 0.028, x, 0.004, 0);
 
@@ -359,6 +361,8 @@ export function street(kit: Kit) {
     for (const [z, x] of [
       [-ROAD - 0.1, i * 2.6],
       [ROAD + 0.1, i * 2.6 + 1.3],
+      // By the near houses, so that the wide pavement isn't left in the dark.
+      [NEAR - 0.5, i * 2.6],
     ] as const) {
       const out = -Math.sign(z) * 0.16;
       put(lamps, '#4b515b', new CylinderGeometry(0.012, 0.02, 0.78, 8).translate(x, 0.39, z));
@@ -394,7 +398,7 @@ export function street(kit: Kit) {
 
   // A pool of light under every lamp.
   const spot = new CircleGeometry(0.75, 24).rotateX(-Math.PI / 2);
-  const pools = light(spot, (x, z) => (Math.hypot(x, z) < 0.01 ? 1 : 0), 0.15, 18);
+  const pools = light(spot, (x, z) => (Math.hypot(x, z) < 0.01 ? 1 : 0), 0.15, LAMPS);
   // And streaks in the wet, which always point at whoever looks.
   const strip = new PlaneGeometry(1, 1, 2, 12).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
   const streaks = light(
@@ -407,7 +411,7 @@ export function street(kit: Kit) {
   const place = new Vector3();
   for (const [i, [x, z, color]] of sources.entries()) {
     streaks.setColorAt(i, new Color(color));
-    if (i < 18) {
+    if (i < LAMPS) {
       pools.setMatrixAt(i, matrix.makeTranslation(x, KERB + 0.004, z));
       pools.setColorAt(i, warm);
     }
@@ -445,7 +449,7 @@ export function street(kit: Kit) {
         const stretch = smooth(0.1, 0.7, across / Math.hypot(across, eye.y));
         const gone = i === sources.length ? blink : 1;
         // A shop window of a house that has sunk has no picture in the wet.
-        const house = i >= 18 && i < sources.length ? (z < 0 ? sides[0] : sides[1]) : undefined;
+        const house = i >= LAMPS && i < sources.length ? (z < 0 ? sides[0] : sides[1]) : undefined;
         const seen = house && house.position.y < -0.3 ? 0 : 1;
         matrix.compose(
           place.set(x, KERB + 0.006, z),

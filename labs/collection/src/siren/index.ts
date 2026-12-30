@@ -1,5 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
-import { PassSolver, SIREN, SOUND, SourceSolver, soundAge } from '@nablara/sim/sound';
+import { PASS_FROM, PassSolver, SIREN, SOUND, SourceSolver, soundAge } from '@nablara/sim/sound';
 
 const KMH = 1 / 3.6;
 
@@ -128,6 +128,8 @@ export default lab({
     pace: 0.3,
     stepTime: 0.05,
     again: 'Drive again',
+    // The run slows down before it ends, instead of stopping dead.
+    rest: { at: (p) => (45 - PASS_FROM) / p.speed, seconds: 1.5 },
     ended: (s) => s.x > 45,
     // The note that is shown as "You hear", and louder when the sound has a shorter way.
     sound: (s, p) => ({

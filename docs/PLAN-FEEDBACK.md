@@ -432,7 +432,7 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 - **The run could end before the boom.** At high and fast settings the village never heard it, and in "The idea" at Mach 2.6 and more the listener didn't either. Both runs now go on until the boom has been there.
 - **At exactly the speed of sound** nothing reaches the village before the jet does, and the first waves arrive together.
 
-**Measured** at 1440 × 900: part 2 has 367 KB, 15 calls, 23,987 triangles and no pictures. A frame at pixel ratio 1.5 takes 45 ms without a graphics chip and 52 ms at the closest zoom; with an Intel chip 3.2 and 3.5 ms. The roller coaster takes 100 ms and 6 ms.
+**Measured** at 1440 × 900: part 2 has 455 KB, 15 calls, 23,987 triangles and no pictures. A frame at pixel ratio 1.5 takes 46 ms without a graphics chip and 53 ms at the closest zoom; with an Intel chip 3.2 and 4.5 ms. The roller coaster takes 100 ms and 6 ms.
 
 ### `siren`: the ambulance
 
@@ -448,8 +448,8 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Built on 2026-12-30,** waiting for the owner. Rows 1, 2, 4 and 5 hold. **Row 3 is open:** the ambulance is still the plain one, until the owner says whether to download the free model or to have one of our own.
 
-- **More than the budget:** 70 calls and 83,896 triangles, both within the limits of 80 and 100,000 (**measured**).
-- **Measured** at 1440 × 900: 350 KB and no pictures. A frame at pixel ratio 1.5 takes 36 ms without a graphics chip and 48 ms at the closest zoom; with an Intel chip 3.1 and 3.2 ms.
+- **More than the budget:** 17 calls and 68,218 triangles in a frame with both rows of houses, and 70 calls and 86,416 triangles in the very first frame, which also makes what the wet road mirrors. All within the limits of 80 and 100,000 (**measured**).
+- **Measured** at 1440 × 900: 373 KB and no pictures. A frame at pixel ratio 1.5 takes 38 ms without a graphics chip, 50 ms from above and 48 ms at the closest zoom; with an Intel chip 2.8 to 3.7 ms. The roller coaster takes 100 ms and 6 ms.
 
 ### `wifi`: the router
 

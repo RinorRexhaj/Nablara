@@ -63,8 +63,11 @@ export function sky(low: Color, high: Color | Heaven, radius = 70): Mesh {
   // A flat view looks straight ahead everywhere, so it would see the colour of the horizon only. There the sky is pressed flat,
   // but never so far that the view sees over its top.
   dome.onBeforeRender = (_, __, camera) => {
-    const { isOrthographicCamera: flat, top, zoom, position } = camera as OrthographicCamera;
-    dome.matrixWorld.makeScale(1, flat ? Math.max(0.12, (1.1 * (position.y + top / zoom)) / radius) : 1, 1);
+    const { isOrthographicCamera: flat, top, zoom, position, view } = camera as OrthographicCamera;
+    // A view that is shifted so that the ground lies lower looks higher than its middle and `top` say.
+    const lift = flat && view?.enabled ? Math.max(0, -view.offsetY / view.fullHeight) * 2 * top : 0;
+    const high = position.y + (top + lift) / Math.min(1, zoom);
+    dome.matrixWorld.makeScale(1, flat ? Math.max(0.12, (1.1 * high) / radius) : 1, 1);
     // The horizon is as high as the eye.
     if (painted && !flat) dome.matrixWorld.setPosition(position);
   };

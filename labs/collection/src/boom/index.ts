@@ -208,7 +208,7 @@ export default lab({
     ],
     views: [
       { name: '3D', from: [0.35, 0.55, 1.6], fit: [6.2, 3.2], above: true },
-      { name: 'From the side', from: [0, 0, 1], fit: [6.2, 3.2], flat: true },
+      { name: 'From the side', from: [0, 0, 1], fit: [6.2, 3.2], flat: true, rise: 0.18 },
     ],
     middle: [0, 0, 0],
     nearest: 1.3,
