@@ -247,8 +247,17 @@ for (const [what, width, height] of [
   ['a phone', 375, 667],
   ['a narrow phone', 360, 740],
   ['a wide phone', 428, 746],
+  ['a phone with wide letters', 375, 667],
+  ['a computer with wide letters', 1440, 900],
 ] as const)
   test(`on ${what}, nothing covers the names of our galaxy and Andromeda`, async ({ page }) => {
+    // Each system has its own letters, and on some they are much wider.
+    if (what.endsWith('letters'))
+      await page.addInitScript(() => {
+        const wide = new CSSStyleSheet();
+        wide.replaceSync('.names .place { font-family: Verdana, "DejaVu Sans", sans-serif !important; }');
+        document.adoptedStyleSheets = [wide];
+      });
     await page.setViewportSize({ width, height });
     for (const side of [57, 0, 150]) {
       await page.goto('/labs/galaxies/real-world/');

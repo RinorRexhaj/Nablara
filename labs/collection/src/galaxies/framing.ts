@@ -119,7 +119,7 @@ const smooth = (share: number) => {
   const part = Math.min(1, Math.max(0, share));
   return part * part * (3 - 2 * part);
 };
-/** Half as wide as their names, and how far these reach above a galaxy, in CSS pixels. */
+/** Half as wide as their names at least, and how far these reach above a galaxy, in CSS pixels. */
 export const NAME = 42;
 export const ABOVE = 24;
 /** While they swing through each other, they count as this far apart, or as far as they will still swing. So the picture never goes in and out. */
@@ -127,20 +127,20 @@ const CLOSE = 75;
 export const spanOf = (s: Pick<Pair, 'cores' | 'apart'>) =>
   s.apart > CLOSE ? s.apart : Math.max(s.apart, Math.min(CLOSE, NeighboursSolver.reach(s)));
 /** Where both galaxies are, for a camera that has to keep them in the picture. */
-export function galaxiesIn(s: Pick<Pair, 'cores' | 'apart'>): Thing[] {
+export function galaxiesIn(s: Pick<Pair, 'cores' | 'apart'>, name = NAME): Thing[] {
   // What is left when they are one is a cloud without an edge. So only its middle has to be free.
   const one = Math.min(1, Math.max(0, (90 - spanOf(s)) / 80));
   return [OURS, ANDROMEDA].map(({ disc }, n) => ({
     at: [s.cores[6 * n] ?? 0, s.cores[6 * n + 2] ?? 0, -(s.cores[6 * n + 1] ?? 0)],
     radius: disc * (1 - 0.55 * one),
-    name: NAME,
+    name,
     above: ABOVE,
   }));
 }
-/** How large the picture is drawn, and where the camera looks, in this view. */
-export const pictureOf = (s: Pick<Pair, 'cores' | 'apart'>, view: View | undefined, room: Room) =>
+/** How large the picture is drawn, and where the camera looks, in this view. `name` is half as wide as the wider name. */
+export const pictureOf = (s: Pick<Pair, 'cores' | 'apart'>, view: View | undefined, room: Room, name = NAME) =>
   // Close together, they swing round each other fast. Then the camera looks at the middle of all mass, which stands still.
-  framing(galaxiesIn(s), eyeOf(view, room), room, zoomAt(spanOf(s), room), smooth((200 - spanOf(s)) / 130));
+  framing(galaxiesIn(s, name), eyeOf(view, room), room, zoomAt(spanOf(s), room), smooth((200 - spanOf(s)) / 130));
 
 /* ---------- in "The idea": two that fly past each other, on a floor whose squares have a size */
 

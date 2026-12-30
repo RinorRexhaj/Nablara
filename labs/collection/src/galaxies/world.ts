@@ -64,8 +64,11 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
   const sun = kit.dots(1, 0.09, 'push');
   const mark = sun.material.size;
   const names = NAMES.map((name) => kit.label(name, [0, 0, 0]));
+  // On some systems the letters are wider.
+  const half = Math.max(NAME, ...names.map((name) => kit.names.halfWidth(name)));
   const bar = kit.moving(3, 'soft');
   const long = kit.label('100,000 light years', [0, 0, 0]);
+  const longHalf = Math.max(70, kit.names.halfWidth(long) + 6);
   // Where they will go, worked out at the start, and faintly where they have been. In the solver's units, so it zooms with the rest.
   const paths = kit.add(new Group());
   const line = (color: Color) => {
@@ -99,7 +102,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
     draw(s, _, time) {
       // The picture zooms in as they come closer.
       const things = galaxiesIn(s);
-      const { zoom, look } = pictureOf(s, galaxies.world.views[kit.view], kit.room);
+      const { zoom, look } = pictureOf(s, galaxies.world.views[kit.view], kit.room, half);
       const at = (list: ArrayLike<number>, i: number) =>
         [(list[i] ?? 0) * zoom, (list[i + 2] ?? 0) * zoom, -(list[i + 1] ?? 0) * zoom] as const;
       const { camera } = kit;
@@ -140,7 +143,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
       if (one && other) {
         const across = (Math.abs(one[0] - other[0]) * kit.room.wide) / 2;
         const apart = ((one[1] - other[1]) * kit.tall) / 2;
-        const push = Math.max(0, 18 - Math.abs(apart)) * Math.min(1, Math.max(0, (2 * NAME - across) / 20));
+        const push = Math.max(0, 18 - Math.abs(apart)) * Math.min(1, Math.max(0, (2 * half - across) / 20));
         const lower = apart < 0 ? 0 : 1;
         names[lower]?.addScaledVector(up, (-push / (fine[lower] ?? 1)) * zoom);
       }
@@ -215,7 +218,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
       const begin = seen.copy(camera.position).addScaledVector(front, away);
       const { corner, bottom } = kit.room;
       const beside = corner > 130;
-      const inset = Math.max(12 * pixel, 70 * pixel - (SCALE * zoom) / 2);
+      const inset = Math.max(12 * pixel, longHalf * pixel - (SCALE * zoom) / 2);
       begin.addScaledVector(right, beside ? wide - inset - SCALE * zoom : inset - wide);
       begin.addScaledVector(high, beside ? tall - 32 * pixel : (bottom + 14) * pixel - tall);
       const end = spot.copy(begin).addScaledVector(right, SCALE * zoom);
@@ -238,7 +241,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
         .multiplyScalar(0.5)
         .addScaledVector(high, 13 * pixel);
       // Close by, the line is longer than the free part. Its words stay beside the numbers.
-      if (beside) long.addScaledVector(right, Math.max(0, inset + (SCALE * zoom) / 2 - 70 * pixel));
+      if (beside) long.addScaledVector(right, Math.max(0, inset + (SCALE * zoom) / 2 - longHalf * pixel));
     },
   };
 };
