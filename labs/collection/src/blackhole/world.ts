@@ -1,6 +1,6 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { holeMaterial } from '@nablara/scene';
-import { Sheet } from '@nablara/scene/pieces';
+import { Dots, Sheet } from '@nablara/scene/pieces';
 import {
   ACROSS,
   ALONG,
@@ -16,18 +16,26 @@ import {
   lookBack,
   NARROW,
   picture,
+  seenAt,
   WIDE,
 } from '@nablara/sim/blackhole';
+import { BROKEN, EACH, GONE, GRAINS, keptFrom, RADIUS, STRANDS } from '@nablara/sim/tornstar';
 import {
+  AdditiveBlending,
+  BufferGeometry,
   Color,
   DataTexture,
   DataUtils,
   Group,
   HalfFloatType,
   LinearFilter,
+  LineBasicMaterial,
+  LineSegments,
   Mesh,
   PlaneGeometry,
+  type Quaternion,
   RGFormat,
+  SRGBColorSpace,
   Vector3,
 } from 'three';
 
@@ -37,11 +45,14 @@ const [U, HALF] = [0.25, 12];
 const [SPOTS, NEAR] = [64, 6.6];
 /** Neptune's way around the Sun, in radii of the hole. */
 const NEPTUNE = 4.5e9 / 1.92e10;
+/** The star stands out from the gas. This is the light of one of its grains, on the screen, and how far apart they are at first. */
+const [STAR, GLOW, CLOSE] = [new Color('#bcd6ff'), 0.085, (2 * RADIUS) / GRAINS];
 
 const world: SceneMaker<HoleParams, HoleState> = (kit) => {
   kit.stars(1400);
   const table = lookBack();
-  const map = new DataTexture(Uint16Array.from(table, DataUtils.toHalfFloat), ACROSS, ALONG, RGFormat, HalfFloatType);
+  const inward = lookBack(true);
+  const map = new DataTexture(Uint16Array.from(inward, DataUtils.toHalfFloat), ACROSS, ALONG, RGFormat, HalfFloatType);
   map.magFilter = map.minFilter = LinearFilter;
   map.needsUpdate = true;
   const colors = [new Color('#a8330c'), new Color('#ff8a3c'), new Color('#fff0d0')] as const;
@@ -56,6 +67,54 @@ const world: SceneMaker<HoleParams, HoleState> = (kit) => {
   const flat = new Group();
   flat.scale.setScalar(U);
   flat.add(sharp, telescope);
+  const star = new Dots(STRANDS * GRAINS, 0.1 * U, STAR, { soft: true, exact: true });
+  star.material.blending = AdditiveBlending;
+  star.renderOrder = 1;
+  // The same grains, joined to strands. So the stream stays whole where it is drawn out far.
+  const pairs = Array.from({ length: STRANDS * GRAINS }, (_, n) => (n % GRAINS ? [n - 1, n] : [])).flat();
+  const strands = new LineSegments(
+    new BufferGeometry().setAttribute('position', star.at).setAttribute('color', star.paint).setIndex(pairs),
+    new LineBasicMaterial({ vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false }),
+  );
+  strands.frustumCulled = false;
+  strands.renderOrder = 1;
+  star.add(strands);
+  flat.add(star);
+  const [place, going, light] = [new Vector3(), new Vector3(), new Color()];
+  const grain = new Float64Array(EACH);
+  /** Puts each grain where its bent light seems to come from. */
+  function drawStar(s: HoleState, back: Quaternion): void {
+    for (let n = 0; n < STRANDS * GRAINS; n++) {
+      const i = (n + 1) * EACH;
+      place.fromArray(s.grains, i).applyQuaternion(back);
+      going.fromArray(s.grains, i + 3).applyQuaternion(back);
+      const r = Math.max(GONE, place.length());
+      const [aim, out] = seenAt(inward, r, Math.acos(place.z / r));
+      place.toArray(grain, 0);
+      going.toArray(grain, 3);
+      const across = aim / (Math.hypot(place.x, place.y) || 1);
+      star.put(n, place.x * across, place.y * across, 0);
+      // Where the stream is thin, each grain shines for a longer piece of it, until hardly anything is left there.
+      const gap = (k: number) => Math.hypot(...[0, 1, 2].map((d) => (s.grains[k + d] ?? 0) - (s.grains[i + d] ?? 0)));
+      const apart = Math.max(n % GRAINS ? gap(i - EACH) : 0, (n + 1) % GRAINS ? gap(i + EACH) : 0);
+      const piece = Math.min(4, Math.max(1, apart / CLOSE)) ** 0.7 * Math.min(1, Math.max(0, BROKEN - apart));
+      const shine = GLOW * piece * Math.min(1.5, keptFrom(grain, 0, aim, out) ** 1.5);
+      star.color(n, light.setRGB(shine * 0.62, shine * 0.8, shine, SRGBColorSpace));
+    }
+    // Light from two neighbours can come round the hole on different sides. No line leads across it then.
+    const { array } = star.at;
+    const index = strands.geometry.index;
+    for (let k = 0; index && k < pairs.length; k += 2) {
+      const [a, b] = [pairs[k] ?? 0, pairs[k + 1] ?? 0];
+      const [x, y, u, v] = [array[3 * a] ?? 0, array[3 * a + 1] ?? 0, array[3 * b] ?? 0, array[3 * b + 1] ?? 0];
+      const across =
+        Math.hypot(u - x, v - y) > 0.5 &&
+        Math.hypot(x + u, y + v) / 2 < 0.93 * Math.min(Math.hypot(x, y), Math.hypot(u, v));
+      index.setX(k + 1, across ? a : b);
+    }
+    if (index) index.needsUpdate = true;
+    star.show();
+  }
   kit.add(flat);
   kit.lines(
     Array.from({ length: 96 }, (_, i) => {
@@ -90,6 +149,8 @@ const world: SceneMaker<HoleParams, HoleState> = (kit) => {
       axis.applyQuaternion(back);
       sharp.visible = p.eyes === 0;
       telescope.visible = p.eyes === 1;
+      star.visible = p.eyes === 0 && s.star >= 1;
+      if (star.visible) drawStar(s, back);
       const { uniforms } = material;
       uniforms.axis?.value.copy(axis);
       uniforms.knot?.value.copy(knot);

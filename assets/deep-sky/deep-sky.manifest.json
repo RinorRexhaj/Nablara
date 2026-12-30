@@ -1,0 +1,14 @@
+{
+  "id": "deep-sky",
+  "source": "Our own: painted by the script from shapes and dice. Photos were only looked at.",
+  "script": "paint_sky.py",
+  "wide": 1024,
+  "high": 1024,
+  "files": {
+    "far": {
+      "bytes": 36418,
+      "sha256": "60009ad391232b26381eb8372f161ad68ea7f10605f3311ec385d5640486b818",
+      "brightest": 244
+    }
+  }
+}

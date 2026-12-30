@@ -9,6 +9,7 @@
     "./earth/pictures": "./src/earth/pictures.ts",
     "./earth/map": "./src/earth/map.ts",
     "./earth/land-below": "./src/earth/land-below.ts",
+    "./deep-sky": "./src/deep-sky/pictures.ts",
     "./dummy": "./src/figure/dummy.ts",
     "./figure": "./src/figure/index.ts",
     "./land": "./src/land/index.ts",

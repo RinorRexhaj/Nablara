@@ -222,6 +222,83 @@ for (const { who, id, file, count, least } of [
     }
   });
 
+// The picture is only a part of the sky, so nobody would notice if it was missing from the site.
+for (const [id, file] of [['galaxies', 'far']] as const)
+  test(`the sky of ${id} comes from its picture, and without it the lab still runs`, async ({ page, errors }) => {
+    const full = await open();
+    await page.route(new RegExp(`/${file}-.*\\.webp$`), (route) => route.abort());
+    const plain = await open();
+    expect(plain.length).toBeGreaterThan(5000);
+    expect(plain.equals(full)).toBe(false);
+    expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]);
+
+    async function open() {
+      await page.goto(`/labs/${id}/real-world/`);
+      const scene = page.locator('.scene canvas');
+      await expect(scene).toBeVisible({ timeout: 20_000 });
+      return scene.screenshot({ style: ONLY_THE_SCENE });
+    }
+  });
+
+// Whether the galaxies themselves are in the free part, for the whole run, is tested without a browser. Here are the boxes as they really are.
+for (const [what, width, height] of [
+  ['a computer', 1440, 900],
+  ['an embed', 640, 360],
+  ['a phone', 375, 667],
+  ['a narrow phone', 360, 740],
+  ['a wide phone', 428, 746],
+  ['a phone with wide letters', 375, 667],
+  ['an embed with wide letters', 640, 360],
+  ['a computer with wide letters', 1440, 900],
+] as const)
+  test(`on ${what}, nothing covers the names of our galaxy and Andromeda`, async ({ page }) => {
+    // Each system has its own letters, and on some they are much wider.
+    if (what.endsWith('letters'))
+      await page.addInitScript(() => {
+        const wide = new CSSStyleSheet();
+        wide.replaceSync('* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }');
+        document.adoptedStyleSheets = [wide];
+      });
+    await page.setViewportSize({ width, height });
+    for (const side of [57, 0, 150]) {
+      await page.goto('/labs/galaxies/real-world/');
+      await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+      if (side !== 57) await page.getByRole('slider', { name: /sideways/ }).fill(`${side}`);
+      expect(await covered(page), `at first, ${side} km/s`).toEqual([]);
+      for (let i = 0; i < 20; i++) await button(page, 'Step').click();
+      expect(await covered(page), `after 2 billion years, ${side} km/s`).toEqual([]);
+    }
+    for (let i = 0; i < 93; i++) await button(page, 'Step').click();
+    expect(await covered(page), 'at the end, 150 km/s').toEqual([]);
+  });
+
+/** What is over the two names, or how they stick out of the picture. The picture is drawn again first. */
+const covered = (page: Page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    const stage = document.querySelector('.stage')?.getBoundingClientRect();
+    const names = [...document.querySelectorAll('.names .place')].filter((name) =>
+      ['Our galaxy', 'Andromeda'].includes(name.textContent ?? ''),
+    );
+    const problems = names.length === 2 && stage ? [] : [`${names.length} names`];
+    for (const name of names) {
+      const box = name.getBoundingClientRect();
+      if (!name.checkVisibility()) problems.push(`${name.textContent} is hidden`);
+      if (
+        stage &&
+        (box.left < stage.left || box.right > stage.right || box.top < stage.top || box.bottom > stage.bottom)
+      )
+        problems.push(`${name.textContent} sticks out`);
+      for (const other of document.querySelectorAll('.stage :is(.key, .readouts, .slow, .views), .names .place')) {
+        const b = other.getBoundingClientRect();
+        if (other === name || !other.textContent || !other.checkVisibility()) continue;
+        if (box.left < b.right && b.left < box.right && box.top < b.bottom && b.top < box.bottom)
+          problems.push(`${other.textContent} covers ${name.textContent}`);
+      }
+    }
+    return problems;
+  });
+
 // The lab, and its files from Blender: the land and the trees.
 for (const [id, land, trees] of [
   ['coaster', 'valley', 'summer'],

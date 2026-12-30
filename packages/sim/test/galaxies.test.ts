@@ -83,11 +83,34 @@ test('our galaxy and Andromeda merge in about the time that astronomers found', 
   assert.equal(run(100, 10).merged, 0);
 });
 
+test('straight at each other, they swing through each other in smaller and smaller swings, and never stop at once', () => {
+  const solver = new sky.NeighboursSolver();
+  solver.reset({ side: 0 }, 1);
+  let s = solver.read({} as sky.Pair);
+  let [last, before] = [s.apart, s.apart];
+  let reach = Number.POSITIVE_INFINITY;
+  const swings: number[] = [];
+  while (s.time < 8) {
+    solver.step();
+    s = solver.read(s);
+    if (last > before && last > s.apart) swings.push(last);
+    [before, last] = [last, s.apart];
+    // What the camera goes by: brakes only take energy, so it never grows. A step is finite, which allows for a little.
+    const now = sky.NeighboursSolver.reach(s);
+    if (s.time > 3.8) assert.ok(now < reach * 1.05 + 0.5, `from ${reach} to ${now} after ${s.time}`);
+    reach = now;
+  }
+  assert.ok((swings[0] ?? 0) > 40 && (swings[0] ?? 0) < 100, `the first swing leads to ${swings[0]} kpc`);
+  assert.ok((swings[1] ?? 0) > 5, `the second one to ${swings[1]} kpc`);
+  for (let i = 1; i < 6; i++) assert.ok((swings[i] ?? 0) < (swings[i - 1] ?? 0), `swing ${i}: ${swings}`);
+  assert.ok(s.apart < 4, 'in the end they are one');
+});
+
 test('the way ahead is exactly the way that both galaxies then fly', () => {
   for (const side of [0, 20, 57, 150]) {
     const solver = new sky.NeighboursSolver();
     solver.reset({ side }, 1);
-    const { ways, every, pass } = sky.NeighboursSolver.ahead({ side }, solver.read({} as sky.Pair), 11.5, 3);
+    const { ways, every, pass } = sky.NeighboursSolver.ahead({ side }, solver.read({} as sky.Pair), 12.5, 3);
     near(every, 0.012, 1e-9, 'time between two places');
     let closest = [Number.POSITIVE_INFINITY, 0];
     let turned = false;
@@ -104,6 +127,30 @@ test('the way ahead is exactly the way that both galaxies then fly', () => {
     assert.equal(pass, turned ? closest[1] : -1, `first pass with ${side} km/s`);
     // It ends when they are one galaxy, or when the lab does.
     const { time, cores, apart } = solver.read({} as sky.Pair);
-    assert.ok(sky.NeighboursSolver.merged({ time, cores, apart }) || time > 11.48, `${side}: ${time}`);
+    assert.ok(sky.NeighboursSolver.merged({ time, cores, apart }) || time > 12.48, `${side}: ${time}`);
   }
+});
+
+test('the stars start in two arms that trail behind, as many on each side', () => {
+  const solver = new sky.NeighboursSolver();
+  solver.reset({ side: 57 }, 3);
+  const s = solver.read({} as sky.Pair);
+  for (const [n, galaxy] of [sky.OURS, sky.ANDROMEDA].entries()) {
+    const { a, b } = sky.discOf(sky.AXES[n] ?? []);
+    let [inside, sum, one] = [0, 0, 0];
+    for (let i = 0; i < sky.STARS; i++) {
+      const at = (n * sky.STARS + i) * 6;
+      const off = [0, 1, 2].map((k) => (s.stars[at + k] ?? 0) - (s.cores[n * 6 + k] ?? 0));
+      const along = (way: readonly number[]) => off.reduce((all, v, k) => all + v * (way[k] ?? 0), 0);
+      const from = Math.atan2(along(b), along(a)) - sky.armOf(Math.hypot(...off) / galaxy.disc);
+      sum += Math.cos(2 * from);
+      if (Math.cos(2 * from) > 0) inside++;
+      if (Math.cos(from) > 0) one++;
+    }
+    // Spread evenly, half of them would lie there, and the sum would be zero.
+    assert.ok(inside > 0.75 * sky.STARS && sum > 0.5 * sky.STARS, `galaxy ${n}: ${inside} in the arms`);
+    assert.ok(Math.abs(one - sky.STARS / 2) < 0.08 * sky.STARS, `galaxy ${n}: ${one} on one side`);
+  }
+  // The angle grows the way the stars go, and the arm falls behind farther out.
+  assert.ok(sky.armOf(1) < sky.armOf(0.5));
 });

@@ -52,6 +52,8 @@ export interface Part<P extends object, S extends object> {
   stepTime?: number | ((s: NoInfer<S>) => number);
   /** What the first button does, such as "Launch". */
   again?: string;
+  /** Before a run stops at this time, everything slows down evenly for so many real seconds, instead of freezing. */
+  rest?: { at: number; seconds: number };
   /** Nothing moves any more. */
   ended?: (s: NoInfer<S>, p: NoInfer<P>, time: number) => boolean;
   goals: readonly Goal<NoInfer<P>, NoInfer<S>>[];

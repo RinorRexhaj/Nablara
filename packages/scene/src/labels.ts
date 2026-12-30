@@ -61,6 +61,11 @@ export class ArrowNames {
     this.places.push({ element, at, halfWidth: element.offsetWidth / 2 });
   }
 
+  /** Half as wide as what is written at this place, px. Each system has its own letters. */
+  halfWidth(at: Vector3): number {
+    return this.places.find((place) => place.at === at)?.halfWidth ?? 0;
+  }
+
   /** Writes something else at the place that `addPlace` was given. */
   rename(at: Vector3, name: string): void {
     const place = this.places.find((place) => place.at === at);

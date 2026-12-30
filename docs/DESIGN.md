@@ -91,7 +91,7 @@ This is part of done, not a later pass.
   press stops it. The other is the close-up after a goal in the free kick: a button and Escape skip it, and so does taking hold of the scene.
   Neither ever happens for people who turn motion off. Between "From the ground" and "Up close" it moves too, but only when asked.
 - **It may go along with one thing that moves**, as with the drone in `drone` and the boat in `sailing` (`kit.follow`). It only slides, and never turns or zooms by
-  itself. So the thing stays where it was in the picture, and zooming leads to it. This stays on for people who turn motion off, because
+  itself. So the thing stays where it was in the picture, and zooming leads to it. In `galaxies` it leads to the nearer of the two. This stays on for people who turn motion off, because
   otherwise the thing leaves the picture. In `orbit`, the view "With the capsule" also turns with it (`kit.ride`), because what is below has to
   stay below. It is never the view that a lab opens with.
 - **By day, paths and arrows have the bench's colours with a white edge**, so that they stand out from grass, sky and people

@@ -95,11 +95,12 @@ export default lab({
   }),
   world: part({
     title: 'The first one we ever saw',
-    intro: 'Glowing gas circles the black hole in the galaxy M87. Lean the disc, or drag to look around it.',
+    intro: 'Glowing gas circles the black hole in the galaxy M87. Look at it from every side, and let a star fall in.',
     place: 'The black hole in the galaxy M87',
     solver: () => new HoleSolver(),
-    start: { tilt: 75 * DEG, eyes: 0 },
+    start: { tilt: 75 * DEG, eyes: 0, stars: 0 },
     controls: [
+      { kind: 'button', key: 'stars', label: 'Let a star fall in', live: true },
       {
         kind: 'slider',
         key: 'tilt',
@@ -125,7 +126,7 @@ export default lab({
     ],
     pace: 5,
     timeLabel: 'Five days a second',
-    stepTime: 0.5,
+    stepTime: (s) => (s.star ? 2 : 0.5),
     again: 'Start over',
     goals: [
       {
@@ -148,6 +149,15 @@ export default lab({
       },
     ],
     say: (s, p) => {
+      if (s.star && p.eyes)
+        return 'A star is falling in. It is much too small for the telescopes. Look with perfect eyes.';
+      if (s.star === 1) return 'An old, swollen star falls toward the hole. Its own pull still holds it together.';
+      if (s.star && s.lost > 0.65)
+        return 'Most of the star is gone. The rest just missed the hole, and flies out again as a long, thin thread.';
+      if (s.star && s.lost > 0)
+        return 'The front of the star falls into the hole, and its light fades. The rest is drawn out behind it.';
+      if (s.star)
+        return 'The hole pulls harder on the near side of the star than on the far side. This draws it out like spaghetti.';
       if (p.eyes) return 'All the telescopes together see only this much. The dark middle is the shadow of the hole.';
       if (p.tilt > 65 * DEG)
         return 'The bow above the hole is the far side of the disc. Its light was bent over the top of the hole.';
@@ -158,9 +168,14 @@ export default lab({
     readouts: [
       { label: 'Time', value: (s) => `${Math.floor(s.time)} days` },
       { label: 'Left side brighter', value: (s) => `${s.sides.toFixed(1)} times` },
+      {
+        label: 'Length of the star',
+        value: (s) => (s.star ? `${s.long < 10 ? s.long.toFixed(1) : Math.round(s.long)} times` : '–'),
+      },
     ],
     key: [
       { mark: 'area', color: '#ff8a3c', text: 'Glowing gas' },
+      { mark: 'dot', color: '#bcd6ff', text: 'A star' },
       { mark: 'line', color: 'field', text: 'Way of Neptune, for size' },
     ],
     views: [
@@ -173,13 +188,16 @@ export default lab({
     simplified: [
       'The gas forms a thin, flat disc here. Around the real hole it is thicker and in turmoil.',
       'The hole doesn’t turn, and the light of the knot in the gas needs no time to arrive.',
-      'The colours are made up. The telescopes caught radio waves, which have no colour.',
+      'The colours are made up. The telescopes caught radio waves, which have no colour. A real red giant is orange. This one is blue, so that you can tell it from the gas.',
+      'The star is drawn 70 times too large, or you would hardly see it. Until it reaches the hole, it is stretched as much as a small one. But a part of it misses the hole only because it is so large here. The real star would fall in whole. The gas doesn’t slow it down.',
+      'The hole also bends the light of the stars behind it. That is left out here.',
       'How fast the glow fades outward was chosen so that the ring is as wide as the real one.',
     ],
     rule: [
       'The hole is 6.5 billion times as heavy as the Sun and 55 million light years away.',
       'The shadow is wider than the hole, because light that passes close by falls in too.',
       '= *width of the shadow* = 3 √3 · *r* ≈ 5.2 *r*',
+      'The star is a red giant, a hundred times as wide as the Sun. A star like the Sun would fall in whole, because this hole is so large that its pull changes only slowly from place to place.',
       'For this hole, that is 100 billion kilometres. From here it looks as wide as an orange on the Moon.',
     ],
     picture: { seconds: 1.2, set: { tilt: 80 * DEG } },

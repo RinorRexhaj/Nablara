@@ -65,3 +65,42 @@ test('the ring is as wide as the one that was measured, 42 ± 3 millionths of an
   // From above, both sides look the same.
   near(hole.picture({ ...looker, tilt: 0 }, size, half).sides, 1, 1e-9, 'sides from above');
 });
+
+/** What the hole's shader reads between the numbers of a table: `at` is a place from 0 to 1. */
+const between = (list: ArrayLike<number>, at: number) => {
+  const place = at * (list.length - 1);
+  const i = Math.min(list.length - 2, Math.floor(place));
+  return (list[i] ?? 0) + ((list[i + 1] ?? 0) - (list[i] ?? 0)) * (place - i);
+};
+
+test('the table for the picture has the edge of the hole where it is, also between its numbers', () => {
+  const table = hole.lookBack(true);
+  const step = hole.AROUND / (hole.ALONG - 1);
+  const over = (b: number, angle: number) => {
+    const row = Array.from({ length: hole.ACROSS }, (_, i) =>
+      between(
+        [0, 1].map((n) => table[((Math.floor(angle / step) + n) * hole.ACROSS + i) * 2] ?? 0),
+        (angle / step) % 1,
+      ),
+    );
+    return between(row, hole.columnOf(b)) / b;
+  };
+  /** The angle at which light falls into the hole: from the table, and followed in very small steps. */
+  const read = (b: number) => {
+    let angle = 0;
+    while (over(b, angle) < 1) angle += 0.001;
+    return angle;
+  };
+  const exact = (b: number) => {
+    let [u, w, angle] = [0, 1 / b, 0];
+    while (u < 1) {
+      const middle = w + (0.0001 / 2) * u * (1.5 * u - 1);
+      u += 0.0001 * middle;
+      w = middle + (0.0001 / 2) * u * (1.5 * u - 1);
+      angle += 0.0001;
+    }
+    return angle;
+  };
+  for (const b of [0.05, 0.12, 0.2, 0.33, 0.5, 0.8, 1.3, 1.9, 2.4])
+    assert.ok(Math.abs(read(b) - exact(b)) < 0.012, `at ${b}: ${read(b)} instead of ${exact(b)}`);
+});

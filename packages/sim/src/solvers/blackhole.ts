@@ -1,4 +1,5 @@
 import { StateSolver } from '../state.ts';
+import { letIn, moveStar, noStar, type Star } from './tornstar.ts';
 
 /*
  * Light near a black hole that doesn't turn. Lengths are in radii of the hole, times in what light needs for one of them.
@@ -129,8 +130,13 @@ const beside = (column: number): number =>
  * Follows light back from the eye to where it came from. For each distance beside the middle and each angle around the hole:
  * 1/r, and how fast that changes with the angle. 0 is endlessly far away, 1 is the hole. It doesn't depend on where you look
  * from.
+ *
+ * With `inward`, it is the table for a picture that is looked at from close by. Light is followed on for a while inside the hole, and both
+ * numbers are multiplied with the distance beside the middle, which makes them change evenly there. So whoever reads between the
+ * numbers finds the edge of the hole where it is. Without it, the edge jumps from one number to the next.
  */
-export function lookBack(): Float32Array {
+export function lookBack(inward = false): Float32Array {
+  const last = inward ? 4 : 1;
   const out = new Float32Array(ACROSS * ALONG * 2);
   const parts = 6;
   const h = AROUND / (ALONG - 1) / parts;
@@ -143,6 +149,12 @@ export function lookBack(): Float32Array {
       const at = (j * ACROSS + i) * 2;
       out[at] = end ? end - 1 : u;
       out[at + 1] = end ? 0 : w;
+      if (inward) {
+        // Light that aims at the very middle goes straight in: 1/r = sin(angle) / b.
+        const straight = i === 0 && j * h * parts < Math.PI / 2;
+        out[at] = straight ? Math.sin(j * h * parts) : b * (end === 1 ? 0 : Math.min(u, last));
+        out[at + 1] = straight ? Math.cos(j * h * parts) : end === 1 ? 0 : b * w;
+      }
       for (let n = 0; n < parts && !end; n++) {
         const [a1, b1] = [w, pull(u)];
         const [a2, b2] = [w + (h / 2) * b1, pull(u + (h / 2) * a1)];
@@ -150,12 +162,37 @@ export function lookBack(): Float32Array {
         const [a4, b4] = [w + h * b3, pull(u + h * a3)];
         u += (h / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
         w += (h / 6) * (b1 + 2 * b2 + 2 * b3 + b4);
-        if (u >= 1) end = 2;
+        if (u >= last) end = 1 + last;
         else if (u <= 0) end = 1;
       }
     }
   }
   return out;
+}
+
+/**
+ * Where a small thing near the hole is seen: how far beside the middle its light arrives, and how fast that light leaves it, away from the
+ * hole. The thing stands `r` from the middle, and `angle` around the hole from the direction to your eye. `table` is `lookBack(true)`.
+ */
+export function seenAt(table: Float32Array, r: number, angle: number): [aim: number, out: number] {
+  const row = Math.min(ALONG - 1.001, (angle / AROUND) * (ALONG - 1));
+  const j = Math.floor(row);
+  const read = (i: number, k: 0 | 1) => {
+    const one = table[(j * ACROSS + i) * 2 + k] ?? 0;
+    return one + ((table[((j + 1) * ACROSS + i) * 2 + k] ?? 0) - one) * (row - j);
+  };
+  // The farther beside the middle light aims, the farther from the hole it crosses this direction.
+  const over = (i: number) => read(i, 0) - beside(i / (ACROSS - 1)) / r;
+  let [low, high] = [0, ACROSS - 1];
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (over(middle) > 0) low = middle;
+    else high = middle;
+  }
+  const [one, two] = [over(low), over(high)];
+  const share = one > 0 && two < 0 ? one / (one - two) : one > 0 ? 1 : 0;
+  const [from, to] = [beside(low / (ACROSS - 1)), beside(high / (ACROSS - 1))];
+  return [from + (to - from) * share, read(low, 1) + (read(high, 1) - read(low, 1)) * share];
 }
 
 /** From here inward, no circle is steady: the gas falls in. */
@@ -280,6 +317,8 @@ export type HoleParams = {
   tilt: number;
   /** Who looks: 0 perfect eyes, 1 the telescopes on Earth. */
   eyes: number;
+  /** How many stars were let in. */
+  stars: number;
 };
 export type HoleState = {
   /** Days. */
@@ -290,24 +329,30 @@ export type HoleState = {
   sides: number;
   /** How bright the brightest places are. */
   bright: number;
-};
+  /** How many stars have come so far. The last one is `star`. */
+  stars: number;
+} & Star;
 
-/** The black hole in the galaxy M87, and the gas that circles it. */
+/** The black hole in the galaxy M87, the gas that circles it, and a star that falls in. */
 export class HoleSolver extends StateSolver<HoleParams, HoleState> {
   readonly dt = 1 / 24;
   readonly table = lookBack();
 
   protected begin(): HoleState {
-    return { time: 0, turn: 0.4, sides: 1, bright: 1 };
+    return { time: 0, turn: 0.4, sides: 1, bright: 1, stars: 0, ...noStar() };
   }
   protected override changed(): void {
     const { sides, bright } = picture({ table: this.table, tilt: this.p.tilt }, 48, 8);
     Object.assign(this.s, { sides, bright });
+    if (this.p.stars > this.s.stars) letIn(this.s);
+    this.s.stars = this.p.stars;
   }
   step(): void {
     const { s, dt } = this;
     s.time += dt;
     // Kepler's rule holds here too, exactly.
-    s.turn += Math.sqrt(0.5 / KNOT ** 3) * ((dt * 24) / GIANT.hours);
+    const h = (dt * 24) / GIANT.hours;
+    s.turn += Math.sqrt(0.5 / KNOT ** 3) * h;
+    moveStar(s, h);
   }
 }

@@ -57,10 +57,15 @@ whole page. Before the first public release, somebody should open each one.
 | | It is 40.5 light years away, and its inner planet takes 1.5 days | [Open Exoplanet Catalogue](https://www.openexoplanetcatalogue.com/planet/TRAPPIST-1%20b/), [NASA](https://science.nasa.gov/exoplanet-catalog/trappist-1-b) |
 | `blackhole` | M87*: 6.5 billion Suns, about 55 million light years away | [Event Horizon Telescope](https://iopscience.iop.org/article/10.3847/2041-8213/ab0ec7/meta) |
 | | Seen from 17 degrees beside its axis | [arXiv 1909.09385](https://arxiv.org/pdf/1909.09385) |
+| | A star like the Sun falls whole into holes heavier than about 100 million Suns. Giants are torn outside of them | [MacLeod and others, 2012](https://arxiv.org/abs/1206.2922) |
+| | M87 has old red giants | [Bird and others, 2010](https://arxiv.org/abs/1009.3202) |
+| | Black holes draw things out into long, thin shapes, called spaghettification | [NASA](https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/) |
 | `galaxies` | Andromeda comes at about 110 km/s and moves sideways at about 57 km/s, with a large error. A later study found 82 | [van der Marel and others](https://ar5iv.labs.arxiv.org/html/1805.04079), [arXiv 2210.07250](https://arxiv.org/pdf/2210.07250), [arXiv 2603.22863](https://arxiv.org/pdf/2603.22863) |
 | | A crash within ten billion years is about as likely as none | [Sawala and others](https://arxiv.org/abs/2408.00064) |
 | | Between the Sun and its nearest neighbour, 29 million Suns fit in a row | [SMU Physics](https://www.physics.smu.edu/jcotton/ph1311/StarCollision.html) |
 | | Our galaxy has some 300 billion stars, and Andromeda a trillion | [Wikipedia](https://en.wikipedia.org/wiki/Andromeda%E2%80%93Milky_Way_collision) |
+| | Andromeda's arms wind outward at 9 to 16 degrees, by what is measured, and a ring lies at some 10 kiloparsecs. Ours are drawn with 13 | [arXiv 1306.2913](https://arxiv.org/abs/1306.2913), [arXiv astro-ph/0601314](https://arxiv.org/abs/astro-ph/0601314) |
+| | Uneven pull draws tails of stars out of the Mice galaxies, with young blue clusters in them | [ESA/Hubble](https://esahubble.org/images/heic0206h) |
 | `quake` | How fast waves are at each depth: the model PREM of 1981. A test compares 16 depths | [Shearer, table A.1](https://www.soest.hawaii.edu/GG/FACULTY/smithkonter/GG631/problemsets/PS14_PREM.pdf) |
 | | No P waves arrive from 104 to 140 degrees, and no S waves beyond 104 | [University of Houston](https://uh.edu/~geos6g/1330/interior.html), [Shadow zone](https://en.wikipedia.org/wiki/Shadow_zone) |
 | | Inge Lehmann, the quake of 1929 and the paper of 1936 | [APS News](https://www.aps.org/apsnews/2023/08/seismologist-lehmann-earth-inner-core), [AMNH](https://www.amnh.org/learn-teach/curriculum-collections/earth-inside-and-out/inge-lehmann-discoverer-of-the-earth-s-inner-core) |

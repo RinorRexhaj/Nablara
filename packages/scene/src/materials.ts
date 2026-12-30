@@ -564,7 +564,7 @@ export interface HoleTable {
 /**
  * A black hole and the thin disc of glowing gas around it, as seen from far away. Use it on a flat square that faces the
  * viewer, with `position.xy` in radii of the hole. For each spot it looks up where the light came from: up to three times the
- * light has crossed the disc on its way. `axis` and `knot` are given as the viewer sees them: right, up and toward the viewer.
+ * light has crossed the disc on its way. The table has both of its numbers times the distance beside the middle. `axis` and `knot` are given as the viewer sees them: right, up and toward the viewer.
  */
 export function holeMaterial(
   table: DataTexture,
@@ -607,7 +607,7 @@ export function holeMaterial(
         float column = beside < critical
           ? inner * (1.0 - log(1.0 + (critical - beside) / narrow) / log(1.0 + critical / narrow))
           : inner + (1.0 - inner) * log(1.0 + (beside - critical) / narrow) / log(1.0 + (wide - critical) / narrow);
-        return texture2D(table, (vec2(column, angle / around) * (size - 1.0) + 0.5) / size).rg;
+        return texture2D(table, (vec2(column, angle / around) * (size - 1.0) + 0.5) / size).rg / vec2(beside, 1.0);
       }
       // How much of its energy the light keeps. Gas circles the hole down to three radii, and then falls in.
       float kept(float r, float spin, float outward) {
@@ -621,7 +621,10 @@ export function holeMaterial(
         if (beside >= wide) discard;
         vec2 way = place / beside;
         float spin = axis.x * place.y - axis.y * place.x;
-        float angle = atan(-axis.z, dot(axis.xy, way));
+        // Exactly from its edge the thin disc is nothing. One row of dots would show it all the same.
+        float across = dot(axis.xy, way), least = length(fwidth(place)) / beside;
+        if (abs(axis.z) < least && abs(across) < least) across = across < 0.0 ? -least : least;
+        float angle = atan(-axis.z, across);
         if (angle < 0.0) angle += HALF_TURN;
         float light = 0.0;
         for (int n = 0; n < 3; n++) {
@@ -630,7 +633,7 @@ export function holeMaterial(
             float r = 1.0 / found.x;
             vec3 off = vec3(way * sin(angle), cos(angle)) * r - knot;
             float gas = (1.0 - smoothstep(0.7, 1.0, r / wide)) / (r * r * r) * (1.0 + 9.0 * exp(-2.2 * dot(off, off)));
-            float energy = kept(r, spin, beside * found.y);
+            float energy = kept(r, spin, found.y);
             light += gas * energy * energy * energy;
           }
           angle += HALF_TURN;

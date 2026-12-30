@@ -34,9 +34,10 @@ export const circling = (g: Galaxy, r: number): number => Math.sqrt(pullOver(g, 
 
 /**
  * How strongly the halo of `g` brakes a galaxy with this mass that flies through it: the acceleration divided by the speed.
- * The halo's particles gather behind the galaxy and pull it back. This is Chandrasekhar's formula.
+ * The halo's particles gather behind the galaxy and pull it back. This is Chandrasekhar's formula. A galaxy isn't a point: particles that
+ * pass closer than its `size` hardly gather. So deep inside, the brake lets go, and the two swing through each other a few times more.
  */
-export function braking(g: Galaxy, mass: number, r: number, speed: number): number {
+export function braking(g: Galaxy, mass: number, r: number, speed: number, size = 0): number {
   if (speed < 1e-6) return 0;
   const density = (g.halo * g.wide) / (2 * Math.PI * Math.max(r, 1) * (r + g.wide) ** 3);
   // How fast the halo's own particles move there, from the mass inside.
@@ -50,8 +51,19 @@ export function braking(g: Galaxy, mass: number, r: number, speed: number): numb
       (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) *
       Math.exp(-x * x);
   const slower = erf - ((2 * x) / Math.sqrt(Math.PI)) * Math.exp(-x * x);
-  const FAR_AND_NEAR = 2.3;
-  return (4 * Math.PI * G * G * mass * density * FAR_AND_NEAR * slower) / speed ** 3;
+  // How many are near and far enough to count: the logarithm of the widest over the closest way past.
+  const farAndNear = size ? Math.min(2.3, 0.5 * Math.log(1 + (r / size) ** 2)) : 2.3;
+  return (4 * Math.PI * G * G * mass * density * farAndNear * slower) / speed ** 3;
+}
+
+/** How steeply the arms wind outward, in radians. In Andromeda it is between 9 and 16 degrees, by who measured what. */
+const PITCH = 0.23;
+/** Where the first of the two arms is at a distance from the middle, given as a share of the disc. They trail behind as the disc turns. */
+export const armOf = (r: number): number => -Math.log(Math.max(r, 0.02)) / Math.tan(PITCH);
+/** Turns an even number from 0 to 1 into an angle that is most often in one of the two arms. */
+function inArms(even: number, r: number): number {
+  const [arm, off] = [Math.floor(even * 2), ((even * 2) % 1) - 0.5];
+  return armOf(r) + Math.PI * (arm + off) - 1.0 * Math.sin(2 * Math.PI * off);
 }
 
 /** Stars per galaxy. */
@@ -88,6 +100,17 @@ const cross = (a: readonly number[], b: readonly number[]): [number, number, num
   (a[0] ?? 0) * (b[1] ?? 0) - (a[1] ?? 0) * (b[0] ?? 0),
 ];
 
+/** The axis of a disc, and two directions in it: angles count from `a` toward `b`, the way the stars go. */
+export function discOf(axis: readonly number[]): Record<'a' | 'b' | 'up', readonly number[]> {
+  const size = Math.hypot(...axis);
+  const up = axis.map((v) => v / size);
+  const helper = Math.abs(up[1] ?? 0) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const raw = cross(helper, up);
+  const long = Math.hypot(...raw);
+  const a = raw.map((v) => v / long);
+  return { a, b: cross(up, a), up };
+}
+
 export function meet(m: Meeting, dice: Dice): Pair {
   const mass = (g: Galaxy) => g.middle + g.halo;
   const all = mass(m.first) + mass(m.second);
@@ -99,19 +122,11 @@ export function meet(m: Meeting, dice: Dice): Pair {
       cores[n * 6 + k] = (m.way[k] ?? 0) * (share[n] ?? 0);
       cores[n * 6 + 3 + k] = (m.going[k] ?? 0) * (share[n] ?? 0);
     }
-    const axis = m.axes[n] ?? [0, 0, 1];
-    const size = Math.hypot(...axis);
-    const up = axis.map((v) => v / size);
-    // Two directions in the disc.
-    const helper = Math.abs(up[1] ?? 0) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-    const raw = cross(helper, up);
-    const long = Math.hypot(...raw);
-    const a = raw.map((v) => v / long);
-    const b = cross(up, a);
+    const { a, b, up } = discOf(m.axes[n] ?? [0, 0, 1]);
     for (let i = 0; i < STARS; i++) {
       // Denser toward the middle, as in real discs, and a little uneven.
       const r = galaxy.disc * (0.1 + 0.9 * dice.next() ** 0.75);
-      const turn = 2 * Math.PI * dice.next();
+      const turn = inArms(dice.next(), r / galaxy.disc);
       const high = galaxy.disc * 0.02 * dice.normal();
       const speed = circling(galaxy, r);
       const at = (n * STARS + i) * 6;
@@ -144,6 +159,18 @@ export function energyOf(m: Meeting, s: Pair): number {
   return a * b * (speed ** 2 / (2 * (a + b)) - hold(m, s.apart));
 }
 
+/**
+ * How far apart the two would swing again, if nothing braked them from now on: their distance where all speed is used up. The brakes only
+ * take energy, so it only gets smaller. It is endless for two that are free of each other.
+ */
+function swing(m: Meeting, s: Pick<Pair, 'cores' | 'apart'>): number {
+  const { core, wide } = blunt(m);
+  const speed = Math.hypot(...[3, 4, 5].map((k) => (s.cores[6 + k] ?? 0) - (s.cores[k] ?? 0)));
+  const left = hold(m, s.apart) - speed ** 2 / (2 * (heavy(m.first) + heavy(m.second)));
+  if (left <= 0) return Number.POSITIVE_INFINITY;
+  return Math.sqrt(Math.max(0, (G / left - wide) ** 2 - core ** 2));
+}
+
 /** Half a step's push on both galaxies. The two pushes are equal and opposite. */
 function pushCores(m: Meeting, c: Float64Array, dt: number): void {
   const [a, b] = [heavy(m.first), heavy(m.second)];
@@ -153,9 +180,10 @@ function pushCores(m: Meeting, c: Float64Array, dt: number): void {
   const { core, wide } = blunt(m);
   const soft = Math.hypot(r, core);
   const pull = (G * (a + b)) / (soft * (soft + wide) ** 2);
+  // What lies farther from a galaxy's middle than the other one belongs to both by then, and brakes neither.
+  const own = (g: Galaxy) => g.middle + inside(g, Math.min(r, g.wide));
   const brake = m.brakes
-    ? braking(m.first, m.second.middle + inside(m.second, m.second.wide), r, speed) +
-      braking(m.second, m.first.middle + inside(m.first, m.first.wide), r, speed)
+    ? braking(m.first, own(m.second), r, speed, core) + braking(m.second, own(m.first), r, speed, core)
     : 0;
   // Braking can only take speed away, however long the step.
   const slowed = Math.exp(-brake * dt);
@@ -303,6 +331,11 @@ export type NeighboursParams = {
   /** Speed of Andromeda across our line of sight, km/s. Nobody knows it exactly. */
   side: number;
 };
+/** Axes around which our disc and Andromeda's turn. */
+export const AXES = [
+  [0.45, 0.5, 0.74],
+  [-0.6, 0.35, 0.72],
+] as const;
 const STEP = 0.004;
 /** Our galaxy and Andromeda, from today on. */
 export class NeighboursSolver extends StateSolver<NeighboursParams, Pair> {
@@ -322,10 +355,7 @@ export class NeighboursSolver extends StateSolver<NeighboursParams, Pair> {
       second: ANDROMEDA,
       way: [780, 0, 0],
       going: [-110 * KM_S, side * KM_S, 0],
-      axes: [
-        [0.45, 0.5, 0.74],
-        [-0.6, 0.35, 0.72],
-      ],
+      axes: AXES,
       brakes: true,
     };
   }
@@ -334,6 +364,10 @@ export class NeighboursSolver extends StateSolver<NeighboursParams, Pair> {
   }
   step(): void {
     moveOn(this.meeting as Meeting, this.s, this.dt);
+  }
+  /** How far apart they are, or will swing again. While they fall into each other, it only gets smaller. */
+  static reach(s: Pick<Pair, 'cores' | 'apart'>): number {
+    return Math.max(s.apart, swing(NeighboursSolver.meeting({ side: 0 }), s));
   }
   /** One galaxy is left: the middles have found each other. */
   static merged(s: Pick<Pair, 'apart' | 'time' | 'cores'>): boolean {
