@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 3 are built and merged into `main`, also the second round for
-`bluesky`, with waves on the shore. Group 4 is built on a branch and waits for the owner's look. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 4 are built and merged into `main`, also the second round for
+`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -293,16 +293,18 @@ Part 2, "In the real world":
 
 | | Fault | What we do | It is done when |
 | --- | --- | --- | --- |
-| 5 | A dark island with a house and cones | A beach by the open sea, by day and by night. The person stays, the house goes. The Moon lights a path on the water | Finished on every side |
+| 5 | A dark island with a house and cones | A beach by the open sea, by day and by night. The house goes, and later the person went too. The Moon lights a path on the water | Finished on every side |
 | 6 | The Sun and the Moon are simple balls | The shared Sun and Moon | From Europe, Kenya and Australia the Moon is turned as it really is |
 | 7 | They must be found quickly | The page opens on an evening with the Moon in the sky, not at noon without one | The first picture shows the Moon |
 
 **Budget, part 2:** 315 KB → 500 KB; 7 → 35 calls; 7,376 → 60,000 triangles; 20 MB of pictures. **Part 1:** 334 KB → 420 KB.
 
-**Built on 2026-12-30** on a branch, and waiting for the owner's look. All rows hold. Where the plan was wrong or open:
+**Built on 2026-12-30** and merged. All rows hold. Where the plan was wrong or open:
 
 - **Part 1 can't stay under 420 KB.** Both parts of a lab load together, so the first one always carries the files of the second too. The limit of 600 KB for a page holds.
 - **"From above" makes no sense where one stands on a beach.** The views are "On the beach" and "Moon", as in `bluesky`. The second one follows the Moon across the sky.
+- **The first view now follows the Moon too** (second round, 2026-12-30). At first it always looked the same way. So the Moon left the picture after three seconds, and in Australia it never came in. Now one turns along
+  with it from where it rises to where it sets, and waits in the east while it is down. With less motion that goes in steps. The clock runs half as fast, 30 minutes a second. One stands in one place and looks around, so this view has no zoom any more.
 - The night is drawn far brighter than it is, or one would see nothing. The page says so.
 
 **Measured,** at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop. Part 1: 485 KB, 14 calls, 23,714 triangles, 22 MB of pictures. Part 2: 477 KB, 12 calls, at most 58,342 triangles, 19 MB. The times are under `tides`.
@@ -320,13 +322,13 @@ Part 2, "In the real world":
 
 **Budget:** 319 KB → 530 KB; 13 → 40 calls; 6,756 → 70,000 triangles; 20 MB of pictures. **Part 1:** 333 KB → 420 KB, for the Moon.
 
-**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. Where the plan was wrong or open:
+**Built on 2026-12-30** and merged. All six rows hold. Where the plan was wrong or open:
 
 - **The waves of `bluesky` don't break here.** They follow a map of how deep the water is, and here the depth changes by metres every second. So a line of foam rides up and down the cliffs, the rocks and the outer coast with the tide, and laps to and fro a little.
 - **The bay is part of the shared sea,** as a setting (`bay`). There is no ninth shader, and without the setting the shader of the other seas is the same, letter for letter (**measured**).
 - **The bay lies behind a narrow land,** with the open sea on its far side. So the Moon stands over the open sea at every length of the bay.
 - The end of the bay is shallow, only six metres deep, so the boat lies on the mud at the lowest water. For the solver it is 75 metres deep everywhere, and the page says so.
-- The Moon stands low, 5° high. Higher up, the numbers cover it on a phone.
+- The Moon stands low, 3.3° high, and the picture lies a little lower than at first. Before that, the numbers covered half of it on a phone.
 - When the Sun is switched on again, the Moon gets its right shape within a second or so, and doesn't jump.
 
 **The largest tides:** at about 300 km the water rises 11.7 metres at the end, on day 31. A test keeps the land above every tide, at every length of the bay. The camera stays above the land, and behind the bay it stands higher, so that one looks down into it.

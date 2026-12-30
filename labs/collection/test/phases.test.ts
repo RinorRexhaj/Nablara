@@ -5,7 +5,7 @@ import { fromSun, lit, MoonSkySolver, type MoonSkyState, onSky } from '@nablara/
 import { Quaternion, Vector3 } from 'three';
 import phases from '../src/phases/index.ts';
 import { BOARD, boardAt, daysAt, EARTH, MOON, moonAt, ROUND, SHADOW, WAY } from '../src/phases/layout.ts';
-import { pole, starsAt, toScene } from '../src/phases/sky.ts';
+import { gaze, pole, starsAt, toScene } from '../src/phases/sky.ts';
 import { camera } from './viewer.ts';
 
 const circle = Array.from({ length: 48 }, (_, i) => (i * Math.PI) / 24);
@@ -107,7 +107,7 @@ test('at every age the lit side points to the Sun, and the lit share is that of 
     }
 });
 
-test('the picture looks south in Europe, north in Australia and west in Kenya, and stars go along with the Sun', () => {
+test('ahead lies the south in Europe, the north in Australia and the west in Kenya, and stars go along with the Sun', () => {
   const at = new Vector3();
   assert.ok(toScene([0, 0, -1], 50 * DEG, at).z < -0.99);
   assert.ok(toScene([0, 0, 1], -35 * DEG, at).z < -0.99);
@@ -119,13 +119,51 @@ test('the picture looks south in Europe, north in Australia and west in Kenya, a
   }
 });
 
-test('the first picture of the evening shows the Moon, also on a phone', () => {
+/** Where the Moon stands in the first view, in shares of half the picture: to the right of its middle, and above it. */
+function inPicture(moon: readonly number[], place: number, aspect: number, steps = false) {
   const [view] = phases.world.views;
   assert.ok(view?.field && view.rise);
-  const { way } = seenFrom(50, 6.5, phases.world.start.age);
-  for (const aspect of [1.6, 1.1]) {
-    const half = Math.tan((view.field / 2) * DEG) * Math.max(1, view.fit[0] / aspect / view.fit[1]);
-    assert.ok(Math.abs(way.x / way.z) < 0.9 * half * aspect, 'not beside it');
-    assert.ok(way.y / -way.z < 0.85 * half * (1 + 2 * view.rise), 'not above it');
+  const { flat, high } = gaze(moon, place, steps);
+  const ahead = toScene([flat[0] * Math.cos(high), Math.sin(high), flat[1] * Math.cos(high)], place, new Vector3());
+  const right = ahead
+    .clone()
+    .cross(new Vector3(0, 1, 0))
+    .normalize();
+  const way = toScene(moon, place, new Vector3());
+  const half = Math.tan((view.field / 2) * DEG) * Math.max(1, view.fit[0] / aspect / view.fit[1]);
+  const deep = way.dot(ahead);
+  return {
+    deep,
+    x: way.dot(right) / deep / half / aspect,
+    y: way.dot(right.clone().cross(ahead)) / deep / half - 2 * view.rise,
+  };
+}
+const places = [50, 0, -35].map((v) => v * DEG);
+const moonAfter = (place: number, hours: number) => onSky(place, (hours * Math.PI) / 12);
+
+test('the first view keeps the Moon in the picture from where it rises to where it sets, also on a phone and in steps', () => {
+  for (const place of places)
+    for (const aspect of [1.6, 1, 0.9])
+      for (const steps of [false, true])
+        for (let hours = -6; hours <= 6; hours += 0.05) {
+          const { deep, x, y } = inPicture(moonAfter(place, hours), place, aspect, steps);
+          const when = `${(place / DEG).toFixed(0)}°, ${hours.toFixed(2)} h, ${aspect}, ${steps}: ${x.toFixed(2)}, ${y.toFixed(2)}`;
+          assert.ok(deep > 0 && Math.abs(x) < 0.88, `not beside it: ${when}`);
+          assert.ok(y > -0.75 && y < 0.72, `neither under the picture nor under the words: ${when}`);
+        }
+});
+
+test('that view turns slowly and without a jerk, and waits in the east until the Moon comes up', () => {
+  for (const place of places) {
+    const way = (hours: number) => {
+      const { flat, high } = gaze(moonAfter(place, hours), place);
+      return new Vector3(flat[0] * Math.cos(high), Math.sin(high), flat[1] * Math.cos(high));
+    };
+    // Half an hour goes by in a second.
+    for (let hours = 0; hours < 24; hours += 0.05) {
+      const speed = way(hours).angleTo(way(hours + 0.05)) / DEG / 0.1;
+      assert.ok(speed < 16, `${speed.toFixed(1)}° a second at ${hours.toFixed(2)} h`);
+    }
+    for (const hours of [-7.9, -7, -6.1]) assert.ok(way(hours).x > 0.99, 'it looks to the east');
   }
 });

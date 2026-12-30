@@ -1,6 +1,6 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { faceEarth, Moon } from '@nablara/scene/moon';
-import { Orb, type Point, person, repaint, sky, solid } from '@nablara/scene/pieces';
+import { Orb, type Point, repaint, sky, solid } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import { lit } from '@nablara/sim/moon';
 import { roughness, wavesOf } from '@nablara/sim/sea';
@@ -51,7 +51,7 @@ const WAVES = wavesOf({ wind: WIND, fetch: 1_500, from: 0.8, to: 7, many: 20 }, 
   kz: -ky,
 }));
 /** The Moon stands here for good, to the left over the open sea: how far round from −z, and how high. It is drawn so many times as wide as it is. */
-const [ASIDE, HIGH, LARGER] = [-24 * DEGREE, 4.9 * DEGREE, 8];
+const [ASIDE, HIGH, LARGER] = [-24 * DEGREE, 3.3 * DEGREE, 8];
 /** The Sun is this far under the horizon on the side of the land. So it always stays dusk. */
 const [SUN_ROUND, SUN_LOW] = [62 * DEGREE, -3.3 * DEGREE];
 const SILT: Point = [0.06, 0.066, 0.062];
@@ -132,15 +132,6 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
             ),
             ...[-0.2, 0.45, 1.05].map((y) => new BoxGeometry(0.4, 0.035, 0.03).translate(END + 0.84, y, 0.29)),
           ],
-        ],
-        [
-          dark,
-          person({ right: [0.3, 1.2, 0.2] }).map((shape) =>
-            shape
-              .scale(TALL, TALL, TALL)
-              .rotateY(Math.PI)
-              .translate(END + 0.85, DECK + 0.035, 0.05),
-          ),
         ],
       ],
       null,

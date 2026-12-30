@@ -184,7 +184,7 @@ export default lab({
       { mark: 'line', color: 'ink', text: 'Mean height of the sea' },
     ],
     views: [
-      { name: '3D', from: [0.2, 0.04, 1.5], fit: [3.7, 2.45], rise: -0.09, above: true },
+      { name: '3D', from: [0.2, 0.04, 1.5], fit: [3.7, 2.45], rise: -0.04, above: true },
       { name: 'From the side', from: [0, 0, 1], at: [-0.1, 0.2, 0], fit: [3.5, 2.2], flat: true },
     ],
     middle: [-0.1, 1.3, 0],
@@ -194,7 +194,7 @@ export default lab({
       'A long bay by dusk, cut open from the side. Behind it stand red cliffs with firs, and the Moon stands over the open sea and changes its shape with the days. The tide comes in from the open sea on the left. At the closed end on the right, a boat beside a high pier rises and falls by many metres when the bay is about 300 kilometres long. At low water it lies on the mud between rocks.',
     simplified: [
       'The bay is a straight channel, 75 metres deep everywhere. The real one gets narrower and shallower toward its end. The picture shows only the uppermost metres, and mud at the end.',
-      'Boat, pier and person are drawn far too large for the bay, but true to the height of the water.',
+      'Boat and pier are drawn far too large for the bay, but true to the height of the water.',
       MOON_IS,
       'It always stays dusk here, and the Moon stays in its place, eight times as wide as it looks. Really it would cross the sky once in four seconds. Only its shape follows the days.',
       'High water doesn’t come when the Moon stands highest. The tide runs through the ocean and up the bay as a wave, and that takes hours. For the same reason the largest tides come a day or two after the full and the new moon.',
