@@ -52,8 +52,16 @@ export interface Part<P extends object, S extends object> {
   stepTime?: number | ((s: NoInfer<S>) => number);
   /** What the first button does, such as "Launch". */
   again?: string;
-  /** Before a run stops at this time, everything slows down evenly for so many real seconds, instead of freezing. */
-  rest?: { at: number; seconds: number };
+  /**
+   * Before a run stops at this time, everything slows down evenly for so many real seconds, instead of freezing. The time may
+   * depend on the settings.
+   */
+  rest?: { at: number | ((p: NoInfer<P>) => number); seconds: number };
+  /**
+   * What would be heard at this moment, for a part with a button "Sound". Everything in it must be seen or read too. The page says
+   * how the notes belong to the time on the screen.
+   */
+  sound?: (s: NoInfer<S>, p: NoInfer<P>) => Heard;
   /** Nothing moves any more. */
   ended?: (s: NoInfer<S>, p: NoInfer<P>, time: number) => boolean;
   goals: readonly Goal<NoInfer<P>, NoInfer<S>>[];
@@ -194,6 +202,20 @@ export type Role =
   | 'lit'
   | 'soft'
   | 'ink';
+/** A note: how high, Hz, and how loud, from 0 to 1. */
+export interface Tone {
+  hz: number;
+  loud: number;
+}
+export interface Heard {
+  /** Two at most, such as two waves that arrive at once. */
+  tones?: readonly Tone[];
+  /** A roar without a note. `pitch` makes it brighter above 1 and duller below. */
+  rumble?: { loud: number; pitch: number };
+  /** Whether the bang of this run has happened by now. It is heard at the moment when this turns true. */
+  bang: boolean;
+}
+
 export interface KeyItem {
   /** `streak` and `pane` have a dark edge, for things that are as pale as the words' own ground. */
   mark: 'line' | 'arrows' | 'going' | 'push' | 'path' | 'dot' | 'area' | 'dash' | 'streak' | 'pane' | 'sun' | 'cone';

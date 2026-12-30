@@ -56,6 +56,7 @@ import type { Role } from './define.ts';
 import { type Handle, Handles, type Hold } from './handles.ts';
 import type { LabModel } from './model.ts';
 import { settle } from './settle.ts';
+import type { SoundPlayer } from './sound.ts';
 
 /** What a scene does with the physics. It only ever reads. */
 export interface Drawing<P, S> {
@@ -475,6 +476,10 @@ export class LabScene<P extends object, S extends object> {
   private readonly over: Element[];
   private readonly watch: ResizeObserver;
 
+  /** While "Sound" is on. */
+  private player: SoundPlayer | null = null;
+  private heard = -1;
+
   constructor(host: HTMLElement, model: LabModel<P, S>, ground: Ground, make: SceneMaker<P, S>, events: SceneEvents) {
     this.model = model;
     this.events = events;
@@ -536,6 +541,13 @@ export class LabScene<P extends object, S extends object> {
     this.follow();
   }
 
+  /** Where the part's sound goes from now on, or nowhere. */
+  listen(player: SoundPlayer | null): void {
+    this.player = player;
+    this.heard = -1;
+    this.stage.invalidate();
+  }
+
   show(view: number): void {
     if (this.viewpoint.away) this.skip();
     this.viewpoint.show(view);
@@ -566,6 +578,8 @@ export class LabScene<P extends object, S extends object> {
     if (launches !== this.launches) this.drawing.begin?.(this.model.runner.curr, params);
     this.launches = launches;
     this.stage.playing = this.model.running;
+    // At once: a run that has stopped may draw no more pictures.
+    if (!this.model.running) this.player?.quiet();
   };
 
   /** How much of the picture is free. */
@@ -598,6 +612,14 @@ export class LabScene<P extends object, S extends object> {
     kit.close = moment && (this.viewpoint.away || this.viewpoint.current === 0);
     if (!moment) this.viewpoint.comeBack();
     this.drawing.draw(model.now, model.getStatus().params, model.time);
+    const { sound } = model.part;
+    if (this.player && sound) {
+      const { params, launches } = model.getStatus();
+      const tick = model.runner.tick;
+      // From the latest step, not from the blend that is drawn: a number that starts as "none yet" would blend into nonsense.
+      this.player.draw(sound(model.runner.curr, params), launches, model.running, tick !== this.heard);
+      this.heard = tick;
+    }
     this.stage.shading = kit.shading;
     this.viewpoint.shoot((camera) => {
       this.stage.render(kit.scene, camera, this.ground);

@@ -322,3 +322,82 @@ export function steadyGlass({ note, loud }: Readonly<Pick<GlassParams, 'note' | 
   const push = (pressure(loud) * GLASS.area) / GLASS.mass;
   return push / Math.hypot(own ** 2 - sung ** 2, (own * sung) / GLASS.rings);
 }
+
+/*
+ * What an ear hears, worked out from the way of the source instead of from single crests. A solver doesn't need it: it is for
+ * loudspeakers, which want a note at every moment.
+ */
+
+/** A wave that reaches an ear now: its note, Hz, and the way it has come, m. */
+export interface Arriving {
+  hz: number;
+  far: number;
+  /** How much closer together the waves arrive than they were sent. */
+  crowd: number;
+}
+
+/** The roots of a·x² + 2·b·x + c, also when a is nothing. */
+function roots(a: number, b: number, c: number): number[] {
+  if (Math.abs(a) < 1e-9) return b ? [-c / (2 * b)] : [];
+  const under = b * b - a * c;
+  if (under < 0) return [];
+  return [(-b - Math.sqrt(under)) / a, (-b + Math.sqrt(under)) / a];
+}
+
+/**
+ * What reaches an ear at `time` from the source of a `SourceSolver`, which started `from` metres from the middle. Slower than
+ * sound that is one wave. Faster than sound it is none until the cone arrives, and then two at once.
+ */
+export function sourceArriving(
+  time: number,
+  { speed, rate }: Readonly<SourceParams>,
+  from: number,
+  ear: readonly [x: number, y: number],
+): Arriving[] {
+  // Where the source started, seen from the ear, along x.
+  const start = -Math.sign(speed) * from - ear[0];
+  const found = roots(
+    speed ** 2 - SOUND ** 2,
+    start * speed + SOUND ** 2 * time,
+    start ** 2 + ear[1] ** 2 - (SOUND * time) ** 2,
+  );
+  return found.flatMap((sent) => {
+    if (sent < 0 || sent > time) return [];
+    const x = start + speed * sent;
+    const far = SOUND * (time - sent);
+    // How fast the moment of arrival moves on, per second of sending.
+    const stretch = Math.abs(1 + (speed * x) / (SOUND * Math.max(1e-6, far)));
+    const crowd = 1 / Math.max(1e-3, stretch);
+    return [{ hz: rate * crowd, far, crowd }];
+  });
+}
+
+/** When the first wave of all reaches the ear, s. At the speed of sound and above, that is the bang. */
+export function firstArrival(
+  { speed }: Readonly<SourceParams>,
+  from: number,
+  [x, y]: readonly [number, number],
+): number {
+  const fast = Math.abs(speed);
+  // Where the source started, along its own way, seen from the ear.
+  const start = -from - Math.sign(speed) * x;
+  // Faster than sound, the earliest wave is the one sent where the way to the ear makes the tip of the cone.
+  const best = fast > SOUND ? (-SOUND * Math.abs(y)) / Math.sqrt(fast ** 2 - SOUND ** 2) : -Infinity;
+  const sent = fast ? Math.max(0, (best - start) / fast) : 0;
+  return sent + Math.hypot(start + fast * sent, y) / SOUND;
+}
+
+/**
+ * What reaches the village from a jet that is now at x. Slower than sound that is one wave, and it runs ahead of the jet. Faster
+ * than sound it is none until the boom, and then two: one sent before the loudest moment, and one after.
+ */
+export function jetArriving(x: number, { mach, high }: Readonly<JetParams>): Arriving[] {
+  const found = roots(mach ** 2 - 1, x, (mach * high) ** 2 - x ** 2);
+  return found.flatMap((sent) => {
+    if (sent > x) return [];
+    const far = Math.hypot(sent, high);
+    const stretch = Math.abs(1 + (mach * sent) / far);
+    const crowd = 1 / Math.max(1e-3, stretch);
+    return [{ hz: crowd, far, crowd }];
+  });
+}

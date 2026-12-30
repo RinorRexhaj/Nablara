@@ -70,6 +70,71 @@
   stroke-width: 1;
 }
 
+/* ---------- under the scene, for a part with sound: the views and "Sound" in one row */
+.under {
+  position: absolute;
+  left: var(--s-4);
+  bottom: var(--s-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: calc(100% - 2 * var(--s-4));
+  pointer-events: none;
+}
+.under .views {
+  position: static;
+  pointer-events: auto;
+}
+.hear {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-small);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--on-ground-soft);
+  border-radius: var(--r-control);
+  background: var(--ground);
+  color: var(--on-ground);
+  font: 600 var(--t-small) / 1 var(--font-body);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hear::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0; /* takes a touch a little outside its edge */
+}
+@media (hover: hover) {
+  .hear:hover {
+    background: color-mix(in srgb, var(--ground), var(--on-ground) 12%);
+  }
+}
+.hear:active {
+  background: color-mix(in srgb, var(--ground), var(--on-ground) 24%);
+}
+.hear[aria-pressed="true"] {
+  background: var(--on-ground);
+  color: var(--ground);
+}
+.hear-note {
+  flex: 0 0 100%;
+  order: -1;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.hear-note:empty {
+  display: none;
+}
+.hear-note::first-line {
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+}
+.stage:has(.under) > .slow {
+  max-width: 30%;
+  text-align: right;
+}
+
 /* ---------- a button in the panel that does something in the scene */
 .act {
   justify-self: start;

@@ -1,5 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
-import { PassSolver, SIREN, SOUND, SourceSolver } from '@nablara/sim/sound';
+import { PassSolver, SIREN, SOUND, SourceSolver, soundAge } from '@nablara/sim/sound';
 
 const KMH = 1 / 3.6;
 
@@ -129,6 +129,11 @@ export default lab({
     stepTime: 0.05,
     again: 'Drive again',
     ended: (s) => s.x > 45,
+    // The note that is shown as "You hear", and louder when the sound has a shorter way.
+    sound: (s, p) => ({
+      tones: [{ hz: s.heard, loud: Math.min(1, Math.sqrt(12 / (SOUND * soundAge(s.x, p.away, p.speed) + 4))) }],
+      bang: false,
+    }),
     goals: [
       {
         text: 'Make the note fall by more than a quarter',
@@ -166,6 +171,7 @@ export default lab({
     simplified: [
       'A real siren jumps between two notes or howls up and down. Here it is one note, so that you hear only the change.',
       'Echoes from the houses are left out, and so is the wind.',
+      'The drive is slowed 3.3 times, but the note that you hear is the real one.',
       'Only every sixteenth wave is drawn, as if a lamp flashed in time with them.',
     ],
     rule: [

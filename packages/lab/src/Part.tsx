@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import type { Control } from './define.ts';
 import { LabScene, type SceneMaker } from './kit.ts';
 import type { LabModel } from './model.ts';
+import { SoundPlayer } from './sound.ts';
 import { ChartLine, FormulaNow, Key, Readouts, Rule } from './Words.tsx';
 
 type Values = Record<string, number>;
@@ -40,6 +41,10 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   /** How often the values were reset. Each time the sliders are new, so none still talks about a number typed before. */
   const [resets, setResets] = useState(0);
+  /** Open only while "Sound" is pressed. Leaving the part closes it. */
+  const player = useRef<SoundPlayer | null>(null);
+  const [sounds, setSounds] = useState(false);
+  useEffect(() => () => player.current?.close(), []);
   const stage = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const scene = useRef<LabScene<object, object>>(null);
@@ -52,8 +57,12 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
           if (index >= 0) chosen.current = index;
           setView({ index, axes });
         },
-        onLost: () => setTrouble('lost'),
+        onLost: () => {
+          player.current?.quiet();
+          setTrouble('lost');
+        },
       });
+      scene.current.listen(player.current);
     } catch (error) {
       if (!(error instanceof NoWebGL)) throw error;
       setTrouble('no-webgl');
@@ -99,6 +108,20 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
   };
   const goals = part.goals.map(({ text }, i) => ({ id: `${i}`, text }));
   const reached = new Set([...done].map(String));
+  const toggleSound = () => {
+    if (player.current) {
+      player.current.close();
+      player.current = null;
+    } else {
+      try {
+        player.current = new SoundPlayer();
+      } catch {
+        return; // this browser can't make sounds
+      }
+    }
+    scene.current?.listen(player.current);
+    setSounds(player.current !== null);
+  };
   const slow = model.timeLabel(chosen.current) ?? timeLabel((moment && part.moment?.pace) || part.pace);
   /** In the scene, or in the panel on screens too small for that. */
   const key = <Key items={part.key} />;
@@ -130,19 +153,45 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
             </div>
             <ChartLine model={model} />
             {model.moves && <p className="slow">{slow}</p>}
-            <fieldset className="views" ref={look}>
-              <legend className="sr">Look from</legend>
-              {part.views.map(({ name }, index) => (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={view?.index === index}
-                  onClick={() => scene.current?.show(index)}
-                >
-                  {name}
+            {part.sound ? (
+              <div className="under">
+                <fieldset className="views" ref={look}>
+                  <legend className="sr">Look from</legend>
+                  {part.views.map(({ name }, index) => (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={view?.index === index}
+                      onClick={() => scene.current?.show(index)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </fieldset>
+                <button type="button" className="hear" aria-pressed={sounds} onClick={toggleSound}>
+                  <Speaker on={sounds} />
+                  Sound
                 </button>
-              ))}
-            </fieldset>
+                {/* Said aloud when it appears, for people who press it while nothing moves. */}
+                <p className="hear-note" role="status">
+                  {sounds && (paused || ended) ? 'You hear it while the run plays.' : ''}
+                </p>
+              </div>
+            ) : (
+              <fieldset className="views" ref={look}>
+                <legend className="sr">Look from</legend>
+                {part.views.map(({ name }, index) => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={view?.index === index}
+                    onClick={() => scene.current?.show(index)}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </fieldset>
+            )}
             {moment && (
               <button
                 type="button"
@@ -233,6 +282,21 @@ export function Part({ model, scene: make, ground, question, next, focus }: Part
         </RunBar>
       )}
     </>
+  );
+}
+
+/** A loudspeaker: with waves when it is on, crossed out when it is off. */
+function Speaker({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true">
+      <path d="M1 5h3l4-4v14l-4-4H1z" fill="currentColor" />
+      <path
+        d={on ? 'M11 5q2 3 0 6M13.5 2.5q4 5.5 0 11' : 'M11.5 5.5l6 5M17.5 5.5l-6 5'}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+    </svg>
   );
 }
 
