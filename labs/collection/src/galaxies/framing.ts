@@ -67,18 +67,18 @@ type Spot2 = [number, number];
 
 /**
  * How large the picture can be drawn, `most` at the largest, and where the camera has to look, so that all things and their names are in the
- * free part of the picture. With `still`, the camera looks at the middle of the scene for as long as it can. It only depends on where they
- * are now, so it never jumps, and a step back shows the same.
+ * free part of the picture. With `still` at 1, the camera looks at the middle of the scene for as long as it can, and
+ * with 0 at the middle between the edges of all things. It only depends on where they are now, so it never jumps, and a step back shows the same.
  */
 export function framing(
   things: readonly Thing[],
   eye: Eye,
   room: Room,
   most: number,
-  still = false,
+  still = 0,
 ): { zoom: number; look: Spot } {
   const mean = things.reduce((sum, { at }) => sum.add(new Vector3(...at)), new Vector3()).divideScalar(things.length);
-  const deep = mean.dot(eye.toward);
+  const deep = mean.dot(eye.toward) * (1 - still);
   const fits = (zoom: number) => {
     const [low, high] = range(things, eye, room, zoom, deep * zoom);
     return low[0] <= high[0] && low[1] <= high[1];
@@ -98,7 +98,8 @@ export function framing(
   const [low, high] = range(things, eye, room, zoom, deep * zoom);
   const [x, y] = [0, 1].map((k) => {
     const [from, to] = [low[k] ?? 0, high[k] ?? 0];
-    return still && from < to ? Math.min(to, Math.max(from, 0)) : (from + to) / 2;
+    const middle = (from + to) / 2;
+    return from < to ? middle + (Math.min(to, Math.max(from, 0)) - middle) * still : middle;
   }) as Spot2;
   // Things that move apart in depth are looked at in their middle, so one of them doesn't come much closer than the other.
   const look = eye.toward
@@ -114,6 +115,10 @@ export function framing(
 /** Scene units in a kiloparsec, at the largest, when the two are so far apart. Smaller where the boxes leave less of the picture. */
 const zoomAt = (apart: number, { tall, top, bottom }: Room) =>
   (2.25 / (0.5 * apart + 58)) * Math.min(1, Math.max(0.3, (tall - top - bottom) / Math.max(1, 0.84 * tall)));
+const smooth = (share: number) => {
+  const part = Math.min(1, Math.max(0, share));
+  return part * part * (3 - 2 * part);
+};
 /** Half as wide as their names, and how far these reach above a galaxy, in CSS pixels. */
 export const NAME = 42;
 export const ABOVE = 24;
@@ -130,21 +135,24 @@ export function galaxiesIn(s: Pick<Pair, 'cores' | 'apart'>): Thing[] {
 }
 /** How large the picture is drawn, and where the camera looks, in this view. */
 export const pictureOf = (s: Pick<Pair, 'cores' | 'apart'>, view: View | undefined, room: Room) =>
-  framing(galaxiesIn(s), eyeOf(view, room), room, zoomAt(s.apart, room));
+  // Close together, they swing round each other fast. Then the camera looks at the middle of all mass, which stands still.
+  framing(galaxiesIn(s), eyeOf(view, room), room, zoomAt(s.apart, room), smooth((200 - s.apart) / 130));
 
 /* ---------- in "The idea": two that fly past each other, on a floor whose squares have a size */
 
 /** Kiloparsecs in one unit of the scene. */
 export const U = 32;
+/** Nearly all stars that a galaxy keeps after the pass are this close to its middle, in kiloparsecs. They start within 15. */
+const SPREAD = 22;
 /** How many times farther away the camera has to stand than at first, and where it looks. */
 export function framingOfIdea(s: Pick<Pair, 'cores'>, mass: number, view: View | undefined, room: Room) {
-  const things = [18, 18 * Math.sqrt(mass)].map((radius, n) => ({
+  const things = [SPREAD, SPREAD * Math.sqrt(mass)].map((radius, n) => ({
     at: [s.cores[6 * n] ?? 0, s.cores[6 * n + 2] ?? 0, -(s.cores[6 * n + 1] ?? 0)] as const,
     radius,
     name: 0,
     above: 0,
   }));
-  const { zoom, look } = framing(things, eyeOf(view, room), room, 1 / U, true);
+  const { zoom, look } = framing(things, eyeOf(view, room), room, 1 / U, 1);
   const back = 1 / (U * zoom);
   return { back, look: look.map((v) => v * back) as [number, number, number] };
 }

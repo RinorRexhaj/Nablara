@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { View } from '@nablara/scene/viewpoint';
 import { ANDROMEDA, LIGHT_YEARS, NeighboursSolver, OURS, type Pair, PassingSolver } from '@nablara/sim/galaxies';
 import { OrthographicCamera, Vector3 } from 'three';
-import { ABOVE, framingOfIdea, NAME, pictureOf, U } from '../src/galaxies/framing.ts';
+import { ABOVE, framingOfIdea, galaxiesIn, NAME, pictureOf, U } from '../src/galaxies/framing.ts';
 import galaxies, { END } from '../src/galaxies/index.ts';
 import { camera } from './viewer.ts';
 
@@ -60,10 +60,13 @@ for (const side of [0, 57, 100, 150])
         for (const [name, room] of Object.entries(ROOMS)) {
           const { zoom, look } = pictureOf(s, view, room);
           const what = `${name}, ${view.name}, after ${s.time.toFixed(1)} billion years`;
-          // Once they go through each other, they have no edge of their own any more. Their middles are what counts.
+          // Once they go through each other, they have no edge of their own any more. Then their middles count, and the names while they show.
           const one = s.apart < 90;
-          for (const [n, { disc }] of [OURS, ANDROMEDA].entries())
-            clear(seen(place(s, n, zoom), one ? 0 : disc * zoom, !one, view, look, room), room, `${what}, galaxy ${n}`);
+          const words = !NeighboursSolver.merged(s) && s.apart >= 25;
+          for (const [n, { disc }] of [OURS, ANDROMEDA].entries()) {
+            const radius = one ? (galaxiesIn(s)[n]?.radius ?? 0) : disc;
+            clear(seen(place(s, n, zoom), radius * zoom, words, view, look, room), room, `${what}, galaxy ${n}`);
+          }
           // It never jumps to another size, not even when they fall into each other: this is a thirtieth of a second.
           const before = last.get(name + view.name) ?? zoom;
           assert.ok(Math.abs(Math.log(zoom / before)) < 0.15, `${what}: from ${before} to ${zoom}`);
@@ -87,7 +90,7 @@ test('in the idea, both galaxies are in the free part of the picture until the e
           for (const [name, { top, ...rest }] of Object.entries(ROOMS)) {
             const room = { ...rest, top: top + 23 };
             const { back, look } = framingOfIdea(s, mass, view, room);
-            for (const [n, radius] of [15, 15 * Math.sqrt(mass)].entries())
+            for (const [n, radius] of [20, 20 * Math.sqrt(mass)].entries())
               clear(
                 seen(place(s, n, 1 / U), radius / U, false, view, look, room, back),
                 room,
