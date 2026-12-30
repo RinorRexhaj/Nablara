@@ -158,6 +158,13 @@
   }
 }
 
+/* A chart stands where the note would go to, so beside a chart the note stays at the bottom. */
+@media (min-width: 1000px) and (max-width: 1299px) and (min-height: 521px) {
+  .stage:has(.under):has(.chart) > .slow {
+    bottom: var(--s-4);
+  }
+}
+
 /* ---------- a button in the panel that does something in the scene */
 .act {
   justify-self: start;
