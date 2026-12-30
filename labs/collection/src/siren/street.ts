@@ -72,7 +72,7 @@ function house(walls: Painted, lights: Painted, x: number, wide: number, front: 
   block(walls, wall, wide, high, deep, x, high / 2, middle);
   // Courses of brick, all the way round.
   if (BRICKS.has(wall))
-    for (let y = 0.1; y < high - 0.03; y += 0.062)
+    for (let y = 0.1; y < high - 0.03; y += 0.095)
       block(walls, '#5a3a31', wide + 0.004, 0.006, deep + 0.004, x, y, middle);
   if (scatter(seed, 14) > 0.5) {
     // A roof with two slopes, and a chimney.
@@ -97,16 +97,16 @@ function house(walls: Painted, lights: Painted, x: number, wide: number, front: 
 
   const shop = scatter(seed, 17) > 0.55;
   /** A window in a wall: its middle, and whether that wall runs along x. */
-  const window = (wx: number, y: number, z: number, along: boolean, lit: number) => {
+  const window = (wx: number, y: number, z: number, along: boolean, lit: number, fine = false) => {
     const [w, d] = along ? [0.14, 0.014] : [0.014, 0.14];
     block(walls, '#c9c3b5', w + (along ? 0.028 : 0), 0.224, d + (along ? 0 : 0.028), wx, y, z);
-    const sill = along ? [w + 0.05, 0.022, 0.036] : [0.036, 0.022, d + 0.05];
-    block(walls, '#c9c3b5', sill[0] as number, 0.022, sill[2] as number, wx, y - 0.118, z);
     const [pw, pd] = along ? [w, d + 0.006] : [w + 0.006, d];
     if (lit > 0.66) block(lights, LIGHTS[Math.floor(lit * 37) % LIGHTS.length] as string, pw, 0.2, pd, wx, y, z);
     else block(walls, '#232c3c', pw, 0.2, pd, wx, y, z);
-    // The cross of the frame.
-    block(walls, '#8f8a80', along ? 0.01 : pw + 0.004, 0.2, along ? pd + 0.004 : 0.01, wx, y, z);
+    // Toward the street a window also has a sill and the cross of its frame.
+    if (!fine) return;
+    block(walls, '#c9c3b5', w + 0.05, 0.022, 0.036, wx, y - 0.118, z);
+    block(walls, '#8f8a80', 0.01, 0.2, pd + 0.004, wx, y, z);
   };
   const across = Math.max(2, Math.floor(wide / 0.27));
   const along = Math.max(2, Math.floor(deep / 0.34));
@@ -115,7 +115,7 @@ function house(walls: Painted, lights: Painted, x: number, wide: number, front: 
     for (let i = 0; i < across; i++) {
       const wx = x - wide / 2 + ((i + 0.5) * wide) / across;
       // The ground floor of a shop and the place of the door have no windows.
-      if (!(f === 0 && (shop || i === 0))) window(wx, y, front, true, scatter(seed * 31 + f * 7 + i, 1));
+      if (!(f === 0 && (shop || i === 0))) window(wx, y, front, true, scatter(seed * 31 + f * 7 + i, 1), true);
       window(wx, y, front - toward * deep, true, scatter(seed * 37 + f * 7 + i, 2));
     }
     for (let i = 0; i < along; i++) {
@@ -210,7 +210,7 @@ function car(to: Painted, color: string, x: number, z: number) {
       bevelEnabled: bevel > 0,
       bevelSize: bevel,
       bevelThickness: bevel,
-      bevelSegments: 2,
+      bevelSegments: 1,
     }).translate(x, 0, z - deep / 2);
   };
   put(
@@ -263,7 +263,7 @@ function car(to: Painted, color: string, x: number, z: number) {
       put(
         to,
         '#0c0d10',
-        new CylinderGeometry(0.058, 0.058, 0.04, 16).rotateX(Math.PI / 2).translate(x + dx, 0.058, z + dz),
+        new CylinderGeometry(0.058, 0.058, 0.04, 12).rotateX(Math.PI / 2).translate(x + dx, 0.058, z + dz),
       );
       put(
         to,

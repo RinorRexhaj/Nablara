@@ -127,6 +127,15 @@
 .hear-note:empty {
   display: none;
 }
+/* It says its piece and goes, so that it doesn't lie over the scene. */
+.hear-note:not(:empty) {
+  animation: hear-note-gone 0s 4s forwards;
+}
+@keyframes hear-note-gone {
+  to {
+    visibility: hidden;
+  }
+}
 .hear-note::first-line {
   background: color-mix(in srgb, var(--ground) 88%, transparent);
 }
