@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { withDeepSky } from '@nablara/scene/deep-sky';
 import { HoleSolver, RaySolver } from '@nablara/sim/blackhole';
 
 const DEG = Math.PI / 180;
@@ -169,10 +170,11 @@ export default lab({
     ],
     fromBelow: true,
     unseen:
-      'A black, round shadow with a bright, thin ring around it. A disc of glowing gas passes in front of the hole, and the far side of the disc is seen as a bow above it. The left side of the disc, where the gas comes toward you, is much brighter.',
+      'A black, round shadow with a bright, thin ring around it. A disc of glowing gas passes in front of the hole, and the far side of the disc is seen as a bow above it. The left side of the disc, where the gas comes toward you, is much brighter. Behind it lie the yellowish light of old stars, star clusters and a few galaxies. Close to the hole, they are drawn out into arcs around it.',
     simplified: [
       'The gas forms a thin, flat disc here. Around the real hole it is thicker and in turmoil.',
       'The hole doesn’t turn, and the light of the knot in the gas needs no time to arrive.',
+      'The sky is painted as it may look from the middle of M87: the light of old stars, clusters as small spots, and a few galaxies. How far the hole bends their light is worked out, as for someone far away.',
       'The colours are made up. The telescopes caught radio waves, which have no colour.',
       'How fast the glow fades outward was chosen so that the ring is as wide as the real one.',
     ],
@@ -183,6 +185,6 @@ export default lab({
       'For this hole, that is 100 billion kilometres. From here it looks as wide as an orange on the Moon.',
     ],
     picture: { seconds: 1.2, set: { tilt: 80 * DEG } },
-    scene: () => import('./world.ts'),
+    scene: () => withDeepSky('m87', import('./world.ts')),
   }),
 });

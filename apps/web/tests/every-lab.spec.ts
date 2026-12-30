@@ -222,6 +222,24 @@ for (const { who, id, file, count, least } of [
     }
   });
 
+// The picture is only a part of the sky, so nobody would notice if it was missing from the site.
+for (const [id, file] of [['blackhole', 'm87']] as const)
+  test(`the sky of ${id} comes from its picture, and without it the lab still runs`, async ({ page, errors }) => {
+    const full = await open();
+    await page.route(new RegExp(`/${file}-.*\\.webp$`), (route) => route.abort());
+    const plain = await open();
+    expect(plain.length).toBeGreaterThan(5000);
+    expect(plain.equals(full)).toBe(false);
+    expect(errors.splice(0)).toEqual([expect.stringContaining('ERR_FAILED')]);
+
+    async function open() {
+      await page.goto(`/labs/${id}/real-world/`);
+      const scene = page.locator('.scene canvas');
+      await expect(scene).toBeVisible({ timeout: 20_000 });
+      return scene.screenshot({ style: ONLY_THE_SCENE });
+    }
+  });
+
 // The lab, and its files from Blender: the land and the trees.
 for (const [id, land, trees] of [
   ['coaster', 'valley', 'summer'],

@@ -129,8 +129,13 @@ const beside = (column: number): number =>
  * Follows light back from the eye to where it came from. For each distance beside the middle and each angle around the hole:
  * 1/r, and how fast that changes with the angle. 0 is endlessly far away, 1 is the hole. It doesn't depend on where you look
  * from.
+ *
+ * With `inward`, it is the table for a picture that is looked at from close by. Light is followed on for a while inside the hole, and both
+ * numbers are multiplied with the distance beside the middle, which makes them change evenly there. So whoever reads between the
+ * numbers finds the edge of the hole where it is. Without it, the edge jumps from one number to the next.
  */
-export function lookBack(): Float32Array {
+export function lookBack(inward = false): Float32Array {
+  const last = inward ? 4 : 1;
   const out = new Float32Array(ACROSS * ALONG * 2);
   const parts = 6;
   const h = AROUND / (ALONG - 1) / parts;
@@ -143,6 +148,12 @@ export function lookBack(): Float32Array {
       const at = (j * ACROSS + i) * 2;
       out[at] = end ? end - 1 : u;
       out[at + 1] = end ? 0 : w;
+      if (inward) {
+        // Light that aims at the very middle goes straight in: 1/r = sin(angle) / b.
+        const straight = i === 0 && j * h * parts < Math.PI / 2;
+        out[at] = straight ? Math.sin(j * h * parts) : b * (end === 1 ? 0 : Math.min(u, last));
+        out[at + 1] = straight ? Math.cos(j * h * parts) : end === 1 ? 0 : b * w;
+      }
       for (let n = 0; n < parts && !end; n++) {
         const [a1, b1] = [w, pull(u)];
         const [a2, b2] = [w + (h / 2) * b1, pull(u + (h / 2) * a1)];
@@ -150,13 +161,43 @@ export function lookBack(): Float32Array {
         const [a4, b4] = [w + h * b3, pull(u + h * a3)];
         u += (h / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
         w += (h / 6) * (b1 + 2 * b2 + 2 * b3 + b4);
-        if (u >= 1) end = 2;
+        if (u >= last) end = 1 + last;
         else if (u <= 0) end = 1;
       }
     }
   }
   return out;
 }
+
+/** How far light turns that comes from very far away, passes `b` beside the middle and gets away again, in radians. */
+export function bendOf(b: number): number {
+  if (b <= CRITICAL) return Number.POSITIVE_INFINITY;
+  const pull = (u: number) => u * (1.5 * u - 1);
+  const h = 0.01;
+  let [u, w, angle] = [0, 1 / b, 0];
+  for (;;) {
+    const [a1, b1] = [w, pull(u)];
+    const [a2, b2] = [w + (h / 2) * b1, pull(u + (h / 2) * a1)];
+    const [a3, b3] = [w + (h / 2) * b2, pull(u + (h / 2) * a2)];
+    const [a4, b4] = [w + h * b3, pull(u + h * a3)];
+    const next = u + (h / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
+    // Far away it goes straight on, so the last piece of a step is one too.
+    if (next <= 0) return angle + (h * u) / (u - next) - Math.PI;
+    u = next;
+    w += (h / 6) * (b1 + 2 * b2 + 2 * b3 + b4);
+    angle += h;
+  }
+}
+/** The same for each column of the table that is for light which gets away. The first one stands for light that hardly does. */
+export function bends(count = ACROSS): Float32Array {
+  return Float32Array.from({ length: count }, (_, i) =>
+    bendOf(
+      CRITICAL + NARROW * (Math.exp((Math.max(i, 0.25) / (count - 1)) * Math.log(1 + (WIDE - CRITICAL) / NARROW)) - 1),
+    ),
+  );
+}
+/** Beyond the table: the first terms of the exact answer, which are enough there. */
+export const FAR_BEND = [2, (15 * Math.PI) / 16, 16 / 3, (3465 * Math.PI) / 1024] as const;
 
 /** From here inward, no circle is steady: the gas falls in. */
 export const LAST = 3;

@@ -45,6 +45,7 @@ import {
   MeshLambertMaterial,
   type MeshStandardMaterial,
   type Object3D,
+  type Points,
   Scene,
   SphereGeometry,
   type Sprite,
@@ -375,8 +376,8 @@ export class Kit {
     return this.add(island(y, radius, between(dark, this.color(role), share), dark));
   }
 
-  stars(count = 1400): void {
-    this.add(stars(count, 60, new Color(0xffffff)));
+  stars(count = 1400): Points {
+    return this.add(stars(count, 60, new Color(0xffffff)));
   }
 
   shine(size: number, color: Color, opacity = 1): Sprite {
