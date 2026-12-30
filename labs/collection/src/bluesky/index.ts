@@ -134,7 +134,7 @@ export default lab({
     ],
     say: (s, p) => {
       if (p.air === 0)
-        return 'No air, no blue. The sun is white, and you see the stars by day. In truth the sea would boil away then. It is only drawn.';
+        return 'No air, no blue. The sun is white, and you see the stars by day. A real sea would boil. This one is only drawn.';
       if (p.air > 1)
         return p.sun > 25 * DEGREE
           ? 'With so much air, all colours get thrown about, and the sky turns white.'
@@ -157,7 +157,7 @@ export default lab({
     key: [{ mark: 'dot', color: '#f2a93b', text: 'The sun: take it, and move it up or down' }],
     views: [
       { name: 'On the beach', from: [0.12, 0.13, 1], fit: [4.4, 4.2], field: 66, rise: 0.24 },
-      { name: 'Look at the sun', from: [0, 0, 1], fit: [0.1, 0.1], field: 40, eyes: true },
+      { name: 'Look at the sun', from: [0, 0, 1], fit: [0.1, 0.1], field: 56, eyes: true },
     ],
     middle: [0, EYES, 0],
     nearest: 2.4,
@@ -168,7 +168,7 @@ export default lab({
       'Each ray of light is thrown aside only once here. In truth it can happen more often, above all with a low sun.',
       'There are no clouds, no dust and no ozone. Ozone keeps the sky blue right after sunset.',
       'The sun has its true size. Its glow, the waves and the beach are only drawn, but all of them take their light from the sky and the sun that are worked out here.',
-      'Without air the sea would boil away. Here it stays, so that you see what it mirrors.',
+      'Without air the sea would boil and freeze. Here it stays, so that you see what it mirrors.',
       'Never look straight at the real sun. It harms your eyes.',
     ],
     rule: [
