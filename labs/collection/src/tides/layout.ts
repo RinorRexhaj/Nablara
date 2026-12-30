@@ -52,9 +52,9 @@ export function ground(x: number, z: number, long: number): number {
   const floor = BED + (MUD - BED) * rise + rise * (channels - 0.05) + 0.14 * smooth(-0.45, 0, deep);
   if (deep <= 0) return floor;
   const top =
-    1.12 +
-    0.3 * (bumps(x * 1.2, z * 1.2, 11) - 0.5) -
-    0.55 * (1 - smooth(mouth, mouth + 0.7, x)) +
+    1.6 +
+    0.22 * (bumps(x * 1.2, z * 1.2, 11) - 0.5) -
+    0.8 * (1 - smooth(mouth, mouth + 0.9, x)) +
     0.25 * smooth(0.4, 4, x - LAST) * bumps(x * 0.4, z * 0.4, 13);
   // A cliff with ledges.
   const share = deep / (STEEP * (0.8 + 0.5 * bumps(x * 4, z * 4, 15)));
@@ -63,12 +63,21 @@ export function ground(x: number, z: number, long: number): number {
   return floor + (top - floor) * Math.min(1, step) ** 0.8;
 }
 
+/** The camera stays above this: over the land it stands high enough to look down into the bay. It rises there gently. */
+export const hill = (x: number, z: number, long: number): number =>
+  (2 * smooth(-1.3, 0, inland(x, z, long)) + 1.6 * smooth(0.6, 3.5, x - LAST)) * (1 - smooth(FRONT, FRONT + 1.3, z));
+
 /** Rocks that stand alone in the bay, as the sea leaves them: x, z, how high their top is, and how wide. */
 export const ROCKS = [
-  [END - 0.4, -0.6, 1.12, 0.25],
-  [END + 0.4, -0.78, 0.98, 0.19],
+  [END - 0.4, -0.6, 1.5, 0.27],
+  [END + 0.4, -0.78, 1.42, 0.21],
   [END + 0.68, -0.36, 0.5, 0.13],
 ] as const;
+/** How far a rock reaches from its middle, at a share of its height and in a direction. */
+export const reach = (n: number, share: number, turn: number): number =>
+  (ROCKS[n]?.[3] ?? 0) *
+  waist(share) *
+  (0.78 + 0.44 * bumps(3 * Math.cos(turn) + 9 * n, 3 * Math.sin(turn) + 2 * share, 61));
 /** How wide such a rock is at a height, as a share: narrow at its foot, where the sea eats it. */
 export const waist = (share: number): number =>
   0.62 + 0.42 * smooth(0.28, 0.62, share) - 0.5 * smooth(0.88, 1.02, share) + 0.14 * (1 - smooth(0, 0.12, share));
@@ -92,7 +101,7 @@ export function behindLand(
       number,
       number,
     ];
-    if (z > FRONT || y > 1.6) continue;
+    if (z > FRONT || y > 2.1) continue;
     // Nobody sees through land, and not through water that lies in between.
     if (y < ground(x, z, long) || y < water(x)) return true;
     for (const [rx, rz, top, wide] of ROCKS)

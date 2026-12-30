@@ -13,7 +13,7 @@ import {
   RepeatWrapping,
   Vector2,
 } from 'three';
-import { BACK, BASE, END, FRONT, ground, inland, LAST, MUD, mouthOf, OUTER, ROCKS, waist } from './layout.ts';
+import { BACK, BASE, END, FRONT, ground, inland, LAST, MUD, mouthOf, OUTER, ROCKS, reach } from './layout.ts';
 
 const [RED, PALE, DARK] = ['#9c5b43', '#b87a5c', '#6d3f31'].map((hex) => new Color(hex)) as [Color, Color, Color];
 const [MUDDY, GRASS, DRY] = ['#7a5a48', '#56633c', '#6f6d45'].map((hex) => new Color(hex)) as [Color, Color, Color];
@@ -193,10 +193,7 @@ export class Land extends Group {
         for (let i = 0; i <= around; i++) {
           const [turn, share] = [(2 * Math.PI * (i % around)) / around, j / rings];
           const low = MUD - 0.12;
-          const r =
-            wide *
-            (j === rings ? 0 : waist(share)) *
-            (0.78 + 0.44 * bumps(3 * Math.cos(turn) + 9 * n, 3 * Math.sin(turn) + 2 * share, 61));
+          const r = j === rings ? 0 : reach(n, share, turn);
           const [x, y, z] = [rx + r * Math.cos(turn), low + (top - low) * share, rz + r * Math.sin(turn)];
           at.push(x, y, z);
           uv.push((turn * wide) / 0.9, y / 0.9);
@@ -206,7 +203,7 @@ export class Land extends Group {
             .lerp(GRASS, smooth01((share - 0.93) / 0.05));
           paint.push(color.r, color.g, color.b);
         }
-      this.take(at, uv, bands, paint, sheet(around + 1, rings + 1, true));
+      this.take(at, uv, bands, paint, sheet(around + 1, rings + 1, false));
     }
   }
 
@@ -289,60 +286,89 @@ function sheet(across: number, deep: number, up: boolean): number[] {
   return index;
 }
 
-/** Where the water meets the land for each height: along the cliff at the back, and across the end. */
+type Line = {
+  /** From here it goes toward the land, or for a rock out from its middle. */
+  from: readonly [number, number];
+  way: readonly [number, number];
+  /** How far along the land stands as high as each of the heights. Nothing where the land is lower than that. */
+  far: Float32Array;
+  /** The water there is that of the open sea, not of the bay. */
+  open: boolean;
+  /** Toward the water, 1 or −1 along the way. */
+  out: 1 | -1;
+  /** Below this it is dry mud. */
+  dry: number;
+};
+/** Foam runs along the land where these heights are, in scene units. */
+const [LOWEST, HIGHEST, HEIGHTS] = [-1.35, 1.45, 57];
+
+/** Where the water meets the land for each height: in the bay, round the tip of the narrow land, along the open sea, and round the rocks. */
 export class Waterline {
-  private readonly heights = 28;
-  private readonly lines: { fixed: number; along: 'x' | 'z'; at: Float32Array }[] = [];
+  private readonly lines: Line[] = [];
+  /** The lines that stand next to each other. Between them is foam. */
+  readonly pairs: [number, number][] = [];
 
   constructor(long: number) {
     const mouth = mouthOf(long);
-    const find = (from: number, to: number, high: (v: number) => number) => {
-      const at = new Float32Array(this.heights);
-      const steps = 70;
-      let k = 0;
-      for (let i = 0; i <= steps && k < this.heights; i++) {
-        const v = from + ((to - from) * i) / steps;
-        while (k < this.heights && high(v) >= this.height(k)) at[k++] = v;
+    const height = (k: number) => LOWEST + ((HIGHEST - LOWEST) * k) / (HEIGHTS - 1);
+    const line = (from: Line['from'], way: Line['way'], length: number, open: boolean, joined: boolean) => {
+      const far = new Float32Array(HEIGHTS).fill(Number.NaN);
+      const steps = 60;
+      for (let i = 0, k = 0; i <= steps && k < HEIGHTS; i++) {
+        const v = (length * i) / steps;
+        const high = ground(from[0] + way[0] * v, from[1] + way[1] * v, long);
+        // What is already dry at its beginning has no water at all.
+        while (k < HEIGHTS && high >= height(k)) far[k++] = i ? v : Number.NaN;
       }
-      // Higher than the land is here. No water meets it.
-      while (k < this.heights) at[k++] = Number.NaN;
-      return at;
+      if (joined) this.pairs.push([this.lines.length - 1, this.lines.length]);
+      this.lines.push({ from, way, far, open, out: -1, dry: -9 });
     };
-    for (let x = mouth + 0.1; x < END + 0.7; x += 0.07)
-      this.lines.push({ fixed: x, along: 'z', at: find(BACK + 0.45, BACK - 0.35, (z) => ground(x, z, long)) });
-    for (let z = BACK; z <= FRONT + 1e-6; z += 0.075)
-      this.lines.push({
-        fixed: z,
-        along: 'x',
-        at: find(Math.max(mouth + 0.1, END - 1.2), LAST + 0.3, (x) => ground(x, z, long)),
-      });
-  }
-  private height(k: number): number {
-    return -1.35 + (2.45 * k) / (this.heights - 1);
+    const many = (from: number, to: number, step: number) =>
+      Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
+    // The cliff at the back of the bay, and the one across its end.
+    for (const [i, x] of many(mouth + 0.1, END + 0.7, 0.07).entries())
+      line([x, BACK + 0.45], [0, -1], 0.8, false, i > 0);
+    const start = Math.max(mouth + 0.1, END - 1.2);
+    for (const [i, z] of many(BACK, FRONT, 0.082).entries()) line([start, z], [1, 0], LAST + 0.3 - start, false, i > 0);
+    // The tip, then the coast of the open sea.
+    for (const [i, z] of many(OUTER + 0.1, BACK - 0.05, 0.09).entries())
+      line([mouth - 0.2, z], [1, 0], 0.9, true, i > 0);
+    for (const [i, x] of many(mouth + 0.15, LAST - 0.3, 0.09).entries())
+      line([x, OUTER - 0.4], [0, 1], 0.9, true, i > 0);
+    for (let i = 0; i < 24; i++) line([LAST - 0.7, OUTER - 0.05 - 0.12 * i * 1.09 ** i], [1, 0], 1.5, true, i > 0);
+    const around = 14;
+    for (const [n, [x, z, top]] of ROCKS.entries()) {
+      const first = this.lines.length;
+      const low = MUD - 0.12;
+      for (let i = 0; i < around; i++) {
+        const turn = (2 * Math.PI * i) / around;
+        const far = Float32Array.from({ length: HEIGHTS }, (_, k) => {
+          const share = (height(k) - low) / (top - low);
+          return share > 0.97 ? Number.NaN : reach(n, Math.max(0, share), turn);
+        });
+        this.pairs.push([first + i, first + ((i + 1) % around)]);
+        const way = [Math.cos(turn), Math.sin(turn)] as const;
+        this.lines.push({ from: [x, z], way, far, open: false, out: 1, dry: ground(x, z, long) });
+      }
+    }
   }
   /** For each line: where it is, and which way leads into the water. */
   each(
     level: (x: number) => number,
     tell: (x: number, y: number, z: number, wx: number, wz: number, i: number, there: boolean) => void,
-  ): number {
-    let i = 0;
-    for (const { fixed, along, at } of this.lines) {
-      const y = level(along === 'z' ? fixed : LAST);
-      const k = Math.min(this.heights - 1.001, Math.max(0, ((y + 1.35) / 2.45) * (this.heights - 1)));
+  ): void {
+    const sea = level(-99);
+    for (const [i, { from, way, far, open, out, dry }] of this.lines.entries()) {
+      const y = open ? sea : level(out === 1 || way[0] === 0 ? from[0] : LAST);
+      const k = Math.min(HEIGHTS - 1.001, Math.max(0, ((y - LOWEST) / (HIGHEST - LOWEST)) * (HEIGHTS - 1)));
       const n = Math.floor(k);
-      const v = (at[n] as number) + ((at[n + 1] as number) - (at[n] as number)) * (k - n);
-      const there = !Number.isNaN(v);
-      if (along === 'z') tell(fixed, y, there ? v : BACK - 0.2, 0, 1, i, there);
-      else tell(there ? v : LAST, y, fixed, -1, 0, i, there);
-      i++;
+      const v = (far[n] as number) + ((far[n + 1] as number) - (far[n] as number)) * (k - n);
+      const there = !Number.isNaN(v) && y > dry;
+      const at = there ? v : out === 1 ? 0 : 0.5;
+      tell(from[0] + way[0] * at, y, from[1] + way[1] * at, out * way[0], out * way[1], i, there);
     }
-    return i;
   }
   get count(): number {
     return this.lines.length;
-  }
-  /** The first line that goes across the end. Between it and the one before, there is no foam. */
-  get corner(): number {
-    return this.lines.findIndex(({ along }) => along === 'x');
   }
 }

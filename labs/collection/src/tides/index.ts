@@ -83,7 +83,7 @@ export default lab({
     key: [
       { mark: 'area', color: 'field', text: 'Sea' },
       { mark: 'push', color: 'push', text: 'Pull' },
-      { mark: 'dot', color: 'plus', text: 'Island' },
+      { mark: 'cone', color: 'plus', text: 'Island' },
     ],
     views: [
       { name: '3D', from: [0.1, 1.1, 1.1], fit: [2.9, 1.9] },
@@ -97,6 +97,7 @@ export default lab({
       'The bulges are drawn about two million times too high. In truth they are about half a metre.',
       'All of Earth is covered with sea here. Real tides run around the coasts as long waves, and can come hours late.',
       'The Sun does the same, a little less than half as strongly. It is left out here.',
+      MOON_IS,
     ],
     rule: [
       'What raises the tide isn’t the pull itself, but how much it differs from one side of Earth to the other.',
@@ -196,7 +197,8 @@ export default lab({
       'Boat, pier and person are drawn far too large for the bay, but true to the height of the water.',
       MOON_IS,
       'It always stays dusk here, and the Moon stays in its place, eight times as wide as it looks. Really it would cross the sky once in four seconds. Only its shape follows the days.',
-      'High water doesn’t come when the Moon stands highest. The tide runs through the ocean and up the bay as a wave, and that takes hours.',
+      'High water doesn’t come when the Moon stands highest. The tide runs through the ocean and up the bay as a wave, and that takes hours. For the same reason the largest tides come a day or two after the full and the new moon.',
+      'The small waves and the foam are only drawn, on a clock of their own.',
       'How fast friction eats up the motion is set so that the tides fit those of the real bay.',
     ],
     rule: [

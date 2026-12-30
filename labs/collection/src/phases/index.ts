@@ -209,6 +209,7 @@ export default lab({
       'Someone stands on a small beach with open sea all round and looks at the sky. The Sun and the Moon move over it from east to west. By day the sky is blue and the Moon pale. At night there are stars, and the Moon lights a path on the water. The full moon rises when the Sun sets. A crescent stands near the Sun, and its lit side points to it.',
     simplified: [
       'The Moon and the Sun are drawn twelve times as wide as they look in the sky. Moonlight is drawn far stronger than it is.',
+      'The waves of the sea are only drawn, on a clock of their own.',
       'In Europe the first view looks south, in Australia north, and in Kenya west, where the Moon sets.',
       'This is a day when spring or autumn begins. On other days the arcs are higher or lower.',
       'The Moon’s way also swings up to 5 degrees around that of the Sun.',

@@ -5,7 +5,7 @@ import { lit } from '@nablara/sim/moon';
 import { type BayParams, BaySolver, CELLS } from '@nablara/sim/tides';
 import { Color, InstancedMesh, Raycaster, Vector3 } from 'three';
 import tides from '../src/tides/index.ts';
-import { Land } from '../src/tides/land.ts';
+import { Land, Waterline } from '../src/tides/land.ts';
 import {
   angleAfter,
   BACK,
@@ -14,12 +14,15 @@ import {
   END,
   FRONT,
   ground,
+  hill,
+  inland,
   LAST,
   levelAt,
   moonAngle,
   mouthOf,
   OUTER,
   POLE,
+  ROCKS,
   TALL,
 } from '../src/tides/layout.ts';
 import { camera } from './viewer.ts';
@@ -81,6 +84,73 @@ test('the open sea has no edge, and the Moon stands over it at every length', ()
       for (let z = -60; z <= FRONT; z += 0.41)
         if (x < mouthOf(long) - 0.05 || (x < LAST - 0.4 && z < OUTER - 0.35))
           assert.ok(ground(x, z, long) < -1, `land at ${x}, ${z}`);
+});
+
+test('no tide goes over the land, at any length of the bay', () => {
+  for (const long of [100e3, 200e3, 260e3, 280e3, 290e3, 300e3, 310e3, 320e3, 340e3, 450e3]) {
+    const solver = run({ long, sun: 1 });
+    const s = solver.state;
+    const highest = new Float64Array(CELLS);
+    // Past the second new and full moon.
+    for (let n = 0; s.time < 36 * DAY; n++) {
+      solver.step();
+      if (n % 10 === 0)
+        for (let i = 0; i < CELLS; i++) highest[i] = Math.max(highest[i] as number, s.high[i] as number);
+    }
+    const mouth = mouthOf(long);
+    for (let x = mouth; x < LAST + 4; x += 0.05)
+      for (let z = -4; z <= FRONT; z += 0.05) {
+        if (inland(x, z, long) < 0.3) continue;
+        const i = Math.min(CELLS - 1, Math.max(0, Math.floor(((x - mouth) / (END - mouth)) * CELLS)));
+        const over = ground(x, z, long) / TALL - (highest[i] as number);
+        assert.ok(
+          over > 0.4,
+          `${long}: ${over.toFixed(2)} m of land above the water at ${x.toFixed(2)}, ${z.toFixed(2)}`,
+        );
+      }
+  }
+});
+
+test('foam lies where the water meets the land, also round the rocks and along the open sea', () => {
+  for (const long of LENGTHS) {
+    const line = new Waterline(long);
+    for (const level of [-0.7, 0, 0.6, 1.25]) {
+      let many = 0;
+      line.each(
+        () => level,
+        (x, y, z, wx, wz, _i, there) => {
+          if (!there) return;
+          many++;
+          assert.equal(y, level);
+          const rock = ROCKS.some(([rx, rz, , wide]) => Math.hypot(x - rx, z - rz) < 1.4 * wide);
+          // Somewhere within 0.06 the land has just this height.
+          const high = Array.from({ length: 13 }, (_, k) => (k - 6) / 100).map((d) =>
+            ground(x + d * wx, z + d * wz, long),
+          );
+          if (!rock) assert.ok(Math.min(...high) <= level && Math.max(...high) >= level, `${x}, ${z} at ${level}`);
+        },
+      );
+      assert.ok(many > (level < -0.5 ? 0.3 : 0.6) * line.count, `${many} of ${line.count} at ${level}`);
+    }
+  }
+});
+
+test('the camera is kept above the land everywhere', () => {
+  for (const long of LENGTHS)
+    for (let x = -12; x < 12; x += 0.1)
+      for (let z = -12; z <= FRONT; z += 0.1)
+        if (inland(x, z, long) > 0) assert.ok(hill(x, z, long) + 0.05 > ground(x, z, long), `${x}, ${z}`);
+});
+
+test('the rocks show their outside', () => {
+  const land = new Land();
+  land.build(150e3);
+  land.updateMatrixWorld(true);
+  const solid = land.children.filter((c) => !(c instanceof InstancedMesh));
+  for (const [x, z, top] of ROCKS) {
+    const [hit] = new Raycaster(new Vector3(x, top - 0.4, z + 1), new Vector3(0, 0, -1)).intersectObjects(solid);
+    assert.ok(hit && hit.point.z > z, 'one looks through its near side');
+  }
 });
 
 test('the boat lies on the mud at the lowest water, and floats at the middle', () => {

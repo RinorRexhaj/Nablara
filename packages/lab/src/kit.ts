@@ -129,6 +129,10 @@ export class Kit {
   follow(x: number, y: number, z: number): void {
     this.viewpoint.follow(x, y, z);
   }
+  /** Keeps the camera above hilly ground. The heights should change gently, because the camera rises with them. */
+  stayAbove(ground: (x: number, z: number) => number): void {
+    this.viewpoint.ground = ground;
+  }
   /**
    * Lets the camera ride on something that moves and turns, or get off again with `null`. The views then count from there. Call it for
    * every picture. Things can't be taken by hand meanwhile.

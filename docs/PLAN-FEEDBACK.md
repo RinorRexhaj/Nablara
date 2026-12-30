@@ -322,14 +322,16 @@ Part 2, "In the real world":
 
 **Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. Where the plan was wrong or open:
 
-- **The waves of `bluesky` don't break here.** They follow a map of how deep the water is, and here the depth changes by metres every second. So a line of foam rides up and down the cliffs with the tide, and laps to and fro a little.
+- **The waves of `bluesky` don't break here.** They follow a map of how deep the water is, and here the depth changes by metres every second. So a line of foam rides up and down the cliffs, the rocks and the outer coast with the tide, and laps to and fro a little.
 - **The bay is part of the shared sea,** as a setting (`bay`). There is no ninth shader, and without the setting the shader of the other seas is the same, letter for letter (**measured**).
 - **The bay lies behind a narrow land,** with the open sea on its far side. So the Moon stands over the open sea at every length of the bay.
 - The end of the bay is shallow, only six metres deep, so the boat lies on the mud at the lowest water. For the solver it is 75 metres deep everywhere, and the page says so.
 - The Moon stands low, 5° high. Higher up, the numbers cover it on a phone.
 - When the Sun is switched on again, the Moon gets its right shape within a second or so, and doesn't jump.
 
-**Measured:** part 1 has 432 KB, 31 calls, 23,020 triangles and 17 MB of pictures. Part 2 has 446 KB, 19 calls, at most 59,674 triangles and 15 MB.
+**The largest tides:** at about 300 km the water rises 11.7 metres at the end, on day 31. A test keeps the land above every tide, at every length of the bay. The camera stays above the land, and behind the bay it stands higher, so that one looks down into it.
+
+**Measured:** part 1 has 433 KB, 31 calls, 23,020 triangles and 17 MB of pictures. Part 2 has 450 KB, 19 calls, at most 58,480 triangles and 15 MB.
 
 Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop (**measured**, medians; each page in a browser of its own, because a page that comes second in the same browser is up to half slower):
 

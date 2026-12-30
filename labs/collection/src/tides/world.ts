@@ -33,6 +33,7 @@ import {
   END,
   FRONT,
   ground,
+  hill,
   LAST,
   levelAt,
   mouthOf,
@@ -41,7 +42,7 @@ import {
 } from './layout.ts';
 
 const DEGREE = Math.PI / 180;
-const DECK = 1.4;
+const DECK = 1.68;
 /** Metres in a scene unit, for the waves. */
 const UNIT = 9;
 const WIND = 3;
@@ -269,6 +270,7 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
   let long = 0;
   let waterAt = (_: number) => 0;
   const eye = new Vector3();
+  kit.stayAbove((x, z) => hill(x, z, long));
   const all = [...labels, names.mouth, names.sea];
   kit.names.isHidden = (place) => all.includes(place) && behindLand(eye.toArray(), place.toArray(), long, waterAt);
 
@@ -306,12 +308,12 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
         long = p.long;
         land.build(long);
         shore = new Waterline(long);
-        const { count, corner } = shore;
         const index: number[] = [];
-        for (let i = 0; i + 1 < count; i++)
-          if (i + 1 !== corner) for (const k of [0, 1]) index.push(...[0, 1, 3, 1, 4, 3].map((n) => i * 3 + k + n));
+        for (const [a, b] of shore.pairs)
+          for (const k of [0, 1])
+            index.push(...[a * 3, a * 3 + 1, b * 3, a * 3 + 1, b * 3 + 1, b * 3].map((n) => n + k));
         lace.setIndex(index);
-        names.mouth.set(Math.max(-3.5, mouth - 0.3), 1.46, BACK - 0.2);
+        names.mouth.set(Math.max(-3.5, mouth - 0.3), 1.5, BACK - 0.2);
         shown.fill(-9);
         for (let i = 0; i < across; i++) floor[i] = ground(placeOf(i), FRONT, long);
       }
