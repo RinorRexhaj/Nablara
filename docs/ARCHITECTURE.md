@@ -64,8 +64,8 @@ It is still labelled experimental, and has no `ShaderMaterial` or `onBeforeCompi
 
 To keep a later move to WebGPU small:
 
-- Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about seven.
-  There are eight on the branch of the open sea, one over the cap, and the owner decides whether the eighth stays: the ribbon that draws a path, the light in the sky from space and from the ground, the thin
+- Every custom shader lives in one module, [`materials.ts`](../packages/scene/src/materials.ts), with a cap of about eight.
+  There are eight, so the cap is reached: the ribbon that draws a path, the light in the sky from space and from the ground, the thin
   air round Earth, Earth close up under the space station, the bent light round a black hole, paint under a clear coat, which also
   draws clear glass, and the open sea. The one for paint is there for speed: without a graphics chip, the car's paint and glass took about 8 of 36 ms with three.js's own
   material, and take about 3 with ours (**measured** on 2026-12-27).

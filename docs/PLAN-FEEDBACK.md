@@ -91,7 +91,7 @@ These faults aren't in the notes, or the notes had them differently.
 
 - One module, `@nablara/scene/sea`. Settings: the waves, how rough, wind direction, Sun, sky, gusts.
 - **An eighth shader, against the first version of this plan.** The owner wrote later: "the water in the lakes and rivers in the other labs is not good enough to
-  be the open sea", and asked for water as real as we can make it. The old `Water` was tried beside two new ones and lost clearly. Whether the eighth shader stays is a question for the owner.
+  be the open sea", and asked for water as real as we can make it. The old `Water` was tried beside two new ones and lost clearly. The owner decided on 2026-12-30 that the eighth shader stays.
 - The corners of the water lie in even rows on the screen, up to the horizon. So the sea has no edge, and no corner is wasted. What the corners can't carry far away, a picture of
   ripples carries, and what is smaller than a dot on the screen makes the water rough.
 - **Two kinds of waves.** The labs run at very different speeds, from standing still to six hours a second. Waves on that clock would be frantic or frozen.
@@ -145,7 +145,7 @@ written under them. A sailing boat [against the horizon](https://unsplash.com/ph
 - `blackhole` stands in the middle of M87: the smooth yellowish light of its old stars, many star clusters as small round spots, and a few galaxies of the Virgo cluster.
 - `galaxies` stands between galaxies: nearly black, with small faint far galaxies of different shapes, some in groups.
 - A script paints both from the pictures in the table below. One picture for each, up to 60 KB. Bright stars stay sharp points.
-- **No eighth shader.** The hole's own shader gets one more look-up, into this picture.
+- **No new shader.** The hole's own shader gets one more look-up, into this picture.
 
 ### 4. Sound
 
@@ -554,7 +554,7 @@ A group only starts when you have judged the one before.
 7. **`billiards`: is it all right to change the two goals?** **Decided:** yes. With your arrow the old ones are too easy.
 8. **`wing`: did you mean that it should stay night, and get a landscape?** **Decided:** yes. Today there is none.
 
-**An eighth shader** is on the branch of group 2, for the open sea. The trial showed that it is needed, and the owner decides at the stop. For the sky none is needed, as far as we can tell now. **No new dependency** is needed.
+**An eighth shader** is on the branch of group 2, for the open sea. The trial showed that it is needed, and the owner decided on 2026-12-30 to keep it. For the sky none is needed, as far as we can tell now. **No new dependency** is needed.
 
 ## Checklist: your notes, one by one
 
