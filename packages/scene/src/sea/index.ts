@@ -65,7 +65,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
   private readonly wind: number;
 
   constructor(options: SeaOptions) {
-    const { unit, level = 0, waves, roughness, wind = 0, sun, heaven, haze, grid = [110, 165], gusts } = options;
+    const { unit, level = 0, waves, roughness, wind = 0, sun, heaven, haze, grid = [90, 140], gusts } = options;
     const ripples = rippled();
     const material = seaMaterial({
       ripples: ripples.picture,

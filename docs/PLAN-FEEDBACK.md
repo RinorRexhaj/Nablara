@@ -97,7 +97,7 @@ These faults aren't in the notes, or the notes had them differently.
 - **Two kinds of waves.** The labs run at very different speeds, from standing still to six hours a second. Waves on that clock would be frantic or frozen.
   - *From the solver:* in `ship` the height and the phase of each wave, and in `tides` the level of the water. The drawn water agrees with the solver.
   - *Only drawn:* everywhere else, on a calm clock of their own. They stop with Pause and with reduced motion. The page says that they are only drawn.
-- **Cost:** 36,000 triangles and 1 draw call (**worked out**), about 0.4 MB of pictures.
+- **Cost:** 25,200 triangles and 1 draw call (**worked out**), about 0.4 MB of pictures.
 - **It is done when** it has no edge from any side or height, no pattern that visibly repeats, and the horizon is straight at the farthest zoom.
 
 #### How others make the sea, and what we take
@@ -189,13 +189,16 @@ For comparison: the roller coaster has 586 KB, 49 calls, 84,682 triangles and 29
 
 **Budget:** 304 KB → 420 KB; 13 → 30 calls; 6,294 → 50,000 triangles; 12 MB of pictures.
 
-**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. **Measured:** 420 KB, 27 calls, 52,897 triangles with shadows (a little over the
-budget, about half of the limit), 9 MB of pictures. Time for a frame at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop:
+**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. **Measured:** 420 KB, 27 calls, 41,797 triangles with shadows, 9 MB of pictures. Time for a frame at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop:
 
 | | Before | Now | Roller coaster |
 | --- | --- | --- | --- |
-| Without a graphics chip | 16.5 ms | 81 ms | 99 ms |
-| With an Intel graphics chip | 2.2 ms | 3.9 ms | 4.3 ms |
+| Without a graphics chip, opening view | 16.7 ms | 81 ms | 99 ms |
+| Without one, closest zoom | | 86 ms | |
+| With an Intel graphics chip, opening view | 2.0 ms | 3.7 ms | 4.2 ms |
+| With one, closest zoom | | 4.3 ms | |
+
+At the closest zoom with a chip it is level with the roller coaster, within what the numbers jump about. In every other view it is faster.
 
 **Not measured:** a real Chromebook.
 

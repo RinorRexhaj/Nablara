@@ -202,7 +202,7 @@ export default lab({
       { name: 'Close to the water', from: [0.9, 0.07, 1], fit: [0.62, 0.42], at: [0, 0.2, 0] },
     ],
     middle: [0, 0.2, 0],
-    nearest: 0.75,
+    nearest: 0.95,
     farthest: 10,
     unseen:
       'A white sailing boat on the open sea, with water as far as one can see. A buoy lies straight into the wind. The boat reaches it in a zigzag, first to one side of the wind and then to the other.',
@@ -210,7 +210,7 @@ export default lab({
       'The wind gets up to a quarter stronger or weaker, but always comes from the same side. At sea it turns too, and good sailors use that.',
       'The boat turns by itself. A real one slows down when its bow goes through the wind.',
       'The waves are only drawn, in their real size and at their real speed. They rock the boat but don’t change its way. The boat goes 12 times faster than real.',
-      'The boat is drawn about five times too big, and the buoy even more. The people who sail it are left out.',
+      'The boat is drawn about five times too big, and the buoy even more. The people who sail it are left out. Its two sails count as one.',
     ],
     rule: [
       'What counts is only the part of the speed that points into the wind.',

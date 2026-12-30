@@ -125,7 +125,7 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
       buoy.position.y = high;
       // From above, the name stands beside it, not on it.
       name.z = buoy.position.z - (kit.view === 1 ? 0.22 : 0);
-      buoy.rotation.set(0.7 * bz, 0, -0.7 * bx);
+      buoy.rotation.set(-0.7 * bz, 0, 0.7 * bx);
       const [wx, wy, wz] = [x - 0.5, 0.3, z - 0.42];
       blows.set(wx, wy, wz, 0, 0, s.wind, 0.075);
       word.set(wx, wy + 0.05, wz);

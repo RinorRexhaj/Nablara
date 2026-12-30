@@ -9,6 +9,7 @@ const CATCH = 1.6;
 /** The water holds the boat back: N for each (m/s)². Along, sideways with the keel down, and sideways without it. */
 export const WATER = { along: 18, keel: 1500, bare: 60 };
 
+// Both numbers are proposed, by eye: the boat then leans 5 to 15 degrees against the wind.
 /** The part of the wind that leans the boat over works this high above the middle of the keel, m. */
 const LEVER = 2.4;
 /** How strongly boat and crew push back when it leans, as a length, m: their weight moves that far to the side when it lies flat. */

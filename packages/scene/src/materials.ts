@@ -19,7 +19,7 @@ import {
   ZeroFactor,
 } from 'three';
 
-/** Every custom shader lives in this file. Keep it to about eight, so a later move to WebGPU stays small. */
+/** Every custom shader lives in this file. Keep it to about seven (the eighth, for the sea, waits for the owner), so a later move to WebGPU stays small. */
 
 /** Makes a path fade away behind the thing that draws it. */
 export interface Fade {
@@ -806,6 +806,11 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
         }
         return found;
       }
+      // Whether a ray from there, seen from above, goes toward the middle and by it closely enough.
+      bool passes(vec2 from, vec2 way) {
+        float beside = from.x * way.y - from.y * way.x, wide = 0.27 * near4.w;
+        return dot(from, from) < wide * wide || (dot(from, way) < 0.0 && beside * beside < wide * wide * dot(way, way));
+      }
       void add(int n, float wide, float c, float s, float strong) {
         mat2 turned = mat2(c, s, -s, c);
         vec4 dot4 = texture2D(ripples, turned * still / (wide * metre) + drift[n]);
@@ -840,8 +845,9 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
         float shadow = 0.0;
         vec2 apart2 = place.xz - near4.xz;
         if (dot(apart2, apart2) < near4.w * near4.w) {
-          thing = meets(place, back);
-          shadow = meets(place, sun).y;
+          // Most rays pass far beside everything that stands there. That is quick to see from above.
+          if (passes(apart2, back.xz)) thing = meets(place, back);
+          if (passes(apart2, sun.xz)) shadow = meets(place, sun).y;
           seen = mix(seen, vec3(thing.x), thing.y);
         }
         // Light that comes out of the water, more of it through a crest with the sun behind.
