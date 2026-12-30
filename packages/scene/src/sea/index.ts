@@ -42,6 +42,8 @@ export interface SeaOptions {
   heaven: Heaven;
   /** What the air far away looks like. */
   haze: Color;
+  /** How far the haze lets one see, in scene units: there about a third of it all is haze. */
+  clear?: number;
   /** Light from deep water, and through a crest. */
   deep?: Color;
   through?: Color;
@@ -109,6 +111,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     set('deep', plain(options.deep ?? new Color('#07355f')));
     set('through', plain(options.through ?? new Color('#0b5f70')));
     set('haze', plain(haze));
+    if (options.clear) set('hazeFar', options.clear);
     // The large waves have their own share of the slopes. The rest is spread evenly over all sizes below them, as at sea.
     const large = this.waves.reduce((sum, { size, kx, kz }) => sum + (size * Math.hypot(kx, kz)) ** 2 / 2, 0);
     const rest = Math.max(0.004, roughness - large);
@@ -163,6 +166,25 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     for (let i = 0; i < 3 * SEA_THINGS; i++) list[i]?.copy(corners[i] ?? at);
     (u.bright as { value: Vector4 }).value.fromArray([0, 1, 2, 3].map((i) => bright[i] ?? 0));
     (u.near4 as { value: Vector4 }).value.set(at.x, at.y, at.z, reach);
+  }
+
+  /** Another light: toward the sun, the colours of the sky that the water mirrors, and what comes back from the sun and out of the water. */
+  shine({
+    sun,
+    heaven,
+    sunlight,
+    deep,
+    through,
+    foam,
+  }: Pick<SeaOptions, 'sun' | 'heaven'> & { sunlight: Color; deep: Color; through: Color; foam: number }): void {
+    const u = this.material.uniforms as Record<string, { value: unknown }>;
+    (u.sun as { value: Vector3 }).value.set(...sun).normalize();
+    for (const [name, { r, g, b }] of Object.entries({ sunlight, deep, through }))
+      (u[name] as { value: Vector3 }).value.set(r, g, b);
+    (u.foam as { value: number }).value = foam;
+    const { value: picture } = u.sky as { value: DataTexture };
+    skyward(picture.image.data as Uint8Array, heaven);
+    picture.needsUpdate = true;
   }
 
   /** How high the water stands at a place of the scene, and how it slopes there toward +x and +z. Large waves only. */
@@ -309,7 +331,13 @@ function rippled(size = 256, many = 110): { picture: DataTexture; steepest: numb
 /** The whole sky in one round picture, straight up in its middle. It holds the roots of the colours: decoding the usual kind of picture took
  * half of the sea's time without a graphics chip. */
 function overhead(heaven: Heaven, size = 64): DataTexture {
-  const pixels = new Uint8Array(size * size * 4).fill(255);
+  const made = picture(skyward(new Uint8Array(size * size * 4).fill(255), heaven, size), size, false);
+  made.minFilter = LinearFilter;
+  made.generateMipmaps = false;
+  return made;
+}
+/** The roots of the colours of the sky, written into its picture. */
+function skyward(pixels: Uint8Array, heaven: Heaven, size = 64): Uint8Array {
   const color = new Color();
   for (let j = 0, k = 0; j < size; j++)
     for (let i = 0; i < size; i++, k += 4) {
@@ -319,10 +347,7 @@ function overhead(heaven: Heaven, size = 64): DataTexture {
       for (const [n, v] of [color.r, color.g, color.b].entries())
         pixels[k + n] = Math.round(255 * Math.sqrt(Math.min(1, Math.max(0, v))));
     }
-  const made = picture(pixels, size, false);
-  made.minFilter = LinearFilter;
-  made.generateMipmaps = false;
-  return made;
+  return pixels;
 }
 
 /** Where the wind is stronger, from the same function that the solver uses, so that the two can't disagree. */
