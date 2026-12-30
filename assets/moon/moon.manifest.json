@@ -1,0 +1,89 @@
+{
+  "id": "moon",
+  "source": {
+    "page": "https://svs.gsfc.nasa.gov/4720",
+    "by": "NASA's Scientific Visualization Studio",
+    "files": {
+      "lroc_color_poles_4k.tif": "918649a7f8ed2f1329b2cd95bb0d25483befdcb60ae1a66db681a637cc21344f",
+      "ldem_4_uint.tif": "e6668bec27fc9b8fbb02d198c7ddfb08eedeeb790167b494f95e6b34201da05e"
+    }
+  },
+  "script": "build_moon.py",
+  "files": {
+    "moon": {
+      "bytes": 50012,
+      "sha256": "7cb308d4087d9a64dd714df75982f94a0ecd9bca69071ee23ac8bab7b336d462"
+    },
+    "relief": {
+      "bytes": 54224,
+      "sha256": "b48cfb1c16c70cb94c321999c8bf2957b6aa83d7318a882f11100e8b09874af9"
+    }
+  },
+  "steepest": 0.36,
+  "mean": 150,
+  "places": [
+    {
+      "name": "Mare Crisium",
+      "east": 59,
+      "north": 17,
+      "ground": "dark",
+      "light": 83
+    },
+    {
+      "name": "Mare Humorum",
+      "east": -39,
+      "north": -24,
+      "ground": "dark",
+      "light": 81
+    },
+    {
+      "name": "Mare Tranquillitatis",
+      "east": 31,
+      "north": 8,
+      "ground": "dark",
+      "light": 67
+    },
+    {
+      "name": "Mare Imbrium",
+      "east": -16,
+      "north": 33,
+      "ground": "dark",
+      "light": 87
+    },
+    {
+      "name": "Oceanus Procellarum",
+      "east": -57,
+      "north": 18,
+      "ground": "dark",
+      "light": 71
+    },
+    {
+      "name": "Mare Moscoviense",
+      "east": 148,
+      "north": 27,
+      "ground": "dark",
+      "light": 101
+    },
+    {
+      "name": "Tycho",
+      "east": -11.4,
+      "north": -43.3,
+      "ground": "light",
+      "light": 183
+    },
+    {
+      "name": "southern highlands",
+      "east": 10,
+      "north": -60,
+      "ground": "light",
+      "light": 172
+    },
+    {
+      "name": "northern highlands",
+      "east": 30,
+      "north": 65,
+      "ground": "light",
+      "light": 159
+    }
+  ]
+}
