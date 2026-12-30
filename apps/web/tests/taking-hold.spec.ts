@@ -61,6 +61,38 @@ test.describe('with the scene standing still', () => {
       expect(before.equals(await scene.screenshot({ style: ONLY_THE_SCENE }))).toBe(false);
     });
 
+  test('whoever looks at the sun and pulls it down keeps looking the same way', async ({ page }) => {
+    await page.goto('/labs/bluesky/real-world/');
+    const scene = page.locator('.scene canvas');
+    await expect(scene).toBeVisible({ timeout: 20_000 });
+    await button(page, 'Look at the sun').click();
+    await expect(button(page, 'Look at the sun')).toHaveAttribute('aria-pressed', 'true');
+    const box = await scene.boundingBox();
+    if (!box) throw new Error('No scene');
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await expect.poll(() => cursor(page)).toBe('grab');
+    await page.mouse.down();
+    await page.mouse.move(x, y + 170, { steps: 6 });
+    await page.mouse.up();
+    const [height] = await settings(page);
+    expect(Number(height)).toBeLessThan(17);
+    // The sun is where it was let go, and no longer in the middle, where the camera would bring it.
+    await page.mouse.move(x + 2, y + 170);
+    await expect.poll(() => cursor(page)).toBe('grab');
+    await page.mouse.move(x, y);
+    await expect.poll(() => cursor(page)).not.toBe('grab');
+    // The slider brings it back to the middle.
+    await page.getByRole('slider', { name: 'Height of the sun' }).fill('40');
+    await expect
+      .poll(async () => {
+        await page.mouse.move(x + 3, y);
+        await page.mouse.move(x, y);
+        return cursor(page);
+      })
+      .toBe('grab');
+  });
+
   for (const turned of [0, 150])
     test(`on a phone the compass can be carried right to both poles${turned ? ', also in a turned view' : ''}`, async ({
       page,

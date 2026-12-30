@@ -104,15 +104,22 @@ export const world =
 
     const [way, tint] = [new Vector3(), new Color()];
     let shown = '';
+    let aimed: number | null = null;
     return {
       draw(s, p, time) {
         sea.flow(kit.calm ? 0 : time);
-        eye.copy(kit.camera.position);
         way.set(...toSun(p.sun));
+        if (aimed !== p.sun) {
+          // Out of the person's eyes, straight at the sun. Right overhead, nobody could say which way is up. While the sun is held, the
+          // camera stands still, and also when it is let go.
+          const [x, y, z] = toSun(Math.min(p.sun, 80 * DEGREE));
+          kit.aim(1, [-x, -y, -z], [0.3 * x, ground + 1.66 + 0.3 * y, 0.3 * z], !held && aimed !== null);
+          aimed = p.sun;
+        }
+        eye.copy(kit.camera.position);
         const wanted = lightNow(s, p);
         kit.shading = shown !== wanted;
         if (shown !== wanted) {
-          const first = shown === '';
           shown = wanted;
           const { heaven, sun, shown: look, straight, around } = seen(s, p.sun, TOWARD);
           repaint(dome, heaven);
@@ -129,7 +136,7 @@ export const world =
           sea.shine({
             sun: way.toArray(),
             heaven,
-            sunlight: new Color(r, g, b).multiplyScalar(0.3 + 3.2 * s.arrives),
+            sunlight: new Color(r, g, b).multiplyScalar(0.25 + 3.4 * s.arrives ** 3),
             deep: share(DEEP),
             through: share(CREST),
             foam: 0,
@@ -145,13 +152,6 @@ export const world =
             .lerp(air.color, 0.3);
           air.intensity = Math.PI * 0.8;
           tint.copy(sun);
-
-          // Out of the person's eyes, straight at the sun. Right overhead, nobody could say which way is up.
-          const [x, y, z] = toSun(Math.min(p.sun, 80 * DEGREE));
-          const from: Point = [0, ground + 1.66, 0];
-          const at: Point = [from[0] + 0.3 * x, from[1] + 0.3 * y, from[2] + 0.3 * z];
-          kit.aim(1, [-x, -y, -z], at, !held && !first);
-          eye.copy(kit.camera.position);
         }
         orb.show(eye, way, tint, (p.air ? 16 : 5) * DEGREE, p.air ? 0.95 : 0.6);
         grip.at.copy(orb.at);

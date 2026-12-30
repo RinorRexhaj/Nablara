@@ -186,7 +186,7 @@ export default lab({
       { mark: 'pane', color: '#e6ddc6', text: 'Pale: light ones' },
     ],
     views: [
-      { name: '3D', from: [1, 0.34, 0.8], fit: [5.5, 3.3] },
+      { name: '3D', from: [1, 0.34, 0.8], fit: [6.2, 3.6] },
       { name: 'Cut open', from: [0, 0, 1], at: [0, 0.25, CUT / UNIT], fit: [2.7, 1.95], flat: true },
     ],
     middle: [0, 0.35, 0],
