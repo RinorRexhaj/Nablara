@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { energyBetween, waterAt } from '@nablara/sim/sea';
 import sailing, { asClock } from '../src/sailing/index.ts';
-import { BOAT, FETCH, UNIT, WAVES } from '../src/sailing/size.ts';
+import { BOAT, FETCH, farOut, MIDDLE, UNIT, WAVES } from '../src/sailing/size.ts';
 import { SIDE } from '../src/sailing/sloop.ts';
 import { change, model, run } from './play.ts';
 
@@ -83,4 +83,17 @@ test('far out it sails on, and the page says where the buoy is', () => {
   run(lab, 60);
   assert.ok(lab.running);
   assert.match(lab.getStatus().words, /^You are far out at sea\. The buoy lies behind you, about \d+00 metres away\.$/);
+});
+
+test('from above, the start and the buoy are both in the picture, and so is the boat far out', () => {
+  const [, high] = sailing.world.views[1]?.fit ?? [0, 0];
+  for (const z of [-MIDDLE, 0, MIDDLE]) assert.equal(Math.abs(farOut(0, z)[2]), 0);
+  assert.ok(MIDDLE < 0.8 * high);
+  for (const [x, z] of [
+    [9, -14],
+    [-20, 6],
+  ] as const) {
+    const [a, , b] = farOut(x, z);
+    assert.ok(Math.abs(x - a) < 1.5 && Math.abs(z - b) < 0.5 * high);
+  }
 });

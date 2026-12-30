@@ -6,21 +6,16 @@ import { Color, Vector3 } from 'three';
 import { clearSky, sunlightFrom } from '../air.ts';
 import { Mark } from './buoy.ts';
 import { asClock, BUOY, PACE } from './index.ts';
-import { BOAT, ROUGH, UNIT, WAVES } from './size.ts';
+import { BOAT, farOut, MIDDLE, ROUGH, UNIT, WAVES } from './size.ts';
 import { sloop } from './sloop.ts';
 import { Wake } from './wake.ts';
 
-/** The buoy lies toward −z, and so does the wind. The start and the buoy are as far from the middle. */
-const MIDDLE = 110 / UNIT;
 /** Late in the afternoon the sun is 15° high, so one sees it over the water. */
 const SUN: Point = [-4.2, 1.16, -1.1];
 const DEGREE = Math.PI / 180;
 /** Lines in the air round the boat, each of so many pieces, and how large that piece of air is. */
 const [LINES, PIECES] = [30, 8];
 const AIR = { wide: 3.4, long: 4.4, high: 0.62 };
-
-/** How far a place lies outside a stretch from −half to half. */
-const beyond = (v: number, half: number) => Math.sign(v) * Math.max(0, Math.abs(v) - half);
 
 const world: SceneMaker<SailParams, SailState> = (kit) => {
   const haze = kit.color('ground');
@@ -113,7 +108,7 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
       }
       here.set(x * near, 0, z * near);
       // Far out, the view goes along so far that the boat stays in it.
-      if (near === 0) here.set(beyond(x, 1.35), 0, beyond(z, 1.1));
+      if (near === 0) here.set(...farOut(x, z));
       kit.follow(here.x, 0, here.z);
       orb.show(kit.camera.position, toOrb, face, 14 * DEGREE, 0.9);
 
