@@ -127,6 +127,8 @@ export class Wake extends Mesh<BufferGeometry, MeshBasicMaterial> {
       const [bx, bz] = place(Math.min(PLACES, i + 1));
       const step = Math.hypot(ax - bx, az - bz);
       if (step > 1e-6) [dx, dz] = [(ax - bx) / step, (az - bz) / step];
+      // One height for the whole row. It takes a sum over all waves, and nobody sees the difference.
+      const level = up(px, pz) + 0.0035;
       const behind = come - gone;
       const old = i > way.length ? 1 : Math.min(1, behind / (PLACES * APART * 0.96));
       for (const [band, side] of BANDS.entries())
@@ -137,7 +139,7 @@ export class Wake extends Mesh<BufferGeometry, MeshBasicMaterial> {
           const wide = side ? 0.014 + 0.05 * old : 0.036 + 0.06 * old;
           const off = side * (behind + long) * SPREAD * 0.92 + across * wide;
           const [qx, qz] = [px - dz * off, pz + dx * off];
-          at.setXYZ(n, qx, up(qx, qz) + 0.0035, qz);
+          at.setXYZ(n, qx, level, qz);
           uv.setXY(n, 0.5 + across * (side ? 0.12 : 0.22) + side * 0.3, gone * (side ? 5 : 3));
           const begins = side ? Math.min(1, behind / 0.05) : Math.min(1, Math.max(0, (behind - 0.8 * long) / 0.05));
           const fades = side ? 0.75 * (1 - old) ** 2 : (1 - old) ** 1.2;
