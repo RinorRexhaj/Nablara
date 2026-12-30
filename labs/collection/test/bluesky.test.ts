@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { LabModel } from '@nablara/lab/model';
-import { repaint, sky } from '@nablara/scene/pieces';
+import { Orb, repaint, sky } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import { SkySolver, type SkyState } from '@nablara/sim/sky';
-import { type BufferAttribute, Color, type DataTexture } from 'three';
+import { type BufferAttribute, Color, type DataTexture, type Material, type Mesh } from 'three';
 import { sandAt } from '../src/bluesky/beach.ts';
 import world from '../src/bluesky/index.ts';
 import { lightNow, seen } from '../src/bluesky/light.ts';
+import { BREAKS, EDGE, EVERY, REACH, runUp, swellAt } from '../src/bluesky/shore.ts';
 import { EYES, PALM, ROUGH, TOWARD, WAVES } from '../src/bluesky/size.ts';
 
 const DEGREE = Math.PI / 180;
@@ -154,4 +155,60 @@ test('the beach is dry in the middle, ends under water on every side, and the ca
     views.map(({ name }) => name),
     ['On the beach', 'Look at the sun'],
   );
+});
+
+test('waves get slower and higher toward the shore, break where the water is too shallow for them, and end at its edge', () => {
+  for (const { at, up } of EDGE.filter((_, i) => i % 12 === 0)) {
+    const out = (far: number) => swellAt(at[0] - far * up[0], at[1] - far * up[1]);
+    let [before, broken] = [out(0.1), false];
+    for (let far = 0.2; far < 3.5; far += 0.1) {
+      const here = out(far);
+      const depth = -sandAt(at[0] - far * up[0], at[1] - far * up[1]);
+      assert.ok(here.high <= BREAKS * depth + 1e-9, `${here.high} m high in ${depth} m`);
+      broken ||= here.breaks > 0.9 && far < 1;
+      before = here;
+    }
+    assert.ok(broken && before.breaks < 0.5, 'breaks near the shore, and not far out');
+    // On the side that the swell comes from, a crest is out there first.
+    if (up[1] > 0.5) assert.ok(out(3).early > out(1).early && out(1).early > out(0.2).early);
+  }
+  // Nobody sees where the map ends.
+  for (let q = -1; q <= 1; q += 0.1)
+    for (const [x, z] of [
+      [q, 1],
+      [q, -1],
+      [1, q],
+      [-1, q],
+    ] as const)
+      assert.equal(swellAt(x * REACH[0], z * REACH[1]).high, 0);
+});
+
+test('every wave runs up the beach and back before the next one, without a jump, and never as far as the palm', () => {
+  let farthest = 0;
+  for (let i = 0; i < EDGE.length; i += 5) {
+    const { at, up } = EDGE[i] as (typeof EDGE)[number];
+    for (let time = 0, last = runUp(i, 0); time < 6 * EVERY; time += 0.02) {
+      const far = runUp(i, time);
+      // Just after a wave has come, the water is fastest.
+      assert.ok(far >= 0 && Math.abs(far - last) < 0.16, `${far - last} m in 0.02 s`);
+      farthest = Math.max(farthest, far);
+      last = far;
+      assert.ok(Math.hypot(at[0] + far * up[0] - PALM[0], at[1] + far * up[1] - PALM[1]) > 0.4);
+    }
+  }
+  assert.ok(farthest > 0.7 && farthest < 1.8, `${farthest} m`);
+});
+
+test('the sun and its glow are drawn before all solid things, so whatever stands before them hides them', () => {
+  const parts = new Orb().children as Mesh[];
+  assert.equal(parts.length, 2);
+  for (const { material, renderOrder } of parts) {
+    assert.equal((material as Material).transparent, false);
+    assert.ok(renderOrder < -5 && renderOrder > -9.4);
+  }
+});
+
+test('at first, the sun stands in the open sky, over the water and under the words', () => {
+  const { sun = 0 } = world.world.start;
+  assert.ok(sun > 8 * DEGREE && sun < 16 * DEGREE);
 });

@@ -87,7 +87,7 @@ export default lab({
     place: 'The sky above you',
     day: true,
     solver: () => new SkySolver(),
-    start: { sun: 25 * DEGREE, round: TOWARD, air: 1 },
+    start: { sun: 12 * DEGREE, round: TOWARD, air: 1 },
     controls: [
       {
         kind: 'slider',
@@ -181,11 +181,11 @@ export default lab({
     nearest: 2.4,
     farthest: 14,
     unseen:
-      'A small beach with a coconut palm, and open sea all round it. With a high sun the sky is blue, and so is the sea. With the sun at the horizon the sky is orange there and still blue overhead, the sun is red, and the sea mirrors it all. Without air the sky is black.',
+      'A small beach with a coconut palm, and open sea all round it. Low waves break on the shore, and their foam runs up the sand and back. With a high sun the sky is blue, and so is the sea. With the sun at the horizon the sky is orange there and still blue overhead, the sun is red, and the sea mirrors it all. Without air the sky is black.',
     simplified: [
       'Light can be thrown aside many times here. The first time is worked out on a round Earth, and all others as if the air lay in flat layers.',
       'There are no clouds and no dust. The ozone high up is counted. It takes orange light away and keeps the sky blue overhead at sunset. With four times the air, there is four times as much of it.',
-      'The sun has its true size. Its glow, the waves and the beach are only drawn, but all of them take their light from the sky and the sun that are worked out here.',
+      'The sun has its true size. Its glow, the beach and the waves that break on it are only drawn, but all of them take their light from the sky and the sun that are worked out here.',
       'Without air the sea would boil and freeze. Here it stays, so that you see what it mirrors.',
       'Never look straight at the real sun. It harms your eyes.',
     ],

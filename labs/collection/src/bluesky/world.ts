@@ -5,12 +5,16 @@ import type { SkyParams, SkyState } from '@nablara/sim/sky';
 import { Color, DirectionalLight, HemisphereLight, type Mesh, Vector3 } from 'three';
 import { beach, sandAt } from './beach.ts';
 import { lightNow, seen } from './light.ts';
+import { shoreMap, Wash } from './shore.ts';
 import { PALM, ROUGH, TOWARD, WAVES } from './size.ts';
 
 const DEGREE = Math.PI / 180;
 /** Of the light that falls into deep water, so much comes back out. */
 const DEEP: Point = [0.003, 0.012, 0.024];
 const CREST: Point = [0.006, 0.035, 0.036];
+/** What comes back from white foam, and from sand under shallow water. */
+const FOAM: Point = [0.62, 0.64, 0.65];
+const SHALLOW: Point = [0.16, 0.2, 0.15];
 /** So high above the sand are the eyes that look at the sun, m. */
 const STANDING = 1.66;
 /** Higher than this, a small step takes the sun half round the sky. So it keeps its direction when somebody drags it there. */
@@ -43,8 +47,10 @@ export const world =
         heaven: () => black,
         haze: black,
         clear: 1e6,
+        shore: shoreMap(),
       }),
     );
+    const wash = kit.add(new Wash());
     kit.add(beach());
 
     const ground = sandAt(0, 0);
@@ -99,6 +105,7 @@ export const world =
     return {
       draw(s, p, time) {
         sea.flow(kit.calm ? 0 : time);
+        wash.flow(kit.calm ? 0 : time);
         last = p.round ?? TOWARD;
         way.set(...toSun(p.sun, last));
         if (aimed !== `${p.sun} ${last}`) {
@@ -132,7 +139,10 @@ export const world =
             deep: share(DEEP),
             through: share(CREST),
             foam: 0,
+            froth: share(FOAM),
+            ground: share(SHALLOW),
           });
+          wash.shine(heaven(0.5, -Math.PI / 2));
           // What a white thing gets that faces the sun, and one that looks up at the sky.
           const full = look([1.3 * r, 1.3 * g, 1.3 * b]);
           lamp.color.copy(full);
