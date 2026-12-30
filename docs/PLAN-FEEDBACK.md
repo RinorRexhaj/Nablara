@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 3 are built and merged into `main`. A second round for
-`bluesky`, with waves on the shore, is on a branch and waits for the owner's look. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 3 are built and merged into `main`, also the second round for
+`bluesky`, with waves on the shore. Group 4 is built on a branch and waits for the owner's look. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -55,7 +55,7 @@ These faults aren't in the notes, or the notes had them differently.
 - **`engine`:** on a phone, the words over the cylinders lie behind the numbers.
 - **"The idea":** in `doubleslit` there is no lamp at all; the waves start from nowhere. Its screen is black from behind. In `ship` one of the two arrows is hidden behind the block from one side. In `billiards`,
   `ship` and `gps` the closest zoom misses the thing that matters.
-- **The shared Moon** (`moon-face.ts`) is used by `phases` only. The brief said that the eclipse lab uses it too.
+- **The old Moon** (`moon-face.ts`) was used by `phases` only. The brief said that the eclipse lab uses it too. The real Moon has replaced it.
 
 ## Part A: archive 22 labs
 
@@ -132,9 +132,9 @@ written under them. A sailing boat [against the horizon](https://unsplash.com/ph
 
 **Labs:** `bluesky` and `phases` (both), `tides` (Moon), `seasons` (Sun). Trials: the Sun in `bluesky`, the Moon in `phases`.
 
-- **The Moon** is a ball with real seas and craters. Our script paints a colour picture and a relief picture from NASA's maps, about 80 KB together (**proposed**). A pale version is for "The idea".
+- **The Moon** is a ball with real seas and craters. Our script paints a colour picture and a relief picture from NASA's maps, 104 KB together (**measured**). A pale version is for "The idea".
 - **The Sun** is a disc that is slightly darker at its edge, with a soft glow. Near the horizon it takes its colour from the solver. No picture is needed.
-- **Size:** both are half a degree wide in the real sky. That is about 10 dots on the screen, so nobody would see the Moon's shape. In `phases` it therefore stays about ten times too large, and the page says so, as today. In `bluesky` the Sun gets its true size, and the glow makes it easy to find.
+- **Size:** both are half a degree wide in the real sky. That is about 10 dots on the screen, so nobody would see the Moon's shape. So it is drawn 12 times as wide in `phases` and 8 times in `tides`, and both pages say so. In `bluesky` the Sun gets its true size, and the glow makes it easy to find.
 - **It is done when** the seas of the Moon lie where they do in NASA's picture, and the lit side points to the Sun at every age.
 
 ### 3. The deep sky
@@ -217,7 +217,7 @@ At the closest zoom with a chip it is level with the roller coaster, within what
 
 **Budget:** 311 KB → 440 KB; 10 → 35 calls; 4,564 → 75,000 triangles; 12 MB of pictures.
 
-**Built on 2026-12-30** on a branch, and waiting for the owner's look. All five rows hold. Where the plan was wrong or open:
+**Built on 2026-12-30**, and merged into `main`. All five rows hold. Where the plan was wrong or open:
 
 - **The old drawing was out of step with its solver.** The solver only knew how steep its wave is, and the water was drawn a quarter of a wave away from that. Now the solver
   says how high the water is too. Its numbers for the ship are the same as before, step for step.
@@ -244,7 +244,7 @@ in every wave.
 
 **Budget:** 317 KB → 400 KB; 8 → 25 calls; 10,786 → 45,000 triangles; 12 MB of pictures.
 
-**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. Where the plan was wrong or open:
+**Built on 2026-12-30**, and merged into `main`. All six rows hold. Where the plan was wrong or open:
 
 - The plan said that the sea would "boil away" without air. Water without air boils and freezes, so the page says that.
 - The lab opens with the Sun at 12°, not at 55°. Higher up it is outside the picture or near the words, and nobody would find that it can be taken.
@@ -299,6 +299,14 @@ Part 2, "In the real world":
 
 **Budget, part 2:** 315 KB → 500 KB; 7 → 35 calls; 7,376 → 60,000 triangles; 20 MB of pictures. **Part 1:** 334 KB → 420 KB.
 
+**Built on 2026-12-30** on a branch, and waiting for the owner's look. All rows hold. Where the plan was wrong or open:
+
+- **Part 1 can't stay under 420 KB.** Both parts of a lab load together, so the first one always carries the files of the second too. The limit of 600 KB for a page holds.
+- **"From above" makes no sense where one stands on a beach.** The views are "On the beach" and "Moon", as in `bluesky`. The second one follows the Moon across the sky.
+- The night is drawn far brighter than it is, or one would see nothing. The page says so.
+
+**Measured,** at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop. Part 1: 485 KB, 14 calls, 23,714 triangles, 22 MB of pictures. Part 2: 477 KB, 12 calls, at most 58,342 triangles, 19 MB. The times are under `tides`.
+
 ### `tides`
 
 | | Fault | What we do | It is done when |
@@ -311,6 +319,34 @@ Part 2, "In the real world":
 | 6 | Height numbers show through the cliff | They hide when they are behind it | Looked at from eight sides |
 
 **Budget:** 319 KB → 530 KB; 13 → 40 calls; 6,756 → 70,000 triangles; 20 MB of pictures. **Part 1:** 333 KB → 420 KB, for the Moon.
+
+**Built on 2026-12-30** on a branch, and waiting for the owner's look. All six rows hold. Where the plan was wrong or open:
+
+- **The waves of `bluesky` don't break here.** They follow a map of how deep the water is, and here the depth changes by metres every second. So a line of foam rides up and down the cliffs, the rocks and the outer coast with the tide, and laps to and fro a little.
+- **The bay is part of the shared sea,** as a setting (`bay`). There is no ninth shader, and without the setting the shader of the other seas is the same, letter for letter (**measured**).
+- **The bay lies behind a narrow land,** with the open sea on its far side. So the Moon stands over the open sea at every length of the bay.
+- The end of the bay is shallow, only six metres deep, so the boat lies on the mud at the lowest water. For the solver it is 75 metres deep everywhere, and the page says so.
+- The Moon stands low, 5° high. Higher up, the numbers cover it on a phone.
+- When the Sun is switched on again, the Moon gets its right shape within a second or so, and doesn't jump.
+
+**The largest tides:** at about 300 km the water rises 11.7 metres at the end, on day 31. A test keeps the land above every tide, at every length of the bay. The camera stays above the land, and behind the bay it stands higher, so that one looks down into it.
+
+**Measured:** part 1 has 433 KB, 31 calls, 23,020 triangles and 17 MB of pictures. Part 2 has 450 KB, 19 calls, at most 58,480 triangles and 15 MB.
+
+Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop (**measured**, medians; each page in a browser of its own, because a page that comes second in the same browser is up to half slower):
+
+| | `phases` before | `phases` now | `tides` before | `tides` now | Roller coaster |
+| --- | --- | --- | --- | --- | --- |
+| Part 2 without a graphics chip, opening view | 13 ms | 49 ms | 16 ms | 50 ms | 95 ms |
+| Without one, closest zoom | 12 ms | 48 ms | 14 ms | 62 ms | 87 ms |
+| With an Intel graphics chip, opening view | 2.7 ms | 3.1 ms | 2.4 ms | 3.2 ms | 4.1 ms |
+| With one, closest zoom | 2.1 ms | 3.3 ms | 2.0 ms | 3.2 ms | 3.6 ms |
+| Part 1 without a chip, opening view | 15 ms | 15 ms | 18 ms | 17 ms | |
+| Part 1 with one, opening view | 2.2 ms | 1.4 ms | 3.2 ms | 1.7 ms | |
+
+`sailing`, `ship` and `bluesky` show the same pictures as before, dot for dot, with motion turned off (**measured**).
+
+**Not measured:** a real Chromebook and a real phone.
 
 ### `blackhole`
 

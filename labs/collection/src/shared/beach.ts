@@ -23,8 +23,7 @@ export function sandAt(x: number, z: number): number {
 }
 
 /** The piece of beach. It goes on under the water, so nobody sees an end of it. */
-export function beach(): Mesh<BufferGeometry, MeshLambertMaterial> {
-  const [rings, around] = [56, 150];
+export function beach(rings = 56, around = 150): Mesh<BufferGeometry, MeshLambertMaterial> {
   const at: number[] = [];
   const uv: number[] = [];
   const paint: number[] = [];

@@ -1,11 +1,17 @@
 import { earth } from '@nablara/lab/earth';
 import type { SceneMaker } from '@nablara/lab/kit';
+import { faceEarth, Moon } from '@nablara/scene/moon';
 import { type BulgeParams, type BulgeState, leftOver, MOON_FAR, moonPull } from '@nablara/sim/tides';
-import { ConeGeometry, Mesh, MeshLambertMaterial, SphereGeometry } from 'three';
+import { Color, ConeGeometry, Mesh, MeshLambertMaterial, SphereGeometry, Vector3 } from 'three';
 
 const [EARTH, SEA, MOON] = [0.72, 1, 0.2];
 const ARROWS = 12;
 const RADIUS = 6.371e6;
+const UP = new Vector3(0, 1, 0);
+/** The lamp of the drawing stands beside the viewer, up and to the left. The Sun has no part here, so the Moon has no dark side. */
+const LAMP = new Vector3(-0.35, 0.55, 1).normalize();
+const lamp = new Vector3();
+const toEarth = new Vector3();
 
 const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
   kit.bench(-1.25, 3.2, 2, 0.4);
@@ -16,7 +22,7 @@ const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
     new MeshLambertMaterial({ color: kit.color('field'), transparent: true, opacity: 0.36, depthWrite: false }),
   );
   kit.add(sea);
-  const moon = kit.ball(MOON, 'soft');
+  const moon = kit.add(new Moon(MOON, { look: 'drawn', night: new Color(0x2c3642), detail: 48 }));
   const island = new Mesh(
     new ConeGeometry(0.1, 0.3, 14).rotateZ(-Math.PI / 2),
     new MeshLambertMaterial({ color: kit.color('plus') }),
@@ -31,6 +37,10 @@ const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
       const away = 1.35 + 1.25 * p.far;
       const [cx, cz] = [Math.cos(s.moon), -Math.sin(s.moon)];
       moon.position.set(away * cx, 0, away * cz);
+      // The same side always faces Earth.
+      faceEarth(toEarth.set(-cx, 0, -cz), UP, moon.quaternion);
+      kit.camera.updateMatrixWorld();
+      moon.shine(lamp.copy(LAMP).transformDirection(kit.camera.matrixWorld), kit.camera);
       name.set(away * cx, 0, away * cz + MOON + 0.16);
       const high = 0.11 / p.far ** 3;
       sea.rotation.y = s.moon;

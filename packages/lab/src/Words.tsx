@@ -86,6 +86,8 @@ function Mark({ mark, color }: { mark: KeyItem['mark']; color: string }) {
       return <path d="M0 8q7-8 15-2t15-2" stroke={color} strokeWidth="3.5" fill="none" />;
     case 'dot':
       return <circle cx="15" cy="6" r="5" fill={color} />;
+    case 'cone':
+      return <path d="M9 0.5h12L15 12z" fill={color} />;
     case 'sun':
       return (
         <>

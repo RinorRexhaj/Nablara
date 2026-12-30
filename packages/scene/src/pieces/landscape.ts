@@ -296,12 +296,13 @@ export function clouds(
   return all;
 }
 
-/** Pines with snow on their branches. Each place is x, z and how tall. */
+/** Pines with snow on their branches, or with other light tips. Each place is x, z and how tall. */
 export function pines(
   places: readonly (readonly [x: number, z: number, tall: number])[],
   height: (x: number, z: number) => number,
+  tips = '#f4f8fb',
 ): InstancedMesh {
-  const [needles, snow, bark] = ['#3d5c4b', '#f4f8fb', '#6b5341'].map((hex) => new Color(hex)) as [Color, Color, Color];
+  const [needles, snow, bark] = ['#3d5c4b', tips, '#6b5341'].map((hex) => new Color(hex)) as [Color, Color, Color];
   const parts = [
     [0.27, 0.42, 0.3],
     [0.21, 0.38, 0.52],

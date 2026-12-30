@@ -3,9 +3,9 @@ import { Orb, type Point, repaint, sky, stars } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import type { SkyParams, SkyState } from '@nablara/sim/sky';
 import { Color, DirectionalLight, HemisphereLight, type Mesh, Vector3 } from 'three';
-import { beach, sandAt } from './beach.ts';
+import { beach, sandAt } from '../shared/beach.ts';
+import { shoreMap, Wash } from '../shared/shore.ts';
 import { lightNow, seen } from './light.ts';
-import { shoreMap, Wash } from './shore.ts';
 import { PALM, ROUGH, TOWARD, WAVES } from './size.ts';
 
 const DEGREE = Math.PI / 180;

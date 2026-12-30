@@ -58,6 +58,8 @@ export const BY_HAND = -1;
 /** Degrees from top to bottom, on a stage wide enough for the view. */
 const FIELD_OF_VIEW = 34;
 const DISTANCE_FOR_FLAT = 10;
+/** How far above hilly ground the camera stays at least, in scene units. */
+const OVER = 0.22;
 
 /** Where the camera was when it set off, so that it can come back. */
 interface Departure {
@@ -92,6 +94,8 @@ export class Viewpoint {
   /** What the camera rides on, if it does: where that is, and how it is turned. */
   private readonly mount = new Matrix4();
   private riding = false;
+  /** For a hilly place: how high the ground is there. The camera stays above it, as far from what it looks at as before. */
+  ground: ((x: number, z: number) => number) | null = null;
   private aspect = 1;
   private height = 1;
   /** Where the thing is that the camera goes along with. It stays at zero for a scene that stands still. */
@@ -122,6 +126,7 @@ export class Viewpoint {
     this.orbit.addEventListener('start', () => this.takeOver());
     this.orbit.addEventListener('change', () => {
       this.stepOut();
+      this.stepUp();
       changed();
     });
     this.orbit.addEventListener('end', settled);
@@ -139,6 +144,25 @@ export class Viewpoint {
     const way = position.clone().sub(this.orbit.target);
     const [now, least] = [way.length(), outside(ball, this.orbit.target, way.normalize())];
     if (this.camera === this.deep && now < least) position.copy(this.orbit.target).addScaledVector(way, least);
+  }
+
+  /** Out of a hill. */
+  private stepUp(): void {
+    const { deep, ground, orbit } = this;
+    if (!ground || this.camera !== deep || this.departure || this.riding) return;
+    const way = deep.position.clone().sub(orbit.target);
+    const far = way.length();
+    // Higher up it stands closer to the middle, where the ground can be higher still.
+    for (let i = 0; i < 3; i++) {
+      const least = ground(orbit.target.x + way.x, orbit.target.z + way.z) + OVER - orbit.target.y;
+      const flat = Math.hypot(way.x, way.z);
+      if (way.y >= least || flat === 0) break;
+      const y = Math.min(least, 0.9 * far);
+      const share = Math.sqrt(far * far - y * y) / flat;
+      way.set(way.x * share, y, way.z * share);
+    }
+    deep.position.copy(orbit.target).add(way);
+    deep.lookAt(orbit.target);
   }
 
   get camera(): PerspectiveCamera | OrthographicCamera {
@@ -204,6 +228,7 @@ export class Viewpoint {
   /** Draws with the camera where it is seen from outside. Turning by hand only knows its place on what it rides on. */
   shoot(draw: (camera: PerspectiveCamera | OrthographicCamera) => void): void {
     const { camera } = this;
+    this.stepUp();
     if (!this.riding) {
       draw(camera);
       return;

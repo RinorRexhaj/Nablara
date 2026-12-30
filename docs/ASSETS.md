@@ -162,6 +162,21 @@ night, and `below` for what the space station flies over.
 - **In `below`, up to 0.3 is water and from 0.4 is land.** The sun on its slopes is the one of the lab. A test compares the numbers.
 - **If a picture gets lost,** Earth is drawn from its outlines, as before.
 
+## The Moon's pictures
+
+[`assets/moon`](../assets/moon/) holds two pictures for the real Moon, 104 KB in all (**measured**): `moon` for the colours, and `relief` for how steep the ground is, toward the east in its
+upper half and toward the north in its lower half.
+
+| Source | Licence | Used for |
+| --- | --- | --- |
+| [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720) by NASA's Scientific Visualization Studio. Colours from the camera of the Lunar Reconnaissance Orbiter (Arizona State University), heights from its laser | Free to use, NASA asks to be named | Colours and heights |
+
+- **Every page with the real Moon names NASA,** under "What's simplified here?" (`MOON_IS` in [`pictures.ts`](../packages/scene/src/moon/pictures.ts)).
+- **[`build_moon.py`](../assets/moon/build_moon.py) makes both.** The originals aren't in the repository. The manifest says where they come from, and what their checksums are.
+- **The script looks at what it has made:** nine places must be as dark or as bright as they are on the Moon, and a crater must be lit from the right side. So a map that is mirrored or upside down stops it.
+- **The far side is blurred.** Nobody on Earth sees it, and that saves bytes.
+- **Use it as `Moon`** from `@nablara/scene/moon`: `real`, `sky` for a lit sky, or `drawn` for "The idea". `faceEarth` turns it. It needs no lamp: `shine` tells it where the Sun is.
+
 ## The space station
 
 [`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame

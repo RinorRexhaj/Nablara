@@ -682,7 +682,20 @@ export interface SeaLooks {
    * of it breaks, and how far out the place lies, in metres. `around` is how far the picture reaches from the middle, in scene units.
    */
   shore?: { map: Texture; around: readonly [number, number] };
+  /** A bay whose water stands higher or lower than the sea outside: so much, in scene units, in a row from its mouth to its end. */
+  tide?: Texture;
 }
+
+/** How much higher than the sea outside the water of a bay stands, between its mouth and its end. The numbers lie in a row. */
+const FILLED = `
+      uniform sampler2D tide;
+      uniform vec4 bay;
+      float filled(float x) {
+        int last = textureSize(tide, 0).x - 1;
+        float along = clamp((x - bay.x) / (bay.y - bay.x), 0.0, 1.0) * float(last);
+        int left = min(int(along), last - 1);
+        return mix(texelFetch(tide, ivec2(left, 0), 0).r, texelFetch(tide, ivec2(left + 1, 0), 0).r, along - float(left));
+      }`;
 
 /**
  * The open sea, as far as the horizon. Its corners lie on the screen, in even rows from the lower edge up to the horizon, and are put on
@@ -692,7 +705,7 @@ export interface SeaLooks {
  * `swell` adds its lines only where a scene asks for them, so the other scenes don't pay for it.
  */
 export function seaMaterial(looks: SeaLooks): ShaderMaterial {
-  const { swell, slim = 0.27, shore } = looks;
+  const { swell, slim = 0.27, shore, tide } = looks;
   return new ShaderMaterial({
     toneMapped: false,
     uniforms: {
@@ -729,6 +742,11 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       hazeFar: { value: 60 },
       foam: { value: 1 },
       ...(swell && { swell: { value: new Vector4() } }),
+      ...(tide && {
+        tide: { value: tide },
+        /** Where the bay begins and ends, which way it is cut open, and how far back it goes: x, x, z, z. */
+        bay: { value: new Vector4(0, 1, 0, 0) },
+      }),
       ...(shore && {
         shore: { value: shore.map },
         shoreAround: { value: new Vector2(...shore.around) },
@@ -747,7 +765,7 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       varying vec3 place;
       varying vec2 still;
       varying vec4 shape; // slope x and z, how much of it is lost, how close the crest is to breaking
-      varying float gust, high, misty, instead;${swell ? '\n      uniform vec4 swell;' : ''}${
+      varying float gust, high, misty, instead;${swell ? '\n      uniform vec4 swell;' : ''}${tide ? FILLED : ''}${
         shore
           ? `
       uniform sampler2D shore;
@@ -766,8 +784,21 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       void main() {
         vec3 from = near[0] + near[1] * position.x + near[2] * position.y;
         vec3 way = far[0] + far[1] * position.x + far[2] * position.y - from;
-        float away = (level - from.y) / min(way.y, -1e-9);
-        vec3 at = from + way * away;
+        float away = (level - from.y) / min(way.y, -1e-9);${
+          tide
+            ? `
+        // In front of the cut there is no water. Corners from there slide along their line of sight to its edge.
+        float stop = (bay.z - from.z) / (abs(way.z) < 1e-6 ? 1e-6 : way.z);
+        if (way.z < 0.0) away = max(away, stop);
+        else if (from.z < bay.z) away = min(away, stop);`
+            : ''
+        }
+        vec3 at = from + way * away;${
+          tide
+            ? `
+        at = vec3(at.x, level, min(at.z, bay.z));`
+            : ''
+        }
         still = at.xz;
         bool deepView = dot(flatView, flatView) < 0.5;
         float dist = length(way) * away;
@@ -812,10 +843,17 @@ ${
         shape.xy += carried * clamp(vec2(breaker(at.xz + vec2(aside, 0.0), there), breaker(at.xz + vec2(0.0, aside), there)) - swellHigh, -aside, aside) / aside;
         surf = vec3(shoreTime + here.g, here.b * smoothstep(0.0, 0.05, here.r), here.a);`
     : ''
+}${
+  tide
+    ? `
+        if (at.z > bay.w) {
+          move.y += filled(at.x);
+        }`
+    : ''
 }
         // What the corners are too far apart to carry, the picture with the widest ripples carries instead.
         instead = sqrt(share.x * share.x + shape.z / square);
-        vec3 moved = at + move;
+        vec3 moved = at + move;${tide ? '\n        moved.z = min(moved.z, bay.z);' : ''}
         place = moved;
         // A gust as wide as a few corners can't be drawn as a patch any more.
         gust = (textureLod(gusts, (at.xz + gustsAt) / gustsAgain, 0.0).r * 2.0 - 1.0) * (1.0 - smoothstep(0.02, 0.09, max(side, deepApart) / gustsAgain));
@@ -838,6 +876,11 @@ ${
       varying vec2 still;
       varying vec4 shape;
       varying float gust, high, misty, instead;${
+        tide
+          ? `${FILLED}
+      uniform float level;`
+          : ''
+      }${
         shore
           ? `
       varying vec3 surf;
@@ -880,7 +923,13 @@ ${
         rough += strong * strong * max(0.0, dot4.z * 2.0 * steepest * steepest - dot(lean, lean));
         bumps += strong * (dot4.w - 0.5);
       }
-      void main() {
+      void main() {${
+        tide
+          ? `
+        // Along the cut the corners can lie far apart. What is between two of them stands no higher or lower than the water.
+        if (place.z > bay.z - 0.05 && abs(place.y - level - filled(place.x)) > 0.04) discard;`
+          : ''
+      }
         vec3 eye = dot(flatView, flatView) > 0.5 ? flatView : normalize(cameraPosition - place);
         slope = shape.xy;
         // A gust makes small ripples steeper first.

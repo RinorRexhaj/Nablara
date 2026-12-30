@@ -1,21 +1,25 @@
 import { earth } from '@nablara/lab/earth';
 import type { SceneMaker } from '@nablara/lab/kit';
+import { faceEarth, Moon } from '@nablara/scene/moon';
 import type { PhaseParams, PhaseState } from '@nablara/sim/moon';
 import {
   CircleGeometry,
   Color,
   CylinderGeometry,
   Group,
-  type Material,
   Mesh,
   MeshBasicMaterial,
+  type PerspectiveCamera,
+  Quaternion,
   SphereGeometry,
   Vector3,
 } from 'three';
-import { MoonFace } from '../shared/moon-face.ts';
 import { BOARD, boardAt, daysAt, EARTH, MOON, moonAt, NAME, ROUND, SHADOW, WAY } from './layout.ts';
 
 const FULL = Math.PI;
+const UP = new Vector3(0, 1, 0);
+/** Sunlight comes from the left. */
+const SUN = new Vector3(-1, 0, 0);
 /** About half the width of a name, px. */
 const HALF = 32;
 
@@ -29,20 +33,15 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
   }
   rays.show();
   earth(kit, { sun: null }).scale.setScalar(EARTH);
-  const night = (radius: number) => {
-    // The half that faces right, away from the Sun.
-    const shape = new SphereGeometry(radius, 48, 28, 0, Math.PI).rotateY(Math.PI / 2);
-    return kit.add(
-      new Mesh(
-        shape,
-        new MeshBasicMaterial({ color: kit.color('ink'), transparent: true, opacity: 0.6, depthWrite: false }),
-      ),
-    );
-  };
-  night(EARTH * 1.015);
-  const moon = kit.ball(MOON, new Color('#f6f7f2'), { detail: 40 });
-  const dark = night(MOON * 1.01);
-  dark.material.opacity = 0.9;
+  // Earth's night: the half that faces right, away from the Sun.
+  kit.add(
+    new Mesh(
+      new SphereGeometry(EARTH * 1.015, 48, 28, 0, Math.PI).rotateY(Math.PI / 2),
+      new MeshBasicMaterial({ color: kit.color('ink'), transparent: true, opacity: 0.6, depthWrite: false }),
+    ),
+  );
+  const night = new Color(0x2c3642);
+  const moon = kit.add(new Moon(MOON, { look: 'drawn', night, detail: 48 }));
   // The Moon's way: thin on the side of the Sun, and thick over the night side of Earth.
   kit.lines(
     ROUND.slice(1).flatMap((to, i) => ((ROUND[i] ?? to)[0] + to[0] < 0 ? [ROUND[i] ?? to, to] : [])),
@@ -73,16 +72,16 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
   // The view from Earth, on a dark board. It always faces you and stands to the right of the rest, from wherever you look. So
   // neither the Moon nor the shadow ever comes near it.
   const board = kit.add(new Group());
-  const face = new MoonFace(kit, 0.62);
-  face.position.z = 0.02;
-  board.add(new Mesh(new CircleGeometry(BOARD.size, 64), new MeshBasicMaterial({ color: kit.color('ink') })), face);
-  board.traverse((part) => {
-    // Nothing is drawn over it, not even the lines of the floor.
-    const { material } = part as { material?: Material };
-    if (!material) return;
-    Object.assign(material, { depthTest: false, transparent: true });
-    part.renderOrder = 5 + part.position.z;
-  });
+  const plate = new Mesh(new CircleGeometry(BOARD.size, 64), new MeshBasicMaterial({ color: kit.color('ink') }));
+  const face = new Moon(0.62, { look: 'drawn', night });
+  // Nothing is drawn over it, not even the lines of the floor.
+  for (const [i, part] of [plate, face].entries()) {
+    Object.assign(part.material, { depthTest: false, transparent: true });
+    part.renderOrder = 5 + i;
+  }
+  board.add(plate);
+  // Far beside the middle of the picture, a ball looks like an egg. So it is pressed together there by as much, and is round.
+  const round = kit.add(new Group().add(face));
   const title = kit.label('From Earth', [0, 0, 0]);
   const hand = kit.handle({
     at: new Vector3(),
@@ -90,14 +89,16 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
     track: { path: ROUND },
     set: (at) => ({ age: daysAt(at) }),
   });
-  const [right, up, off] = [new Vector3(), new Vector3(), new Vector3()];
+  const turn = new Quaternion();
+  const [right, up, off, toEye, light] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   return {
     draw(s, p) {
       moon.position.set(...moonAt(s.angle));
-      dark.position.copy(moon.position);
+      faceEarth(off.copy(moon.position).negate(), UP, moon.quaternion);
       hand.at.copy(moon.position);
       shadow.visible = p.shadow === 1;
       kit.camera.updateMatrixWorld();
+      moon.shine(SUN, kit.camera);
       right.setFromMatrixColumn(kit.camera.matrixWorld, 0);
       up.setFromMatrixColumn(kit.camera.matrixWorld, 1);
       boardAt(right, up, board.position);
@@ -120,7 +121,23 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
         // The Moon passes where a name stands, and what is behind Earth has none.
         if (behind || ((aside ?? 0) < MOON + half && (above ?? 0) < MOON + 0.07)) hidden.add(label);
       }
-      face.show(s.angle);
+      // Someone on Earth always sees the same side. Here the picture shows it to you, from wherever you look.
+      round.position.copy(board.position);
+      if ((kit.camera as PerspectiveCamera).isPerspectiveCamera)
+        toEye.copy(kit.camera.position).sub(round.position).normalize();
+      else toEye.setFromMatrixColumn(kit.camera.matrixWorld, 2);
+      off.setFromMatrixColumn(kit.camera.matrixWorld, 2);
+      round.scale.z = toEye.dot(off);
+      // The flat view looks at it from straight ahead: then nothing is askew.
+      if (off.cross(toEye).lengthSq() < 1e-6) off.copy(up);
+      faceEarth(toEye, off, round.quaternion);
+      faceEarth(toEye, up, face.quaternion).premultiply(turn.copy(round.quaternion).invert());
+      light
+        .crossVectors(up, toEye)
+        .normalize()
+        .multiplyScalar(Math.sin(s.angle))
+        .addScaledVector(toEye, -Math.cos(s.angle));
+      face.shine(light, kit.camera);
       sight.wipe();
       const [from, to] = [EARTH + 0.04, WAY - MOON - 0.04];
       const [x, , z] = moon.position.toArray().map((v) => v / WAY) as [number, number, number];

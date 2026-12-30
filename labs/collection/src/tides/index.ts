@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { MOON_IS, withMoon } from '@nablara/scene/moon/pictures';
 import { BaySolver, BulgeSolver, HIGH_TO_HIGH } from '@nablara/sim/tides';
 
 const metres = (v: number) => `${v < 0 && v > -0.05 ? '0.0' : v.toFixed(1).replace('-', '−')} m`;
@@ -82,7 +83,7 @@ export default lab({
     key: [
       { mark: 'area', color: 'field', text: 'Sea' },
       { mark: 'push', color: 'push', text: 'Pull' },
-      { mark: 'dot', color: 'plus', text: 'Island' },
+      { mark: 'cone', color: 'plus', text: 'Island' },
     ],
     views: [
       { name: '3D', from: [0.1, 1.1, 1.1], fit: [2.9, 1.9] },
@@ -96,19 +97,21 @@ export default lab({
       'The bulges are drawn about two million times too high. In truth they are about half a metre.',
       'All of Earth is covered with sea here. Real tides run around the coasts as long waves, and can come hours late.',
       'The Sun does the same, a little less than half as strongly. It is left out here.',
+      MOON_IS,
     ],
     rule: [
       'What raises the tide isn’t the pull itself, but how much it differs from one side of Earth to the other.',
       '= *height of the tide* ~ *mass of the Moon* / *distance*³',
     ],
     picture: { seconds: 2.5, set: { left: 1, far: 0.7 } },
-    scene: () => import('./idea.ts'),
+    scene: () => withMoon(import('./idea.ts')),
   }),
   world: part({
     title: 'The bay with the highest tides',
     intro:
       'Out at sea, the tide lifts the water by a metre or so. Change the length of the bay, and see what arrives at its end.',
     place: 'The Bay of Fundy, in Canada',
+    day: true,
     solver: () => new BaySolver(),
     start: { long: 150e3, sun: 1 },
     controls: [
@@ -161,7 +164,7 @@ export default lab({
       if (p.long < 200e3) return 'The bay is short. Its water simply rises and falls with the sea outside.';
       if (Math.abs(behind(s) - 0.5) < 0.12) return 'The end of the bay does the opposite of the sea outside.';
       return p.sun
-        ? 'When Moon and Sun pull along one line, the tide is higher. A week later it is lower.'
+        ? 'At full and new moon, Moon and Sun pull along one line, and the tide is higher. At half moon it is lower.'
         : 'Now each tide is as high as the one before.';
     },
     readouts: [
@@ -181,15 +184,21 @@ export default lab({
       { mark: 'line', color: 'ink', text: 'Mean height of the sea' },
     ],
     views: [
-      { name: '3D', from: [0.2, 0.34, 1.5], fit: [3.7, 2.45] },
-      { name: 'From the side', from: [0, 0, 1], fit: [3.5, 2.2], flat: true },
+      { name: '3D', from: [0.2, 0.04, 1.5], fit: [3.7, 2.45], rise: -0.09, above: true },
+      { name: 'From the side', from: [0, 0, 1], at: [-0.1, 0.2, 0], fit: [3.5, 2.2], flat: true },
     ],
-    middle: [-0.1, 0.2, 0],
+    middle: [-0.1, 1.3, 0],
+    nearest: 3.4,
+    farthest: 14,
     unseen:
-      'A long bay, cut open from the side. The tide comes in from the open sea on the left. At the closed end on the right, a boat beside a high pier rises and falls by many metres when the bay is about 300 kilometres long.',
+      'A long bay by dusk, cut open from the side. Behind it stand red cliffs with firs, and the Moon stands over the open sea and changes its shape with the days. The tide comes in from the open sea on the left. At the closed end on the right, a boat beside a high pier rises and falls by many metres when the bay is about 300 kilometres long. At low water it lies on the mud between rocks.',
     simplified: [
-      'The bay is a straight channel, 75 metres deep everywhere. The real one gets narrower and shallower toward its end.',
+      'The bay is a straight channel, 75 metres deep everywhere. The real one gets narrower and shallower toward its end. The picture shows only the uppermost metres, and mud at the end.',
       'Boat, pier and person are drawn far too large for the bay, but true to the height of the water.',
+      MOON_IS,
+      'It always stays dusk here, and the Moon stays in its place, eight times as wide as it looks. Really it would cross the sky once in four seconds. Only its shape follows the days.',
+      'High water doesn’t come when the Moon stands highest. The tide runs through the ocean and up the bay as a wave, and that takes hours. For the same reason the largest tides come a day or two after the full and the new moon.',
+      'The small waves and the foam are only drawn, on a clock of their own.',
       'How fast friction eats up the motion is set so that the tides fit those of the real bay.',
     ],
     rule: [
@@ -198,6 +207,6 @@ export default lab({
       'At 75 metres it is 98 km/h. In a quarter of 12.4 hours it gets about 300 km far.',
     ],
     picture: { seconds: 21.6, set: { long: 290e3 } },
-    scene: () => import('./world.ts'),
+    scene: () => withMoon(import('./world.ts')),
   }),
 });

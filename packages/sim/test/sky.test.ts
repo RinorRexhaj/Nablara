@@ -82,7 +82,7 @@ test('a young moon stands to the left of the setting Sun in the north, and above
   const look = (place: number) => {
     const solver = new moon.MoonSkySolver();
     solver.reset({ age: 3, place: place * DEG }, 1);
-    for (let i = 0; i < 6.5 * 60; i++) solver.step();
+    // It begins in the evening, when the Sun has just set.
     return solver.read({} as moon.MoonSkyState);
   };
   const [north, middle, south] = [look(50), look(0), look(-35)];
