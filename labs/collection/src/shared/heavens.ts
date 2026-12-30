@@ -3,6 +3,8 @@ import { rowHeight, SKY, SkySolver, type SkyState } from '@nablara/sim/sky';
 import { Color, Vector3 } from 'three';
 
 const TURN = 2 * Math.PI;
+/** The sky is worked out for every degree of the height of the Sun or the Moon. */
+const STEP = Math.PI / 180;
 /** The sky is worked out for so many directions all round, and for the heights of the solver. */
 const AROUND = 48;
 /** How far the eye opens as it gets dark, and against how much light at least. After that the night stays dark. */
@@ -35,8 +37,9 @@ export class Heavens {
   readonly light = new Color();
   /** What a white thing gets from the whole sky. */
   readonly around = new Color();
-  private readonly days = new SkySolver();
-  private readonly nights = new SkySolver();
+  private readonly solver = new SkySolver();
+  /** The skies that were needed so far, one for each step of the height. In between, two are mixed. */
+  private readonly skies = new Map<number, SkyState>();
   private readonly day = empty();
   private readonly night = empty();
   private readonly shown = new Float32Array((AROUND + 1) * SKY.rows * 3);
@@ -64,8 +67,8 @@ export class Heavens {
   at(sun: Vector3, moon: Vector3, full: number): void {
     const [high, moonHigh] = [Math.asin(sun.y), Math.asin(moon.y)];
     // Lower than this, the Sun changes nothing any more.
-    const day = this.look(this.days, this.day, Math.max(-0.26, high));
-    const night = this.look(this.nights, this.night, Math.max(-0.05, moonHigh));
+    const day = this.look(this.day, Math.max(-0.26, high));
+    const night = this.look(this.night, Math.max(-0.05, moonHigh));
     let most = 0;
     for (const v of day.colour) if (v > most) most = v;
     this.open = OPEN / Math.max(LEAST, most) ** SOFT;
@@ -117,9 +120,24 @@ export class Heavens {
   private eye(light: number): number {
     return 1 - Math.exp(-this.open * light);
   }
-  private look(solver: SkySolver, into: SkyState, high: number): SkyState {
-    solver.reset({ sun: high, air: 1 }, 1);
-    return solver.read(into);
+  private look(into: SkyState, high: number): SkyState {
+    const step = Math.floor(high / STEP);
+    const [low, up] = [this.sky(step), this.sky(step + 1)];
+    const share = high / STEP - step;
+    const mix = (a = 0, b = 0) => a + (b - a) * share;
+    if (into.colour.length !== low.colour.length) into.colour = new Float64Array(low.colour.length);
+    for (let i = 0; i < low.colour.length; i++) into.colour[i] = mix(low.colour[i], up.colour[i]);
+    for (let n = 0; n < 3; n++) into.sun[n] = mix(low.sun[n], up.sun[n]);
+    return into;
+  }
+  private sky(step: number): SkyState {
+    let made = this.skies.get(step);
+    if (!made) {
+      this.solver.reset({ sun: step * STEP, air: 1 }, 1);
+      made = this.solver.read(empty());
+      this.skies.set(step, made);
+    }
+    return made;
   }
 }
 const COLD = new Color(0.62, 0.72, 0.9);

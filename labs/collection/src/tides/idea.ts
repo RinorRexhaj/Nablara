@@ -8,8 +8,9 @@ const [EARTH, SEA, MOON] = [0.72, 1, 0.2];
 const ARROWS = 12;
 const RADIUS = 6.371e6;
 const UP = new Vector3(0, 1, 0);
-/** From where the lamp of the drawing shines on the Moon. The Sun has no part here. */
-const LAMP = new Vector3(-0.2, 1, 0.75).normalize();
+/** The lamp of the drawing stands beside the viewer, up and to the left. The Sun has no part here, so the Moon has no dark side. */
+const LAMP = new Vector3(-0.35, 0.55, 1).normalize();
+const lamp = new Vector3();
 const toEarth = new Vector3();
 
 const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
@@ -39,7 +40,7 @@ const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
       // The same side always faces Earth.
       faceEarth(toEarth.set(-cx, 0, -cz), UP, moon.quaternion);
       kit.camera.updateMatrixWorld();
-      moon.shine(LAMP, kit.camera);
+      moon.shine(lamp.copy(LAMP).transformDirection(kit.camera.matrixWorld), kit.camera);
       name.set(away * cx, 0, away * cz + MOON + 0.16);
       const high = 0.11 / p.far ** 3;
       sea.rotation.y = s.moon;

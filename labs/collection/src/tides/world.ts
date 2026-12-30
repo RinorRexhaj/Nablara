@@ -50,7 +50,7 @@ const WAVES = wavesOf({ wind: WIND, fetch: 1_500, from: 0.8, to: 7, many: 20 }, 
   kz: -ky,
 }));
 /** The Moon stands here for good, to the left over the open sea: how far round from −z, and how high. It is drawn so many times as wide as it is. */
-const [ASIDE, HIGH, LARGER] = [-24 * DEGREE, 7.6 * DEGREE, 8];
+const [ASIDE, HIGH, LARGER] = [-24 * DEGREE, 4.9 * DEGREE, 8];
 /** The Sun is this far under the horizon on the side of the land. So it always stays dusk. */
 const [SUN_ROUND, SUN_LOW] = [62 * DEGREE, -3.3 * DEGREE];
 const SILT: Point = [0.06, 0.066, 0.062];
@@ -58,7 +58,7 @@ const CREST: Point = [0.09, 0.09, 0.075];
 /** With less motion the ripples stand still at this moment, s. */
 const STILL = 1.5;
 /** The face of the water is cut in so many pieces. */
-const PIECES = 96;
+const PIECES = 64;
 const LEFT = -60;
 /** The water has left its mark where it stood lately. So many hours later, half of it is dry. */
 const DRIES = 30 * 3600;
@@ -91,10 +91,12 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
       haze,
       clear: 70,
       bay: { cut: FRONT, back: BACK - 0.5 },
-      grid: [110, 130],
+      grid: [96, 120],
     }),
   );
 
+  // Most of the water lies behind the cut and the land, so it comes after them, and only what is seen gets worked out.
+  sea.renderOrder = 1;
   const land = kit.add(new Land());
 
   const glow = new DirectionalLight(
@@ -210,6 +212,8 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
 
   // The face of the water, cut open toward the viewer.
   const across = PIECES + 2;
+  const placeOf = (i: number) => (i === 0 ? LEFT : -7 + ((LAST + 0.25 + 7) * (i - 1)) / PIECES);
+  const floor = new Float32Array(across);
   const face = new BufferGeometry();
   const at = new BufferAttribute(new Float32Array(across * 2 * 3), 3).setUsage(DynamicDrawUsage);
   const tint = new Float32Array(across * 2 * 3);
@@ -307,8 +311,9 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
         for (let i = 0; i + 1 < count; i++)
           if (i + 1 !== corner) for (const k of [0, 1]) index.push(...[0, 1, 3, 1, 4, 3].map((n) => i * 3 + k + n));
         lace.setIndex(index);
-        names.mouth.set(mouth - 0.3, 0.86, BACK - 0.2);
+        names.mouth.set(Math.max(-3.5, mouth - 0.3), 1.46, BACK - 0.2);
         shown.fill(-9);
+        for (let i = 0; i < across; i++) floor[i] = ground(placeOf(i), FRONT, long);
       }
       if (mark.some((v, i) => Math.abs(v - (shown[i] as number)) > 0.03)) {
         shown.set(mark);
@@ -324,8 +329,8 @@ const world: SceneMaker<BayParams, BayState> = (kit) => {
 
       const points: number[] = [];
       for (let i = 0; i < across; i++) {
-        const x = i === 0 ? LEFT : -7 + ((LAST + 0.25 + 7) * (i - 1)) / PIECES;
-        const low = ground(x, FRONT, p.long);
+        const x = placeOf(i);
+        const low = floor[i] as number;
         const high = Math.max(low, sea.at(x, FRONT, clock)[0]);
         at.setXYZ(i * 2, x, high, FRONT + 0.012).setXYZ(i * 2 + 1, x, Math.min(low, high), FRONT + 0.012);
         if (i > 0 && high > low) points.push(x, high, FRONT + 0.014);
