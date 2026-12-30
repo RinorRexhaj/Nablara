@@ -1,5 +1,5 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { deepSky } from '@nablara/scene/deep-sky';
+import { farGalaxies } from '@nablara/scene/deep-sky';
 import {
   type Ahead,
   ANDROMEDA,
@@ -10,19 +10,9 @@ import {
   type Pair,
   STARS,
 } from '@nablara/sim/galaxies';
-import {
-  BackSide,
-  Color,
-  Group,
-  LinearFilter,
-  Mesh,
-  MeshBasicMaterial,
-  OrthographicCamera,
-  SphereGeometry,
-  Vector3,
-} from 'three';
+import { Color, Group, OrthographicCamera, Vector3 } from 'three';
 import { closer } from './closer.ts';
-import { ABOVE, galaxiesIn, NAME, pictureOf } from './framing.ts';
+import { ABOVE, galaxiesIn, NAME, pictureOf, spanOf } from './framing.ts';
 import galaxies, { END } from './index.ts';
 import { GalaxyLight, MIDDLE } from './light.ts';
 
@@ -62,16 +52,9 @@ function corners(way: readonly number[], pass: number): number[] {
 }
 
 const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
-  const far = deepSky('between');
-  let sky: Mesh | null = null;
-  if (far) {
-    // Smaller copies of the picture would only blur it near its poles, where it is squeezed.
-    Object.assign(far, { minFilter: LinearFilter, generateMipmaps: false });
-    const paint = new MeshBasicMaterial({ map: far, side: BackSide, depthWrite: false });
-    sky = kit.add(new Mesh(new SphereGeometry(60, 48, 32), paint));
-    sky.renderOrder = -2;
-    paint.addEventListener('dispose', () => far.dispose());
-  } else kit.stars(500);
+  const sky = farGalaxies();
+  if (sky) kit.add(sky);
+  else kit.stars(500);
   const [cool, warm] = [new Color('#9cc4ff'), new Color('#ffcf9a')];
   const both = [OURS, ANDROMEDA].map((galaxy, n) => kit.add(new GalaxyLight(galaxy, AXES[n] ?? [0, 0, 1], n)));
   // The round middle of each: old yellow stars, so close together that one can't tell them apart.
@@ -162,7 +145,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
         names[lower]?.addScaledVector(up, (-push / (fine[lower] ?? 1)) * zoom);
       }
       // Without words, a name is gone from every side.
-      const two = !NeighboursSolver.merged(s) && s.apart >= 25;
+      const two = !NeighboursSolver.merged(s) && spanOf(s) >= 25;
       for (const [n, at] of names.entries()) kit.names.rename(at, two ? (NAMES[n] ?? '') : '');
       paths.scale.setScalar(zoom);
       const now = time / ahead.every;

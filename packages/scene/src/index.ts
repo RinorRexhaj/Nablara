@@ -7,7 +7,6 @@ export {
   coatMaterial,
   curtainMaterial,
   type Fade,
-  type HoleSky,
   type HoleTable,
   holeMaterial,
   orbitMaterial,

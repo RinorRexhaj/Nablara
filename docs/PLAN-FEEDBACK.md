@@ -142,6 +142,8 @@ written under them. A sailing boat [against the horizon](https://unsplash.com/ph
 **Labs:** `blackhole` (trial), `galaxies`. Not `orbit` and `gps`: their plain stars are right, and they have little room.
 
 - **It isn't one picture.** NASA's star map shows the sky from Earth. That would be wrong inside the galaxy M87, and wrong between two galaxies. So we don't download it.
+**Changed later on 2026-12-30:** the owner wanted the plain stars back in `blackhole`, and a sharper sky in `galaxies`. That one is now a sheet of 64 painted galaxies, 36 KB, set into the sky one by one. What follows was the first plan.
+
 - `blackhole` stands in the middle of M87: the smooth yellowish light of its old stars, many star clusters as small round spots, and a few galaxies of the Virgo cluster.
 - `galaxies` stands between galaxies: nearly black, with small faint far galaxies of different shapes, some in groups.
 - A script paints both. The pictures in the table below were only looked at. One picture for each: 28 KB and 32 KB (**measured**).
@@ -362,7 +364,9 @@ Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Wind
 
 **Budget:** 298 KB → 380 KB; 3 → 8 calls; under 10,000 triangles; 10 MB of pictures.
 
-**Built on 2026-12-30,** waiting for the owner. All five rows hold. The hole's shader now fills the whole picture instead of a square, so there is no edge that could show. The telescopes' picture is the same as before, dot for dot (**measured**). The pictures take 11.4 MB on the graphics chip, a little more than planned.
+**Changed on 2026-12-30, after the owner had seen it.** Rows 1 to 3 are taken back: the stars are plain again and aren't bent, because even far-off things looked warped. Row 4 and row 5 stay. New is a button that lets a star fall in. It is drawn out into a thin thread, on the exact way of each of its grains.
+
+**Built first,** and no longer there: the hole's shader filled the whole picture instead of a square, so there was no edge that could show. The telescopes' picture is the same as before, dot for dot (**measured**). The pictures took 11.4 MB on the graphics chip.
 
 ### `galaxies`
 
@@ -386,10 +390,13 @@ There is no free 3D model that helps: a finished model can't be torn apart. So p
 - **They still look small at the start,** because distances and sizes are to scale and stay so. Ours is about 60 pixels wide on a desktop, and both are seen as spirals, also on a phone.
 - **The camera goes along with both,** and the picture gets wider when they move apart. So both and their names stay in the part of it that no box covers, at every speed, until the end and on every screen. In "The idea" too, both stay in it.
 - **No fewer points on slow computers.** That isn't needed: every view is faster than the roller coaster.
+- **The owner found the sky blurry and the collision sudden.** The sky is now made of 900 single galaxies that are sharp on every screen. The two swing through each other in smaller and smaller swings, and the run slows down before it ends.
 - The colours now tell old stars from young ones. Which galaxy is which is told by its name and by the colour of its path.
 - "The idea" keeps its plain dots. There the stars start in arms too, and the closest zoom leads to the nearer galaxy.
 
-**Measured:** `blackhole` part 2 has 342 KB, 2 calls, 2 triangles and 11.4 MB of pictures. `galaxies` part 2 has 336 KB, 16 calls, 3,536 triangles, at most 38,000 points and 8.6 MB.
+**Measured** after the owner's changes: `blackhole` part 2 has 315 KB, 5 calls while a star falls in, 3,800 points and 0.2 MB of pictures. `galaxies` part 2 has 342 KB, 17 calls, 2,380 triangles, about 41,000 points at the closest zoom and 5.8 MB. Without a graphics chip, a frame of `blackhole` takes 39 ms, 48 ms with the star, and 55 ms at the closest zoom with it. A frame of `galaxies` takes 25 ms, and 82 ms at the closest zoom. The roller coaster takes 101 ms.
+
+The table is from before these changes.
 
 Time for a frame of part 2 at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop (**measured**, medians, each page in a browser of its own). With a graphics chip it is the time that the chip needs:
 

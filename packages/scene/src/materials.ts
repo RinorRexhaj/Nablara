@@ -7,7 +7,6 @@ import {
   DoubleSide,
   LinearFilter,
   LinearMipmapLinearFilter,
-  Matrix3,
   OneFactor,
   OneMinusSrcAlphaFactor,
   OneMinusSrcColorFactor,
@@ -562,38 +561,19 @@ export interface HoleTable {
   around: number;
 }
 
-/** The sky behind the hole. */
-export interface HoleSky {
-  /** How far light turns that gets away, for the columns from `critical` to `wide`, and what follows beyond: a/b + b/b² + … */
-  bend: DataTexture;
-  beyond: readonly [number, number, number, number];
-  /** Far things all around. The middle of the picture is toward +x, and its upper edge is up. */
-  picture: Texture | null;
-  /** The even light of all the stars that are too far to be told apart: where it is weakest and strongest, and where that is. */
-  low: Color;
-  high: Color;
-  toward: Vector3;
-}
-
 /**
- * A black hole, the thin disc of glowing gas around it, and the whole sky behind, as seen from far away. Use it on a square from −1 to 1,
- * which it stretches over the screen. `reach` says where the corner of the screen is, in radii of the hole, on a sheet through its
- * middle, and `far` how far away the eye is. For each spot it looks up where the light came from: up to three times the light has crossed the
- * disc on its way, and light that gets away comes from another place in the sky than it seems to. `turn` leads from the viewer's
- * directions to the scene's. `axis` and `knot` are given as the viewer sees them: right, up and toward the viewer.
+ * A black hole and the thin disc of glowing gas around it, as seen from far away. Use it on a flat square that faces the
+ * viewer, with `position.xy` in radii of the hole. For each spot it looks up where the light came from: up to three times the
+ * light has crossed the disc on its way. The table has both of its numbers times the distance beside the middle. `axis` and `knot` are given as the viewer sees them: right, up and toward the viewer.
  */
 export function holeMaterial(
   table: DataTexture,
   sizes: HoleTable,
   colors: readonly [Color, Color, Color],
-  sky: HoleSky,
 ): ShaderMaterial {
-  const { picture } = sky;
-  const image = picture?.image as { width: number } | undefined;
   return new ShaderMaterial({
-    depthTest: false,
+    transparent: true,
     depthWrite: false,
-    defines: picture ? { PICTURE: '' } : {},
     uniforms: {
       table: { value: table },
       size: { value: new Vector2(table.image.width, table.image.height) },
@@ -602,17 +582,6 @@ export function holeMaterial(
       narrow: { value: sizes.narrow },
       wide: { value: sizes.wide },
       around: { value: sizes.around },
-      bend: { value: sky.bend },
-      beyond: { value: new Vector4(...sky.beyond) },
-      picture: { value: picture },
-      // Dots of the picture in one radian.
-      dots: { value: (image?.width ?? 0) / (2 * Math.PI) },
-      low: { value: sky.low },
-      high: { value: sky.high },
-      toward: { value: sky.toward },
-      reach: { value: new Vector2(1, 1) },
-      far: { value: 20 },
-      turn: { value: new Matrix3() },
       axis: { value: new Vector3(0, 1, 0) },
       knot: { value: new Vector3(4, 0, 0) },
       bright: { value: 1 },
@@ -621,72 +590,24 @@ export function holeMaterial(
       hot: { value: colors[2] },
     },
     vertexShader: `
-      uniform vec2 reach;
       varying vec2 place;
       void main() {
-        place = position.xy * reach;
-        gl_Position = vec4(position.xy, 1.0, 1.0);
+        place = position.xy;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: `
-      uniform sampler2D table, bend, picture;
+      uniform sampler2D table;
       uniform vec2 size;
-      uniform vec3 axis, knot, dim, warm, hot, low, high, toward;
-      uniform vec4 beyond;
-      uniform mat3 turn;
-      uniform float critical, inner, narrow, wide, around, bright, far, dots;
+      uniform vec3 axis, knot, dim, warm, hot;
+      uniform float critical, inner, narrow, wide, around, bright;
       varying vec2 place;
       const float HALF_TURN = 3.14159265;
-      // 1/r where light that arrives here has gone this far around the hole, and how fast it changes. The table has both times \`beside\`,
-      // and the second one stays so.
+      // 1/r where light that arrives here has gone this far around the hole, and how fast it changes.
       vec2 look(float beside, float angle) {
         float column = beside < critical
           ? inner * (1.0 - log(1.0 + (critical - beside) / narrow) / log(1.0 + critical / narrow))
           : inner + (1.0 - inner) * log(1.0 + (beside - critical) / narrow) / log(1.0 + (wide - critical) / narrow);
         return texture2D(table, (vec2(column, angle / around) * (size - 1.0) + 0.5) / size).rg / vec2(beside, 1.0);
-      }
-      // How far the light has turned on its way past the hole.
-      float turned(float beside) {
-        float near = 1.0 / beside;
-        if (beside >= wide) return near * (beyond.x + near * (beyond.y + near * (beyond.z + near * beyond.w)));
-        float column = log(1.0 + max(beside - critical, 0.0) / narrow) / log(1.0 + (wide - critical) / narrow);
-        float count = float(textureSize(bend, 0).x);
-        return texture2D(bend, vec2((column * (count - 1.0) + 0.5) / count, 0.5)).r;
-      }
-      // Star clusters: small round spots, one at most in each field of a cube around the viewer. Far smaller than a dot of the
-      // picture, so they are worked out here. A dot of the screen covers so much of the sky.
-      vec3 clusters(vec3 way, float covered) {
-        vec3 size = abs(way);
-        bool x = size.x >= size.y && size.x >= size.z, y = !x && size.y >= size.z;
-        float side = x ? way.x : y ? way.y : way.z;
-        vec2 on = (x ? way.yz : y ? way.zx : way.xy) / abs(side);
-        // Even fields for the eye, not for the cube.
-        const float FIELDS = 15.0;
-        vec2 field = atan(on) * (4.0 / HALF_TURN) * FIELDS;
-        vec2 id = floor(field);
-        // Four numbers that look like dice, always the same for one field.
-        vec4 seed = fract(vec4(id + 40.0, (x ? 3.0 : y ? 5.0 : 7.0) + sign(side), id.x) * vec4(0.1031, 0.1030, 0.0973, 0.1099));
-        seed += dot(seed, seed.wzxy + 33.33);
-        vec4 dice = fract((seed.xxyz + seed.yzzw) * seed.zywx);
-        vec2 off = (fract(field) - 0.15 - 0.7 * dice.xy) * (HALF_TURN / 4.0 / FIELDS);
-        float strong = dice.z * dice.z * dice.z;
-        float girth = mix(0.0007, 0.0017, strong);
-        float seen = girth * girth + 0.2 * covered;
-        float light = (0.1 + 1.1 * strong) * girth * girth / seen * exp(-0.5 * dot(off, off) / seen);
-        return light * mix(vec3(1.0, 0.8, 0.55), vec3(0.85, 0.92, 1.0), step(0.72, dice.w));
-      }
-      // The sky where the light came from that arrives from \`beside\` the middle.
-      vec3 behind(float beside, vec2 way) {
-        float off = atan(beside, far) - turned(beside);
-        vec3 from = turn * vec3(way * sin(off), -cos(off));
-        vec3 a = dFdx(from), b = dFdy(from);
-        float covered = sqrt(dot(a, a) * dot(b, b));
-        float share = 0.5 + 0.5 * dot(from, toward);
-        vec3 sky = mix(low, high, share * share) + clusters(from, covered);
-        #ifdef PICTURE
-          vec2 at = vec2(atan(-from.z, from.x) / (2.0 * HALF_TURN) + 0.5, 0.5 + asin(clamp(from.y, -1.0, 1.0)) / HALF_TURN);
-          sky += textureLod(picture, at, 0.5 * log2(max(covered, 1e-12)) + log2(dots)).rgb;
-        #endif
-        return sky;
       }
       // How much of its energy the light keeps. Gas circles the hole down to three radii, and then falls in.
       float kept(float r, float spin, float outward) {
@@ -697,40 +618,33 @@ export function holeMaterial(
       }
       void main() {
         float beside = max(length(place), 0.0001);
+        if (beside >= wide) discard;
         vec2 way = place / beside;
-        vec3 sky = linearToOutputTexel(vec4(behind(beside, way), 1.0)).rgb;
-        float fine = length(fwidth(place));
-        float solid = 0.0;
-        vec3 color = vec3(0.0);
-        if (beside < wide) {
-          float spin = axis.x * place.y - axis.y * place.x;
-          // Exactly from its edge the thin disc is nothing. One row of dots would show it all the same.
-          float across = dot(axis.xy, way), least = fine / beside;
-          if (abs(axis.z) < least && abs(across) < least) across = across < 0.0 ? -least : least;
-          float angle = atan(-axis.z, across);
-          if (angle < 0.0) angle += HALF_TURN;
-          float light = 0.0;
-          for (int n = 0; n < 3; n++) {
-            vec2 found = look(beside, angle);
-            if (found.x > 1.0 / wide && found.x < 0.995) {
-              float r = 1.0 / found.x;
-              vec3 off = vec3(way * sin(angle), cos(angle)) * r - knot;
-              float gas = (1.0 - smoothstep(0.7, 1.0, r / wide)) / (r * r * r) * (1.0 + 9.0 * exp(-2.2 * dot(off, off)));
-              float energy = kept(r, spin, found.y);
-              light += gas * energy * energy * energy;
-            }
-            angle += HALF_TURN;
+        float spin = axis.x * place.y - axis.y * place.x;
+        // Exactly from its edge the thin disc is nothing. One row of dots would show it all the same.
+        float across = dot(axis.xy, way), least = length(fwidth(place)) / beside;
+        if (abs(axis.z) < least && abs(across) < least) across = across < 0.0 ? -least : least;
+        float angle = atan(-axis.z, across);
+        if (angle < 0.0) angle += HALF_TURN;
+        float light = 0.0;
+        for (int n = 0; n < 3; n++) {
+          vec2 found = look(beside, angle);
+          if (found.x > 1.0 / wide && found.x < 0.995) {
+            float r = 1.0 / found.x;
+            vec3 off = vec3(way * sin(angle), cos(angle)) * r - knot;
+            float gas = (1.0 - smoothstep(0.7, 1.0, r / wide)) / (r * r * r) * (1.0 + 9.0 * exp(-2.2 * dot(off, off)));
+            float energy = kept(r, spin, found.y);
+            light += gas * energy * energy * energy;
           }
-          float shine = 1.0 - exp(-1.5 * light / bright);
-          color = shine < 0.5 ? mix(vec3(0.0), dim, shine * 2.0) : mix(dim, warm, shine * 2.0 - 1.0);
-          color = mix(color, hot, smoothstep(0.75, 1.0, shine));
-          // Nothing shines through the hole itself. Farther out, the sky does.
-          solid = max(shine, 1.0 - smoothstep(critical * 0.98, critical * 1.02, beside));
-          color = linearToOutputTexel(vec4(color / max(solid, 0.001), 1.0)).rgb;
+          angle += HALF_TURN;
         }
-        // The dark sky has fewer steps of light than the eye can see, so its dots are a little uneven.
-        float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
-        gl_FragColor = vec4(mix(sky + grain / 255.0, color, solid), 1.0);
+        float shine = 1.0 - exp(-1.5 * light / bright);
+        vec3 color = shine < 0.5 ? mix(vec3(0.0), dim, shine * 2.0) : mix(dim, warm, shine * 2.0 - 1.0);
+        color = mix(color, hot, smoothstep(0.75, 1.0, shine));
+        // Nothing shines through the hole itself. Farther out, the stars do.
+        float solid = max(shine, 1.0 - smoothstep(critical * 0.98, critical * 1.02, beside));
+        gl_FragColor = vec4(color / max(solid, 0.001), solid);
+        #include <colorspace_fragment>
       }`,
   });
 }

@@ -123,7 +123,8 @@ as it is in the list, and labs that rest go on being tested.
 - In `bluesky` the sky is blue overhead and warm at the horizon with a low Sun, and turns with the Sun without changing its colours. The sky that is drawn and the one
   that the sea mirrors are compared with the same numbers, also without air. The beach ends under water on every side.
   A frame that mixes the old light with the new one is never kept. In the browser, the Sun is dragged in both views, and the camera stands still also after it is let go.
-- The black hole's shader bends the sky as the solver does: its bend is compared with formulas for weak and strong bending and with a flash of light, and doesn't jump where the table ends. The browser tests check that both deep skies come from their pictures, and that the labs run without them.
+- The star that falls into the black hole is compared with exact answers: how long a fall from rest takes, how long a circle takes, and how a fall straight in gets faster and narrower. Every grain keeps its energy. Where it is seen and how its light fades are compared with the solver for light and for the gas.
+- In `galaxies`, the swings of the two middles get smaller one by one, and what the camera goes by never grows. The browser tests check that the far galaxies come from their picture, and that the lab runs without it.
 - The stars of `galaxies` start in two arms that trail, as many on each side. The flight of both, the energy and the goals are checked as before.
 - In `galaxies`, both galaxies and their names are looked for in the free part of the picture over the whole run: at 0, 57, 100 and 150 km/s,
   in both views, on two computers, two embeds and four phones. "The idea" is checked the same way. A browser test compares the names with

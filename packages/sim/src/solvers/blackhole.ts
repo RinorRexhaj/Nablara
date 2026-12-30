@@ -1,4 +1,5 @@
 import { StateSolver } from '../state.ts';
+import { letIn, moveStar, noStar, type Star } from './tornstar.ts';
 
 /*
  * Light near a black hole that doesn't turn. Lengths are in radii of the hole, times in what light needs for one of them.
@@ -169,35 +170,30 @@ export function lookBack(inward = false): Float32Array {
   return out;
 }
 
-/** How far light turns that comes from very far away, passes `b` beside the middle and gets away again, in radians. */
-export function bendOf(b: number): number {
-  if (b <= CRITICAL) return Number.POSITIVE_INFINITY;
-  const pull = (u: number) => u * (1.5 * u - 1);
-  const h = 0.01;
-  let [u, w, angle] = [0, 1 / b, 0];
-  for (;;) {
-    const [a1, b1] = [w, pull(u)];
-    const [a2, b2] = [w + (h / 2) * b1, pull(u + (h / 2) * a1)];
-    const [a3, b3] = [w + (h / 2) * b2, pull(u + (h / 2) * a2)];
-    const [a4, b4] = [w + h * b3, pull(u + h * a3)];
-    const next = u + (h / 6) * (a1 + 2 * a2 + 2 * a3 + a4);
-    // Far away it goes straight on, so the last piece of a step is one too.
-    if (next <= 0) return angle + (h * u) / (u - next) - Math.PI;
-    u = next;
-    w += (h / 6) * (b1 + 2 * b2 + 2 * b3 + b4);
-    angle += h;
+/**
+ * Where a small thing near the hole is seen: how far beside the middle its light arrives, and how fast that light leaves it, away from the
+ * hole. The thing stands `r` from the middle, and `angle` around the hole from the direction to your eye. `table` is `lookBack(true)`.
+ */
+export function seenAt(table: Float32Array, r: number, angle: number): [aim: number, out: number] {
+  const row = Math.min(ALONG - 1.001, (angle / AROUND) * (ALONG - 1));
+  const j = Math.floor(row);
+  const read = (i: number, k: 0 | 1) => {
+    const one = table[(j * ACROSS + i) * 2 + k] ?? 0;
+    return one + ((table[((j + 1) * ACROSS + i) * 2 + k] ?? 0) - one) * (row - j);
+  };
+  // The farther beside the middle light aims, the farther from the hole it crosses this direction.
+  const over = (i: number) => read(i, 0) - beside(i / (ACROSS - 1)) / r;
+  let [low, high] = [0, ACROSS - 1];
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (over(middle) > 0) low = middle;
+    else high = middle;
   }
+  const [one, two] = [over(low), over(high)];
+  const share = one > 0 && two < 0 ? one / (one - two) : one > 0 ? 1 : 0;
+  const [from, to] = [beside(low / (ACROSS - 1)), beside(high / (ACROSS - 1))];
+  return [from + (to - from) * share, read(low, 1) + (read(high, 1) - read(low, 1)) * share];
 }
-/** The same for each column of the table that is for light which gets away. The first one stands for light that hardly does. */
-export function bends(count = ACROSS): Float32Array {
-  return Float32Array.from({ length: count }, (_, i) =>
-    bendOf(
-      CRITICAL + NARROW * (Math.exp((Math.max(i, 0.25) / (count - 1)) * Math.log(1 + (WIDE - CRITICAL) / NARROW)) - 1),
-    ),
-  );
-}
-/** Beyond the table: the first terms of the exact answer, which are enough there. */
-export const FAR_BEND = [2, (15 * Math.PI) / 16, 16 / 3, (3465 * Math.PI) / 1024] as const;
 
 /** From here inward, no circle is steady: the gas falls in. */
 export const LAST = 3;
@@ -321,6 +317,8 @@ export type HoleParams = {
   tilt: number;
   /** Who looks: 0 perfect eyes, 1 the telescopes on Earth. */
   eyes: number;
+  /** How many stars were let in. */
+  stars: number;
 };
 export type HoleState = {
   /** Days. */
@@ -331,24 +329,30 @@ export type HoleState = {
   sides: number;
   /** How bright the brightest places are. */
   bright: number;
-};
+  /** How many stars have come so far. The last one is `star`. */
+  stars: number;
+} & Star;
 
-/** The black hole in the galaxy M87, and the gas that circles it. */
+/** The black hole in the galaxy M87, the gas that circles it, and a star that falls in. */
 export class HoleSolver extends StateSolver<HoleParams, HoleState> {
   readonly dt = 1 / 24;
   readonly table = lookBack();
 
   protected begin(): HoleState {
-    return { time: 0, turn: 0.4, sides: 1, bright: 1 };
+    return { time: 0, turn: 0.4, sides: 1, bright: 1, stars: 0, ...noStar() };
   }
   protected override changed(): void {
     const { sides, bright } = picture({ table: this.table, tilt: this.p.tilt }, 48, 8);
     Object.assign(this.s, { sides, bright });
+    if (this.p.stars > this.s.stars) letIn(this.s);
+    this.s.stars = this.p.stars;
   }
   step(): void {
     const { s, dt } = this;
     s.time += dt;
     // Kepler's rule holds here too, exactly.
-    s.turn += Math.sqrt(0.5 / KNOT ** 3) * ((dt * 24) / GIANT.hours);
+    const h = (dt * 24) / GIANT.hours;
+    s.turn += Math.sqrt(0.5 / KNOT ** 3) * h;
+    moveStar(s, h);
   }
 }

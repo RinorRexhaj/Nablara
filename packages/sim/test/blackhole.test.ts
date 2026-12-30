@@ -66,43 +66,12 @@ test('the ring is as wide as the one that was measured, 42 ± 3 millionths of an
   near(hole.picture({ ...looker, tilt: 0 }, size, half).sides, 1, 1e-9, 'sides from above');
 });
 
-test('how far light turns: as Einstein found far away, as the known formula says close by, and as a flash of light does', () => {
-  // Far away, twice the pull that Newton's gravity would have.
-  near(hole.bendOf(1000), 2 / 1000, 0.002, 'far away');
-  // The flash ends at the edge of its picture, a little before it has turned all the way.
-  for (const aim of [2.6, 2.7, 3, 4, 5]) near(hole.bendOf(aim), fly(aim).turned, 0.035, `turn at ${aim}`);
-  const sharp = (aim: number) => Math.log((216 * (7 - 4 * Math.sqrt(3))) / (aim / hole.CRITICAL - 1)) - Math.PI;
-  near(hole.bendOf(2.5985), sharp(2.5985), 0.002, 'close to the circle of light');
-  assert.equal(hole.bendOf(hole.CRITICAL), Number.POSITIVE_INFINITY);
-});
-
 /** What the hole's shader reads between the numbers of a table: `at` is a place from 0 to 1. */
 const between = (list: ArrayLike<number>, at: number) => {
   const place = at * (list.length - 1);
   const i = Math.min(list.length - 2, Math.floor(place));
   return (list[i] ?? 0) + ((list[i + 1] ?? 0) - (list[i] ?? 0)) * (place - i);
 };
-
-test('the picture bends the sky as the solver bends light, with no jump where the table ends', () => {
-  const bends = hole.bends();
-  const drawn = (b: number) =>
-    b >= hole.WIDE
-      ? hole.FAR_BEND.reduce((sum, part, n) => sum + part / b ** (n + 1), 0)
-      : between(bends, (hole.columnOf(b) - hole.INNER) / (1 - hole.INNER));
-  // A dot of the screen is about 0.0008 radians wide.
-  for (let b = 2.61; b < 60; b *= 1.013) assert.ok(Math.abs(drawn(b) - hole.bendOf(b)) < 4e-4, `at ${b}`);
-  assert.ok(Math.abs(drawn(hole.WIDE - 1e-6) - drawn(hole.WIDE)) < 1e-4, 'a seam');
-  // The table for the gas says the same: light that comes back out of it has gone half a turn, and its bend.
-  const table = hole.lookBack();
-  for (const aim of [3, 5, 9]) {
-    const column = Math.round(hole.columnOf(aim) * (hole.ACROSS - 1));
-    let row = 1;
-    while ((table[(row * hole.ACROSS + column) * 2] ?? 0) > 0) row++;
-    const angle = (row * hole.AROUND) / (hole.ALONG - 1);
-    // That column aims a little beside `aim`, and rows are 0.05 radians apart.
-    assert.ok(Math.abs(angle - Math.PI - hole.bendOf(aim)) < 0.07, `${aim}: ${angle}`);
-  }
-});
 
 test('the table for the picture has the edge of the hole where it is, also between its numbers', () => {
   const table = hole.lookBack(true);

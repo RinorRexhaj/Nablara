@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { View } from '@nablara/scene/viewpoint';
 import { ANDROMEDA, LIGHT_YEARS, NeighboursSolver, OURS, type Pair, PassingSolver } from '@nablara/sim/galaxies';
 import { OrthographicCamera, Vector3 } from 'three';
-import { ABOVE, framingOfIdea, galaxiesIn, NAME, pictureOf, U } from '../src/galaxies/framing.ts';
+import { ABOVE, framingOfIdea, galaxiesIn, NAME, pictureOf, spanOf, U } from '../src/galaxies/framing.ts';
 import galaxies, { END } from '../src/galaxies/index.ts';
 import { camera } from './viewer.ts';
 
@@ -62,7 +62,7 @@ for (const side of [0, 57, 100, 150])
           const what = `${name}, ${view.name}, after ${s.time.toFixed(1)} billion years`;
           // Once they go through each other, they have no edge of their own any more. Then their middles count, and the names while they show.
           const one = s.apart < 90;
-          const words = !NeighboursSolver.merged(s) && s.apart >= 25;
+          const words = !NeighboursSolver.merged(s) && spanOf(s) >= 25;
           for (const [n, { disc }] of [OURS, ANDROMEDA].entries()) {
             const radius = one ? (galaxiesIn(s)[n]?.radius ?? 0) : disc;
             clear(seen(place(s, n, zoom), radius * zoom, words, view, look, room), room, `${what}, galaxy ${n}`);

@@ -164,11 +164,11 @@ night, and `below` for what the space station flies over.
 
 ## The deep sky
 
-[`assets/deep-sky`](../assets/deep-sky/) holds two pictures of 2048 × 1024, 60 KB in all (**measured**): `m87` for the black hole, and `between` for the space between galaxies.
+[`assets/deep-sky`](../assets/deep-sky/) holds one sheet of 1024 × 1024, 36 KB (**measured**): `far`, with 64 far galaxies for the space between galaxies.
 
-- **[`paint_sky.py`](../assets/deep-sky/paint_sky.py) paints both from shapes and dice.** Nothing in them comes from a photo, so nobody has to be named. It runs with Blender's own Python: `python -I assets/deep-sky/paint_sky.py assets/deep-sky`.
-- **The manifest** says how large each file is, its checksum and how bright its brightest dot is. The far galaxies between the two stay below 170 of 255, so the two galaxies are always brighter.
-- **Use it with `withDeepSky`** from `@nablara/scene/deep-sky`, which waits for the picture before the scene starts. Without the picture the lab still runs, with plain stars. Whoever asks for it with `deepSky` disposes of it.
+- **[`paint_sky.py`](../assets/deep-sky/paint_sky.py) paints them from shapes and dice.** Nothing in them comes from a photo, so nobody has to be named. It runs with Blender's own Python: `python -I assets/deep-sky/paint_sky.py assets/deep-sky`.
+- **The manifest** says how large the file is, its checksum and how bright its brightest dot is. The script stops if a galaxy is cut off at the edge of its field. The page dims them, so the two galaxies are always brighter.
+- **Use it with `withDeepSky`** from `@nablara/scene/deep-sky`, which waits for the picture before the scene starts, and `farGalaxies`, which makes the sky. Without the picture the lab still runs, with plain stars.
 
 ## The Moon's pictures
 

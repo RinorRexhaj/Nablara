@@ -246,6 +246,7 @@ export class LabModel<P extends object, S extends object> {
     if (!this.running) return;
     if (this.arriving !== null) this.comeCloser(frameSeconds);
     else {
+      this.runner.timeScale = this.pace;
       this.look(this.runner.advance(frameSeconds));
       this.check();
     }
@@ -300,6 +301,16 @@ export class LabModel<P extends object, S extends object> {
     this.update({ ...this.status, ended, words, moment, done: all, praise: `${first}${said}${now}` });
   }
 
+  /** Simulated seconds in one real second, now. */
+  private get pace(): number {
+    const { moment, pace, rest } = this.part;
+    const usual = (this.status.moment && moment?.pace) || pace;
+    if (!rest) return usual;
+    // Like a thing that slides to a stop: with the root of what is left. A little stays, so that it does get there.
+    const left = (rest.at - this.time) / ((usual * rest.seconds) / 2);
+    return usual * Math.min(1, Math.max(0.04, Math.sqrt(Math.max(0, left))));
+  }
+
   private restart(status: Status<P>): void {
     const params = { ...status.params, ...this.unpressed };
     this.runner.reset({ ...params });
@@ -311,7 +322,7 @@ export class LabModel<P extends object, S extends object> {
 
   private update(status: Status<P>): void {
     this.status = status;
-    this.runner.timeScale = (status.moment && this.part.moment?.pace) || this.part.pace;
+    this.runner.timeScale = this.pace;
     this.runner.playing = this.running;
     for (const listener of this.listeners) listener();
   }

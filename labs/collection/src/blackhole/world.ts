@@ -1,15 +1,12 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { holeMaterial } from '@nablara/scene';
-import { deepSky } from '@nablara/scene/deep-sky';
-import { Sheet } from '@nablara/scene/pieces';
+import { Dots, Sheet } from '@nablara/scene/pieces';
 import {
   ACROSS,
   ALONG,
   AROUND,
-  bends,
   blurred,
   CRITICAL,
-  FAR_BEND,
   FINEST,
   GIANT,
   type HoleParams,
@@ -19,77 +16,93 @@ import {
   lookBack,
   NARROW,
   picture,
+  seenAt,
   WIDE,
 } from '@nablara/sim/blackhole';
+import { EACH, GONE, GRAINS, keptFrom, RADIUS, STRANDS } from '@nablara/sim/tornstar';
 import {
+  AdditiveBlending,
+  BufferGeometry,
   Color,
   DataTexture,
   DataUtils,
   Group,
   HalfFloatType,
   LinearFilter,
+  LineBasicMaterial,
+  LineSegments,
   Mesh,
-  OrthographicCamera,
-  type PerspectiveCamera,
   PlaneGeometry,
-  RedFormat,
+  type Quaternion,
   RGFormat,
+  SRGBColorSpace,
   Vector3,
 } from 'three';
 
-/** One radius of the hole in scene units. */
-const U = 0.25;
+/** One radius of the hole in scene units, and how far the picture reaches in radii. */
+const [U, HALF] = [0.25, 12];
 /** The picture of the telescopes: spots, and how far it reaches. */
 const [SPOTS, NEAR] = [64, 6.6];
-/**
- * How far away the eye stands in the flat view, whose lines of sight are side by side. It is where the camera is as soon as someone turns
- * that view, so the sky behind the hole stays as it is.
- */
-const CLOSER = 1.05 / Math.tan((17 * Math.PI) / 180);
 /** Neptune's way around the Sun, in radii of the hole. */
 const NEPTUNE = 4.5e9 / 1.92e10;
-
-/** The even light of M87's old stars, where there are fewest and most of them. */
-const [LOW, HIGH] = ['#0b0a0b', '#2e2217'];
+/** The star stands out from the gas. This is the light of one of its grains, on the screen, and how far apart they are at first. */
+const [STAR, GLOW, CLOSE] = [new Color('#bcd6ff'), 0.085, (2 * RADIUS) / GRAINS];
 
 const world: SceneMaker<HoleParams, HoleState> = (kit) => {
-  // The telescopes can't see what is behind the hole, so plain stars are enough there.
-  const plain = kit.stars(1400);
-  const numbers = (from: Float32Array, wide: number, high: number, format: typeof RGFormat | typeof RedFormat) => {
-    const map = new DataTexture(Uint16Array.from(from, DataUtils.toHalfFloat), wide, high, format, HalfFloatType);
-    map.magFilter = map.minFilter = LinearFilter;
-    map.needsUpdate = true;
-    return map;
-  };
-  const map = numbers(lookBack(true), ACROSS, ALONG, RGFormat);
-  const bend = numbers(bends(), ACROSS, 1, RedFormat);
-  const behind = deepSky('m87');
+  kit.stars(1400);
+  const table = lookBack();
+  const inward = lookBack(true);
+  const map = new DataTexture(Uint16Array.from(inward, DataUtils.toHalfFloat), ACROSS, ALONG, RGFormat, HalfFloatType);
+  map.magFilter = map.minFilter = LinearFilter;
+  map.needsUpdate = true;
   const colors = [new Color('#a8330c'), new Color('#ff8a3c'), new Color('#fff0d0')] as const;
   const material = holeMaterial(
     map,
     { critical: CRITICAL, inner: INNER, narrow: NARROW, wide: WIDE, around: AROUND },
     colors,
-    {
-      bend,
-      beyond: FAR_BEND,
-      picture: behind,
-      low: new Color(LOW),
-      high: new Color(HIGH),
-      toward: new Vector3(-0.85, 0.3, -0.25).normalize(),
-    },
   );
-  material.addEventListener('dispose', () => {
-    for (const one of [map, bend, behind]) one?.dispose();
-  });
-  // It fills the screen, so it has no edge. Everything else is drawn over it.
-  const sharp = kit.add(new Mesh(new PlaneGeometry(2, 2), material));
-  sharp.frustumCulled = false;
-  sharp.renderOrder = -2;
-  const table = lookBack();
+  material.addEventListener('dispose', () => map.dispose());
+  const sharp = new Mesh(new PlaneGeometry(2 * HALF, 2 * HALF), material);
   const telescope = new Sheet(SPOTS, SPOTS, 2 * NEAR, 2 * NEAR);
   const flat = new Group();
   flat.scale.setScalar(U);
-  flat.add(telescope);
+  flat.add(sharp, telescope);
+  const star = new Dots(STRANDS * GRAINS, 0.1 * U, STAR, { soft: true, exact: true });
+  star.material.blending = AdditiveBlending;
+  star.renderOrder = 1;
+  // The same grains, joined to strands. So the stream stays whole where it is drawn out far.
+  const pairs = Array.from({ length: STRANDS * GRAINS }, (_, n) => (n % GRAINS ? [n - 1, n] : [])).flat();
+  const strands = new LineSegments(
+    new BufferGeometry().setAttribute('position', star.at).setAttribute('color', star.paint).setIndex(pairs),
+    new LineBasicMaterial({ vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false }),
+  );
+  strands.frustumCulled = false;
+  strands.renderOrder = 1;
+  star.add(strands);
+  flat.add(star);
+  const [place, going, light] = [new Vector3(), new Vector3(), new Color()];
+  const grain = new Float64Array(EACH);
+  /** Puts each grain where its bent light seems to come from. */
+  function drawStar(s: HoleState, back: Quaternion): void {
+    for (let n = 0; n < STRANDS * GRAINS; n++) {
+      const i = (n + 1) * EACH;
+      place.fromArray(s.grains, i).applyQuaternion(back);
+      going.fromArray(s.grains, i + 3).applyQuaternion(back);
+      const r = Math.max(GONE, place.length());
+      const [aim, out] = seenAt(inward, r, Math.acos(place.z / r));
+      place.toArray(grain, 0);
+      going.toArray(grain, 3);
+      const across = aim / (Math.hypot(place.x, place.y) || 1);
+      star.put(n, place.x * across, place.y * across, 0);
+      // Where the stream is thin, each grain shines for a longer piece of it, until hardly anything is left there.
+      const gap = (k: number) => Math.hypot(...[0, 1, 2].map((d) => (s.grains[k + d] ?? 0) - (s.grains[i + d] ?? 0)));
+      const apart = Math.max(n % GRAINS ? gap(i - EACH) : 0, (n + 1) % GRAINS ? gap(i + EACH) : 0);
+      const piece = Math.min(4, Math.max(1, apart / CLOSE)) ** 0.7 * Math.min(1, Math.max(0, 1.5 - apart));
+      const shine = GLOW * piece * Math.min(1.5, keptFrom(grain, 0, aim, out) ** 1.5);
+      star.color(n, light.setRGB(shine * 0.62, shine * 0.8, shine, SRGBColorSpace));
+    }
+    star.show();
+  }
   kit.add(flat);
   kit.lines(
     Array.from({ length: 96 }, (_, i) => {
@@ -123,16 +136,10 @@ const world: SceneMaker<HoleParams, HoleState> = (kit) => {
         .applyQuaternion(back);
       axis.applyQuaternion(back);
       sharp.visible = p.eyes === 0;
-      telescope.visible = plain.visible = p.eyes === 1;
+      telescope.visible = p.eyes === 1;
+      star.visible = p.eyes === 0 && s.star >= 1;
+      if (star.visible) drawStar(s, back);
       const { uniforms } = material;
-      // What the camera sees of a sheet through the middle of the hole.
-      const eye = kit.camera as PerspectiveCamera | OrthographicCamera;
-      const far = eye instanceof OrthographicCamera ? CLOSER : eye.position.length();
-      const high = eye instanceof OrthographicCamera ? eye.top : far * Math.tan((eye.fov * Math.PI) / 360);
-      const wide = eye instanceof OrthographicCamera ? eye.right : high * eye.aspect;
-      uniforms.reach?.value.set(wide / U, high / U);
-      if (uniforms.far) uniforms.far.value = far / U;
-      uniforms.turn?.value.setFromMatrix4(eye.matrixWorld);
       uniforms.axis?.value.copy(axis);
       uniforms.knot?.value.copy(knot);
       if (uniforms.bright) uniforms.bright.value = s.bright;

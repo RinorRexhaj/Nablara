@@ -5,7 +5,7 @@ import { LIGHT_YEARS, NeighboursSolver, type Pair, PassingSolver } from '@nablar
 /** A thousand light years in the solver's unit of length. */
 const THOUSAND = 1000 / LIGHT_YEARS;
 /** When the real world's run is over, billions of years from today. */
-export const END = 11.5;
+export const END = 12.5;
 const far = (kpc: number) =>
   kpc * LIGHT_YEARS > 9.95e5
     ? `${((kpc * LIGHT_YEARS) / 1e6).toFixed(1)} million light years`
@@ -64,6 +64,7 @@ export default lab({
     timeLabel: '240 million years a second',
     stepTime: 0.02,
     again: 'Once more',
+    rest: { at: 2, seconds: 2 },
     ended: (s) => s.time > 2,
     goals: [
       {
@@ -140,6 +141,7 @@ export default lab({
     timeLabel: '600 million years a second',
     stepTime: 0.1,
     again: 'Today',
+    rest: { at: END, seconds: 3 },
     ended: (s) => s.time > END,
     goals: [
       {
@@ -191,6 +193,7 @@ export default lab({
       'The pull is worked out for 800 stars in each galaxy. The finer points of light, the glow and the dark dust are only drawn: they go along with those stars.',
       'Arms are waves that go round the disc, and stars pass through them. Here the wave is only drawn, and it goes round more slowly than a real one.',
       'The halos keep their shape here. In a real crash they are shaken up as well, and new stars are born from colliding gas.',
+      'After 12 billion years, time slows down and stops here. The real galaxy goes on.',
       'A third, smaller galaxy nearby and the pull of all others are left out.',
       'The paths ahead are worked out for the speed you chose. The masses of both galaxies are known only roughly, so nobody can tell the end for sure.',
     ],
@@ -200,6 +203,6 @@ export default lab({
       'We see how fast Andromeda comes closer from the colour of its light. Its motion sideways looks as slow as a fingernail that grows on the Moon. Two space telescopes measured it at about 60 km/s, with a large error.',
     ],
     picture: { seconds: 15.8, frame: [0, 0.2, 0.8] },
-    scene: () => withDeepSky('between', import('./world.ts')),
+    scene: () => withDeepSky(import('./world.ts')),
   }),
 });

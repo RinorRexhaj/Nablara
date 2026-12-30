@@ -57,7 +57,9 @@ whole page. Before the first public release, somebody should open each one.
 | | It is 40.5 light years away, and its inner planet takes 1.5 days | [Open Exoplanet Catalogue](https://www.openexoplanetcatalogue.com/planet/TRAPPIST-1%20b/), [NASA](https://science.nasa.gov/exoplanet-catalog/trappist-1-b) |
 | `blackhole` | M87*: 6.5 billion Suns, about 55 million light years away | [Event Horizon Telescope](https://iopscience.iop.org/article/10.3847/2041-8213/ab0ec7/meta) |
 | | Seen from 17 degrees beside its axis | [arXiv 1909.09385](https://arxiv.org/pdf/1909.09385) |
-| | M87 has some 13,000 to 15,000 star clusters round it, and old yellowish stars. Only for the painted sky | [NASA](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-87/), [ESA](https://sci.esa.int/web/hubble/-/43215-m87) |
+| | A star like the Sun falls whole into holes heavier than about 100 million Suns. Giants are torn outside of them | [MacLeod and others, 2012](https://arxiv.org/abs/1206.2922) |
+| | M87 has old red giants | [Bird and others, 2010](https://arxiv.org/abs/1009.3202) |
+| | Black holes draw things out into long, thin shapes, called spaghettification | [NASA](https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/) |
 | `galaxies` | Andromeda comes at about 110 km/s and moves sideways at about 57 km/s, with a large error. A later study found 82 | [van der Marel and others](https://ar5iv.labs.arxiv.org/html/1805.04079), [arXiv 2210.07250](https://arxiv.org/pdf/2210.07250), [arXiv 2603.22863](https://arxiv.org/pdf/2603.22863) |
 | | A crash within ten billion years is about as likely as none | [Sawala and others](https://arxiv.org/abs/2408.00064) |
 | | Between the Sun and its nearest neighbour, 29 million Suns fit in a row | [SMU Physics](https://www.physics.smu.edu/jcotton/ph1311/StarCollision.html) |

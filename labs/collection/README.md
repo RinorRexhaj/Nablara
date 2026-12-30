@@ -20,6 +20,8 @@ from [`packages/lab`](../../packages/lab), so a lab is only its physics, its wor
 
 - **`pace`** is simulated seconds per real second. With 0 there is no time: a change shows its result at once, and the run
   buttons are gone.
+- **`rest`** lets a run slow down before it ends at a given time, instead of freezing. Only the picture slows down: the solver's step
+  stays the same.
 - **`live: true`** on a control lets a change act while it runs. Without it the run starts again, and waits at its start
   until the value settles. A `button` always acts at once, and its setting counts the presses.
 - **`size` and `zero`** turn the slider's own unit into the solver's.

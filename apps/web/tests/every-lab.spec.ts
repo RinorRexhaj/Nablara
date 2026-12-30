@@ -223,10 +223,7 @@ for (const { who, id, file, count, least } of [
   });
 
 // The picture is only a part of the sky, so nobody would notice if it was missing from the site.
-for (const [id, file] of [
-  ['blackhole', 'm87'],
-  ['galaxies', 'between'],
-] as const)
+for (const [id, file] of [['galaxies', 'far']] as const)
   test(`the sky of ${id} comes from its picture, and without it the lab still runs`, async ({ page, errors }) => {
     const full = await open();
     await page.route(new RegExp(`/${file}-.*\\.webp$`), (route) => route.abort());
