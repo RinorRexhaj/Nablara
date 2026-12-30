@@ -1,37 +1,33 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import type { FigureModel } from '@nablara/scene/figure';
-import { Orb, type Point, person, repaint, sky, stars } from '@nablara/scene/pieces';
+import { Orb, type Point, repaint, sky, stars } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import type { SkyParams, SkyState } from '@nablara/sim/sky';
-import { Color, DirectionalLight, Group, HemisphereLight, Vector3 } from 'three';
+import { Color, DirectionalLight, HemisphereLight, type Mesh, Vector3 } from 'three';
 import { beach, sandAt } from './beach.ts';
 import { lightNow, seen } from './light.ts';
-import { ROUGH, TOWARD, WAVES } from './size.ts';
+import { PALM, ROUGH, TOWARD, WAVES } from './size.ts';
 
-const CLOTHES = {
-  skin: '#c08a66',
-  hair: '#2f231d',
-  shirt: '#e8e4da',
-  shorts: '#3f5a78',
-  socks: '#c08a66',
-  shoes: '#c08a66',
-  trim: '#e8e4da',
-};
 const DEGREE = Math.PI / 180;
 /** Of the light that falls into deep water, so much comes back out. */
 const DEEP: Point = [0.003, 0.012, 0.024];
 const CREST: Point = [0.006, 0.035, 0.036];
-/** The way of the sun, seen from the eye, one point for each degree. */
-const WAY = Array.from({ length: 91 }, (_, high) => toSun(high * DEGREE));
+/** So high above the sand are the eyes that look at the sun, m. */
+const STANDING = 1.66;
+/** Higher than this, a small step takes the sun half round the sky. So it keeps its direction when somebody drags it there. */
+const STEEP = 86 * DEGREE;
+const TURN = 2 * Math.PI;
 
-/** Toward the sun when it stands so high. */
-function toSun(high: number): Point {
-  return [Math.cos(high) * Math.cos(TOWARD), Math.sin(high), Math.cos(high) * Math.sin(TOWARD)];
+/** Toward the sun when it stands so high, and there along the horizon. */
+function toSun(high: number, round: number): Point {
+  return [Math.cos(high) * Math.cos(round), Math.sin(high), Math.cos(high) * Math.sin(round)];
 }
+/** Pieces of a circle or a part of it, as pairs of ends. */
+const arc = (count: number, place: (i: number) => Point) =>
+  Array.from({ length: count }, (_, i) => [place(i), place(i + 1)]).flat();
 
 /** One scene unit is one metre. */
 export const world =
-  (model: FigureModel | null): SceneMaker<SkyParams, SkyState> =>
+  (palm: Mesh): SceneMaker<SkyParams, SkyState> =>
   (kit) => {
     const black = new Color(0);
     const dome = kit.add(sky(black, () => black));
@@ -52,76 +48,72 @@ export const world =
     kit.add(beach());
 
     const ground = sandAt(0, 0);
-    const body = kit.add(new Group());
-    body.position.y = ground - 0.01;
-    if (model) {
-      const colors = Object.entries(CLOTHES).map(([piece, color]) => [piece, new Color(color)]);
-      const figure = model.make(Object.fromEntries(colors));
-      figure.pose({ upper_arm_l: [0.04, 0, -0.24], upper_arm_r: [0.04, 0, 0.24], head: [-0.12, 0, 0] });
-      figure.rotation.y = Math.PI / 2 - TOWARD;
-      body.add(figure);
-    } else {
-      const simple = kit.solid({ soft: person() }, { edge: null });
-      simple.rotation.y = -TOWARD;
-      body.add(simple);
-    }
+    palm.position.set(PALM[0], sandAt(...PALM), PALM[1]);
+    // It leans away from the middle of the beach.
+    palm.rotation.y = Math.PI;
+    kit.add(palm);
 
     kit.shadows = true;
     const lamp = new DirectionalLight();
     lamp.castShadow = true;
-    lamp.shadow.mapSize.set(1024, 1024);
+    lamp.shadow.mapSize.set(2048, 2048);
     lamp.shadow.normalBias = 0.02;
     lamp.shadow.radius = 2;
-    Object.assign(lamp.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 2, far: 22 });
+    Object.assign(lamp.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 2, far: 34 });
     lamp.target.position.set(0, ground + 0.8, 0);
     const air = new HemisphereLight();
     kit.add(lamp, lamp.target, air);
 
-    const rail = kit.lines(
-      WAY.slice(1).flatMap((to, i) => [WAY[i] as Point, to].map(([x, y, z]): Point => [50 * x, 50 * y, 50 * z])),
+    // While the sun is held, two lines show how it can go: up and down, and round the sky.
+    const up = kit.lines(
+      arc(90, (i) => toSun(i * DEGREE, 0)),
       'lit',
       0.7,
     );
-    rail.visible = rail.frustumCulled = false;
+    const across = kit.lines(
+      arc(180, (i) => [Math.cos(2 * i * DEGREE), 0, Math.sin(2 * i * DEGREE)]),
+      'lit',
+      0.7,
+    );
+    up.visible = across.visible = up.frustumCulled = across.frustumCulled = false;
     const eye = new Vector3();
-    let held = false;
+    let [held, last] = [false, TOWARD];
     const grip = kit.handle({
       at: orb.at,
       reach: 2.4,
-      track: {
-        // It goes along with the camera, as the sky does.
-        get path() {
-          return WAY.map(([x, y, z]): Point => [eye.x + 60 * x, eye.y + 60 * y, eye.z + 60 * z]);
-        },
+      track: { sky: true },
+      set: ({ x, y, z }) => {
+        const high = Math.max(0, Math.atan2(y - eye.y, Math.hypot(x - eye.x, z - eye.z)));
+        const round = high > STEEP ? last : Math.atan2(z - eye.z, x - eye.x);
+        return { sun: high, round: ((round % TURN) + TURN) % TURN };
       },
-      set: ({ x, y, z }) => ({ sun: Math.atan2(y - eye.y, Math.hypot(x - eye.x, z - eye.z)) }),
       taken(now) {
-        held = now;
-        rail.visible = now;
+        held = up.visible = across.visible = now;
         kit.redraw();
       },
     });
 
     const [way, tint] = [new Vector3(), new Color()];
     let shown = '';
-    let aimed: number | null = null;
+    let aimed = '';
     return {
       draw(s, p, time) {
         sea.flow(kit.calm ? 0 : time);
-        way.set(...toSun(p.sun));
-        if (aimed !== p.sun) {
-          // Out of the person's eyes, straight at the sun. Right overhead, nobody could say which way is up. While the sun is held, the
+        last = p.round ?? TOWARD;
+        way.set(...toSun(p.sun, last));
+        if (aimed !== `${p.sun} ${last}`) {
+          // As somebody on the beach would, straight at the sun. Right overhead, nobody could say which way is up. While the sun is held, the
           // camera stands still, and also when it is let go.
-          const [x, y, z] = toSun(Math.min(p.sun, 80 * DEGREE));
-          kit.aim(1, [-x, -y, -z], [0.3 * x, ground + 1.66 + 0.3 * y, 0.3 * z], !held && aimed !== null);
-          aimed = p.sun;
+          const [x, y, z] = toSun(Math.min(p.sun, 80 * DEGREE), last);
+          kit.aim(1, [-x, -y, -z], [0.3 * x, ground + STANDING + 0.3 * y, 0.3 * z], !held && aimed !== '');
+          aimed = `${p.sun} ${last}`;
         }
         eye.copy(kit.camera.position);
         const wanted = lightNow(s, p);
         kit.shading = shown !== wanted;
         if (shown !== wanted) {
           shown = wanted;
-          const { heaven, sun, shown: look, straight, around } = seen(s, p.sun, TOWARD);
+          const { heaven, sun, shown: look, straight, around } = seen(s, p.sun, last);
           repaint(dome, heaven);
           night.visible = p.air === 0;
           const share = (part: Point): Color =>
@@ -145,7 +137,7 @@ export const world =
           const full = look([1.3 * r, 1.3 * g, 1.3 * b]);
           lamp.color.copy(full);
           lamp.intensity = Math.PI * Math.min(1, 0.25 + 12 * Math.sin(p.sun));
-          lamp.position.copy(lamp.target.position).addScaledVector(way, 12);
+          lamp.position.copy(lamp.target.position).addScaledVector(way, 18);
           air.color.copy(look([0.8 * around[0], 0.8 * around[1], 0.8 * around[2]]));
           air.groundColor
             .copy(look([0.09 * straight[0], 0.075 * straight[1], 0.05 * straight[2]]))
@@ -155,10 +147,12 @@ export const world =
         }
         orb.show(eye, way, tint, (p.air ? 16 : 5) * DEGREE, p.air ? 0.95 : 0.6);
         grip.at.copy(orb.at);
-        rail.position.copy(eye);
+        for (const line of [up, across]) line.position.copy(eye);
+        up.scale.setScalar(50);
+        up.rotation.y = -last;
+        across.scale.setScalar(50 * Math.cos(p.sun));
+        across.position.y += 50 * Math.sin(p.sun);
         night.position.copy(eye);
-        // From there one doesn't see oneself.
-        body.visible = kit.camera.position.distanceTo(new Vector3(0, ground + 1.66, 0)) > 0.8;
       },
     };
   };

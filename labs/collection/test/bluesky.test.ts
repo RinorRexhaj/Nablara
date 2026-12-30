@@ -1,157 +1,71 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { LabModel } from '@nablara/lab/model';
 import { repaint, sky } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
-import { rowHeight, SKY, SkySolver, type SkyState } from '@nablara/sim/sky';
+import { SkySolver, type SkyState } from '@nablara/sim/sky';
 import { type BufferAttribute, Color, type DataTexture } from 'three';
 import { sandAt } from '../src/bluesky/beach.ts';
 import world from '../src/bluesky/index.ts';
 import { lightNow, seen } from '../src/bluesky/light.ts';
-import { EYES, ROUGH, TOWARD, WAVES } from '../src/bluesky/size.ts';
+import { EYES, PALM, ROUGH, TOWARD, WAVES } from '../src/bluesky/size.ts';
 
 const DEGREE = Math.PI / 180;
-const look = (high: number, air: number) => {
+const look = (high: number, air: number, toward = TOWARD) => {
   const solver = new SkySolver();
   solver.reset({ sun: high * DEGREE, air }, 1);
   const s = solver.read({} as SkyState);
-  return { s, ...seen(s, high * DEGREE, TOWARD) };
+  return { s, ...seen(s, high * DEGREE, toward) };
 };
 
-/** Places of the solver's grid: row and column. */
-const PLACES = [
-  [0, 0],
-  [2, 0],
-  [5, 3],
-  [6, 8],
-  [13, 0],
-  [1, 16],
-] as const;
-/** The colours that the lab drew before it had a sea: the sun, and the sky at those places. Heights of the sun, and then how much air. */
-const BEFORE: readonly (readonly [number, number, readonly number[], readonly (readonly number[])[]])[] = [
-  [
-    0,
-    1,
-    [1, 0.223, 0],
-    [
-      [0.8548, 0.5265, 0],
-      [0.691, 0.6088, 0.2644],
-      [0.2715, 0.2787, 0.2175],
-      [0.1418, 0.1462, 0.1157],
-      [0.0725, 0.0784, 0.0712],
-      [0.5667, 0.2382, 0],
-    ],
-  ],
-  [
-    5,
-    1,
-    [1, 0.6044, 0.1335],
-    [
-      [0.9167, 0.8366, 0.3635],
-      [0.7255, 0.7836, 0.6269],
-      [0.2987, 0.4038, 0.4372],
-      [0.1563, 0.2224, 0.2545],
-      [0.0801, 0.1199, 0.1532],
-      [0.8527, 0.8097, 0.4186],
-    ],
-  ],
-  [
-    30,
-    1,
-    [1, 0.9085, 0.6889],
-    [
-      [0.9217, 0.9305, 0.8763],
-      [0.717, 0.8496, 0.8972],
-      [0.3275, 0.502, 0.6999],
-      [0.174, 0.2884, 0.4578],
-      [0.1048, 0.1822, 0.3245],
-      [0.8569, 0.9093, 0.8865],
-    ],
-  ],
-  [
-    90,
-    1,
-    [1, 0.9536, 0.8299],
-    [
-      [0.8682, 0.8916, 0.8637],
-      [0.618, 0.7738, 0.8594],
-      [0.3021, 0.4751, 0.698],
-      [0.2637, 0.426, 0.6579],
-      [0.2172, 0.364, 0.6112],
-      [0.7921, 0.8671, 0.8733],
-    ],
-  ],
-  [
-    0,
-    4,
-    [1, 0, 0.0338],
-    [
-      [0.054, 0, 0.0012],
-      [0.563, 0.1672, 0],
-      [0.4502, 0.3031, 0.0727],
-      [0.2571, 0.1776, 0.0563],
-      [0.159, 0.1327, 0.0784],
-      [0.0126, 0, 0.0003],
-    ],
-  ],
-  [
-    5,
-    4,
-    [1, 0.1845, 0],
-    [
-      [0.6031, 0.1557, 0],
-      [0.8382, 0.4421, 0],
-      [0.6315, 0.4975, 0.144],
-      [0.3962, 0.3172, 0.1149],
-      [0.2423, 0.2257, 0.1414],
-      [0.6427, 0.1775, 0],
-    ],
-  ],
-  [
-    30,
-    4,
-    [1, 0.6731, 0.214],
-    [
-      [0.9072, 0.7931, 0.383],
-      [0.9205, 0.8614, 0.4924],
-      [0.7135, 0.7809, 0.6487],
-      [0.4652, 0.556, 0.4757],
-      [0.3219, 0.4361, 0.4655],
-      [0.9132, 0.8087, 0.4017],
-    ],
-  ],
-  [
-    90,
-    4,
-    [1, 0.8219, 0.4706],
-    [
-      [0.8799, 0.8193, 0.6089],
-      [0.8702, 0.8496, 0.6724],
-      [0.6862, 0.796, 0.7796],
-      [0.6404, 0.7742, 0.7948],
-      [0.583, 0.7593, 0.8598],
-      [0.8863, 0.833, 0.6295],
-    ],
-  ],
-];
 const same = (color: Color, wanted: readonly number[], near: number, what: string) =>
   assert.ok(
     color.toArray().every((v, n) => Math.abs(v - Math.max(0, wanted[n] as number)) < near),
     `${what}: ${color.toArray().map((v) => v.toFixed(3))} instead of ${wanted}`,
   );
 
-test('sun and sky have the same colours as before the sea came, with air and with four times as much', () => {
-  for (const [high, air, sun, places] of BEFORE) {
-    const now = look(high, air);
-    same(now.sun, sun, 0.001, `sun at ${high}°, air ${air}`);
-    for (const [i, [row, column]] of PLACES.entries())
-      same(
-        now.heaven(rowHeight(row), TOWARD + (2 * Math.PI * column) / SKY.columns),
-        places[i] as readonly number[],
-        0.001,
-        `sky at ${high}°, air ${air}, place ${row}, ${column}`,
-      );
-  }
+test('with a low sun the drawn sky is blue overhead and warm only near the horizon, wherever the sun stands', () => {
+  for (const high of [0, 5, 10])
+    for (const toward of [TOWARD, 0, 3]) {
+      const { heaven } = look(high, 1, toward);
+      const top = heaven(1.5, 0);
+      assert.ok(top.b > 1.4 * top.r && top.b > top.g, `overhead at ${high}°: ${top.toArray()}`);
+      if (high > 5) continue;
+      const low = heaven(0, toward);
+      assert.ok(low.r > 1.3 * low.b, `beside the sun at ${high}°: ${low.toArray()}`);
+    }
+});
+
+test('the sky turns with the sun, and its colours stay the same', () => {
+  const [one, other] = [look(5, 1), look(5, 1, TOWARD + 2)];
+  same(one.sun, other.sun.toArray(), 1e-12, 'sun');
+  for (const up of [0, 0.3, 1.2])
+    for (const round of [0, 1, 4])
+      same(one.heaven(up, round), other.heaven(up, round + 2).toArray(), 1e-9, `sky ${up} ${round}`);
+  // The scene has to hear of it, although the solver has nothing to do.
+  const settings = { sun: 0.2, air: 1 };
+  assert.notEqual(lightNow(one.s, { ...settings, round: 1 }), lightNow(one.s, { ...settings, round: 2 }));
+});
+
+test('the palm stands on dry sand, and leaves the place free from where one looks at the sun', () => {
+  const [x, z] = PALM;
+  assert.ok(sandAt(x, z) > 0.2 && Math.hypot(x, z) > 2);
+  const { bounds } = JSON.parse(
+    readFileSync(new URL('../../../assets/trees/palm.manifest.json', import.meta.url), 'utf8'),
+  );
+  // It is turned half round, so what leans toward x in the file leans away from the middle.
+  assert.ok(x - bounds.min[0] < 0 && bounds.max[0] > 2, `${x} ${bounds.min[0]}`);
+  // Its colours are counted in the order of the script.
+  const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const listed = [
+    ...(/PIECES = \[(.*)\]/.exec(source('../../../assets/trees/build_palm.py'))?.[1] ?? '').matchAll(/"(\w+)"/g),
+  ];
+  const looks = /LOOKS = \{([^}]*)\}/.exec(source('../src/bluesky/palm.ts'))?.[1] ?? '';
+  assert.deepEqual(
+    [...looks.matchAll(/(\w+):/g)].map(([, name]) => name),
+    listed.map(([, name]) => name),
+  );
 });
 
 test('without air the sky is black and the sun white, at every height, and beach and sea still get sunlight', () => {

@@ -27,7 +27,7 @@ export interface Seen {
  */
 export function lightNow(s: Readonly<SkyState>, p: Readonly<SkyParams>): string {
   const light = [s.arrives, ...s.sun, s.colour[0] ?? 0, s.colour[2] ?? 0, s.colour.at(-1) ?? 0];
-  return [p.sun, p.air, ...light.map((v) => v.toFixed(6))].join(' ');
+  return [p.sun, p.air, p.round ?? 0, ...light.map((v) => v.toFixed(6))].join(' ');
 }
 
 /** `toward` is where the sun stands, from the x axis toward the z axis, and `high` how high, both in radians. */

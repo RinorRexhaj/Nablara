@@ -86,6 +86,18 @@ function Mark({ mark, color }: { mark: KeyItem['mark']; color: string }) {
       return <path d="M0 8q7-8 15-2t15-2" stroke={color} strokeWidth="3.5" fill="none" />;
     case 'dot':
       return <circle cx="15" cy="6" r="5" fill={color} />;
+    case 'sun':
+      return (
+        <>
+          <circle cx="15" cy="6" r="3" fill={color} />
+          <path
+            d="M15 0v1.8M15 10.2V12M9 6h1.8M19.2 6H21M10.8 1.8 12 3M18 9l1.2 1.2M19.2 1.8 18 3M12 9l-1.2 1.2"
+            stroke={color}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </>
+      );
     case 'area':
       return <path d="M2 0h26v12H2z" fill={color} />;
   }

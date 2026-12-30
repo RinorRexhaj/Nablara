@@ -190,7 +190,7 @@ export type Role =
   | 'ink';
 export interface KeyItem {
   /** `streak` and `pane` have a dark edge, for things that are as pale as the words' own ground. */
-  mark: 'line' | 'arrows' | 'going' | 'push' | 'path' | 'dot' | 'area' | 'dash' | 'streak' | 'pane';
+  mark: 'line' | 'arrows' | 'going' | 'push' | 'path' | 'dot' | 'area' | 'dash' | 'streak' | 'pane' | 'sun';
   /** One of the scene's colours, or for real light a colour of its own. */
   color: Role | `#${string}`;
   text: string;

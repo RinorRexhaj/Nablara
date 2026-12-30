@@ -7,8 +7,11 @@ export interface Handle {
   /** Where the thing is, and how far around that it can be taken, in scene units. */
   at: Vector3;
   reach: number;
-  /** It moves along a line, on a level or upright plane given by the direction square to it, or along a path through many points. */
-  track: { line: Point } | { plane: Point } | { path: readonly Point[] };
+  /**
+   * It moves along a line, on a level or upright plane given by the direction square to it, along a path through many points, or on a ball
+   * round the viewer, as things in the sky do.
+   */
+  track: { line: Point } | { plane: Point } | { path: readonly Point[] } | { sky: true };
   /** What the settings are when the thing is at a place. They are kept within what the sliders can do. */
   set(at: Vector3): Values;
   /** Shows the way that the thing can go. Runs when it is taken, and when it is let go. */
@@ -133,6 +136,12 @@ export class Handles {
       this.change(handle.set(nearest(handle.track.path, handle.at, pointer, (place) => this.pixels(place))));
       return;
     }
+    if ('sky' in handle.track) {
+      this.aim({ clientX: event.clientX + beside.x, clientY: event.clientY + beside.y });
+      const { origin, direction } = this.ray.ray;
+      this.change(handle.set(origin.clone().addScaledVector(direction, handle.at.distanceTo(origin))));
+      return;
+    }
     const at = this.along(handle, event);
     if (at) this.change(handle.set(at.add(off)));
   };
@@ -195,7 +204,7 @@ export class Handles {
   }
 
   /** Points the ray at what is under the pointer. */
-  private aim(event: PointerEvent): void {
+  private aim(event: Pick<PointerEvent, 'clientX' | 'clientY'>): void {
     const { left, top, width, height } = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(
       new Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2),
@@ -222,7 +231,7 @@ export class Handles {
     const { ray } = this.ray;
     this.aim(event);
     const plane = new Plane();
-    if ('path' in track) return at.clone();
+    if ('path' in track || 'sky' in track) return at.clone();
     if ('plane' in track)
       return ray.intersectPlane(plane.setFromNormalAndCoplanarPoint(new Vector3(...track.plane), at), new Vector3());
     // Of all planes through the line, the one that faces the viewer most.

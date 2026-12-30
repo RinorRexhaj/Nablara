@@ -143,8 +143,8 @@ const SWALLOWS = [0.0102, 0.0406, 0.12, 0.29, 0.622, 1.18, 1.86, 2.92, 3.88, 4.5
 export const OZONE = 300 * 2.687e-5;
 /** How much of straight-down light the ozone swallows, as −ln of what is left. */
 export const ozoneTakes = (n: number, much = OZONE): number => (SWALLOWS[n] ?? 0) * much;
-/** Where the ozone is, km: none under the first and over the last height, and most at the middle one. Proposed. */
-const LAYER = [10, 22, 38] as const;
+/** Where the ozone is, km: none under the first and over the last height, and most at the middle one, as Bruneton has it. */
+const LAYER = [10, 25, 40] as const;
 /** The share of the ozone in one km at a height. */
 function ozoneAt(height: number): number {
   const [low, most, high] = LAYER;
@@ -169,6 +169,8 @@ export type SkyParams = {
   sun: number;
   /** How much air there is: 1 on Earth, 0 on the Moon. */
   air: number;
+  /** Where along the horizon the sun stands, in radians. All around it looks the same from there, so this changes no colour. */
+  round?: number;
 };
 export type SkyState = {
   /** The colour of the sky: red, green and blue for each place. */
@@ -227,6 +229,8 @@ export class SkySolver extends StateSolver<SkyParams, SkyState> {
   /** Light that was thrown before: for each height of the sun, layer and wavelength its mean and its upright part. For how much air? */
   private readonly before = new Float64Array(HEIGHTS.length * LAYERS * SPECTRUM.length * 2);
   private beforeAir = -1;
+  /** For which height of the sun and how much air the state holds. */
+  private done = '';
 
   constructor({ ozone = OZONE, often = true }: SkyOptions = {}) {
     super();
@@ -235,7 +239,13 @@ export class SkySolver extends StateSolver<SkyParams, SkyState> {
   }
 
   protected begin(): SkyState {
+    this.done = '';
     return { colour: new Float64Array(SKY.rows * SKY.columns * 3), sun: [1, 1, 1], arrives: 1 };
+  }
+
+  override restore(snapshot: Uint8Array): void {
+    super.restore(snapshot);
+    this.done = '';
   }
 
   private throwAbout(air: number): void {
@@ -269,6 +279,10 @@ export class SkySolver extends StateSolver<SkyParams, SkyState> {
 
   protected override changed(): void {
     const { s, p, before } = this;
+    // The whole sky turns with the sun, so it counts from there, and nothing is new when only the direction is.
+    const wanted = `${p.sun} ${p.air}`;
+    if (this.done === wanted) return;
+    this.done = wanted;
     if (this.beforeAir !== p.air) this.throwAbout(p.air);
     const waves = SPECTRUM.length;
     const throws = SPECTRUM.map((nm) => p.air * airTakes(nm));

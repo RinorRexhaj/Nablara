@@ -1,8 +1,8 @@
 import { roughness, wavesOf } from '@nablara/sim/sea';
 
-/** The sun moves up and down over this place of the horizon, from the x axis toward the z axis: a little to the right of the picture's middle. */
-export const TOWARD = -1.27;
-/** So high above the sea are the eyes of the person on the beach, and what the camera looks at. */
+/** Where the sun stands along the horizon at first, as on a compass: 0 is north, and the x axis. The first view looks west, a little to its left. */
+export const TOWARD = (287 * Math.PI) / 180;
+/** So high above the sea is what the camera looks at. */
 export const EYES = 2.1;
 /** A light wind over a bay, m/s. */
 const WIND = 3.5;
@@ -12,3 +12,5 @@ export const WAVES = wavesOf({ wind: WIND, fetch: 1_500, from: 0.7, to: 6, many:
   kz: -ky,
 }));
 export const ROUGH = roughness(WIND);
+/** Where the palm stands on the beach, m: to one side, so that it doesn't cover the sun at first. */
+export const PALM = [-2.7, -0.5] as const;

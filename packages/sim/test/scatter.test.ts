@@ -142,3 +142,14 @@ test('the sky never sends down more light than the sun sends in, whatever the ai
   // Red light finds thin air, so nearly all of it is thrown at most once. Blue light is thrown again and again.
   assert.ok(airTakes(SPECTRUM[0] as number) > 8 * airTakes(SPECTRUM.at(-1) as number));
 });
+
+test('after going back to an earlier moment, the sky is worked out anew', () => {
+  const solver = new SkySolver();
+  solver.reset({ sun: 1, air: 1 }, 1);
+  const early = solver.snapshot();
+  solver.setParams({ sun: 0.1 });
+  const wanted = solver.read({} as SkyState);
+  solver.restore(early);
+  solver.setParams({ sun: 0.1 });
+  assert.deepEqual(solver.read({} as SkyState), wanted);
+});
