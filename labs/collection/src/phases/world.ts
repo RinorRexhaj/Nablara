@@ -89,6 +89,7 @@ export const world =
         haze: black,
         clear: 1e6,
         shore: shoreMap(),
+        grid: [82, 124],
       }),
     );
     const wash = kit.add(new Wash());
