@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { MOON_IS, withMoon } from '@nablara/scene/moon/pictures';
 import { lit, MoonSkySolver, PhaseSolver } from '@nablara/sim/moon';
 
 const DEG = Math.PI / 180;
@@ -99,6 +100,7 @@ export default lab({
     simplified: [
       'The Moon is really 30 Earth widths away, and the Sun is 390 times as far as the Moon.',
       'You look from the northern half of Earth. In the south, the Moon stands on its head.',
+      MOON_IS,
     ],
     rule: [
       'What counts is the angle between the Sun and the Moon, as seen from Earth.',
@@ -106,15 +108,16 @@ export default lab({
       'From new moon to new moon it takes 29.5 days.',
     ],
     picture: { seconds: 0, set: { age: 10 }, frame: [0.2, 0, 1] },
-    scene: () => import('./idea.ts'),
+    scene: () => withMoon(import('./idea.ts')),
   }),
   world: part({
     title: 'Look for the Moon tonight',
     intro:
-      'Watch the sky from three places. The clock runs by itself. When does the Moon rise, and which side of it is lit?',
-    place: 'Under the open sky',
+      'It is evening on a beach. Watch the sky from three places. The clock runs by itself. When does the Moon rise and set, and which side of it is lit?',
+    place: 'On a beach by the open sea',
+    day: true,
     solver: () => new MoonSkySolver(),
-    start: { age: 14, place: 50 * DEG },
+    start: { age: 9, place: 50 * DEG },
     controls: [
       {
         kind: 'slider',
@@ -142,13 +145,13 @@ export default lab({
     pace: 1,
     timeLabel: 'One hour a second',
     stepTime: 0.25,
-    again: 'Noon',
+    again: 'Evening',
     goals: [
       {
         text: 'See the Sun and the Moon in the sky together',
         praise: 'The Moon spends as many hours in the day sky as in the night sky. It is only harder to notice there.',
         reached: (s) => up(s.sun) && up(s.moon) && lit(s.angle) > 0.1,
-        by: [{ age: 9 }, 8],
+        by: [{ age: 22 }, 14],
       },
       {
         text: 'Find a moon that lies on its back like a bowl',
@@ -160,7 +163,7 @@ export default lab({
           lit(s.angle) < 0.35 &&
           lit(s.angle) > 0.02 &&
           Math.sin(s.toward) < -0.9,
-        by: [{ age: 4, place: 0 }, 9],
+        by: [{ age: 4, place: 0 }, 1],
       },
       {
         text: 'Find a half moon in the evening whose left side is lit',
@@ -173,7 +176,7 @@ export default lab({
           Math.cos(s.toward) < -0.3 &&
           s.time % 24 > 5 &&
           s.time % 24 < 11,
-        by: [{ age: 7, place: -35 * DEG }, 9],
+        by: [{ age: 7, place: -35 * DEG }, 1],
       },
     ],
     say: (s) => {
@@ -193,25 +196,35 @@ export default lab({
     ],
     key: [
       { mark: 'dash', color: 'line', text: 'Way of the Sun and the Moon' },
-      { mark: 'sun', color: '#ffd27a', text: 'Sun' },
+      { mark: 'sun', color: '#e58a00', text: 'Sun' },
     ],
     views: [
-      { name: '3D', from: [0.12, 0.2, 1.6], fit: [3.1, 1.95] },
-      { name: 'From the front', from: [0, 0, 1], fit: [3.1, 1.95], flat: true },
+      { name: 'On the beach', from: [0.02, 0.05, 1], fit: [4.6, 4.6], field: 74, rise: 0.33 },
+      { name: 'Look at the Moon', from: [0, 0, 1], fit: [0.045, 0.045], field: 18, eyes: true },
     ],
-    middle: [0, 0.85, 0],
+    middle: [0, 1.7, 0],
+    nearest: 2.4,
+    farthest: 14,
     unseen:
-      'A field with a house under the sky. The Sun and the Moon move over it from east to west. The full moon rises when the Sun sets. A crescent stands near the Sun, and its lit side points to it.',
+      'Someone stands on a small beach with open sea all round and looks at the sky. The Sun and the Moon move over it from east to west. By day the sky is blue and the Moon pale. At night there are stars, and the Moon lights a path on the water. The full moon rises when the Sun sets. A crescent stands near the Sun, and its lit side points to it.',
     simplified: [
-      'The Moon and the Sun are drawn about ten times as large as they look in the sky.',
+      'The Moon and the Sun are drawn twelve times as wide as they look in the sky. Moonlight is drawn far stronger than it is.',
+      'In Europe the first view looks south, in Australia north, and in Kenya west, where the Moon sets.',
       'This is a day when spring or autumn begins. On other days the arcs are higher or lower.',
       'The Moon’s way also swings up to 5 degrees around that of the Sun.',
+      MOON_IS,
     ],
     rule: [
       'The Moon falls behind the Sun by about 12 degrees a day. So it rises some 50 minutes later each day.',
       '= *Moon rises* = *sunrise* + *days since new moon* · 49 min',
     ],
-    picture: { seconds: 9, set: { age: 5 }, frame: [0.35, 0, 0.9] },
-    scene: () => import('./world.ts'),
+    picture: { seconds: 1 },
+    scene: async () => {
+      const [{ world }, model] = await Promise.all([
+        withMoon(import('./world.ts')),
+        import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
+      ]);
+      return { default: world(model) };
+    },
   }),
 });

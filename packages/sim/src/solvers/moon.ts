@@ -76,11 +76,14 @@ export function across(from: readonly number[], to: readonly number[]): [number,
   return [dot(right), dot(up)];
 }
 
+/** It begins half an hour after sunset, in hours since noon. */
+export const EVENING = 6.5;
+
 /** The Moon and the Sun in the sky of a place, on the day when spring or autumn begins. */
 export class MoonSkySolver extends StateSolver<MoonSkyParams, MoonSkyState> {
   readonly dt = 1 / 60;
   protected begin(): MoonSkyState {
-    return { time: 0, sun: [0, 0, 0], moon: [0, 0, 0], angle: 0, toward: 0 };
+    return { time: EVENING, sun: [0, 0, 0], moon: [0, 0, 0], angle: 0, toward: 0 };
   }
   protected override changed(): void {
     const { s, p } = this;

@@ -6,11 +6,11 @@ import { Orb, repaint, sky } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import { SkySolver, type SkyState } from '@nablara/sim/sky';
 import { type BufferAttribute, Color, type DataTexture, type Material, type Mesh } from 'three';
-import { sandAt } from '../src/bluesky/beach.ts';
 import world from '../src/bluesky/index.ts';
 import { lightNow, seen } from '../src/bluesky/light.ts';
-import { BREAKS, EDGE, EVERY, REACH, runUp, swellAt } from '../src/bluesky/shore.ts';
 import { EYES, PALM, ROUGH, TOWARD, WAVES } from '../src/bluesky/size.ts';
+import { sandAt } from '../src/shared/beach.ts';
+import { BREAKS, EDGE, EVERY, REACH, runUp, swellAt } from '../src/shared/shore.ts';
 
 const DEGREE = Math.PI / 180;
 const look = (high: number, air: number, toward = TOWARD) => {
@@ -200,7 +200,10 @@ test('every wave runs up the beach and back before the next one, without a jump,
 });
 
 test('the sun and its glow are drawn before all solid things, so whatever stands before them hides them', () => {
-  const parts = new Orb().children as Mesh[];
+  const parts: Mesh[] = [];
+  new Orb().traverse((part) => {
+    if ((part as Mesh).material) parts.push(part as Mesh);
+  });
   assert.equal(parts.length, 2);
   for (const { material, renderOrder } of parts) {
     assert.equal((material as Material).transparent, false);
