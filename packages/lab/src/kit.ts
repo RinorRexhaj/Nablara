@@ -261,10 +261,10 @@ export class Kit {
     return this.add(this.keep(force));
   }
 
-  /** A name that stands at a place. Move the point it returns, and the name goes along. */
-  label(text: string, at: Point): Vector3 {
+  /** A name that stands at a place. Move the point it returns, and the name goes along. On a `plate` it can be read on dark things too. */
+  label(text: string, at: Point, plate = false): Vector3 {
     const place = new Vector3(...at);
-    this.names.addPlace(text, place);
+    this.names.addPlace(text, place, plate);
     return place;
   }
 
