@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { LabModel } from '@nablara/lab/model';
 import { repaint, sky } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import { rowHeight, SKY, SkySolver, type SkyState } from '@nablara/sim/sky';
 import { type BufferAttribute, Color, type DataTexture } from 'three';
 import { sandAt } from '../src/bluesky/beach.ts';
 import world from '../src/bluesky/index.ts';
-import { seen } from '../src/bluesky/light.ts';
+import { lightNow, seen } from '../src/bluesky/light.ts';
 import { EYES, ROUGH, TOWARD, WAVES } from '../src/bluesky/size.ts';
 
 const DEGREE = Math.PI / 180;
@@ -207,6 +208,22 @@ test('the sky that is drawn and the one that the sea mirrors are both the solver
           );
         }
     }
+});
+
+test('after a change, the scene never keeps the mixture of old and new light that a frame can show', () => {
+  const model = new LabModel(world.world);
+  const light = () => lightNow(model.now, model.getStatus().params);
+  for (let i = 0; i < 20; i++) model.advance(1 / 240);
+  for (const change of [{ air: 0 }, { air: 4 }, { sun: 0.02 }, { air: 0 }, { sun: 1 }]) {
+    model.change(change);
+    const wanted = light();
+    const seenMeanwhile = Array.from({ length: 12 }, () => {
+      model.advance(1 / 240);
+      return light();
+    });
+    assert.ok(seenMeanwhile.some((now) => now !== wanted) || change.sun === 1, JSON.stringify(change));
+    assert.equal(seenMeanwhile.at(-1), wanted);
+  }
 });
 
 test('the beach is dry in the middle, ends under water on every side, and the camera stays over both', () => {

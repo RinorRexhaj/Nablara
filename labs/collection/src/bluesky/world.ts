@@ -5,7 +5,7 @@ import { Sea } from '@nablara/scene/sea';
 import type { SkyParams, SkyState } from '@nablara/sim/sky';
 import { Color, DirectionalLight, Group, HemisphereLight, Vector3 } from 'three';
 import { beach, sandAt } from './beach.ts';
-import { seen } from './light.ts';
+import { lightNow, seen } from './light.ts';
 import { ROUGH, TOWARD, WAVES } from './size.ts';
 
 const CLOTHES = {
@@ -109,7 +109,7 @@ export const world =
         sea.flow(kit.calm ? 0 : time);
         eye.copy(kit.camera.position);
         way.set(...toSun(p.sun));
-        const wanted = `${p.sun} ${p.air}`;
+        const wanted = lightNow(s, p);
         kit.shading = shown !== wanted;
         if (shown !== wanted) {
           const first = shown === '';

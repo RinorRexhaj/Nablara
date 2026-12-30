@@ -1,5 +1,5 @@
 import type { Heaven } from '@nablara/scene/pieces';
-import { rowHeight, SKY, type SkyState } from '@nablara/sim/sky';
+import { rowHeight, SKY, type SkyParams, type SkyState } from '@nablara/sim/sky';
 import { Color } from 'three';
 
 type Rgb = readonly [r: number, g: number, b: number];
@@ -19,6 +19,15 @@ export interface Seen {
   /** The light on level ground, straight from the sun and from the whole sky. A white ground would look as bright as the sky with that number. */
   straight: Rgb;
   around: Rgb;
+}
+
+/**
+ * Changes whenever the light does. The settings alone don't tell: right after a change, a frame or two still show a mixture of the old
+ * light and the new one, and the scene must not keep that.
+ */
+export function lightNow(s: Readonly<SkyState>, p: Readonly<SkyParams>): string {
+  const light = [s.arrives, ...s.sun, s.colour[0] ?? 0, s.colour[2] ?? 0, s.colour.at(-1) ?? 0];
+  return [p.sun, p.air, ...light.map((v) => v.toFixed(6))].join(' ');
 }
 
 /** `toward` is where the sun stands, from the x axis toward the z axis, and `high` how high, both in radians. */
