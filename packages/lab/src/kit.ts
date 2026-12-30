@@ -130,6 +130,15 @@ export class Kit {
   follow(x: number, y: number, z: number): void {
     this.viewpoint.follow(x, y, z);
   }
+  /**
+   * The picture in CSS pixels, and how much of it the numbers at the top and the buttons at the bottom cover. `corner` is how wide the free
+   * part at the upper right is, beside the numbers.
+   */
+  room = { wide: 1, tall: 1, top: 0, bottom: 0, corner: 0 };
+  /** For things that move apart: how many times farther away than the named views say the camera stands. See `Viewpoint`. */
+  standBack(back: number, hold = 0): void {
+    this.viewpoint.standBack(back, hold);
+  }
   /** How many CSS pixels high the picture is. */
   get tall(): number {
     return this.viewpoint.tall;
@@ -462,6 +471,9 @@ export class LabScene<P extends object, S extends object> {
   private readonly ground: Color;
   private readonly unsubscribe: () => void;
   private launches = -1;
+  /** Everything that stands over the scene, and what tells when it has another size. */
+  private readonly over: Element[];
+  private readonly watch: ResizeObserver;
 
   constructor(host: HTMLElement, model: LabModel<P, S>, ground: Ground, make: SceneMaker<P, S>, events: SceneEvents) {
     this.model = model;
@@ -471,6 +483,7 @@ export class LabScene<P extends object, S extends object> {
       frame: (seconds) => this.draw(seconds),
       resize: (width, height) => {
         this.viewpoint.resize(width, height);
+        this.measure();
         this.sizeLines();
       },
       lost: () => events.onLost(),
@@ -485,6 +498,13 @@ export class LabScene<P extends object, S extends object> {
     );
     this.kit = new Kit(ground, new ArrowNames(host), this.viewpoint);
     this.kit.redraw = this.stage.invalidate;
+    this.over = [...(host.parentElement?.querySelectorAll('.over > *, .slow, .views') ?? [])];
+    this.watch = new ResizeObserver(() => {
+      this.measure();
+      this.stage.invalidate();
+    });
+    for (const part of this.over) this.watch.observe(part);
+    this.measure();
     this.drawing = make(this.kit);
     if (this.kit.shadows) this.stage.allowShadows();
     if (this.kit.exposure) this.stage.film(this.kit.exposure);
@@ -533,6 +553,7 @@ export class LabScene<P extends object, S extends object> {
     this.stage.canvas.removeEventListener('pointerdown', this.skip);
     this.stage.canvas.removeEventListener('wheel', this.skip);
     this.unsubscribe();
+    this.watch.disconnect();
     this.model.runner.onStep = null;
     this.handles.dispose();
     this.viewpoint.dispose();
@@ -546,6 +567,23 @@ export class LabScene<P extends object, S extends object> {
     this.launches = launches;
     this.stage.playing = this.model.running;
   };
+
+  /** How much of the picture is free. */
+  private measure(): void {
+    // The stage has a size before there is a kit.
+    if (!this.kit) return;
+    const all = this.stage.canvas.getBoundingClientRect();
+    const room = { wide: this.stage.width, tall: this.stage.height, top: 0, bottom: 0, corner: this.stage.width };
+    for (const part of this.over) {
+      const { top, bottom, right, height } = part.getBoundingClientRect();
+      if (height === 0) continue;
+      if (part.parentElement?.classList.contains('over')) {
+        room.top = Math.max(room.top, bottom - all.top);
+        room.corner = Math.min(room.corner, all.right - right);
+      } else room.bottom = Math.max(room.bottom, all.bottom - top);
+    }
+    this.kit.room = room;
+  }
 
   private sizeLines(): void {
     this.kit.scene.traverse((object) => {

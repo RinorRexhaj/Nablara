@@ -101,6 +101,7 @@ export default lab({
       { name: '3D', from: [0.2, 0.75, 1.1], fit: [3.0, 1.9] },
       { name: 'From above', from: [0, 1, 0.001], fit: [3.0, 2.2], flat: true },
     ],
+    farthest: 26,
     unseen:
       'Two flat, turning discs of stars fly past each other. When they come close, long curved arms of stars swing out of them, one on the near side and one on the far side.',
     simplified: [
@@ -178,7 +179,7 @@ export default lab({
       { mark: 'line', color: '#ffcf9a', text: 'Andromeda’s way' },
     ],
     views: [
-      { name: '3D', from: [-0.72, 0.53, -0.45], fit: [1.7, 1.25], rise: -0.06 },
+      { name: '3D', from: [-0.52, 0.44, -0.74], fit: [1.7, 1.25] },
       { name: 'From above', from: [0, 1, 0.001], fit: [2.7, 1.9], flat: true },
     ],
     nearest: 0.1,
@@ -198,7 +199,7 @@ export default lab({
       '= *braking* ∝ *M* · *density* / *v*^2^',
       'We see how fast Andromeda comes closer from the colour of its light. Its motion sideways looks as slow as a fingernail that grows on the Moon. Two space telescopes measured it at about 60 km/s, with a large error.',
     ],
-    picture: { seconds: 7.9, set: { side: 25 }, frame: [0, -0.22, 0.7] },
+    picture: { seconds: 15.8, frame: [0, 0.2, 0.8] },
     scene: () => withDeepSky('between', import('./world.ts')),
   }),
 });

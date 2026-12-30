@@ -1,9 +1,9 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { type Pair, type PassingParams, STARS } from '@nablara/sim/galaxies';
 import { closer } from './closer.ts';
+import { framingOfIdea, U } from './framing.ts';
+import galaxies from './index.ts';
 
-/** Kiloparsecs in one unit of the scene. */
-const U = 32;
 /** 50,000 light years. */
 const SQUARE = 15.33 / U;
 
@@ -15,11 +15,14 @@ const idea: SceneMaker<PassingParams, Pair> = (kit) => {
   const both = [kit.dots(STARS, 0.05, 'field'), kit.dots(STARS, 0.05, 'plus')];
   const middles = [kit.ball(0.07, 'field', { detail: 24 }), kit.ball(0.07, 'plus', { detail: 24 })];
   const lead = closer(kit);
+  let zoomed = 0;
   return {
     draw(s, p) {
       const place = (n: number) =>
         [(s.cores[n * 6] ?? 0) / U, (s.cores[n * 6 + 2] ?? 0) / U, -(s.cores[n * 6 + 1] ?? 0) / U] as const;
-      lead([0, 0, 0], [place(0), place(1)], kit.view === 1 ? 10 : START, () => 1.3);
+      const { back, look } = framingOfIdea(s, p.mass, galaxies.idea.views[kit.view], kit.room);
+      kit.standBack(back, zoomed);
+      zoomed = lead(look, [place(0), place(1)], (kit.view === 1 ? 10 : START) * back, () => 1.3);
       for (const [n, dots] of both.entries()) {
         for (let i = 0; i < STARS; i++) {
           const at = (n * STARS + i) * 6;

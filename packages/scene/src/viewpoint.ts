@@ -100,6 +100,8 @@ export class Viewpoint {
   private height = 1;
   /** Where the thing is that the camera goes along with. It stays at zero for a scene that stands still. */
   private readonly carried = new Vector3();
+  /** How many times farther away than their `fit` says the named views stand now. */
+  private back = 1;
   /** Only while the camera flies by itself. */
   private departure: Departure | null = null;
 
@@ -175,7 +177,7 @@ export class Viewpoint {
     this.current = this.chosen = index;
     const [halfWidth, halfHeight] = view.fit;
     const half = Math.max(halfHeight, halfWidth / this.aspect);
-    this.pixelsPerUnit = this.height / 2 / half;
+    this.pixelsPerUnit = this.height / 2 / half / this.back;
     this.orbit.target.set(...(view.at ?? this.middle)).add(this.carried);
     this.orbit.minDistance = view.nearest ?? this.nearest;
     this.orbit.maxPolarAngle = view.above ? Math.PI / 2 : view.eyes ? Math.PI - 0.15 : this.lowest;
@@ -215,6 +217,22 @@ export class Viewpoint {
     departure?.target.add(way);
   }
 
+  /**
+   * Stands this many times farther away than the named views say, for things that move apart. Who has zoomed in keeps their distance, by as
+   * much as `hold` says, from 0 to 1.
+   */
+  standBack(back: number, hold = 0): void {
+    const { orbit, deep, departure } = this;
+    if (departure || back === this.back) return;
+    const more = back / this.back;
+    this.back = back;
+    if (this.current !== BY_HAND) this.show(this.current);
+    else
+      deep.position
+        .sub(orbit.target)
+        .multiplyScalar(more ** (1 - hold))
+        .add(orbit.target);
+  }
   /** How many CSS pixels high the picture is. */
   get tall(): number {
     return this.height;
@@ -391,7 +409,10 @@ export class Viewpoint {
     }
     // Sliding the camera's window keeps the perspective, and the scene still turns about its middle.
     camera.setViewOffset(this.aspect, 1, (view.aside ?? 0) / (2 * half), -(view.rise ?? 0), this.aspect, 1);
-    camera.position.copy(this.orbit.target).addScaledVector(from.normalize(), distance);
+    // Farther away, a flat view shows more, as the others do by themselves.
+    this.flat.zoom = 1 / this.back;
+    this.flat.updateProjectionMatrix();
+    camera.position.copy(this.orbit.target).addScaledVector(from.normalize(), distance * this.back);
     camera.lookAt(this.orbit.target);
     this.changed();
   }

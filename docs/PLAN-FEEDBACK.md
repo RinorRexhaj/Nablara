@@ -384,7 +384,7 @@ There is no free 3D model that helps: a finished model can't be torn apart. So p
 
 - **Stars that start in arms don't stay in them.** The arms are wound up within 0.2 to 0.3 billion years, half a second of play (**measured**). So the drawn light carries the arms, as a wave that goes round slowly, and the solver's stars only start in them. The page says so.
 - **They still look small at the start,** because distances and sizes are to scale and stay so. Ours is about 60 pixels wide on a desktop, and both are seen as spirals, also on a phone.
-- **The camera goes along with both,** and the picture gets wider when they stand side by side. Otherwise one of them left it after the first pass. At 150 km/s Andromeda still leaves it late in the run.
+- **The camera goes along with both,** and the picture gets wider when they move apart. So both and their names stay in the part of it that no box covers, at every speed, until the end and on every screen. In "The idea" too, both stay in it.
 - **No fewer points on slow computers.** That isn't needed: every view is faster than the roller coaster.
 - The colours now tell old stars from young ones. Which galaxy is which is told by its name and by the colour of its path.
 - "The idea" keeps its plain dots. There the stars start in arms too, and the closest zoom leads to the nearer galaxy.

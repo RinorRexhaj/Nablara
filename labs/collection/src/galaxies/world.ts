@@ -22,7 +22,8 @@ import {
   Vector3,
 } from 'three';
 import { closer } from './closer.ts';
-import { END } from './index.ts';
+import { ABOVE, galaxiesIn, NAME, pictureOf } from './framing.ts';
+import galaxies, { END } from './index.ts';
 import { GalaxyLight, MIDDLE } from './light.ts';
 
 /** 100,000 light years, in the solver's unit. */
@@ -42,16 +43,6 @@ const [BEHIND, AHEAD] = [0.16, 0.7];
 /** Where the camera looks at first, and how far from there it stands. */
 const ZOOM = 1 / Math.tan((17 * Math.PI) / 180);
 const START = 1.25 * ZOOM;
-/** Where the camera looks, as a share of the way from the middle of all mass to our galaxy. */
-const LOOK = 0.21;
-/**
- * Scene units in a kiloparsec, when the two are so far apart. Side by side they need more room than one behind the other, as they are at first.
- */
-const zoomAt = ({ cores, apart }: Pair) => {
-  const aside = apart ** 2 - ((cores[6] ?? 0) - (cores[0] ?? 0)) ** 2;
-  return 2.25 / (0.55 * apart + 0.2 * (aside / (apart + 100)) + 58);
-};
-
 type Spot = readonly [number, number, number];
 
 /** Which places to draw a path through: many in the bends, few where it is straight. The first pass is always one. */
@@ -107,6 +98,8 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
   let drawn: number[][] = [];
   const front = new Vector3();
   const lead = closer(kit);
+  /** How many pixels a kiloparsec has at each galaxy. */
+  const fine = [1, 1];
   /** The star that starts where the Sun is. */
   let ours = 0;
   return {
@@ -122,7 +115,8 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
     },
     draw(s, _, time) {
       // The picture zooms in as they come closer.
-      const zoom = zoomAt(s);
+      const things = galaxiesIn(s);
+      const { zoom, look } = pictureOf(s, galaxies.world.views[kit.view], kit.room);
       const at = (list: ArrayLike<number>, i: number) =>
         [(list[i] ?? 0) * zoom, (list[i + 2] ?? 0) * zoom, -(list[i + 1] ?? 0) * zoom] as const;
       const { camera } = kit;
@@ -133,10 +127,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
       const together = Math.min(1, Math.max(0, (90 - s.apart) / 45));
       const disc = (n: number) => (n ? ANDROMEDA.disc : OURS.disc + (ANDROMEDA.disc - OURS.disc) * together);
       const places = [at(s.cores, 0), at(s.cores, 6)];
-      // It looks a little nearer to ours than the middle of all mass, wherever ours is. From above, one watches that middle itself.
-      const middleOf = (ours: Spot): Spot =>
-        kit.view === 1 ? [0, 0, 0] : [LOOK * ours[0], LOOK * ours[1], LOOK * ours[2]];
-      lead(middleOf(places[0] ?? [0, 0, 0]), places, kit.view === 1 ? 10 : START, (n) => 2.7 * zoom * field * disc(n));
+      lead(look, places, kit.view === 1 ? 10 : START, (n) => 2.7 * zoom * field * disc(n));
       const torn = Math.min(1, Math.max(0, (75 - s.near) / 50));
       const last = ((ahead.ways[0]?.length ?? 3) / 3 - 1) * ahead.every;
       const aged = Math.min(1, Math.max(0, (time - last - 0.2) / 3));
@@ -153,12 +144,22 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
         spot.set(x, y, z);
         seen.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar(zoom).add(spot).project(camera);
         const dots = (Math.abs(seen.y - spot.project(camera).y) * kit.tall) / 2;
+        fine[n] = dots;
         light.draw(s.stars, s.cores, time, torn, aged, dots, screen);
         for (const { wide, shine } of middles[n] ?? []) {
           shine.position.set(x, y, z);
           shine.scale.setScalar(wide * zoom * 2);
         }
-        names[n]?.set(x, y, z).addScaledVector(up, Math.min(0.5, (n ? 30 : 17) * zoom + 0.1));
+        names[n]?.set(x, y, z).addScaledVector(up, ((things[n]?.radius ?? 0) + (ABOVE - 10) / dots) * zoom);
+      }
+      // Where one galaxy is seen before the other, the lower name makes room for the upper one.
+      const [one, other] = names.map((name) => spot.copy(name).project(camera).toArray());
+      if (one && other) {
+        const across = (Math.abs(one[0] - other[0]) * kit.room.wide) / 2;
+        const apart = ((one[1] - other[1]) * kit.tall) / 2;
+        const push = Math.max(0, 18 - Math.abs(apart)) * Math.min(1, Math.max(0, (2 * NAME - across) / 20));
+        const lower = apart < 0 ? 0 : 1;
+        names[lower]?.addScaledVector(up, (-push / (fine[lower] ?? 1)) * zoom);
       }
       // Without words, a name is gone from every side.
       const two = !NeighboursSolver.merged(s) && s.apart >= 25;
@@ -203,6 +204,8 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
             spot.set(...at(way, 3 * i)).project(kit.camera);
             if (Math.abs(spot.x - seen.x) < beside && spot.z < 1) low = Math.min(low, spot.y);
           }
+        // It also stays above the buttons.
+        low = Math.max(low, (2 * (kit.room.bottom + 26)) / kit.tall - 1);
         meeting.copy(middle).addScaledVector(up, (low - seen.y) / unit - 14 * kit.pixel);
       }
       pass.show();
@@ -210,7 +213,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
       // It is a mark, not a thing: the same few pixels at every zoom.
       sun.material.size = mark * Math.min(1, kit.distance / START);
       sun.show();
-      // The scale lies at the lower right of the picture, as far away as the nearer galaxy. So it is true for that one.
+      // The scale stands beside the numbers where there is room, as on a phone, or else at the lower left above the buttons. It is as far away as the nearer galaxy. So it is true for that one.
       camera.getWorldDirection(front);
       const deep = [0, 6].map((i) =>
         spot
@@ -219,24 +222,21 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
           .dot(front),
       );
       const away = flat ? 10 : Math.max(0.2, Math.min(...deep.filter((d) => d > 0), 30));
-      // Half of what the picture shows at that distance, across and up.
-      const [wide, tall] = [0, 5].map((k) => (flat ? 1 : away) / (camera.projectionMatrix.elements[k] ?? 1)) as [
-        number,
-        number,
-      ];
+      // Half of what the picture shows at that distance, across and up, and how much of that a pixel is.
+      const [wide, tall] = [across, upright].map((k) => (flat ? 1 : away) / k) as [number, number];
+      const pixel = (2 * tall) / kit.tall;
       const [right, high] = [0, 1].map((k) => new Vector3().setFromMatrixColumn(camera.matrixWorld, k)) as [
         Vector3,
         Vector3,
       ];
-      const end = spot.copy(camera.position).addScaledVector(front, away);
-      end.addScaledVector(
-        right,
-        0.92 * wide - Math.max(0, 62 * kit.pixel * away * (flat ? 0.1 : 1) - (SCALE * zoom) / 2),
-      );
-      // Above the buttons, also on a phone.
-      end.addScaledVector(high, (112 / kit.tall - 1) * tall);
-      const begin = seen.copy(end).addScaledVector(right, -SCALE * zoom);
-      const tick = 0.012 * tall;
+      const begin = seen.copy(camera.position).addScaledVector(front, away);
+      const { corner, bottom } = kit.room;
+      const beside = corner > 130;
+      const inset = Math.max(12 * pixel, 70 * pixel - (SCALE * zoom) / 2);
+      begin.addScaledVector(right, beside ? wide - inset - SCALE * zoom : inset - wide);
+      begin.addScaledVector(high, beside ? tall - 32 * pixel : (bottom + 14) * pixel - tall);
+      const end = spot.copy(begin).addScaledVector(right, SCALE * zoom);
+      const tick = 4 * pixel;
       bar.wipe();
       bar.line(begin.x, begin.y, begin.z, end.x, end.y, end.z);
       for (const { x, y, z } of [begin, end])
@@ -253,7 +253,9 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
         .copy(begin)
         .add(end)
         .multiplyScalar(0.5)
-        .addScaledVector(high, 0.05 * tall);
+        .addScaledVector(high, 13 * pixel);
+      // Close by, the line is longer than the free part. Its words stay beside the numbers.
+      if (beside) long.addScaledVector(right, Math.max(0, inset + (SCALE * zoom) / 2 - 70 * pixel));
     },
   };
 };

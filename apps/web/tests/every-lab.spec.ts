@@ -243,6 +243,55 @@ for (const [id, file] of [
     }
   });
 
+// Whether the galaxies themselves are in the free part, for the whole run, is tested without a browser. Here are the boxes as they really are.
+for (const [what, width, height] of [
+  ['a computer', 1440, 900],
+  ['an embed', 640, 360],
+  ['a phone', 375, 667],
+  ['a narrow phone', 360, 740],
+  ['a wide phone', 428, 746],
+] as const)
+  test(`on ${what}, nothing covers the names of our galaxy and Andromeda`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const side of [57, 0, 150]) {
+      await page.goto('/labs/galaxies/real-world/');
+      await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
+      if (side !== 57) await page.getByRole('slider', { name: /sideways/ }).fill(`${side}`);
+      expect(await covered(page), `at first, ${side} km/s`).toEqual([]);
+      for (let i = 0; i < 20; i++) await button(page, 'Step').click();
+      expect(await covered(page), `after 2 billion years, ${side} km/s`).toEqual([]);
+    }
+    for (let i = 0; i < 93; i++) await button(page, 'Step').click();
+    expect(await covered(page), 'at the end, 150 km/s').toEqual([]);
+  });
+
+/** What is over the two names, or how they stick out of the picture. The picture is drawn again first. */
+const covered = (page: Page) =>
+  page.evaluate(async () => {
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    const stage = document.querySelector('.stage')?.getBoundingClientRect();
+    const names = [...document.querySelectorAll('.names .place')].filter((name) =>
+      ['Our galaxy', 'Andromeda'].includes(name.textContent ?? ''),
+    );
+    const problems = names.length === 2 && stage ? [] : [`${names.length} names`];
+    for (const name of names) {
+      const box = name.getBoundingClientRect();
+      if (!name.checkVisibility()) problems.push(`${name.textContent} is hidden`);
+      if (
+        stage &&
+        (box.left < stage.left || box.right > stage.right || box.top < stage.top || box.bottom > stage.bottom)
+      )
+        problems.push(`${name.textContent} sticks out`);
+      for (const other of document.querySelectorAll('.stage :is(.key, .readouts, .slow, .views), .names .place')) {
+        const b = other.getBoundingClientRect();
+        if (other === name || !other.textContent || !other.checkVisibility()) continue;
+        if (box.left < b.right && b.left < box.right && box.top < b.bottom && b.top < box.bottom)
+          problems.push(`${other.textContent} covers ${name.textContent}`);
+      }
+    }
+    return problems;
+  });
+
 // The lab, and its files from Blender: the land and the trees.
 for (const [id, land, trees] of [
   ['coaster', 'valley', 'summer'],
