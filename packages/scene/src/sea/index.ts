@@ -3,11 +3,13 @@ import {
   Color,
   DataTexture,
   Float32BufferAttribute,
+  FloatType,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
   type OrthographicCamera,
   type PerspectiveCamera,
+  RedFormat,
   RepeatWrapping,
   type ShaderMaterial,
   Vector3,
@@ -65,6 +67,8 @@ export interface SeaOptions {
   swell?: readonly [kx: number, kz: number];
   /** Where waves break. The map belongs to the sea from then on. */
   shore?: Shore;
+  /** A bay with a tide of its own, cut open toward the viewer at `cut` and as deep as `back`, both z in the scene. Its water comes with `fill`. */
+  bay?: { cut: number; back: number };
   /** How far beside its middle the mirror image of what stands there can lie, as a share of the `reach` in `mirror`. */
   slim?: number;
   /** Corners of the grid across and up the screen. */
@@ -74,15 +78,20 @@ export interface SeaOptions {
 /** How many crests of the shortest and the longest ripples fit in their picture. */
 const [LONG, SHORT] = [4, 26];
 const G = 9.81;
+/** The height of the water in a bay is given at so many places. */
+const TIDE = 128;
 
 /** The open sea on every side, as far as the horizon. Draw it with `flow` for each picture. */
 export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
   private readonly unit: number;
-  private readonly level: number;
+  private level: number;
   private readonly waves: readonly SeaWave[];
   private readonly cells: readonly [number, number];
   private readonly wind: number;
   private readonly every: number;
+  private readonly bay: { cut: number; back: number } | null;
+  /** Where the bay begins and ends, and how much higher than outside its water is in between. */
+  private filled: { from: number; to: number; more: Float32Array } | null = null;
   private readonly long: readonly [kx: number, kz: number];
   /** The solver's wave now: half its height, m, and where it is, in radians. */
   private rise: readonly [size: number, turn: number] = [0, 0];
@@ -100,6 +109,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       metre: 1 / unit,
       wind,
       ...(options.swell && { swell: true }),
+      ...(options.bay && { tide: rowOf(TIDE) }),
       ...(options.slim && { slim: options.slim }),
       ...(options.shore && {
         shore: { map: options.shore.map, around: [options.shore.reach[0] / unit, options.shore.reach[1] / unit] },
@@ -113,6 +123,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     this.wind = wind;
     this.long = options.swell ?? [0, 0];
     this.every = options.shore?.every ?? 0;
+    this.bay = options.bay ?? null;
     this.frustumCulled = false;
     this.renderOrder = -5;
     const u = material.uniforms as Record<string, { value: unknown }>;
@@ -135,6 +146,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     material.addEventListener('dispose', () => {
       for (const name of ['ripples', 'sky', 'gusts']) (u[name] as { value: DataTexture }).value.dispose();
       options.shore?.map.dispose();
+      (u.tide as { value: DataTexture } | undefined)?.value.dispose();
     });
     this.onBeforeRender = (_, __, camera) => this.lay(camera as PerspectiveCamera | OrthographicCamera);
   }
@@ -171,6 +183,20 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     const [kx, kz] = this.long;
     const { swell } = this.material.uniforms as { swell?: { value: Vector4 } };
     swell?.value.set(kx * this.unit, kz * this.unit, size / this.unit, turn % (2 * Math.PI));
+  }
+
+  /** The tide: how high the sea outside stands, and the water of the bay from `from` to `to`, all in the scene. */
+  fill(sea: number, from: number, to: number, high: (x: number) => number): void {
+    const u = this.material.uniforms as Record<string, { value: unknown }>;
+    if (!this.bay || !u.tide) return;
+    this.level = sea;
+    (u.level as { value: number }).value = sea;
+    const { value: row } = u.tide as { value: DataTexture };
+    const more = row.image.data as Float32Array;
+    for (let i = 0; i < TIDE; i++) more[i] = high(from + ((to - from) * i) / (TIDE - 1)) - sea;
+    row.needsUpdate = true;
+    this.filled = { from, to, more };
+    (u.bay as { value: Vector4 }).value.set(from, to, this.bay.cut, this.bay.back);
   }
 
   /**
@@ -244,7 +270,16 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     up += size * Math.cos(swell);
     sx -= size * Math.sin(swell) * kx;
     sz -= size * Math.sin(swell) * kz;
-    return [this.level + up / this.unit, sx, sz];
+    return [this.level + this.tide(x, z) + up / this.unit, sx, sz];
+  }
+
+  /** How much higher the water of the bay is here than the sea outside. */
+  private tide(x: number, z: number): number {
+    if (!this.filled || !this.bay || z <= this.bay.back) return 0;
+    const { from, to, more } = this.filled;
+    const at = Math.min(1, Math.max(0, (x - from) / (to - from))) * (TIDE - 1);
+    const i = Math.min(TIDE - 2, Math.floor(at));
+    return (more[i] as number) + ((more[i + 1] as number) - (more[i] as number)) * (at - i);
   }
 
   /** Lays the grid over the part of the screen that shows water. */
@@ -265,7 +300,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       }
     }
     // A high swell lifts the nearest water, so there the grid has to begin further below the picture.
-    const [wide, low] = [1.12, this.long[0] || this.long[1] ? -1.7 : -1.18];
+    const [wide, low] = [1.12, this.long[0] || this.long[1] || this.bay ? -1.7 : -1.18];
     const corner = (x: number, y: number, z: number) => new Vector3(x, y, z).unproject(camera);
     for (const [list, z] of [
       [(near as { value: Vector3[] }).value, -1],
@@ -284,6 +319,13 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     );
     (flatView as { value: Vector3 }).value.copy(deep ? new Vector3() : ahead.negate());
   }
+}
+
+/** Numbers in a row, for the water of a bay. */
+function rowOf(many: number): DataTexture {
+  const row = new DataTexture(new Float32Array(many), many, 1, RedFormat, FloatType);
+  row.needsUpdate = true;
+  return row;
 }
 
 /** Corners from 0 to 1 both ways, the upper rows closer together. */

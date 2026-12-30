@@ -1,171 +1,404 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { person } from '@nablara/scene/pieces';
-import { type BayParams, type BayState, CELLS } from '@nablara/sim/tides';
+import { faceEarth, Moon } from '@nablara/scene/moon';
+import { Orb, type Point, person, repaint, sky, solid } from '@nablara/scene/pieces';
+import { Sea } from '@nablara/scene/sea';
+import { lit } from '@nablara/sim/moon';
+import { roughness, wavesOf } from '@nablara/sim/sea';
+import type { BayParams, BayState } from '@nablara/sim/tides';
 import {
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
+  Color,
   CylinderGeometry,
-  DoubleSide,
+  DirectionalLight,
   DynamicDrawUsage,
+  Fog,
   Group,
+  HemisphereLight,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
+  type PerspectiveCamera,
+  Vector3,
 } from 'three';
+import { Heavens } from '../shared/heavens.ts';
 import { plate } from '../shared/shapes.ts';
+import { Land, Waterline } from './land.ts';
+import {
+  angleAfter,
+  BACK,
+  BASE,
+  BOAT,
+  behindLand,
+  END,
+  FRONT,
+  ground,
+  LAST,
+  levelAt,
+  mouthOf,
+  POLE,
+  TALL,
+} from './layout.ts';
 
-/** Heights: one scene unit is 9 m. Along the bay it is 100 km. */
-const TALL = 1 / 9;
-const [END, LEFT, SHOWN] = [1.05, -3.6, 1e-5];
-const [BED, BACK, FRONT] = [-1.38, -0.75, 0.75];
+const DEGREE = Math.PI / 180;
 const DECK = 1.4;
+/** Metres in a scene unit, for the waves. */
+const UNIT = 9;
+const WIND = 3;
+const WAVES = wavesOf({ wind: WIND, fetch: 1_500, from: 0.8, to: 7, many: 20 }, 6).map(({ ky, ...wave }) => ({
+  ...wave,
+  kz: -ky,
+}));
+/** The Moon stands here for good, to the left over the open sea: how far round from −z, and how high. It is drawn so many times as wide as it is. */
+const [ASIDE, HIGH, LARGER] = [-24 * DEGREE, 7.6 * DEGREE, 8];
+/** The Sun is this far under the horizon on the side of the land. So it always stays dusk. */
+const [SUN_ROUND, SUN_LOW] = [62 * DEGREE, -3.3 * DEGREE];
+const SILT: Point = [0.06, 0.066, 0.062];
+const CREST: Point = [0.09, 0.09, 0.075];
+/** With less motion the ripples stand still at this moment, s. */
+const STILL = 1.5;
+/** The face of the water is cut in so many pieces. */
+const PIECES = 96;
+const LEFT = -60;
+/** The water has left its mark where it stood lately. So many hours later, half of it is dry. */
+const DRIES = 30 * 3600;
+const MARKS = 40;
 
 const world: SceneMaker<BayParams, BayState> = (kit) => {
-  kit.outdoors(BED - 0.42, 7, { share: 0.26, light: [-3, 6, 5] });
-  // The land around the end of the bay, and the ground under it.
-  kit.solid(
-    {
-      land: [
-        new BoxGeometry(8.2, 0.4, FRONT - BACK).translate((LEFT + 4.6) / 2, BED - 0.2, 0),
-        plate(
+  const heavens = new Heavens();
+  const toSun = new Vector3(Math.sin(SUN_ROUND), 0, Math.cos(SUN_ROUND))
+    .multiplyScalar(Math.cos(SUN_LOW))
+    .setY(Math.sin(SUN_LOW));
+  const toMoon = new Vector3(Math.sin(ASIDE), 0, -Math.cos(ASIDE)).multiplyScalar(Math.cos(HIGH)).setY(Math.sin(HIGH));
+  heavens.at(toSun, toMoon, 0.5);
+  const haze = heavens.heaven(0.01, -Math.PI / 2 + ASIDE).clone();
+  const dome = kit.add(sky(haze, () => haze));
+  repaint(dome, heavens.heaven);
+  kit.scene.fog = new Fog(haze, 16, 60);
+  const moon = new Moon(1, { look: 'sky' });
+  moon.material.fog = false;
+  const orb = kit.add(new Orb(1, { times: LARGER, face: moon }));
+  const { around } = heavens;
+  const share = (part: Point): Color =>
+    new Color(part[0] * around.r * 2.4, part[1] * around.g * 2.4, part[2] * around.b * 2.4);
+  const sea = kit.add(
+    new Sea({
+      unit: UNIT,
+      waves: WAVES,
+      roughness: roughness(WIND),
+      sun: toMoon.toArray(),
+      heaven: heavens.heaven,
+      haze,
+      clear: 70,
+      bay: { cut: FRONT, back: BACK - 0.5 },
+      grid: [110, 130],
+    }),
+  );
+
+  const land = kit.add(new Land());
+
+  const glow = new DirectionalLight(
+    heavens
+      .heaven(0.03, Math.PI / 2 - SUN_ROUND)
+      .clone()
+      .lerp(new Color(1, 0.8, 0.62), 0.6),
+    1.9,
+  );
+  glow.position.set(4, 3, 6);
+  const air = new HemisphereLight(around.clone().lerp(new Color(1, 1, 1), 0.25), new Color('#4a3a36'), 3.4);
+  kit.add(glow, air);
+
+  // A tall pier of timber, as in the harbours there. By low water it stands high over the mud.
+  const [timber, planks, dark] = ['#5b4636', '#8a735c', '#22303c'].map((hex) => new Color(hex)) as [
+    Color,
+    Color,
+    Color,
+  ];
+  kit.add(
+    solid(
+      [
+        [planks, [new BoxGeometry(1.1, 0.07, 0.5).translate(END + 1.15, DECK, 0.05)]],
+        [
+          timber,
           [
-            [END + 0.95, BED],
-            [3.4, BED],
-            [3.4, 1.2],
-            [END + 1.25, 1.2],
+            ...[0.66, 0.84, 1.02].flatMap((x) =>
+              [-0.16, 0.26].map((z) => {
+                const low = ground(END + x, z, 150e3) - 0.1;
+                return new CylinderGeometry(0.03, 0.034, DECK - low, 8).translate(END + x, (DECK + low) / 2, z);
+              }),
+            ),
+            ...[-0.2, 0.45, 1.05].map((y) => new BoxGeometry(0.4, 0.035, 0.03).translate(END + 0.84, y, 0.29)),
           ],
-          FRONT - BACK,
-        ),
-      ],
-    },
-    { edge: 'line' },
-  );
-  kit.solid(
-    {
-      soft: [
-        new BoxGeometry(1, 0.07, 0.5).translate(END + 1.1, DECK, 0.05),
-        ...[0.68, 1.05].flatMap((x) =>
-          [-0.15, 0.25].map((z) =>
-            new CylinderGeometry(0.03, 0.03, DECK - BED, 10).translate(END + x, (DECK + BED) / 2, z),
-          ),
-        ),
-      ],
-      ink: person({ right: [0.3, 1.2, 0.2] }).map((shape) =>
-        shape
-          .scale(TALL, TALL, TALL)
-          .rotateY(Math.PI)
-          .translate(END + 0.85, DECK + 0.035, 0.05),
-      ),
-    },
-    { edge: null },
-  );
-  // Marks on a pole, every five metres.
-  kit.solid(
-    {
-      ink: [
-        new CylinderGeometry(0.018, 0.018, DECK - BED, 8).translate(END + 0.45, (DECK + BED) / 2, 0.55),
-        ...[-10, -5, 0, 5, 10].map((v) => new BoxGeometry(0.13, 0.018, 0.018).translate(END + 0.45, v * TALL, 0.55)),
-      ],
-    },
-    { edge: null },
-  );
-  for (const v of [-10, -5, 5, 10]) kit.label(`${v < 0 ? '−' : '+'}${Math.abs(v)} m`, [END + 0.72, v * TALL, 0.6]);
-  const boat = kit.add(new Group());
-  boat.add(
-    kit.solid(
-      {
-        hot: [
-          plate(
-            [
-              [-0.42, 0.12],
-              [-0.34, -0.06],
-              [0.3, -0.06],
-              [0.5, 0.14],
-            ],
-            0.26,
+        ],
+        [
+          dark,
+          person({ right: [0.3, 1.2, 0.2] }).map((shape) =>
+            shape
+              .scale(TALL, TALL, TALL)
+              .rotateY(Math.PI)
+              .translate(END + 0.85, DECK + 0.035, 0.05),
           ),
         ],
-        soft: [
-          new BoxGeometry(0.24, 0.17, 0.18).translate(-0.12, 0.2, 0),
-          new CylinderGeometry(0.012, 0.012, 0.42, 8).translate(0.12, 0.32, 0),
-        ],
-      },
-      { edge: null },
+      ],
+      null,
     ),
   );
-  boat.position.set(END + 0.02, 0, 0.35);
-  // The water, cut open: its surface, and its face toward you.
-  const columns = CELLS + 2;
-  const sheet = (rows: number) => {
-    const at = new BufferAttribute(new Float32Array(columns * rows * 3), 3).setUsage(DynamicDrawUsage);
-    const faces = Array.from({ length: columns - 1 }, (_, i) =>
-      [0, 1, rows, 1, rows + 1, rows].map((k) => k + i * rows),
-    ).flat();
-    return { at, shape: new BufferGeometry().setAttribute('position', at).setIndex(faces) };
-  };
-  const [top, face] = [sheet(2), sheet(2)];
-  const water = (shape: BufferGeometry, opacity: number, lit = false) => {
-    const color = kit.color('field');
-    const material = lit
-      ? new MeshLambertMaterial({ color, transparent: true, opacity, side: DoubleSide })
-      : new MeshBasicMaterial({
-          color: color.multiplyScalar(0.55),
-          transparent: true,
-          opacity,
-          side: DoubleSide,
-          depthWrite: false,
-        });
-    const mesh = kit.add(new Mesh(shape, material));
-    mesh.frustumCulled = false;
-    return mesh;
-  };
-  water(top.shape, 0.85);
-  water(face.shape, 0.6);
-  const edge = kit.curve(columns - 1, 'field', 3);
+  // Marks on a pole, every five metres.
+  const [px, pz] = POLE;
+  const foot = BASE;
+  kit.add(
+    solid(
+      [
+        [
+          new Color('#e9e6dc'),
+          [new CylinderGeometry(0.018, 0.018, DECK - foot, 8).translate(px, (DECK + foot) / 2, pz)],
+        ],
+        [dark, [-5, 0, 5, 10].map((v) => new BoxGeometry(0.13, 0.026, 0.045).translate(px, v * TALL, pz))],
+      ],
+      null,
+    ),
+  );
+  const labels = [-5, 5, 10].map((v) =>
+    kit.label(`${v < 0 ? '−' : '+'}${Math.abs(v)} m`, [px + 0.28, v * TALL, pz + 0.05], true),
+  );
+
+  const boat = kit.add(new Group());
+  boat.add(
+    solid(
+      [
+        [
+          new Color('#f2f6f6'),
+          [
+            plate(
+              [
+                [-0.42, 0.13],
+                [-0.36, 0.02],
+                [0.36, 0.02],
+                [0.5, 0.17],
+              ],
+              0.26,
+            ),
+            new BoxGeometry(0.24, 0.17, 0.18).translate(-0.12, 0.21, 0),
+          ],
+        ],
+        [
+          new Color('#3f5d57'),
+          [
+            plate(
+              [
+                [-0.36, 0.02],
+                [-0.32, -0.07],
+                [0.28, -0.07],
+                [0.36, 0.02],
+              ],
+              0.24,
+            ),
+            new BoxGeometry(0.27, 0.025, 0.21).translate(-0.12, 0.305, 0),
+          ],
+        ],
+        [
+          dark,
+          [
+            new BoxGeometry(0.245, 0.06, 0.13).translate(-0.12, 0.245, 0),
+            new CylinderGeometry(0.012, 0.012, 0.42, 8).translate(0.12, 0.33, 0),
+          ],
+        ],
+      ],
+      null,
+    ),
+  );
+
+  // The face of the water, cut open toward the viewer.
+  const across = PIECES + 2;
+  const face = new BufferGeometry();
+  const at = new BufferAttribute(new Float32Array(across * 2 * 3), 3).setUsage(DynamicDrawUsage);
+  const tint = new Float32Array(across * 2 * 3);
+  const [upper, lower] = [new Color('#4f86a6'), new Color('#27465c')];
+  for (let i = 0; i < across; i++) {
+    upper.toArray(tint, i * 6);
+    lower.toArray(tint, i * 6 + 3);
+  }
+  face
+    .setAttribute('position', at)
+    .setAttribute('color', new BufferAttribute(tint, 3))
+    .setIndex(Array.from({ length: across - 1 }, (_, i) => [0, 1, 2, 1, 3, 2].map((k) => k + i * 2)).flat());
+  const cut = kit.add(new Mesh(face, new MeshBasicMaterial({ vertexColors: true, side: 2 })));
+  cut.frustumCulled = false;
+  const edge = kit.curve(PIECES, new Color('#d8ecf5'), 2.5);
   kit.lines(
     [
-      [LEFT, 0, FRONT],
-      [END + 0.95, 0, FRONT],
+      [-7, 0, FRONT + 0.02],
+      [LAST, 0, FRONT + 0.02],
     ],
     'ink',
-    0.55,
+    0.6,
   );
-  const cliff = kit.mold('land');
-  kit.label('Open sea', [-3, 0.42, 0]);
-  const name = kit.label('Mouth of the bay', [0, 0, 0]);
-  let shown = 0;
+
+  // Foam where the water meets the land. It goes along with the tide.
+  let shore = new Waterline(450e3);
+  const most = shore.count;
+  const lace = new BufferGeometry();
+  const laceAt = new BufferAttribute(new Float32Array(most * 9), 3).setUsage(DynamicDrawUsage);
+  const laceWhite = new BufferAttribute(new Float32Array(most * 12).fill(1), 4).setUsage(DynamicDrawUsage);
+  lace.setAttribute('position', laceAt).setAttribute('color', laceWhite);
+  const foam = kit.add(
+    new Mesh(
+      lace,
+      new MeshBasicMaterial({
+        color: around
+          .clone()
+          .multiplyScalar(2.1)
+          .lerp(new Color(0.8, 0.8, 0.8), 0.55),
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        side: 2,
+      }),
+    ),
+  );
+  foam.frustumCulled = false;
+
+  const names = {
+    sea: kit.label('Open sea', [0, 0, 0], true),
+    mouth: kit.label('Mouth of the bay', [0, 0, 0], true),
+  };
+  let long = 0;
+  let waterAt = (_: number) => 0;
+  const eye = new Vector3();
+  const all = [...labels, names.mouth, names.sea];
+  kit.names.isHidden = (place) => all.includes(place) && behindLand(eye.toArray(), place.toArray(), long, waterAt);
+
+  /** How high the water has stood lately, from the mouth to the end. */
+  const mark = new Float32Array(MARKS);
+  const shown = new Float32Array(MARKS).fill(-9);
+  const markAt = (x: number) => {
+    const mouth = mouthOf(long);
+    const place = Math.min(1, Math.max(0, (x - mouth) / (LAST - mouth))) * (MARKS - 1);
+    const i = Math.min(MARKS - 2, Math.floor(place));
+    return (shown[i] as number) + ((shown[i + 1] as number) - (shown[i] as number)) * (place - i);
+  };
+  let last = 0;
+  let angle = Math.PI;
+  let shownAt = 0;
+  let bright = -1;
+  const [ahead, side, up, light, middle] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   return {
-    draw(s, p) {
-      const mouth = END - p.long * SHOWN;
+    begin() {
+      mark.fill(0);
+      shown.fill(-9);
+      last = shownAt = 0;
+      angle = Math.PI;
+    },
+    step(s, p, time) {
+      const mouth = mouthOf(p.long);
+      const less = 0.5 ** (Math.max(0, time - last) / DRIES);
+      last = time;
+      for (let i = 0; i < MARKS; i++)
+        mark[i] = Math.max((mark[i] as number) * less, levelAt(s, p.long, mouth + ((LAST - mouth) * i) / (MARKS - 1)));
+    },
+    draw(s, p, time) {
+      const mouth = mouthOf(p.long);
+      if (p.long !== long) {
+        long = p.long;
+        land.build(long);
+        shore = new Waterline(long);
+        const { count, corner } = shore;
+        const index: number[] = [];
+        for (let i = 0; i + 1 < count; i++)
+          if (i + 1 !== corner) for (const k of [0, 1]) index.push(...[0, 1, 3, 1, 4, 3].map((n) => i * 3 + k + n));
+        lace.setIndex(index);
+        names.mouth.set(mouth - 0.3, 0.86, BACK - 0.2);
+        shown.fill(-9);
+      }
+      if (mark.some((v, i) => Math.abs(v - (shown[i] as number)) > 0.03)) {
+        shown.set(mark);
+        land.wet(markAt);
+      }
+      // Ripples keep the time of the clock on the wall, not that of the tide.
+      const clock = kit.calm ? STILL : (time / 21_600) * 1.6;
+      const level = (x: number) => levelAt(s, p.long, x);
+      waterAt = level;
+      sea.flow(clock);
+      sea.fill(level(-99), mouth, LAST, level);
+      names.sea.set(Math.min(-2.9, mouth - 0.45), level(-99) + 0.3, BACK);
+
       const points: number[] = [];
-      for (let i = 0; i < columns; i++) {
-        // The first column is the open sea far out, then come the middles of all pieces, and last the end.
-        const x = i === 0 ? LEFT : i === columns - 1 ? END + 0.98 : mouth + ((i - 0.5) / CELLS) * (END - mouth);
-        const y = Math.max(BED + 0.01, (i === 0 ? s.sea : (s.high[Math.min(CELLS, i) - 1] ?? 0)) * TALL);
-        top.at.setXYZ(i * 2, x, y, BACK).setXYZ(i * 2 + 1, x, y, FRONT);
-        face.at.setXYZ(i * 2, x, y, FRONT).setXYZ(i * 2 + 1, x, BED, FRONT);
-        points.push(x, y, FRONT);
+      for (let i = 0; i < across; i++) {
+        const x = i === 0 ? LEFT : -7 + ((LAST + 0.25 + 7) * (i - 1)) / PIECES;
+        const low = ground(x, FRONT, p.long);
+        const high = Math.max(low, sea.at(x, FRONT, clock)[0]);
+        at.setXYZ(i * 2, x, high, FRONT + 0.012).setXYZ(i * 2 + 1, x, Math.min(low, high), FRONT + 0.012);
+        if (i > 0 && high > low) points.push(x, high, FRONT + 0.014);
       }
-      top.at.needsUpdate = face.at.needsUpdate = true;
+      at.needsUpdate = true;
       edge.through(points);
-      if (p.long !== shown) {
-        shown = p.long;
-        // The coast behind the bay begins at its mouth.
-        cliff.take(
-          new BoxGeometry(END + 1 - mouth, 1.2 - BED, 0.35).translate(
-            (END + 1 + mouth) / 2,
-            (1.2 + BED) / 2,
-            BACK - 0.18,
-          ),
-        );
-        name.set(mouth, 1.38, BACK);
+
+      shore.each(level, (x, y, z, wx, wz, i) => {
+        // It laps to and fro a little.
+        const laps = 0.5 + 0.5 * Math.sin(clock * 1.9 + 5 * x + 7 * z);
+        const wide = 0.035 + 0.05 * laps;
+        const back = 0.03;
+        laceAt.setXYZ(i * 3, x - wx * back, y + 0.02, z - wz * back);
+        laceAt.setXYZ(i * 3 + 1, x + (wx * wide) / 2, y + 0.018, z + (wz * wide) / 2);
+        laceAt.setXYZ(i * 3 + 2, x + wx * wide * 2, y + 0.012, z + wz * wide * 2);
+        laceWhite
+          .setW(i * 3, 0.7)
+          .setW(i * 3 + 1, 0.55 + 0.3 * laps)
+          .setW(i * 3 + 2, 0);
+      });
+      laceAt.needsUpdate = laceWhite.needsUpdate = true;
+
+      const [bx, bz] = BOAT;
+      const [water, dry] = [level(bx), ground(bx, bz, p.long) + 0.07];
+      const floats = water > dry;
+      const [rises, sx, sz] = sea.at(bx, bz, clock);
+      boat.position.set(bx, floats ? rises : dry, bz);
+      boat.rotation.set(floats ? sz * 0.5 : 0.2, 0, floats ? -sx * 0.5 : 0);
+
+      // The Moon's shape follows the days, and stays as it is without the Sun.
+      angle = angleAfter(angle, s.time, time - shownAt, p.sun > 0);
+      shownAt = time;
+      kit.camera.updateMatrixWorld();
+      eye.setFromMatrixPosition(kit.camera.matrixWorld);
+      kit.camera.getWorldDirection(ahead);
+      const flat = !(kit.camera as PerspectiveCamera).isPerspectiveCamera;
+      sea.visible = !flat;
+      // Seen from north of the equator: the Sun lights the right side of the growing Moon.
+      side.crossVectors(toMoon, UP).normalize();
+      up.crossVectors(side, toMoon);
+      light
+        .copy(side)
+        .addScaledVector(up, -0.45)
+        .normalize()
+        .multiplyScalar(Math.sin(angle))
+        .addScaledVector(toMoon, Math.cos(angle));
+      faceEarth(middle.copy(toMoon).negate(), up.addScaledVector(side, 0.45).normalize(), orb.turn);
+      const full = lit(angle);
+      if (flat) {
+        // This view has no depth, so the Moon gets a place of its own in the sky.
+        orb.scale.setScalar(0.07);
+        orb.show(middle.set(0, 0, 0), toMoon, WHITE, 6 * DEGREE, 0.3 * full);
+        orb.position.set(-2.75, 1.75, -30).addScaledVector(orb.at, -0.07);
+      } else {
+        orb.scale.setScalar(1);
+        orb.position.set(0, 0, 0);
+        orb.show(eye, toMoon, heavens.moon, 11 * DEGREE, 0.4 * full ** 1.5, ahead);
       }
-      const level = (s.high[CELLS - 1] ?? 0) * TALL;
-      const floats = level - 0.0 > BED + 0.07;
-      boat.position.y = floats ? level : BED + 0.06;
-      boat.rotation.x = floats ? 0 : 0.22;
+      moon.shine(light, kit.camera);
+      if (Math.abs(full - bright) > 0.02) {
+        bright = full;
+        sea.shine({
+          sun: toMoon.toArray(),
+          heaven: heavens.heaven,
+          sunlight: heavens.moon.clone().multiplyScalar(0.42 * full ** 1.2),
+          deep: share(SILT),
+          through: share(CREST),
+          foam: 0,
+        });
+      }
     },
   };
 };
+const UP = new Vector3(0, 1, 0);
+const WHITE = new Color(1, 1, 1);
 export default world;

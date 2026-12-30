@@ -128,7 +128,9 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
       else toEye.setFromMatrixColumn(kit.camera.matrixWorld, 2);
       off.setFromMatrixColumn(kit.camera.matrixWorld, 2);
       round.scale.z = toEye.dot(off);
-      faceEarth(toEye, off.cross(toEye), round.quaternion);
+      // The flat view looks at it from straight ahead: then nothing is askew.
+      if (off.cross(toEye).lengthSq() < 1e-6) off.copy(up);
+      faceEarth(toEye, off, round.quaternion);
       faceEarth(toEye, up, face.quaternion).premultiply(turn.copy(round.quaternion).invert());
       light
         .crossVectors(up, toEye)
