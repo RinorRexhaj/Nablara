@@ -162,6 +162,14 @@ night, and `below` for what the space station flies over.
 - **In `below`, up to 0.3 is water and from 0.4 is land.** The sun on its slopes is the one of the lab. A test compares the numbers.
 - **If a picture gets lost,** Earth is drawn from its outlines, as before.
 
+## The deep sky
+
+[`assets/deep-sky`](../assets/deep-sky/) holds two pictures of 2048 × 1024, 60 KB in all (**measured**): `m87` for the black hole, and `between` for the space between galaxies.
+
+- **[`paint_sky.py`](../assets/deep-sky/paint_sky.py) paints both from shapes and dice.** Nothing in them comes from a photo, so nobody has to be named. It runs with Blender's own Python: `python -I assets/deep-sky/paint_sky.py assets/deep-sky`.
+- **The manifest** says how large each file is, its checksum and how bright its brightest dot is. The far galaxies between the two stay below 170 of 255, so the two galaxies are always brighter.
+- **Use it with `withDeepSky`** from `@nablara/scene/deep-sky`, which waits for the picture before the scene starts. Without the picture the lab still runs, with plain stars. Whoever asks for it with `deepSky` disposes of it.
+
 ## The Moon's pictures
 
 [`assets/moon`](../assets/moon/) holds two pictures for the real Moon, 104 KB in all (**measured**): `moon` for the colours, and `relief` for how steep the ground is, toward the east in its

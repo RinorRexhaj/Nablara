@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
 **Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 4 are built and merged into `main`, also the second round for
-`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Group 5 is built on its own branch and waits for the owner. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -144,8 +144,8 @@ written under them. A sailing boat [against the horizon](https://unsplash.com/ph
 - **It isn't one picture.** NASA's star map shows the sky from Earth. That would be wrong inside the galaxy M87, and wrong between two galaxies. So we don't download it.
 - `blackhole` stands in the middle of M87: the smooth yellowish light of its old stars, many star clusters as small round spots, and a few galaxies of the Virgo cluster.
 - `galaxies` stands between galaxies: nearly black, with small faint far galaxies of different shapes, some in groups.
-- A script paints both from the pictures in the table below. One picture for each, up to 60 KB. Bright stars stay sharp points.
-- **No new shader.** The hole's own shader gets one more look-up, into this picture.
+- A script paints both. The pictures in the table below were only looked at. One picture for each: 28 KB and 32 KB (**measured**).
+- **No new shader.** The hole's own shader looks into this picture. The even light of M87 and its small clusters are worked out in the shader, because a picture would blur where the hole magnifies it.
 
 ### 4. Sound
 
@@ -362,6 +362,8 @@ Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Wind
 
 **Budget:** 298 KB → 380 KB; 3 → 8 calls; under 10,000 triangles; 10 MB of pictures.
 
+**Built on 2026-12-30,** waiting for the owner. All five rows hold. The hole's shader now fills the whole picture instead of a square, so there is no edge that could show. The telescopes' picture is the same as before, dot for dot (**measured**). The pictures take 11.4 MB on the graphics chip, a little more than planned.
+
 ### `galaxies`
 
 | | Fault | What we do | It is done when |
@@ -377,6 +379,27 @@ Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Wind
 There is no free 3D model that helps: a finished model can't be torn apart. So pictures from Hubble are the model. The page says that the extra points are only drawn.
 
 **Budget:** 289 KB → 370 KB; 7 → 15 calls; up to 60,000 points; 10 MB of pictures.
+
+**Built on 2026-12-30,** waiting for the owner. Rows 2 to 6 hold. Where the plan was wrong or open:
+
+- **Stars that start in arms don't stay in them.** The arms are wound up within 0.2 to 0.3 billion years, half a second of play (**measured**). So the drawn light carries the arms, as a wave that goes round slowly, and the solver's stars only start in them. The page says so.
+- **They still look small at the start,** because distances and sizes are to scale and stay so. Ours is about 60 pixels wide on a desktop, and both are seen as spirals, also on a phone.
+- The colours now tell old stars from young ones. Which galaxy is which is told by its name and by the colour of its path.
+- "The idea" keeps its plain dots. There the stars start in arms too, and the closest zoom leads to the nearer galaxy.
+
+**Measured:** `blackhole` part 2 has 342 KB, 2 calls, 2 triangles and 11.4 MB of pictures. `galaxies` part 2 has 336 KB, 16 calls, 3,536 triangles, at most 38,000 points and 8.6 MB.
+
+Time for a frame of part 2 at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop (**measured**, medians, each page in a browser of its own). With a graphics chip it is the time that the chip needs:
+
+| | `blackhole` before | `blackhole` now | `galaxies` before | `galaxies` now | Roller coaster |
+| --- | --- | --- | --- | --- | --- |
+| Without a graphics chip, opening view | 42 ms | 64 ms | 15 ms | 27 ms | 98 ms |
+| Without one, closest zoom | 41 ms | 63 ms | 14 ms | 82 ms | 91 ms |
+| Without one, closest zoom after the first pass | | | | 78 ms | |
+| With an Intel graphics chip, opening view | 0.8 ms | 1.9 ms | 0.7 ms | 1.8 ms | 4.1 ms |
+| With one, closest zoom | 1.6 ms | 1.9 ms | 0.4 ms | 2.7 ms | 5.9 ms |
+
+**Not measured:** a real Chromebook and a real phone.
 
 ### `boom`: the sonic boom
 
