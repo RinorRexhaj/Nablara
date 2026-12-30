@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Point } from '@nablara/scene/pieces';
 import { PerspectiveCamera, Vector2, Vector3 } from 'three';
-import { nearest } from '../src/handles.ts';
+import { nearest, onScreen } from '../src/handles.ts';
 
 /** The way of the compass above Earth: half a circle, from the south end to the north end. */
 const OUT = 1.42;
@@ -65,4 +65,15 @@ test('pulled far past an end, it stays at that end', () => {
     const at = nearest(WAY, new Vector3(...place(end * 0.8)), new Vector2(150, end > 0 ? -300 : 700), camera.pixels);
     assert.ok(at.distanceTo(new Vector3(...place(end))) < 1e-6);
   }
+});
+
+test('what lies behind the camera is nowhere in the picture', () => {
+  const camera = new PerspectiveCamera(60, 1.5, 0.1, 100);
+  camera.position.set(0, 2, 5);
+  camera.lookAt(0, 2, 0);
+  camera.updateMatrixWorld();
+  assert.deepEqual(onScreen(new Vector3(0, 2, -50), camera), { x: 0.5, y: 0.5 });
+  assert.equal(onScreen(new Vector3(3, 4, 60), camera), null);
+  // Straight up is neither in front nor behind.
+  assert.equal(onScreen(new Vector3(0, 60, 5), camera), null);
 });

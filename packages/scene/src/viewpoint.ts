@@ -19,6 +19,12 @@ export interface View {
   nearest?: number;
   /** Never from below what it looks at, for example where the ground is. */
   above?: boolean;
+  /** Degrees from top to bottom, if not as usual. A wide view shows much of the sky, and the camera then stands closer. */
+  field?: number;
+  /** Moves the picture this far down, as a share of its height. So more of the sky shows, and upright things stay upright. */
+  rise?: number;
+  /** For a view out of somebody's eyes: the camera can look up, and stays where it is. */
+  eyes?: boolean;
 }
 
 export interface ViewpointOptions {
@@ -73,7 +79,8 @@ export class Viewpoint {
   chosen = 0;
   /** CSS pixels per scene unit in the middle of the current named view. */
   pixelsPerUnit = 1;
-  private readonly views: readonly View[];
+  private readonly views: View[];
+  private readonly far: number;
   private readonly deep = new PerspectiveCamera(FIELD_OF_VIEW, 1, 0.05, 100);
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0.05, 100);
   private readonly orbit: OrbitControls;
@@ -99,7 +106,8 @@ export class Viewpoint {
     changed: () => void,
     settled: () => void,
   ) {
-    this.views = views;
+    this.views = [...views];
+    this.far = farthest;
     this.changed = changed;
     this.orbit = new OrbitControls(this.deep, canvas);
     this.middle = middle;
@@ -146,8 +154,18 @@ export class Viewpoint {
     this.pixelsPerUnit = this.height / 2 / half;
     this.orbit.target.set(...(view.at ?? this.middle)).add(this.carried);
     this.orbit.minDistance = view.nearest ?? this.nearest;
-    this.orbit.maxPolarAngle = view.above ? Math.PI / 2 : this.lowest;
+    this.orbit.maxPolarAngle = view.above ? Math.PI / 2 : view.eyes ? Math.PI - 0.15 : this.lowest;
     this.place(view.flat ? this.flat : this.deep, new Vector3(...view.from), half, view);
+    this.orbit.maxDistance = view.eyes ? this.camera.position.distanceTo(this.orbit.target) : this.far;
+    if (view.eyes) this.orbit.minDistance = this.orbit.maxDistance;
+  }
+
+  /** Lets a named view look another way from now on. With `now`, the camera turns there at once if it still shows that view. */
+  aim(index: number, from: Triple, at: Triple, now: boolean): void {
+    const view = this.views[index];
+    if (!view) return;
+    this.views[index] = { ...view, from, at };
+    if (now && this.current === index && !this.departure) this.show(index);
   }
 
   resize(width: number, height: number): void {
@@ -317,7 +335,7 @@ export class Viewpoint {
     this.orbit.object = camera;
     let distance = DISTANCE_FOR_FLAT;
     if (camera === this.deep) {
-      distance = view.fit[1] / Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
+      distance = view.fit[1] / Math.tan(MathUtils.degToRad((view.field ?? FIELD_OF_VIEW) / 2));
       this.deep.fov = 2 * MathUtils.radToDeg(Math.atan(half / distance));
       this.deep.updateProjectionMatrix();
     } else {
@@ -328,7 +346,7 @@ export class Viewpoint {
       this.flat.updateProjectionMatrix();
     }
     // Sliding the camera's window keeps the perspective, and the scene still turns about its middle.
-    camera.setViewOffset(this.aspect, 1, (view.aside ?? 0) / (2 * half), 0, this.aspect, 1);
+    camera.setViewOffset(this.aspect, 1, (view.aside ?? 0) / (2 * half), -(view.rise ?? 0), this.aspect, 1);
     camera.position.copy(this.orbit.target).addScaledVector(from.normalize(), distance);
     camera.lookAt(this.orbit.target);
     this.changed();

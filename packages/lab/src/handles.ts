@@ -1,5 +1,5 @@
 import type { Point } from '@nablara/scene/pieces';
-import { type Camera, type Object3D, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { type Camera, type Object3D, type PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import type { Values } from './settle.ts';
 
 /** A thing in the scene that can be taken by hand. It never does more than the sliders do. */
@@ -190,8 +190,8 @@ export class Handles {
   /** Where on the page a place in the scene is seen. It changes `at`. */
   private pixels(at: Vector3): Vector2 {
     const { left, top, width, height } = this.canvas.getBoundingClientRect();
-    const { x, y } = at.project(this.camera());
-    return new Vector2(((x + 1) / 2) * width + left, ((1 - y) / 2) * height + top);
+    const seen = onScreen(at, this.camera());
+    return seen ? new Vector2(seen.x * width + left, seen.y * height + top) : new Vector2(NOWHERE, NOWHERE);
   }
 
   /** Points the ray at what is under the pointer. */
@@ -232,6 +232,19 @@ export class Handles {
     const hit = ray.intersectPlane(plane.setFromNormalAndCoplanarPoint(facing.normalize(), at), new Vector3());
     return hit && line.multiplyScalar(hit.sub(at).dot(line)).add(at);
   }
+}
+
+/** Where something is that can't be seen: far from every pointer. */
+const NOWHERE = 1e6;
+/**
+ * Where a place is in the picture, from 0 to 1 to the right and down. Null for what lies behind the camera: worked out as usual, it would seem
+ * to be in front, on the other side.
+ */
+export function onScreen(at: Vector3, camera: Camera): { x: number; y: number } | null {
+  at.applyMatrix4(camera.matrixWorldInverse);
+  if ((camera as PerspectiveCamera).isPerspectiveCamera && at.z > -1e-4) return null;
+  at.applyMatrix4(camera.projectionMatrix);
+  return { x: (at.x + 1) / 2, y: (1 - at.y) / 2 };
 }
 
 /** Two places on a path that look about as near to the pointer, in CSS pixels. The thing goes to the one closer to where it is. */
