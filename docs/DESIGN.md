@@ -47,7 +47,7 @@ reserved colours, the arrow names, and the sidebar and tab rules further down.
 | Camera | Two or three named presets: "3D", and one or two flat views that show the idea best. Where one stands in a place and looks at the sky, both are named by what they show (`bluesky`). Orbit has no roll and a clamped pitch. Dragging an object never orbits. Where a thing is so large that the camera could get inside it, the view limits how close one can zoom | The core task can be finished without orbiting |
 | Projection | Set by the preset: "3D" has perspective, and the flat views are orthographic and to scale. Turning a flat view by hand goes back to 3D | In orthographic presets, on-screen lengths match state within 1 px |
 | Section cut | A capped clip plane that snaps to symmetry planes | No see-through shells at any snap position |
-| Direct manipulation | A thing that can be taken moves along a line, on a plane or on a ball, and changes one or two settings that also have a slider. The pointer becomes a hand over it. Where the way isn't obvious, a line shows it while the thing is held. A thing can also be its own pedal: it acts while it is held, and stops when it is let go. If it fills the picture, a press on it turns the view | No drag moves an object along the view direction. The slider follows, keeps its steps, and stops where it ends |
+| Direct manipulation | A thing that can be taken moves along a line, on a plane, on a ball or anywhere in the sky, and changes one or two settings that also have a slider. The pointer becomes a hand over it. Where the way isn't obvious, a line shows it while the thing is held. A thing can also be its own pedal: it acts while it is held, and stops when it is let go. If it fills the picture, a press on it turns the view | No drag moves an object along the view direction. The slider follows, keeps its steps, and stops where it ends |
 | Depth cues | A drop line and ground shadow for every free object | Two objects at different depths are told apart in a still image |
 | Readouts in the scene | At most three, at the top right, for what the learner tries to reach. One small chart at the bottom right, for something that has to be seen over time | Legible at the default preset on an 11.6-inch screen. They cover neither the key nor each other |
 | Arrows in the scene | Named in plain words, beside a small arrow drawn like the one it names. The names never turn with the arrows: they stand above the turn, clear of the arrows where there is room, and move only as the turn itself moves along. Length is in proportion to the value. If the values differ too much for that, the length grows more slowly and the lab says so | Over one turn the names stay in place, or only glide along |
@@ -115,11 +115,12 @@ This is part of done, not a later pass.
   where people have to tell them apart or know the thing by its shine.
 - **Car paint and windows mirror a sky and hills that are drawn, not the scene.** They do it more the flatter you look at them, as real ones do.
   The lab says so. The car is pale as a pearl, and its lines of light are white and red, because every other colour already means something.
-- **A clear sky by day** follows how air scatters sunlight, as in `bluesky`, and each lab gives it the place of its sun. Its haze must stay darker than
+- **A clear sky by day** follows how air scatters sunlight, as in `bluesky`, and each lab gives it the place of its sun. With a low sun (`whole`), ozone and all rounds of scattering count too. Its haze must stay darker than
   white lines that mean something, such as the wind.
 - **The open sea is `@nablara/scene/sea`.** It goes to the horizon on every side. Its waves are only drawn, at their real size and speed on a clock of their
   own, and the lab says so. For people who turn motion off they stand still, also after Play. The water of lakes and rivers stays the older `Water`.
   A long wave of a solver can run under them (`swell`), and is then exactly as high as the solver says. `shine` gives the sea another light, such as a sunset.
+  Where the sea glitters, the Sun stands in the sky too (`Orb`), low enough that one sees it when looking there from close over the water.
 - **The Sun or the Moon in the sky is an `Orb`** from `@nablara/scene/pieces`: its true size, and a glow so that one finds it.
 - **One low, warm sun, soft shadows and the colours of film** are on trial in `motor` only. Every colour with a meaning stays as it is there.
 - One shared library of 8 to 12 materials across all labs, so they look like one product.

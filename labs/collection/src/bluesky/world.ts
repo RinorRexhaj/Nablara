@@ -56,10 +56,10 @@ export const world =
     kit.shadows = true;
     const lamp = new DirectionalLight();
     lamp.castShadow = true;
-    lamp.shadow.mapSize.set(2048, 2048);
+    lamp.shadow.mapSize.set(1024, 1024);
     lamp.shadow.normalBias = 0.02;
     lamp.shadow.radius = 2;
-    Object.assign(lamp.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 2, far: 34 });
+    Object.assign(lamp.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 34 });
     lamp.target.position.set(0, ground + 0.8, 0);
     const air = new HemisphereLight();
     kit.add(lamp, lamp.target, air);

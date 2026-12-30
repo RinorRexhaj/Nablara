@@ -114,7 +114,11 @@ as it is in the list, and labs that rest go on being tested.
 - The sailing boat does the same without gusts. With them, the mean wind over the whole sea is exactly the same, the wind changes by a quarter at most, and both goals
   are played with the same moves as before. The boat leans just so far that its weight holds the push. The drawn waves are at most a third as high as its side.
 - In `ship` the water at the hull is as high as in the solver, at every wave height and on both sides. The hull has the solver's length and width.
-- In `bluesky` the Sun and six places of the sky have the colours from before the sea came, at 0°, 5°, 30° and 90°, with air and with four times as much. The sky that is drawn and the one
+- Light that is thrown about many times: what falls on a sheet of air leaves it again, to a billionth, and ozone only takes some away. A very thick sheet sends back Chandrasekhar's exact share, within
+  1%. Counting 120,000 single packets of light gives the same shares, within half a percent of the light that came in. Ozone makes as much of the blue overhead as a published calculation says, within 6 points.
+  No sky sends down more light than comes in.
+- In `sailing` the run goes on after the buoy with the time of arrival fixed, also when a frame falls between two steps. Who comes late never gets the goal for a quick way.
+- In `bluesky` the sky is blue overhead and warm at the horizon with a low Sun, and turns with the Sun without changing its colours. The sky that is drawn and the one
   that the sea mirrors are compared with the same numbers, also without air. The beach ends under water on every side.
   A frame that mixes the old light with the new one is never kept. In the browser, the Sun is dragged in both views, and the camera stands still also after it is let go.
 - Without gusts the wind turbine gives the numbers from before there were any, bit for bit. After a change of the wind its blades catch up as the exact

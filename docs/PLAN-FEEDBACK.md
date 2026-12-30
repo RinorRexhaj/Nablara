@@ -198,6 +198,9 @@ For comparison: the roller coaster has 586 KB, 49 calls, 84,682 triangles and 29
 | With an Intel graphics chip, opening view | 2.0 ms | 3.7 ms | 4.2 ms |
 | With one, closest zoom | | 4.3 ms | |
 
+**Changed on 2026-12-30 after the owner's look:** the run goes on after the buoy, whose lamp lights up, and also far out at sea. The Sun stands 15° high in the sky. Now it has 424 KB, 30 calls and 42,503 triangles, and takes 62 ms
+without a chip (closest 75) and 3.9 to 5.3 ms with one (closest 4.3), next to 95 and 4.2 to 5.1 ms for the roller coaster (**measured**).
+
 At the closest zoom with a chip it is level with the roller coaster, within what the numbers jump about. In every other view it is faster.
 
 **Not measured:** a real Chromebook.
@@ -223,16 +226,19 @@ At the closest zoom with a chip it is level with the roller coaster, within what
 - **Code draws the hull, not Blender.** The hull, its glass side, the water kept out of the hold and the tests all have to follow the same curve.
 - A drawn box stands for about five containers. 20,000 single ones would be too many triangles.
 
-**Measured:** 407 KB, 33 calls, about 60,600 triangles with shadows, 8 MB of pictures. The times are under `bluesky`.
+**Changed on 2026-12-30 after the owner's look:** the Sun stands 15° high in the sky, behind the viewer at first, with the light of a late afternoon. "Cut open" shows a little more, so that the word "Weight" stays clear of the key
+in every wave.
+
+**Measured:** 406 KB, 35 calls, about 60,600 triangles with shadows, 8 MB of pictures. The times are under `bluesky`.
 
 ### `bluesky`: the sunset
 
 | | Fault | What we do | It is done when |
 | --- | --- | --- | --- |
-| 1 | The world is inside a dome with a visible edge | The sky goes all round the camera, and the sea reaches to the horizon. A piece of beach carries the person | No edge at the farthest zoom |
+| 1 | The world is inside a dome with a visible edge | The sky goes all round the camera, and the sea reaches to the horizon. A piece of beach carries a palm | No edge at the farthest zoom |
 | 2 | The Sun is a white ball, far too large | The shared Sun, at its true size, with a glow | It turns orange and red as the solver says |
-| 3 | The Sun can only be moved with a slider | Drag it up and down in the sky. The slider stays | The Sun follows a finger on a phone, and the camera stands still |
-| 4 | The colours must stay right | They still come from this lab's own solver. The sea mirrors the same colours | Compared at 0°, 5°, 30° and 90°: the same numbers as today |
+| 3 | The Sun can only be moved with a slider | Drag it anywhere in the sky. Two sliders do the same | The Sun follows a finger on a phone, and the camera stands still |
+| 4 | The colours must stay right | They come from this lab's own solver, now with ozone and repeated scattering. The sea mirrors the same colours | Blue overhead with a low Sun, warm only near the horizon, and checked against a published calculation |
 | 5 | "No air" and "four times the air" | Both still work, also in the mirror of the sea. Without air the sky is black with stars. Then the page adds: without air the sea would boil and freeze, and it is only drawn | Looked at in all three |
 | 6 | "From above" makes no sense without a dome | A new second view: "Look at the Sun" | Both views are named by what they show |
 
@@ -243,25 +249,30 @@ At the closest zoom with a chip it is level with the roller coaster, within what
 - The plan said that the sea would "boil away" without air. Water without air boils and freezes, so the page says that.
 - The lab opens with the Sun at 25°, not at 55°. Higher up it is outside the picture, and nobody would find that it can be taken.
 - The beach is a small bank of sand with water on every side. So it has no edge that one could see, and the Sun can set over water from every side.
-- The physics counts light scattered once and no ozone, as before. So the sky high above a low Sun is grey-green rather than blue. The page says it.
 
-**Measured:** 430 KB, 6 calls, 50,572 triangles with shadows, 9 MB of pictures. That is 30 KB and 5,600 triangles over the budget, because the person is now the real figure of the other labs, and well
+**Changed on 2026-12-30 after the owner's look:**
+
+- **The sky counts ozone and all rounds of scattering.** Before, it was olive brown overhead at sunset. Now it is blue there, and warm only near the horizon. Nothing is tinted. With four times the air there is four times the ozone too,
+  so with the Sun at 5° even that sky is blue overhead.
+- The Sun can be dragged sideways as well, a slider "Direction" does the same, and a palm with coconuts stands where the person stood.
+
+**Measured:** 454 KB, 6 calls, 55,594 triangles with shadows, 9 MB of pictures. That is 54 KB and 10,600 triangles over the budget, because every leaflet of the palm is a real shape, and well
 inside the limits of a page.
 
 Time for a frame of both labs at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop (**measured**, medians; they jump by 10 to 20%):
 
 | | `ship` before | `ship` now | `bluesky` before | `bluesky` now | Roller coaster |
 | --- | --- | --- | --- | --- | --- |
-| Without a graphics chip, opening view | 18.5 ms | 68 to 78 ms | 14.6 ms | 57 ms | 96 ms |
-| Without one, closest zoom | | 89 ms | | 52 ms | 98 ms |
-| With an Intel graphics chip, opening view | 2.3 ms | 4.2 ms | 2.4 ms | 3.0 ms | 5.1 ms |
-| With one, closest zoom | | 4.8 ms | 2.2 ms | 3.2 ms | 4.3 ms |
+| Without a graphics chip, opening view | 18.5 ms | 63 ms | 14.6 ms | 61 ms | 95 to 103 ms |
+| Without one, closest zoom | | 87 ms | | 57 ms | 95 ms |
+| With an Intel graphics chip, opening view | 2.3 ms | 5.1 ms | 2.4 ms | 2.7 ms | 4.2 to 5.1 ms |
+| With one, closest zoom | | 4.8 ms | 2.2 ms | 2.5 ms | 4.0 to 4.5 ms |
 
-With a chip, the slowest view of `ship` is a little faster than the slowest view of the roller coaster. But close up, `ship` is 0.5 ms slower than the coaster close up.
-Dragging the Sun takes 3.4 ms of work for each move, 2.3 of them in the solver as before. `sailing` looks the same as before and is as fast, because its shader has not changed.
+With a chip, `ship` is level with the roller coaster, within what the numbers jump about, and close up up to 0.8 ms slower. Without one it is a third faster.
+For each move of the Sun, the solver takes about 2 ms, as before, and about 5 ms once after a change of the air (**measured**).
 
 **Beside real photos:** the [Emma Maersk](https://commons.wikimedia.org/wiki/File:2023_Emma_Maersk_-_IMO_9321483_-_by_2eight_-_9SC4259.jpg) has rust, stains and a rougher load. Ours is as clean as a model, on purpose
-in part, because the colours of the load mean something. A [sunset at sea](https://commons.wikimedia.org/wiki/File:Sunset_2007-1.jpg) has clouds lit from below and deeper reds. Ours is clear and yellower, because the lab counts light scattered once.
+in part, because the colours of the load mean something. A [sunset at sea](https://commons.wikimedia.org/wiki/File:Sunset_2007-1.jpg) has clouds lit from below and deeper reds. Ours is clear, because the lab counts no clouds and no dust.
 
 **Not measured:** a real Chromebook.
 
