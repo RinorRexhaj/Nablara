@@ -198,7 +198,7 @@ export default lab({
       '= *braking* ∝ *M* · *density* / *v*^2^',
       'We see how fast Andromeda comes closer from the colour of its light. Its motion sideways looks as slow as a fingernail that grows on the Moon. Two space telescopes measured it at about 60 km/s, with a large error.',
     ],
-    picture: { seconds: 7.9, set: { side: 25 }, frame: [0, 0, 0.7] },
+    picture: { seconds: 7.9, set: { side: 25 }, frame: [0, -0.22, 0.7] },
     scene: () => withDeepSky('between', import('./world.ts')),
   }),
 });
