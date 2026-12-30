@@ -83,7 +83,7 @@ export default lab({
   world: part({
     title: 'The air does what the milk does',
     intro:
-      'Air is made of far smaller bits, and there is a lot of it. Take the sun and move it. Its colour depends only on its height, not on the direction. Or take the air away.',
+      'Air is made of far smaller bits. Take the sun and move it: its colour depends on its height, not on the direction. Or take the air away.',
     place: 'The sky above you',
     day: true,
     solver: () => new SkySolver(),

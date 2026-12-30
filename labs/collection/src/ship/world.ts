@@ -1,4 +1,5 @@
 import type { Force, Kit, SceneMaker } from '@nablara/lab/kit';
+import { Orb } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
 import { righting, SHIP, type ShipParams, type ShipState, shipAt, swellAt, swellSlope } from '@nablara/sim/float';
 import { roughness } from '@nablara/sim/sea';
@@ -14,12 +15,13 @@ import {
   PlaneGeometry,
   Vector3,
 } from 'three';
-import { clearSky } from '../air.ts';
+import { clearSky, sunlightFrom } from '../air.ts';
 import { vessel } from './model.ts';
 import { CLEAR_FROM, CLEAR_TO, CUT, STERN, waterline } from './shape.ts';
 import { ALONG, PACE, SMALL, swellNow, UNIT, WIND } from './size.ts';
 
-const SUN: [number, number, number] = [3.1, 3.4, 3.6];
+/** Late in the afternoon the sun is 15° high, so one sees it over the water. */
+const SUN: [number, number, number] = [3.1, 1.27, 3.6];
 /** The arrows stand here, m. Cut open, that is just behind the cut. */
 const ARROWS = CUT - 4;
 /** Scene units of an arrow for each kilogram. Both arrows are as long, because the water carries the whole ship. */
@@ -58,7 +60,8 @@ function through(kit: Kit, name: string): (x: number, y: number, up: 1 | -1, lon
 
 const world: SceneMaker<ShipParams, ShipState> = (kit) => {
   const haze = kit.color('ground');
-  const sky = clearSky(SUN, haze);
+  const sky = clearSky(SUN, haze, { whole: true });
+  const sunlight = sunlightFrom(SUN);
   kit.daylight({
     sun: SUN,
     high: sky,
@@ -67,7 +70,7 @@ const world: SceneMaker<ShipParams, ShipState> = (kit) => {
     gone: 160,
     exposure: 1.05,
     shine: 4,
-    sunlight: 0xfff0dc,
+    sunlight: sunlight.getHex(),
     fill: 1.7,
     above: 0xc9deff,
     below: 0x3f6a8c,
@@ -82,6 +85,7 @@ const world: SceneMaker<ShipParams, ShipState> = (kit) => {
       sun: SUN,
       heaven: sky,
       haze,
+      sunlight: sunlight.clone().multiplyScalar(3.2),
       swell: ALONG,
       // Its picture in the water is as long as the ship.
       slim: 0.95,
@@ -89,6 +93,10 @@ const world: SceneMaker<ShipParams, ShipState> = (kit) => {
   );
   // Drawn after the ship, so that no water is worked out where the ship hides it.
   sea.renderOrder = 1;
+  const orb = kit.add(new Orb());
+  // It is so bright that eye and film see it nearly white.
+  const face = sunlight.clone().lerp(new Color(0xffffff), 0.6);
+  const toOrb = new Vector3(...SUN).normalize();
   const { whole, load, section } = vessel();
   whole.scale.setScalar(1 / UNIT);
   const ship = kit.add(new Group().add(whole));
@@ -137,7 +145,8 @@ const world: SceneMaker<ShipParams, ShipState> = (kit) => {
       load.show(p.boxes, p.top);
       const { camera } = kit;
       const open = kit.view === 1 && camera.type === 'OrthographicCamera';
-      sea.visible = lid.visible = !open;
+      sea.visible = lid.visible = orb.visible = !open;
+      orb.show(camera.position, toOrb, face, (14 * Math.PI) / 180, 0.9);
       wall.visible = rim.visible = section.visible = open;
       const near = open ? camera.position.z - CUT / UNIT : 0.05;
       if (camera.near !== near) {

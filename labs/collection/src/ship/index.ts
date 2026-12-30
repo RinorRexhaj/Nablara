@@ -187,7 +187,7 @@ export default lab({
     ],
     views: [
       { name: '3D', from: [1, 0.34, 0.8], fit: [6.2, 3.6] },
-      { name: 'Cut open', from: [0, 0, 1], at: [0, 0.25, CUT / UNIT], fit: [2.7, 1.95], flat: true },
+      { name: 'Cut open', from: [0, 0, 1], at: [0, 0.35, CUT / UNIT], fit: [2.7, 2.3], flat: true },
     ],
     middle: [0, 0.35, 0],
     nearest: 5.6,
