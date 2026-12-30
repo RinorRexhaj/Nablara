@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "palm",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_palm.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "palm.glb",
+    "maxBytes": 95000
+  },
+  "bounds": {
+    "min": [-1.414, -0.4503, -2.4643],
+    "max": [3.5362, 6.4604, 2.3358],
+    "tolerance": 0.003
+  },
+  "budget": {
+    "triangles": 9808,
+    "primitives": 1,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "palm",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import { lab, part } from '@nablara/lab/define';
 import { sunSeen } from '@nablara/sim/colour';
 import { airOnWay, SkySolver, straight, TankSolver } from '@nablara/sim/sky';
+import { EYES, TOWARD } from './size.ts';
 
 const DEGREE = Math.PI / 180;
 const share = (side: number, end: number) => (side + end > 0 ? side / (side + end) : 0);
@@ -81,10 +82,12 @@ export default lab({
   }),
   world: part({
     title: 'The air does what the milk does',
-    intro: 'Air is made of far smaller bits, and there is a lot of it. Move the sun, and take the air away.',
+    intro:
+      'Air is made of far smaller bits. Take the sun and move it: its colour depends on its height, not on the direction. Or take the air away.',
     place: 'The sky above you',
+    day: true,
     solver: () => new SkySolver(),
-    start: { sun: 55 * DEGREE, air: 1 },
+    start: { sun: 25 * DEGREE, round: TOWARD, air: 1 },
     controls: [
       {
         kind: 'slider',
@@ -94,6 +97,18 @@ export default lab({
         max: 90,
         step: 1,
         ends: ['At the horizon', 'Overhead'],
+        unit: '°',
+        size: DEGREE,
+        live: true,
+      },
+      {
+        kind: 'slider',
+        key: 'round',
+        label: 'Direction',
+        min: 0,
+        max: 360,
+        step: 1,
+        ends: ['North', 'Once around'],
         unit: '°',
         size: DEGREE,
         live: true,
@@ -110,7 +125,9 @@ export default lab({
         live: true,
       },
     ],
-    pace: 0,
+    pace: 1,
+    timeLabel: 'Real time',
+    again: 'Start over',
     goals: [
       {
         text: 'Turn the sun red',
@@ -127,17 +144,18 @@ export default lab({
         by: [{ air: 0 }],
       },
     ],
-    say: (s, p) => {
-      if (p.air === 0) return 'No air, no blue. The sun is white, and you see the stars by day.';
+    say: (_, p) => {
+      if (p.air === 0)
+        return 'No air, no blue. The sun is white, and you see the stars by day. A real sea would boil. This one is only drawn.';
       if (p.air > 1)
         return p.sun > 25 * DEGREE
-          ? 'With so much air, all colours get thrown about, and the sky turns white.'
+          ? 'With so much air, all colours get thrown about. The sky gets bright and pale, and white near the horizon.'
           : 'With so much air, hardly any light arrives.';
       if (p.sun < 4 * DEGREE)
         return `The light comes through ${Math.round(airOnWay(0, Math.sin(p.sun), 60))} times as much air as from straight up. Only red gets through.`;
       if (p.sun < 15 * DEGREE)
         return 'The light has a long way through the air. Its blue part gets lost, and the sun turns yellow.';
-      return (s.arrives ?? 0) > 0.8
+      return p.sun > 20 * DEGREE
         ? 'Wherever you look, the air throws blue light at you. Near the horizon there is more air, so it is paler.'
         : 'The sun gets a little yellow, and the sky a deeper blue.';
     },
@@ -148,18 +166,28 @@ export default lab({
       },
       { label: 'Sunlight that comes straight', value: (s) => percent(s.arrives) },
     ],
-    key: [{ mark: 'line', color: 'ink', text: 'Sunlight' }],
-    views: [
-      { name: '3D', from: [-0.12, 0.13, 1.7], fit: [3.6, 2.2] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [3.6, 3.4], flat: true },
+    key: [
+      {
+        mark: 'sun',
+        color: '#e58a00',
+        text: 'The sun: take it and move it',
+      },
     ],
-    middle: [0, 1.6, 0],
+    views: [
+      { name: 'On the beach', from: [0.12, 0.13, 1], fit: [4.4, 4.2], field: 66, rise: 0.24 },
+      { name: 'Look at the sun', from: [0, 0, 1], fit: [0.1, 0.1], field: 56, eyes: true },
+    ],
+    middle: [0, EYES, 0],
+    nearest: 2.4,
+    farthest: 14,
     unseen:
-      'A person under a dome of sky. With a high sun it is blue. With the sun at the horizon, the sky around it is orange and the sun red. Without air the sky is black.',
+      'A small beach with a coconut palm, and open sea all round it. With a high sun the sky is blue, and so is the sea. With the sun at the horizon the sky is orange there and still blue overhead, the sun is red, and the sea mirrors it all. Without air the sky is black.',
     simplified: [
-      'Each ray of light is thrown aside only once here. In truth it can happen more often, above all with a low sun.',
-      'There are no clouds, no dust and no ozone. Ozone keeps the sky blue right after sunset.',
-      'The sun is drawn far too large.',
+      'Light can be thrown aside many times here. The first time is worked out on a round Earth, and all others as if the air lay in flat layers.',
+      'There are no clouds and no dust. The ozone high up is counted. It takes orange light away and keeps the sky blue overhead at sunset. With four times the air, there is four times as much of it.',
+      'The sun has its true size. Its glow, the waves and the beach are only drawn, but all of them take their light from the sky and the sun that are worked out here.',
+      'Without air the sea would boil and freeze. Here it stays, so that you see what it mirrors.',
+      'Never look straight at the real sun. It harms your eyes.',
     ],
     rule: [
       'The air throws short waves aside most often: blue light five times as often as red light.',
@@ -167,6 +195,12 @@ export default lab({
       'Violet waves are even shorter. But there is less violet in sunlight, and our eyes see it badly.',
     ],
     picture: { seconds: 0.5, set: { sun: 6 * DEGREE } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, palm] = await Promise.all([
+        import('./world.ts'),
+        import('./palm.ts').then(({ loadPalm }) => loadPalm()),
+      ]);
+      return { default: world(palm) };
+    },
   }),
 });

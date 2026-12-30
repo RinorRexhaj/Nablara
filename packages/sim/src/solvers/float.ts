@@ -105,10 +105,26 @@ export function shipAt({ boxes, top }: ShipParams): { mass: number; draught: num
   const mass = SHIP.own + cargo;
   const draught = mass / (SEA * SHIP.box * SHIP.wide);
   // More boxes stand higher, and heavy ones on top lift the middle of the cargo.
-  const stack = 4 + 46 * (boxes / CARGO.most);
+  const stack = stackOf(boxes);
   const middle = (SHIP.own * SHIP.middle + cargo * (2 + stack * (0.4 + 0.24 * top))) / mass;
   return { mass, draught, middle, steady: draught / 2 + SHIP.wide ** 2 / (12 * draught) - middle };
 }
+
+/** The waves that come from the side: from crest to crest, m, and from one crest to the next, s. Deep water gives 13.9 s for that length. */
+export const SWELL = { long: 300, time: 14 };
+/** How much the water slopes under the middle of the ship: down to its right where it is positive, so that the ship leans to the right. */
+export const swellSlope = (waves: number, wave: number): number => ((Math.PI * waves) / SWELL.long) * Math.sin(wave);
+/**
+ * How high the water stands `x` metres to the right of the middle of the ship. This is the one wave with that slope, that length and that
+ * height from trough to crest, and it runs to the right.
+ */
+export const swellAt = (x: number, waves: number, wave: number): number =>
+  (-waves / 2) * Math.cos((2 * Math.PI * x) / SWELL.long - wave);
+/** How far the push of the water lies beside the weight, m, for a ship that leans so far from the water under it. Positive turns it back. */
+export const righting = (lean: number, { draught, steady }: { draught: number; steady: number }): number =>
+  Math.sin(lean) * (steady + (SHIP.wide ** 2 / (24 * draught)) * Math.tan(lean) ** 2);
+/** How high the containers are stacked, m. */
+export const stackOf = (boxes: number): number => 4 + 46 * (boxes / CARGO.most);
 
 /** A loaded ship that rolls. Its weight pulls down at its middle, and the water pushes up where the hull is deeper. */
 export class ShipSolver extends StateSolver<ShipParams, ShipState> {
@@ -126,16 +142,13 @@ export class ShipSolver extends StateSolver<ShipParams, ShipState> {
     s.draught = draught;
     s.steady = steady;
     s.middle = middle;
-    const wide = SHIP.wide ** 2 / (12 * draught);
     // How hard it is to roll: as if all mass were 0.4 widths from the middle.
     const inertia = mass * (0.4 * SHIP.wide) ** 2;
-    s.wave += ((2 * Math.PI) / 14) * dt;
+    s.wave += ((2 * Math.PI) / SWELL.time) * dt;
     // The surface of the waves tilts, and the ship tries to stand square to it.
-    const slope = ((Math.PI * p.waves) / 300) * Math.sin(s.wave);
-    const lean = s.lean - slope;
-    const righting = Math.sin(lean) * (steady + (wide / 2) * Math.tan(lean) ** 2);
+    const back = righting(s.lean - swellSlope(p.waves, s.wave), s);
     const load = (p.boxes * CARGO.each * p.aside) / mass;
-    const twist = mass * G * (load * Math.cos(s.lean) - righting);
+    const twist = mass * G * (load * Math.cos(s.lean) - back);
     s.rolling = (s.rolling + (twist / inertia) * dt) / (1 + 0.035 * dt);
     s.lean += s.rolling * dt;
     s.most = Math.max(s.most, Math.abs(s.lean));

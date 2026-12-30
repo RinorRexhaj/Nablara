@@ -6,6 +6,19 @@ const DEGREE = Math.PI / 180;
 export const BUOY: Buoy = [0, 220, 16];
 /** How many times faster than real the boat of the real place sails. */
 export const PACE = 12;
+export const asClock = (time: number) => `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`;
+const toBuoy = (s: SailState) => Math.hypot(s.x - BUOY[0], s.y - BUOY[1]);
+/** Further than this from the middle of the way, the boat is far out, m. */
+const FAR = 330;
+/** On which side of the boat the buoy lies. */
+function whereIsIt(s: SailState): string {
+  const off = Math.atan2(BUOY[0] - s.x, BUOY[1] - s.y) - s.heading;
+  const turn = Math.atan2(Math.sin(off), Math.cos(off)) / DEGREE;
+  if (Math.abs(turn) < 30) return 'ahead';
+  if (Math.abs(turn) > 150) return 'behind you';
+  return turn > 0 ? 'to your right' : 'to your left';
+}
+const result = (s: SailState) => `You reached the buoy in ${asClock(s.arrived)}.`;
 const flaps = (s: SailState) => Math.abs(s.drive) < 6 && Math.abs(s.shove) < 25;
 const side = (v: number) =>
   v > 0 ? `${Math.round(v)}° to the right` : v < 0 ? `${Math.round(-v)}° to the left` : 'Into the wind';
@@ -155,24 +168,27 @@ export default lab({
     pace: PACE,
     stepTime: 3,
     again: 'Start over',
-    ended: (s) => s.there === 1 || Math.hypot(s.x, s.y - 110) > 330,
+    praiseFor: 150,
     goals: [
       {
         text: 'Sail to the buoy',
         praise: 'You went to one side of the wind and then to the other. Sailors call this tacking.',
         reached: (s) => s.there === 1,
+        result,
         by: [{ heading: 50 * DEGREE }, 11.8, { heading: -50 * DEGREE }],
       },
       {
         text: 'Get there in less than four and a half minutes',
         praise: 'Closer to the wind the way is shorter, but the boat is slower. You found a good middle.',
-        reached: (s, _, time) => s.there === 1 && time < 270,
+        reached: (s) => s.there === 1 && s.arrived < 270,
+        result,
         by: [{ heading: 45 * DEGREE, sail: 20 * DEGREE }, 10.4, { heading: -45 * DEGREE }],
       },
     ],
     say: (s) => {
-      if (s.there) return 'You are at the buoy.';
-      if (Math.hypot(s.x, s.y - 110) > 330) return 'You have sailed too far out to sea. Start over to try another way.';
+      if (Math.hypot(s.x, s.y - 110) > FAR)
+        return `You are far out at sea. The buoy lies ${whereIsIt(s)}, about ${Math.round(toBuoy(s) / 100) * 100} metres away.`;
+      if (s.there === 1) return `${result(s)} Its lamp is on. Sail on, or start over to be quicker.`;
       if (flaps(s))
         return Math.abs(s.heading) < 30 * DEGREE
           ? 'Straight into the wind the sail only flaps. Turn the bow to one side.'
@@ -186,9 +202,9 @@ export default lab({
     readouts: [
       {
         label: 'Time',
-        value: (_, __, time) => `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`,
+        value: (s, _, time) => (s.there === 1 ? `${asClock(s.arrived)} to the buoy` : asClock(time)),
       },
-      { label: 'To the buoy', value: (s) => `${Math.round(Math.hypot(s.x - BUOY[0], s.y - BUOY[1]))} m` },
+      { label: 'To the buoy', value: (s) => `${Math.round(toBuoy(s))} m` },
       { label: 'Speed', value: (s) => `${(Math.hypot(s.ahead, s.aside) * 3.6).toFixed(0)} km/h` },
     ],
     key: [
@@ -205,7 +221,7 @@ export default lab({
     nearest: 0.95,
     farthest: 10,
     unseen:
-      'A white sailing boat on the open sea, with water as far as one can see. A buoy lies straight into the wind. The boat reaches it in a zigzag, first to one side of the wind and then to the other.',
+      'A white sailing boat on the open sea, with water as far as one can see. A buoy lies straight into the wind. The boat reaches it in a zigzag, first to one side of the wind and then to the other. Then a lamp on the buoy lights up, and the boat can sail on.',
     simplified: [
       'The wind gets up to a quarter stronger or weaker, but always comes from the same side. At sea it turns too, and good sailors use that.',
       'The boat turns by itself. A real one slows down when its bow goes through the wind.',

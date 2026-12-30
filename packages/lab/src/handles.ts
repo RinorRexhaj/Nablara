@@ -1,5 +1,5 @@
 import type { Point } from '@nablara/scene/pieces';
-import { type Camera, type Object3D, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { type Camera, type Object3D, type PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import type { Values } from './settle.ts';
 
 /** A thing in the scene that can be taken by hand. It never does more than the sliders do. */
@@ -7,8 +7,11 @@ export interface Handle {
   /** Where the thing is, and how far around that it can be taken, in scene units. */
   at: Vector3;
   reach: number;
-  /** It moves along a line, on a level or upright plane given by the direction square to it, or along a path through many points. */
-  track: { line: Point } | { plane: Point } | { path: readonly Point[] };
+  /**
+   * It moves along a line, on a level or upright plane given by the direction square to it, along a path through many points, or on a ball
+   * round the viewer, as things in the sky do.
+   */
+  track: { line: Point } | { plane: Point } | { path: readonly Point[] } | { sky: true };
   /** What the settings are when the thing is at a place. They are kept within what the sliders can do. */
   set(at: Vector3): Values;
   /** Shows the way that the thing can go. Runs when it is taken, and when it is let go. */
@@ -133,6 +136,12 @@ export class Handles {
       this.change(handle.set(nearest(handle.track.path, handle.at, pointer, (place) => this.pixels(place))));
       return;
     }
+    if ('sky' in handle.track) {
+      this.aim({ clientX: event.clientX + beside.x, clientY: event.clientY + beside.y });
+      const { origin, direction } = this.ray.ray;
+      this.change(handle.set(origin.clone().addScaledVector(direction, handle.at.distanceTo(origin))));
+      return;
+    }
     const at = this.along(handle, event);
     if (at) this.change(handle.set(at.add(off)));
   };
@@ -190,12 +199,12 @@ export class Handles {
   /** Where on the page a place in the scene is seen. It changes `at`. */
   private pixels(at: Vector3): Vector2 {
     const { left, top, width, height } = this.canvas.getBoundingClientRect();
-    const { x, y } = at.project(this.camera());
-    return new Vector2(((x + 1) / 2) * width + left, ((1 - y) / 2) * height + top);
+    const seen = onScreen(at, this.camera());
+    return seen ? new Vector2(seen.x * width + left, seen.y * height + top) : new Vector2(NOWHERE, NOWHERE);
   }
 
   /** Points the ray at what is under the pointer. */
-  private aim(event: PointerEvent): void {
+  private aim(event: Pick<PointerEvent, 'clientX' | 'clientY'>): void {
     const { left, top, width, height } = this.canvas.getBoundingClientRect();
     this.ray.setFromCamera(
       new Vector2(((event.clientX - left) / width) * 2 - 1, 1 - ((event.clientY - top) / height) * 2),
@@ -222,7 +231,7 @@ export class Handles {
     const { ray } = this.ray;
     this.aim(event);
     const plane = new Plane();
-    if ('path' in track) return at.clone();
+    if ('path' in track || 'sky' in track) return at.clone();
     if ('plane' in track)
       return ray.intersectPlane(plane.setFromNormalAndCoplanarPoint(new Vector3(...track.plane), at), new Vector3());
     // Of all planes through the line, the one that faces the viewer most.
@@ -232,6 +241,19 @@ export class Handles {
     const hit = ray.intersectPlane(plane.setFromNormalAndCoplanarPoint(facing.normalize(), at), new Vector3());
     return hit && line.multiplyScalar(hit.sub(at).dot(line)).add(at);
   }
+}
+
+/** Where something is that can't be seen: far from every pointer. */
+const NOWHERE = 1e6;
+/**
+ * Where a place is in the picture, from 0 to 1 to the right and down. Null for what lies behind the camera: worked out as usual, it would seem
+ * to be in front, on the other side.
+ */
+export function onScreen(at: Vector3, camera: Camera): { x: number; y: number } | null {
+  at.applyMatrix4(camera.matrixWorldInverse);
+  if ((camera as PerspectiveCamera).isPerspectiveCamera && at.z > -1e-4) return null;
+  at.applyMatrix4(camera.projectionMatrix);
+  return { x: (at.x + 1) / 2, y: (1 - at.y) / 2 };
 }
 
 /** Two places on a path that look about as near to the pointer, in CSS pixels. The thing goes to the one closer to where it is. */

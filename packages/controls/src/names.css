@@ -29,6 +29,13 @@
     0 0 4px var(--ground),
     0 0 4px var(--ground);
 }
+/* For names in front of something dark. */
+.names .plate {
+  border-radius: 2px;
+  background: var(--ground);
+  color: var(--on-ground);
+  text-shadow: none;
+}
 /* Drawn like the arrow it names, so that colour alone doesn't say which is which. */
 .names .arrows span::before {
   content: "";

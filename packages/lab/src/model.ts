@@ -34,6 +34,8 @@ export class LabModel<P extends object, S extends object> {
   readonly moves: boolean;
   private status: Status<P>;
   /** What the time label said in each view when the page last heard about a change. */
+  /** When the last praise came, in the run's own seconds. */
+  private praisedAt = 0;
   private labels = '';
   /** Goals count from the first run the learner starts, so the one that runs on arrival can't reach one. */
   private steered = false;
@@ -274,6 +276,9 @@ export class LabModel<P extends object, S extends object> {
     const words = this.say(NO_VIEW);
     const moment = !this.calm && !this.skipped && !ended && (this.part.moment?.is(this.runner.curr) ?? false);
     const goal = reached[0];
+    const { praiseFor = Number.POSITIVE_INFINITY } = this.part;
+    if (goal === undefined && praise !== null && this.time > this.praisedAt + praiseFor)
+      this.update({ ...this.status, praise: null });
     if (goal === undefined) {
       const labels = this.part.views.map((_, view) => this.timeLabel(view)).join();
       if (
@@ -289,7 +294,10 @@ export class LabModel<P extends object, S extends object> {
     }
     const all = new Set([...done, ...reached]);
     const now = all.size === goals.length && whatNow ? ` ${whatNow}` : '';
-    this.update({ ...this.status, ended, words, moment, done: all, praise: `${goals[goal]?.praise ?? praise}${now}` });
+    this.praisedAt = this.time;
+    const { result, praise: said = praise } = goals[goal] ?? {};
+    const first = result ? `${result(this.runner.curr)} ` : '';
+    this.update({ ...this.status, ended, words, moment, done: all, praise: `${first}${said}${now}` });
   }
 
   private restart(status: Status<P>): void {

@@ -83,8 +83,11 @@ export type SailState = {
   carried: number;
   /** How many times the bow went through the wind. */
   tacks: number;
-  /** 1 once it is at the buoy. */
+  /** 1 once it has been at the buoy, and how long the way there took, s. The time counts only then. */
   there: number;
+  arrived: number;
+  /** How long it has sailed, s. */
+  sailed: number;
 };
 /** Where a buoy lies: x and y, m, and how close counts. */
 export type Buoy = readonly [x: number, y: number, close: number];
@@ -121,6 +124,8 @@ export class SailSolver extends StateSolver<SailParams, SailState> {
       carried: 0,
       tacks: 0,
       there: 0,
+      arrived: 0,
+      sailed: 0,
     };
   }
 
@@ -159,6 +164,10 @@ export class SailSolver extends StateSolver<SailParams, SailState> {
     s.aside = (s.aside + (s.shove / DINGHY.mass) * dt) / (1 + (hold * Math.abs(s.aside) * dt) / DINGHY.mass);
     s.x += (s.ahead * sin + s.aside * cos) * dt;
     s.y += (s.ahead * cos - s.aside * sin) * dt;
-    if (this.buoy && Math.hypot(s.x - this.buoy[0], s.y - this.buoy[1]) < this.buoy[2]) s.there = 1;
+    s.sailed += dt;
+    if (this.buoy && !s.there && Math.hypot(s.x - this.buoy[0], s.y - this.buoy[1]) < this.buoy[2]) {
+      s.there = 1;
+      s.arrived = s.sailed;
+    }
   }
 }

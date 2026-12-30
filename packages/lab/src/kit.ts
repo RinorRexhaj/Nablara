@@ -136,6 +136,13 @@ export class Kit {
   ride(mount: Matrix4 | null): void {
     this.viewpoint.ride(mount);
   }
+  /**
+   * Lets one of the named views look another way from now on, such as toward the sun. `from` leads from what it looks at to the viewer.
+   * With `now`, the camera turns at once if it still shows that view.
+   */
+  aim(view: number, from: Point, at: Point, now: boolean): void {
+    this.viewpoint.aim(view, from, at, now);
+  }
   /** The number of the view that was chosen last, for scenes that show something else in one of them. */
   get view(): number {
     return this.viewpoint.chosen;
@@ -261,10 +268,10 @@ export class Kit {
     return this.add(this.keep(force));
   }
 
-  /** A name that stands at a place. Move the point it returns, and the name goes along. */
-  label(text: string, at: Point): Vector3 {
+  /** A name that stands at a place. Move the point it returns, and the name goes along. On a `plate` it can be read on dark things too. */
+  label(text: string, at: Point, plate = false): Vector3 {
     const place = new Vector3(...at);
-    this.names.addPlace(text, place);
+    this.names.addPlace(text, place, plate);
     return place;
   }
 

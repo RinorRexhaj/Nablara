@@ -31,13 +31,14 @@ export function sunlight(nm: number): number {
 
 /** The wavelengths that colours are added up from, nm. */
 export const SPECTRUM: readonly number[] = Array.from({ length: 16 }, (_, i) => 400 + i * 20);
+const EXCITED = SPECTRUM.map(eye);
 
 /** The colour of light that holds this much of each wavelength. Colours that no screen can show get some white. */
 export function seen(amount: (nm: number) => number): [number, number, number] {
   const sum: [number, number, number] = [0, 0, 0];
-  for (const nm of SPECTRUM) {
+  for (const [n, nm] of SPECTRUM.entries()) {
     const much = amount(nm);
-    const [x, y, z] = eye(nm);
+    const [x, y, z] = EXCITED[n] as readonly [number, number, number];
     sum[0] += much * x;
     sum[1] += much * y;
     sum[2] += much * z;
@@ -47,10 +48,11 @@ export function seen(amount: (nm: number) => number): [number, number, number] {
   return [rgb[0] - least, rgb[1] - least, rgb[2] - least];
 }
 
+const SENT = new Map(SPECTRUM.map((nm) => [nm, sunlight(nm)]));
 const [R, G, B] = seen(sunlight);
 /** The colour of sunlight that was changed on its way. Untouched sunlight is white: 1, 1, 1. */
 export function sunSeen(left: (nm: number) => number): [number, number, number] {
-  const [r, g, b] = seen((nm) => sunlight(nm) * left(nm));
+  const [r, g, b] = seen((nm) => (SENT.get(nm) as number) * left(nm));
   return [r / R, g / G, b / B];
 }
 

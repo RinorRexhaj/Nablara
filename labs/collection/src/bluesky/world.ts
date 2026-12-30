@@ -1,108 +1,158 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { person, scatter } from '@nablara/scene/pieces';
-import { rowHeight, SKY, type SkyParams, type SkyState } from '@nablara/sim/sky';
-import {
-  BackSide,
-  BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
-  Color,
-  ConeGeometry,
-  Mesh,
-  MeshBasicMaterial,
-  SphereGeometry,
-} from 'three';
+import { Orb, type Point, repaint, sky, stars } from '@nablara/scene/pieces';
+import { Sea } from '@nablara/scene/sea';
+import type { SkyParams, SkyState } from '@nablara/sim/sky';
+import { Color, DirectionalLight, HemisphereLight, type Mesh, Vector3 } from 'three';
+import { beach, sandAt } from './beach.ts';
+import { lightNow, seen } from './light.ts';
+import { PALM, ROUGH, TOWARD, WAVES } from './size.ts';
 
-const R = 3.5;
-/** The sun moves on the far side of the dome, to the right. */
-const TOWARD = -1.05;
+const DEGREE = Math.PI / 180;
+/** Of the light that falls into deep water, so much comes back out. */
+const DEEP: Point = [0.003, 0.012, 0.024];
+const CREST: Point = [0.006, 0.035, 0.036];
+/** So high above the sand are the eyes that look at the sun, m. */
+const STANDING = 1.66;
+/** Higher than this, a small step takes the sun half round the sky. So it keeps its direction when somebody drags it there. */
+const STEEP = 86 * DEGREE;
+const TURN = 2 * Math.PI;
 
-const world: SceneMaker<SkyParams, SkyState> = (kit) => {
-  /** Twice as fine as the sky was worked out, so the dome looks round. */
-  const [rows, columns] = [2 * SKY.rows - 1, 2 * SKY.columns];
-  const around = columns + 1;
-  const [at, paint, faces] = [new Float32Array(rows * around * 3), new Float32Array(rows * around * 3), [] as number[]];
-  const place = (up: number, turn: number, r = R): [number, number, number] => [
-    r * Math.cos(up) * Math.cos(turn),
-    r * Math.sin(up),
-    r * Math.cos(up) * Math.sin(turn),
-  ];
-  for (let row = 0; row < rows; row++)
-    for (let i = 0; i < around; i++) {
-      at.set(place(rowHeight(row / 2), TOWARD + (2 * Math.PI * i) / columns), (row * around + i) * 3);
-      if (row + 1 < rows && i < columns) {
-        const k = row * around + i;
-        faces.push(k, k + around, k + 1, k + 1, k + around, k + around + 1);
-      }
-    }
-  const colours = new BufferAttribute(paint, 3);
-  const sphere = new BufferGeometry()
-    .setAttribute('position', new BufferAttribute(at, 3))
-    .setAttribute('color', colours);
-  sphere.setIndex(faces);
-  kit.stars(1400);
-  kit.add(new Mesh(sphere, new MeshBasicMaterial({ vertexColors: true, side: BackSide, transparent: true })));
-  kit.outdoors(0, R, { share: 0.42, light: [2, 3, -2] });
-  const figure = kit.solid({ ink: person() }, { edge: null });
-  figure.scale.setScalar(0.42);
-  figure.rotation.y = -TOWARD;
-  kit.solid(
-    {
-      shade: Array.from({ length: 24 }, (_, i) => {
-        const turn = Math.PI + scatter(i, 1) * Math.PI;
-        const far = 2.3 + scatter(i, 2) * 0.8;
-        return new ConeGeometry(0.11, 0.4 + 0.25 * scatter(i, 3), 9).translate(
-          far * Math.cos(turn),
-          0.25,
-          far * Math.sin(turn),
-        );
+/** Toward the sun when it stands so high, and there along the horizon. */
+function toSun(high: number, round: number): Point {
+  return [Math.cos(high) * Math.cos(round), Math.sin(high), Math.cos(high) * Math.sin(round)];
+}
+/** Pieces of a circle or a part of it, as pairs of ends. */
+const arc = (count: number, place: (i: number) => Point) =>
+  Array.from({ length: count }, (_, i) => [place(i), place(i + 1)]).flat();
+
+/** One scene unit is one metre. */
+export const world =
+  (palm: Mesh): SceneMaker<SkyParams, SkyState> =>
+  (kit) => {
+    const black = new Color(0);
+    const dome = kit.add(sky(black, () => black));
+    const night = kit.add(stars(1400, 60, new Color(0xffffff)));
+    night.renderOrder = -9.5;
+    const orb = kit.add(new Orb());
+    const sea = kit.add(
+      new Sea({
+        unit: 1,
+        waves: WAVES,
+        roughness: ROUGH,
+        sun: [0, 1, 0],
+        heaven: () => black,
+        haze: black,
+        clear: 1e6,
       }),
-      soft: [new BoxGeometry(0.42, 0.26, 0.34).translate(-1.7, 0.13, -0.9)],
-      line: [new ConeGeometry(0.36, 0.2, 4).rotateY(Math.PI / 4).translate(-1.7, 0.36, -0.9)],
-    },
-    { edge: null },
-  );
-  const sun = kit.add(new Mesh(new SphereGeometry(0.17, 32, 20), new MeshBasicMaterial()));
-  const shine = kit.shine(1.7, new Color(1, 1, 1), 0.7);
-  const ray = kit.moving(8, 'ink', 0.8);
-  const tint = new Color();
-  let shown = '';
-  return {
-    draw(s, p) {
-      if (shown === `${p.sun} ${p.air}`) return;
-      shown = `${p.sun} ${p.air}`;
-      // Eyes and cameras open up as it gets dark.
-      let most = 0;
-      for (const v of s.colour) most = Math.max(most, v);
-      const open = most > 0 ? 2.6 / Math.max(0.12, most) ** 0.62 : 0;
-      /** The colour halfway between the places where it was worked out. */
-      const shade = (row: number, column: number, n: number) => {
-        const at = (r: number, c: number) => s.colour[(r * SKY.columns + (c % SKY.columns)) * 3 + n] ?? 0;
-        const [r, c] = [row >> 1, column >> 1];
-        const [up, on] = [r + (row & 1), c + (column & 1)];
-        return 1 - Math.exp((-open * (at(r, c) + at(up, c) + at(r, on) + at(up, on))) / 4);
-      };
-      for (let row = 0; row < rows; row++)
-        for (let i = 0; i < around; i++)
-          colours.setXYZ(row * around + i, shade(row, i, 0), shade(row, i, 1), shade(row, i, 2));
-      colours.needsUpdate = true;
-      const [x, y, z] = place(p.sun, TOWARD, R * 0.97);
-      sun.position.set(x, Math.max(0.02, y), z);
-      const [r = 1, g = 1, b = 1] = s.sun;
-      const top = Math.max(r, g, b, 1e-6);
-      tint.setRGB(r / top, g / top, b / top);
-      sun.material.color.copy(tint);
-      shine.position.copy(sun.position).multiplyScalar(0.985);
-      shine.material.color.copy(tint);
-      ray.wipe();
-      // Sunlight on its way to the eye.
-      const eye = 0.68;
-      for (let i = 0; i < 8; i++) {
-        const [from, to] = [0.12 + i * 0.1, 0.17 + i * 0.1];
-        ray.line(x * from, eye + (y - eye) * from, z * from, x * to, eye + (y - eye) * to, z * to);
-      }
-      ray.show();
-    },
+    );
+    kit.add(beach());
+
+    const ground = sandAt(0, 0);
+    palm.position.set(PALM[0], sandAt(...PALM), PALM[1]);
+    // It leans away from the middle of the beach.
+    palm.rotation.y = Math.PI;
+    kit.add(palm);
+
+    kit.shadows = true;
+    const lamp = new DirectionalLight();
+    lamp.castShadow = true;
+    lamp.shadow.mapSize.set(1024, 1024);
+    lamp.shadow.normalBias = 0.02;
+    lamp.shadow.radius = 2;
+    Object.assign(lamp.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 2, far: 34 });
+    lamp.target.position.set(0, ground + 0.8, 0);
+    const air = new HemisphereLight();
+    kit.add(lamp, lamp.target, air);
+
+    // While the sun is held, two lines show how it can go: up and down, and round the sky.
+    const up = kit.lines(
+      arc(90, (i) => toSun(i * DEGREE, 0)),
+      'lit',
+      0.7,
+    );
+    const across = kit.lines(
+      arc(180, (i) => [Math.cos(2 * i * DEGREE), 0, Math.sin(2 * i * DEGREE)]),
+      'lit',
+      0.7,
+    );
+    up.visible = across.visible = up.frustumCulled = across.frustumCulled = false;
+    const eye = new Vector3();
+    let [held, last] = [false, TOWARD];
+    const grip = kit.handle({
+      at: orb.at,
+      reach: 2.4,
+      track: { sky: true },
+      set: ({ x, y, z }) => {
+        const high = Math.max(0, Math.atan2(y - eye.y, Math.hypot(x - eye.x, z - eye.z)));
+        const round = high > STEEP ? last : Math.atan2(z - eye.z, x - eye.x);
+        return { sun: high, round: ((round % TURN) + TURN) % TURN };
+      },
+      taken(now) {
+        held = up.visible = across.visible = now;
+        kit.redraw();
+      },
+    });
+
+    const [way, tint] = [new Vector3(), new Color()];
+    let shown = '';
+    let aimed = '';
+    return {
+      draw(s, p, time) {
+        sea.flow(kit.calm ? 0 : time);
+        last = p.round ?? TOWARD;
+        way.set(...toSun(p.sun, last));
+        if (aimed !== `${p.sun} ${last}`) {
+          // As somebody on the beach would, straight at the sun. Right overhead, nobody could say which way is up. While the sun is held, the
+          // camera stands still, and also when it is let go.
+          const [x, y, z] = toSun(Math.min(p.sun, 80 * DEGREE), last);
+          kit.aim(1, [-x, -y, -z], [0.3 * x, ground + STANDING + 0.3 * y, 0.3 * z], !held && aimed !== '');
+          aimed = `${p.sun} ${last}`;
+        }
+        eye.copy(kit.camera.position);
+        const wanted = lightNow(s, p);
+        kit.shading = shown !== wanted;
+        if (shown !== wanted) {
+          shown = wanted;
+          const { heaven, sun, shown: look, straight, around } = seen(s, p.sun, last);
+          repaint(dome, heaven);
+          night.visible = p.air === 0;
+          const share = (part: Point): Color =>
+            look(
+              [0, 1, 2].map((n) => (part[n] as number) * ((straight[n] as number) + (around[n] as number))) as [
+                number,
+                number,
+                number,
+              ],
+            );
+          const [r = 0, g = 0, b = 0] = s.sun;
+          sea.shine({
+            sun: way.toArray(),
+            heaven,
+            sunlight: new Color(r, g, b).multiplyScalar(0.25 + 3.4 * s.arrives ** 3),
+            deep: share(DEEP),
+            through: share(CREST),
+            foam: 0,
+          });
+          // What a white thing gets that faces the sun, and one that looks up at the sky.
+          const full = look([1.3 * r, 1.3 * g, 1.3 * b]);
+          lamp.color.copy(full);
+          lamp.intensity = Math.PI * Math.min(1, 0.25 + 12 * Math.sin(p.sun));
+          lamp.position.copy(lamp.target.position).addScaledVector(way, 18);
+          air.color.copy(look([0.8 * around[0], 0.8 * around[1], 0.8 * around[2]]));
+          air.groundColor
+            .copy(look([0.09 * straight[0], 0.075 * straight[1], 0.05 * straight[2]]))
+            .lerp(air.color, 0.3);
+          air.intensity = Math.PI * 0.8;
+          tint.copy(sun);
+        }
+        orb.show(eye, way, tint, (p.air ? 16 : 5) * DEGREE, p.air ? 0.95 : 0.6);
+        grip.at.copy(orb.at);
+        for (const line of [up, across]) line.position.copy(eye);
+        up.scale.setScalar(50);
+        up.rotation.y = -last;
+        across.scale.setScalar(50 * Math.cos(p.sun));
+        across.position.y += 50 * Math.sin(p.sun);
+        night.position.copy(eye);
+      },
+    };
   };
-};
-export default world;

@@ -195,6 +195,9 @@ kick, `alps` for the skater and the northern lights, `country` for the electric 
   [CGTrader Royalty Free License](https://www.cgtrader.com/pages/terms-and-conditions) in its "no AI" form. It allows pictures of a model and changed
   versions in a product. It forbids passing the model on, and training AI with it. So the scripts take pictures only, the
   originals are not in this repository, and each manifest holds the address and the checksum of its `.blend` file.
+- **`palm` is a coconut palm of our own design,** for the beach of `bluesky`: 9,808 triangles in one mesh, and 91 KB. [`build_palm.py`](../assets/trees/build_palm.py) makes all of it, from no other
+  file, about 5 m tall to the crown. Each leaflet is real geometry with one side, and the page draws both. Its paint is a number at each corner, like the drone's. With `LOOK=1` the script also takes two pictures to look at.
+  Rebuild it like the drone, with `small`.
 - **How a free tree gets onto the page:** [`model.py`](../assets/trees/model.py) takes the model apart. For the road,
   [`build_summer.py`](../assets/trees/build_summer.py) finds the 27 or 28 clumps that the leaves form, takes pictures of six of them, and puts them where the
   model has its clumps, round a trunk of our own. For the winter, [`build_winter.py`](../assets/trees/build_winter.py) lets 26,000 bits of snow fall on

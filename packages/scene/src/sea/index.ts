@@ -42,12 +42,21 @@ export interface SeaOptions {
   heaven: Heaven;
   /** What the air far away looks like. */
   haze: Color;
+  /** How far the haze lets one see, in scene units: there about a third of it all is haze. */
+  clear?: number;
   /** Light from deep water, and through a crest. */
   deep?: Color;
   through?: Color;
   sunlight?: Color;
   /** How much stronger the wind is at a place, as a share: x and z in metres. It has to repeat after `again` metres both ways. */
   gusts?: { at: (x: number, z: number) => number; again: number };
+  /**
+   * A long wave whose height comes from a solver, for `swell`: radians per metre. It runs under the others, goes only up and down, and is
+   * exactly as high as the solver says.
+   */
+  swell?: readonly [kx: number, kz: number];
+  /** How far beside its middle the mirror image of what stands there can lie, as a share of the `reach` in `mirror`. */
+  slim?: number;
   /** Corners of the grid across and up the screen. */
   grid?: readonly [number, number];
 }
@@ -63,6 +72,9 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
   private readonly waves: readonly SeaWave[];
   private readonly cells: readonly [number, number];
   private readonly wind: number;
+  private readonly long: readonly [kx: number, kz: number];
+  /** The solver's wave now: half its height, m, and where it is, in radians. */
+  private rise: readonly [size: number, turn: number] = [0, 0];
 
   constructor(options: SeaOptions) {
     const { unit, level = 0, waves, roughness, wind = 0, sun, heaven, haze, grid = [90, 140], gusts } = options;
@@ -76,6 +88,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       gustsAgain: (gusts?.again ?? 1) / unit,
       metre: 1 / unit,
       wind,
+      ...(options.swell && { swell: true }),
+      ...(options.slim && { slim: options.slim }),
     });
     super(gridOf(...grid), material);
     this.unit = unit;
@@ -83,6 +97,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     this.waves = waves.slice(0, SEA_WAVES);
     this.cells = grid;
     this.wind = wind;
+    this.long = options.swell ?? [0, 0];
     this.frustumCulled = false;
     this.renderOrder = -5;
     const u = material.uniforms as Record<string, { value: unknown }>;
@@ -96,6 +111,7 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     set('deep', plain(options.deep ?? new Color('#07355f')));
     set('through', plain(options.through ?? new Color('#0b5f70')));
     set('haze', plain(haze));
+    if (options.clear) set('hazeFar', options.clear);
     // The large waves have their own share of the slopes. The rest is spread evenly over all sizes below them, as at sea.
     const large = this.waves.reduce((sum, { size, kx, kz }) => sum + (size * Math.hypot(kx, kz)) ** 2 / 2, 0);
     const rest = Math.max(0.004, roughness - large);
@@ -132,6 +148,14 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     (gustsAt as { value: { set(x: number, y: number): void } }).value.set(-gone[0] / this.unit, -gone[1] / this.unit);
   }
 
+  /** Where the solver's wave is now: the water there stands `size` · cos(kx · x + kz · z + turn) higher, in metres. */
+  swell(size: number, turn: number): void {
+    this.rise = [size, turn];
+    const [kx, kz] = this.long;
+    const { swell } = this.material.uniforms as { swell?: { value: Vector4 } };
+    swell?.value.set(kx * this.unit, kz * this.unit, size / this.unit, turn % (2 * Math.PI));
+  }
+
   /**
    * What stands on the water shows in it, broken by the ripples, and throws a shadow on it: at most `SEA_THINGS` triangles, three corners each
    * in the scene, and how bright each is. Only within `reach` of `at`, so that the rest of the sea costs nothing more.
@@ -142,6 +166,25 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     for (let i = 0; i < 3 * SEA_THINGS; i++) list[i]?.copy(corners[i] ?? at);
     (u.bright as { value: Vector4 }).value.fromArray([0, 1, 2, 3].map((i) => bright[i] ?? 0));
     (u.near4 as { value: Vector4 }).value.set(at.x, at.y, at.z, reach);
+  }
+
+  /** Another light: toward the sun, the colours of the sky that the water mirrors, and what comes back from the sun and out of the water. */
+  shine({
+    sun,
+    heaven,
+    sunlight,
+    deep,
+    through,
+    foam,
+  }: Pick<SeaOptions, 'sun' | 'heaven'> & { sunlight: Color; deep: Color; through: Color; foam: number }): void {
+    const u = this.material.uniforms as Record<string, { value: unknown }>;
+    (u.sun as { value: Vector3 }).value.set(...sun).normalize();
+    for (const [name, { r, g, b }] of Object.entries({ sunlight, deep, through }))
+      (u[name] as { value: Vector3 }).value.set(r, g, b);
+    (u.foam as { value: number }).value = foam;
+    const { value: picture } = u.sky as { value: DataTexture };
+    skyward(picture.image.data as Uint8Array, heaven);
+    picture.needsUpdate = true;
   }
 
   /** How high the water stands at a place of the scene, and how it slopes there toward +x and +z. Large waves only. */
@@ -163,6 +206,11 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
       }
       [px, pz] = [x * this.unit - dx, z * this.unit - dz];
     }
+    const [[kx, kz], [size, turn]] = [this.long, this.rise];
+    const swell = kx * x * this.unit + kz * z * this.unit + turn;
+    up += size * Math.cos(swell);
+    sx -= size * Math.sin(swell) * kx;
+    sz -= size * Math.sin(swell) * kz;
     return [this.level + up / this.unit, sx, sz];
   }
 
@@ -183,7 +231,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
         if (z < 1 || z > 1) top = Math.min(top, y);
       }
     }
-    const [wide, low] = [1.12, -1.18];
+    // A high swell lifts the nearest water, so there the grid has to begin further below the picture.
+    const [wide, low] = [1.12, this.long[0] || this.long[1] ? -1.7 : -1.18];
     const corner = (x: number, y: number, z: number) => new Vector3(x, y, z).unproject(camera);
     for (const [list, z] of [
       [(near as { value: Vector3[] }).value, -1],
@@ -282,7 +331,13 @@ function rippled(size = 256, many = 110): { picture: DataTexture; steepest: numb
 /** The whole sky in one round picture, straight up in its middle. It holds the roots of the colours: decoding the usual kind of picture took
  * half of the sea's time without a graphics chip. */
 function overhead(heaven: Heaven, size = 64): DataTexture {
-  const pixels = new Uint8Array(size * size * 4).fill(255);
+  const made = picture(skyward(new Uint8Array(size * size * 4).fill(255), heaven, size), size, false);
+  made.minFilter = LinearFilter;
+  made.generateMipmaps = false;
+  return made;
+}
+/** The roots of the colours of the sky, written into its picture. */
+function skyward(pixels: Uint8Array, heaven: Heaven, size = 64): Uint8Array {
   const color = new Color();
   for (let j = 0, k = 0; j < size; j++)
     for (let i = 0; i < size; i++, k += 4) {
@@ -292,10 +347,7 @@ function overhead(heaven: Heaven, size = 64): DataTexture {
       for (const [n, v] of [color.r, color.g, color.b].entries())
         pixels[k + n] = Math.round(255 * Math.sqrt(Math.min(1, Math.max(0, v))));
     }
-  const made = picture(pixels, size, false);
-  made.minFilter = LinearFilter;
-  made.generateMipmaps = false;
-  return made;
+  return pixels;
 }
 
 /** Where the wind is stronger, from the same function that the solver uses, so that the two can't disagree. */

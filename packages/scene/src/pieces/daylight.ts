@@ -71,6 +71,17 @@ export function sky(low: Color, high: Color | Heaven, radius = 70): Mesh {
   return dome;
 }
 
+/** Gives a sky that was made with a `Heaven` other colours, down to the horizon itself. */
+export function repaint(dome: Mesh, heaven: Heaven): void {
+  const { position: at, color: paint } = dome.geometry.attributes as Record<'position' | 'color', BufferAttribute>;
+  for (let i = 0; i < at.count; i++) {
+    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
+    const { r, g, b } = heaven(Math.max(0, Math.atan2(y, Math.hypot(x, z))), Math.atan2(z, x));
+    paint.setXYZ(i, r, g, b);
+  }
+  paint.needsUpdate = true;
+}
+
 /** Trees at the given places: x, z and how tall. Two draw calls for all of them, and one more for each when they cast
  * shadows. On hills, `height` says how high the ground is. */
 export function trees(

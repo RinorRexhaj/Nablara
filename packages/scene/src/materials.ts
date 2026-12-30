@@ -673,6 +673,10 @@ export interface SeaLooks {
   metre: number;
   /** Which way the wind blows, as an angle from +z toward +x. */
   wind: number;
+  /** A long wave of a solver runs under all others. */
+  swell?: boolean;
+  /** How far beside the middle of what stands on the water its mirror image can lie, as a share of its reach. */
+  slim?: number;
 }
 
 /**
@@ -680,8 +684,10 @@ export interface SeaLooks {
  * the water from there, so there is no edge and no corner is wasted. Large waves move them. Waves smaller than that are in a
  * picture, and those smaller than a dot on the screen make the water rough: it then mirrors the sky from higher up and spreads out
  * the light of the sun. So nothing is lost and nothing flickers, however far away it is.
+ * `swell` adds its lines only where a scene asks for them, so the other scenes don't pay for it.
  */
 export function seaMaterial(looks: SeaLooks): ShaderMaterial {
+  const { swell, slim = 0.27 } = looks;
   return new ShaderMaterial({
     toneMapped: false,
     uniforms: {
@@ -717,6 +723,7 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       near4: { value: new Vector4(0, 0, 0, 0) },
       hazeFar: { value: 60 },
       foam: { value: 1 },
+      ...(swell && { swell: { value: new Vector4() } }),
     },
     vertexShader: `
       uniform vec3 near[3], far[3], flatView;
@@ -728,7 +735,7 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       varying vec3 place;
       varying vec2 still;
       varying vec4 shape; // slope x and z, how much of it is lost, how close the crest is to breaking
-      varying float gust, high, misty, instead;
+      varying float gust, high, misty, instead;${swell ? '\n      uniform vec4 swell;' : ''}
       void main() {
         vec3 from = near[0] + near[1] * position.x + near[2] * position.y;
         vec3 way = far[0] + far[1] * position.x + far[2] * position.y - from;
@@ -757,7 +764,17 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
           shape.w += keep * steep * c;
         }
         shape.xy /= 1.0 - min(shape.w, 0.6);
-        high = move.y;
+        high = move.y;${
+          swell
+            ? `
+        // The solver's wave only goes up and down, so that the water is exactly as high as it says.
+        float swellTurn = max(abs(dot(swell.xy, ahead)) * deepApart, abs(swell.x * ahead.y - swell.y * ahead.x) * side);
+        float swellKeep = 1.0 - smoothstep(0.7, 1.9, swellTurn);
+        float swellPhase = dot(swell.xy, at.xz) + swell.w;
+        move.y += swellKeep * swell.z * cos(swellPhase);
+        shape.xy -= swellKeep * swell.z * sin(swellPhase) * swell.xy;`
+            : ''
+        }
         // What the corners are too far apart to carry, the picture with the widest ripples carries instead.
         instead = sqrt(share.x * share.x + shape.z / square);
         vec3 moved = at + move;
@@ -808,7 +825,7 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       }
       // Whether a ray from there, seen from above, goes toward the middle and by it closely enough.
       bool passes(vec2 from, vec2 way) {
-        float beside = from.x * way.y - from.y * way.x, wide = 0.27 * near4.w;
+        float beside = from.x * way.y - from.y * way.x, wide = ${slim.toFixed(2)} * near4.w;
         return dot(from, from) < wide * wide || (dot(from, way) < 0.0 && beside * beside < wide * wide * dot(way, way));
       }
       void add(int n, float wide, float c, float s, float strong) {

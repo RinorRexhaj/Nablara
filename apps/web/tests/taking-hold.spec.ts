@@ -41,11 +41,12 @@ test.describe('with the scene standing still', () => {
     { what: 'a magnet of the motor', path: 'motor/', at: [0.64, 0.52], by: [90, 0], changes: [2] },
     { what: 'the charged ball', path: 'plane/', at: [0.735, 0.49], by: [-60, 0], changes: [1] },
     { what: 'the Moon', path: 'phases/', at: [0.235, 0.645], by: [120, 60], changes: [0] },
+    { what: 'the sun over the sea', path: 'bluesky/real-world/', at: [0.774, 0.215], by: [-200, 150], changes: [0, 1] },
   ] as const)
     test(`${what} can be taken, and the scene turns only beside it`, async ({ page }) => {
       await page.goto(`/labs/${path}`);
       await expect(page.locator('.scene canvas')).toBeVisible({ timeout: 20_000 });
-      const threeD = button(page, '3D');
+      const threeD = page.locator('.views button').first();
       const start = await settings(page);
       await drag(page, at, by, async () => {
         await expect.poll(() => cursor(page)).toBe('grab');
@@ -59,6 +60,38 @@ test.describe('with the scene standing still', () => {
       expect(await settings(page)).toEqual(after);
       expect(before.equals(await scene.screenshot({ style: ONLY_THE_SCENE }))).toBe(false);
     });
+
+  test('whoever looks at the sun and pulls it down keeps looking the same way', async ({ page }) => {
+    await page.goto('/labs/bluesky/real-world/');
+    const scene = page.locator('.scene canvas');
+    await expect(scene).toBeVisible({ timeout: 20_000 });
+    await button(page, 'Look at the sun').click();
+    await expect(button(page, 'Look at the sun')).toHaveAttribute('aria-pressed', 'true');
+    const box = await scene.boundingBox();
+    if (!box) throw new Error('No scene');
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await expect.poll(() => cursor(page)).toBe('grab');
+    await page.mouse.down();
+    await page.mouse.move(x, y + 170, { steps: 6 });
+    await page.mouse.up();
+    const [height] = await settings(page);
+    expect(Number(height)).toBeLessThan(17);
+    // The sun is where it was let go, and no longer in the middle, where the camera would bring it.
+    await page.mouse.move(x + 2, y + 170);
+    await expect.poll(() => cursor(page)).toBe('grab');
+    await page.mouse.move(x, y);
+    await expect.poll(() => cursor(page)).not.toBe('grab');
+    // The slider brings it back to the middle.
+    await page.getByRole('slider', { name: 'Height of the sun' }).fill('40');
+    await expect
+      .poll(async () => {
+        await page.mouse.move(x + 3, y);
+        await page.mouse.move(x, y);
+        return cursor(page);
+      })
+      .toBe('grab');
+  });
 
   for (const turned of [0, 150])
     test(`on a phone the compass can be carried right to both poles${turned ? ', also in a turned view' : ''}`, async ({

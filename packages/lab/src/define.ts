@@ -55,6 +55,8 @@ export interface Part<P extends object, S extends object> {
   /** Nothing moves any more. */
   ended?: (s: NoInfer<S>, p: NoInfer<P>, time: number) => boolean;
   goals: readonly Goal<NoInfer<P>, NoInfer<S>>[];
+  /** For a run that goes on after a goal: after so many of its seconds, the praise gives way to the usual words. */
+  praiseFor?: number;
   /** Said after the praise for the last goal: what to do now. */
   whatNow?: string;
   /**
@@ -129,6 +131,8 @@ export interface Goal<P, S> {
   /** Comes after "Try to". */
   text: string;
   praise: string;
+  /** What came out, such as a time. It is said before the praise. */
+  result?: (s: NoInfer<S>) => string;
   reached: (s: S, p: P, time: number) => boolean;
   /** One way to get there, which the tests follow: settings to change, and real seconds to let it run. */
   by: readonly (Partial<P> | number)[];
@@ -190,7 +194,7 @@ export type Role =
   | 'ink';
 export interface KeyItem {
   /** `streak` and `pane` have a dark edge, for things that are as pale as the words' own ground. */
-  mark: 'line' | 'arrows' | 'going' | 'push' | 'path' | 'dot' | 'area' | 'dash' | 'streak' | 'pane';
+  mark: 'line' | 'arrows' | 'going' | 'push' | 'path' | 'dot' | 'area' | 'dash' | 'streak' | 'pane' | 'sun';
   /** One of the scene's colours, or for real light a colour of its own. */
   color: Role | `#${string}`;
   text: string;

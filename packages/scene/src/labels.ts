@@ -53,9 +53,9 @@ export class ArrowNames {
   }
 
   /** A name that stands still in the scene, such as a pole. */
-  addPlace(name: string, at: Vector3): void {
+  addPlace(name: string, at: Vector3, plate = false): void {
     const element = document.createElement('span');
-    element.className = 'place';
+    element.className = plate ? 'place plate' : 'place';
     element.textContent = name;
     this.host.append(element);
     this.places.push({ element, at, halfWidth: element.offsetWidth / 2 });

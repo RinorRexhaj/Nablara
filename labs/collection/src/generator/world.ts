@@ -27,7 +27,7 @@ export const world =
       clear: 9,
       gone: MIST,
       low: HAZE,
-      high: clearSky(SUN, HAZE, 0.09),
+      high: clearSky(SUN, HAZE, { mist: 0.09 }),
       exposure: 1.05,
       shine: 4.1,
       sunlight: 0xffeccb,
