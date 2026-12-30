@@ -2,6 +2,7 @@ import {
   BufferAttribute,
   CircleGeometry,
   type Color,
+  CustomBlending,
   DataTexture,
   Group,
   LinearFilter,
@@ -37,11 +38,13 @@ export class Orb extends Group {
     const always = { depthTest: false, depthWrite: false, fog: false, toneMapped: false };
     this.disc = new Mesh(shape, new MeshBasicMaterial({ vertexColors: true, ...always }));
     const map = halo();
-    const material = new SpriteMaterial({ map, transparent: true, ...always });
+    // Transparent things come after all solid ones, so the glow would lie over whatever stands before the sun. Blended by hand, it counts as
+    // solid and keeps its place right after the sky.
+    const material = new SpriteMaterial({ map, transparent: false, blending: CustomBlending, ...always });
     material.addEventListener('dispose', () => map.dispose());
     this.glow = new Sprite(material);
-    this.glow.renderOrder = -9;
-    this.disc.renderOrder = -8;
+    this.glow.renderOrder = -8;
+    this.disc.renderOrder = -9;
     this.disc.frustumCulled = this.glow.frustumCulled = false;
     this.add(this.glow, this.disc);
   }
