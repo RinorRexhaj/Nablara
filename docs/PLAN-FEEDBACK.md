@@ -384,6 +384,8 @@ There is no free 3D model that helps: a finished model can't be torn apart. So p
 
 - **Stars that start in arms don't stay in them.** The arms are wound up within 0.2 to 0.3 billion years, half a second of play (**measured**). So the drawn light carries the arms, as a wave that goes round slowly, and the solver's stars only start in them. The page says so.
 - **They still look small at the start,** because distances and sizes are to scale and stay so. Ours is about 60 pixels wide on a desktop, and both are seen as spirals, also on a phone.
+- **The camera goes along with both,** and the picture gets wider when they stand side by side. Otherwise one of them left it after the first pass. At 150 km/s Andromeda still leaves it late in the run.
+- **No fewer points on slow computers.** That isn't needed: every view is faster than the roller coaster.
 - The colours now tell old stars from young ones. Which galaxy is which is told by its name and by the colour of its path.
 - "The idea" keeps its plain dots. There the stars start in arms too, and the closest zoom leads to the nearer galaxy.
 
@@ -393,11 +395,13 @@ Time for a frame of part 2 at 1440 × 900 and pixel ratio 1.5, on a fast Windows
 
 | | `blackhole` before | `blackhole` now | `galaxies` before | `galaxies` now | Roller coaster |
 | --- | --- | --- | --- | --- | --- |
-| Without a graphics chip, opening view | 42 ms | 64 ms | 15 ms | 27 ms | 98 ms |
+| Without a graphics chip, opening view | 42 ms | 64 ms | 15 ms | 29 ms | 98 ms |
 | Without one, closest zoom | 41 ms | 63 ms | 14 ms | 82 ms | 91 ms |
-| Without one, closest zoom after the first pass | | | | 78 ms | |
+| Without one, closest zoom while they overlap, and as one galaxy | | | | 68 to 78 ms | |
 | With an Intel graphics chip, opening view | 0.8 ms | 1.9 ms | 0.7 ms | 1.8 ms | 4.1 ms |
-| With one, closest zoom | 1.6 ms | 1.9 ms | 0.4 ms | 2.7 ms | 5.9 ms |
+| With one, closest zoom | 1.6 ms | 1.9 ms | 0.4 ms | 2.9 ms (2.5 to 5.3) | 3.2 ms (3.0 to 5.9) |
+
+The chip changes its own speed, so its times jump. The last row is the middle of four runs or more for `galaxies` and the roller coaster, with the smallest and the largest. There the two are about even.
 
 **Not measured:** a real Chromebook and a real phone.
 
@@ -643,7 +647,7 @@ A group only starts when you have judged the one before.
 | 2 The sea | `sailing` | It is slow without a chip. The waves hide the wind. Gusts break the goals | It is the trial. If it is too slow, the ring of moving water gets smaller. Both goals are played by a test |
 | 3 The sea again | `ship`, `bluesky` | Drawn waves disagree with the solver. The mirror shows the wrong colours | Tests compare the height at the hull, and the colours at four heights of the Sun |
 | 4 The Moon | `phases` 4 to 7, `tides` | The Moon is turned the wrong way. The bay is too heavy | Compared with NASA's picture for three places. The bay's rocks are few shapes, used often |
-| 5 Deep sky | `blackhole`, `galaxies` | A seam round the hole. The sky outshines the ring. Too many points | Pictures from all sides. The ring is always the brightest. The number of points goes down on slow computers, the solver's stars don't |
+| 5 Deep sky | `blackhole`, `galaxies` | A seam round the hole. The sky outshines the ring. Too many points | Pictures from all sides. The ring is always the brightest. The big soft points shrink close up, the same on every computer. The solver's stars never change |
 | 6 Sound | `boom`, `siren` | It frightens someone. Browsers block it | Off at first, a limit on the volume, a real button. The lab works without it |
 | 7 At home | `wifi`, `fridge` | Furniture hides the signal or the pipes | Walls and furniture stay low. Colours with a meaning are used for nothing else |
 | 8 Models that move | `billiards`, `engine` | Dragging turns the camera. The free block doesn't fit our parts | The table first, then the cue. The solver's sizes win, and the block is changed to fit |

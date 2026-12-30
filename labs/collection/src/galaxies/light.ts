@@ -238,6 +238,8 @@ export class GalaxyLight extends Group {
       const wide = layer.pixels ? layer.size / dots / galaxy.disc : Math.min(layer.size, room / dots / galaxy.disc);
       const thicker = Math.min(1.4, layer.size / wide);
       cloud.size = wide;
+      // Shrunk, the soft light of torn out stars would fall apart into spots. So it gets fainter, and the small points carry it.
+      const spotty = layer.pixels ? 0 : 1 - Math.min(1, (1.3 * wide) / layer.size) ** 2;
       const covers = STARS * wide * wide * (layer.pixels ? FIRM : SOFT);
       const enough = layer.pixels ? Math.min(layer.each, layer.light / covers / FAINT) : layer.each;
       const each = Math.max(1, Math.round(enough));
@@ -266,7 +268,8 @@ export class GalaxyLight extends Group {
         const side = Math.min(broad, 0.5 * r) / r;
         const flatter = Math.min(high, 0.5 * r);
         // Pulled out of its disc, a star has no part in the wave any more.
-        const loose = Math.max(torn, Math.min(1, Math.abs(x * ux + y * uy + z * uz) / (0.35 * galaxy.disc)) ** 2);
+        const lifted = Math.min(1, Math.abs(x * ux + y * uy + z * uz) / (0.35 * galaxy.disc)) ** 2;
+        const loose = Math.max(torn, lifted, step(1.02, 1.25, r / galaxy.disc));
         // Many of them fall through the middle later on. The eye gets used to so much light, so it doesn't just turn white.
         const calm = 0.06 + 0.94 * Math.min(1, r / (0.9 * galaxy.disc));
         const [oldOwn, youngOwn] = [calm * (own[2 * i] as number), calm * (own[2 * i + 1] as number)];
@@ -304,7 +307,7 @@ export class GalaxyLight extends Group {
             paint[p] = 255 * (OLD.r + (YOUNG.r - OLD.r) * blue);
             paint[p + 1] = 255 * (OLD.g + (YOUNG.g - OLD.g) * blue);
             paint[p + 2] = 255 * (OLD.b + (YOUNG.b - OLD.b) * blue);
-            paint[p + 3] = 255 * Math.min(1, light * bright * all);
+            paint[p + 3] = 255 * Math.min(1, light * bright * all * (1 - spotty * loose));
           }
           // What nobody can see is left out: its place goes to the next one.
           if ((paint[p + 3] as number) > 1) q++;

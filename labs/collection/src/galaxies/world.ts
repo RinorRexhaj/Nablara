@@ -41,9 +41,16 @@ const [BEHIND, AHEAD] = [0.16, 0.7];
 
 /** Where the camera looks at first, and how far from there it stands. */
 const ZOOM = 1 / Math.tan((17 * Math.PI) / 180);
-const [LOOK, START] = [-0.5, 1.25 * ZOOM];
-/** Scene units in a kiloparsec, when the two are so far apart. */
-const zoomAt = (apart: number) => 2.25 / (0.55 * apart + 58);
+const START = 1.25 * ZOOM;
+/** Where the camera looks, as a share of the way from the middle of all mass to our galaxy. */
+const LOOK = 0.21;
+/**
+ * Scene units in a kiloparsec, when the two are so far apart. Side by side they need more room than one behind the other, as they are at first.
+ */
+const zoomAt = ({ cores, apart }: Pair) => {
+  const aside = apart ** 2 - ((cores[6] ?? 0) - (cores[0] ?? 0)) ** 2;
+  return 2.25 / (0.55 * apart + 0.2 * (aside / (apart + 100)) + 58);
+};
 
 type Spot = readonly [number, number, number];
 
@@ -115,26 +122,28 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
     },
     draw(s, _, time) {
       // The picture zooms in as they come closer.
-      const zoom = zoomAt(s.apart);
+      const zoom = zoomAt(s);
       const at = (list: ArrayLike<number>, i: number) =>
         [(list[i] ?? 0) * zoom, (list[i + 2] ?? 0) * zoom, -(list[i + 1] ?? 0) * zoom] as const;
       const { camera } = kit;
       const flat = camera instanceof OrthographicCamera;
       if (sky) sky.visible = !flat;
-      // From above it looks at the middle between the two, and otherwise a little nearer to ours, until they have come close.
-      const beside = kit.view === 1 ? 0 : LOOK * Math.min(1, s.apart / 780);
       // Close by, a disc fills the picture. Once they go through each other, both do.
       const field = flat ? 1 : (camera.projectionMatrix.elements[5] ?? ZOOM) / ZOOM;
-      const disc = (n: number) => (n === 0 && s.apart > 60 ? OURS : ANDROMEDA).disc;
+      const together = Math.min(1, Math.max(0, (90 - s.apart) / 45));
+      const disc = (n: number) => (n ? ANDROMEDA.disc : OURS.disc + (ANDROMEDA.disc - OURS.disc) * together);
       const places = [at(s.cores, 0), at(s.cores, 6)];
-      lead([beside, 0, 0], places, kit.view === 1 ? 10 : START, (n) => 2.7 * zoom * field * disc(n));
+      // It looks a little nearer to ours than the middle of all mass, wherever ours is. From above, one watches that middle itself.
+      const middleOf = (ours: Spot): Spot =>
+        kit.view === 1 ? [0, 0, 0] : [LOOK * ours[0], LOOK * ours[1], LOOK * ours[2]];
+      lead(middleOf(places[0] ?? [0, 0, 0]), places, kit.view === 1 ? 10 : START, (n) => 2.7 * zoom * field * disc(n));
       const torn = Math.min(1, Math.max(0, (75 - s.near) / 50));
       const last = ((ahead.ways[0]?.length ?? 3) / 3 - 1) * ahead.every;
       const aged = Math.min(1, Math.max(0, (time - last - 0.2) / 3));
       camera.updateMatrixWorld();
       const [across = 1, , , , , upright = 1] = camera.projectionMatrix.elements;
       // Close to each other, they share the picture.
-      const screen = ((kit.tall ** 2 * upright) / across) * (s.apart < 60 ? 0.6 : 1);
+      const screen = ((kit.tall ** 2 * upright) / across) * (1 - 0.4 * together);
       up.setFromMatrixColumn(camera.matrixWorld, 1);
       for (const [n, light] of both.entries()) {
         const [x, y, z] = at(s.cores, n * 6);
