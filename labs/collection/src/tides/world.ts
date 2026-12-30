@@ -51,7 +51,7 @@ const WAVES = wavesOf({ wind: WIND, fetch: 1_500, from: 0.8, to: 7, many: 20 }, 
   kz: -ky,
 }));
 /** The Moon stands here for good, to the left over the open sea: how far round from −z, and how high. It is drawn so many times as wide as it is. */
-const [ASIDE, HIGH, LARGER] = [-24 * DEGREE, 4.9 * DEGREE, 8];
+const [ASIDE, HIGH, LARGER] = [-24 * DEGREE, 3.3 * DEGREE, 8];
 /** The Sun is this far under the horizon on the side of the land. So it always stays dusk. */
 const [SUN_ROUND, SUN_LOW] = [62 * DEGREE, -3.3 * DEGREE];
 const SILT: Point = [0.06, 0.066, 0.062];

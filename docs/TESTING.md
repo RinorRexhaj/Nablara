@@ -124,7 +124,7 @@ as it is in the list, and labs that rest go on being tested.
   that the sea mirrors are compared with the same numbers, also without air. The beach ends under water on every side.
   A frame that mixes the old light with the new one is never kept. In the browser, the Sun is dragged in both views, and the camera stands still also after it is let go.
 - The Moon's same side always faces Earth, and its lit side points to the Sun at every age. From Europe, Kenya and Australia it is turned as it really is. The script that makes its pictures checks where its seas lie.
-  In `phases` the first picture shows the Moon.
+  In `phases` the first view keeps the Moon in the picture from where it rises to where it sets, in all three places, on a phone and in steps. It turns less than 16 degrees a second, and looks to the east before the Moon comes up.
 - In `tides` the drawn water is as high as in the solver, to 3 cm, at 100, 270 and 450 km. The largest tides come within three days of the full or the new moon, after the time that the bay needs to swing along. Without the Sun the Moon keeps its shape.
   From eight sides and at three lengths, rays through the land say which numbers have to hide. No land stands in the open sea.
 - Without its settings the sea's shader has the same text as before. After a change to it, compare `sailing`, `ship` and `bluesky` dot by dot, with motion turned off.

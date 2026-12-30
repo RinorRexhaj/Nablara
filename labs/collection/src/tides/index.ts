@@ -184,7 +184,7 @@ export default lab({
       { mark: 'line', color: 'ink', text: 'Mean height of the sea' },
     ],
     views: [
-      { name: '3D', from: [0.2, 0.04, 1.5], fit: [3.7, 2.45], rise: -0.09, above: true },
+      { name: '3D', from: [0.2, 0.04, 1.5], fit: [3.7, 2.45], rise: -0.04, above: true },
       { name: 'From the side', from: [0, 0, 1], at: [-0.1, 0.2, 0], fit: [3.5, 2.2], flat: true },
     ],
     middle: [-0.1, 1.3, 0],

@@ -113,7 +113,7 @@ export default lab({
   world: part({
     title: 'Look for the Moon tonight',
     intro:
-      'It is evening on a beach. Watch the sky from three places. The clock runs by itself. When does the Moon rise and set, and which side of it is lit?',
+      'It is evening on a beach, and your eyes follow the Moon. When does it rise and set in each of the three places, and which side of it is lit?',
     place: 'On a beach by the open sea',
     day: true,
     solver: () => new MoonSkySolver(),
@@ -142,8 +142,8 @@ export default lab({
         live: true,
       },
     ],
-    pace: 1,
-    timeLabel: 'One hour a second',
+    pace: 0.5,
+    timeLabel: '30 min a second',
     stepTime: 0.25,
     again: 'Evening',
     goals: [
@@ -151,7 +151,7 @@ export default lab({
         text: 'See the Sun and the Moon in the sky together',
         praise: 'The Moon spends as many hours in the day sky as in the night sky. It is only harder to notice there.',
         reached: (s) => up(s.sun) && up(s.moon) && lit(s.angle) > 0.1,
-        by: [{ age: 22 }, 14],
+        by: [{ age: 22 }, 28],
       },
       {
         text: 'Find a moon that lies on its back like a bowl',
@@ -163,7 +163,7 @@ export default lab({
           lit(s.angle) < 0.35 &&
           lit(s.angle) > 0.02 &&
           Math.sin(s.toward) < -0.9,
-        by: [{ age: 4, place: 0 }, 1],
+        by: [{ age: 4, place: 0 }, 2],
       },
       {
         text: 'Find a half moon in the evening whose left side is lit',
@@ -176,7 +176,7 @@ export default lab({
           Math.cos(s.toward) < -0.3 &&
           s.time % 24 > 5 &&
           s.time % 24 < 11,
-        by: [{ age: 7, place: -35 * DEG }, 1],
+        by: [{ age: 7, place: -35 * DEG }, 2],
       },
     ],
     say: (s) => {
@@ -185,10 +185,10 @@ export default lab({
         return lit(s.angle) < 0.03
           ? 'The new moon stands near the Sun. Nobody can see it.'
           : 'The Sun and the Moon are both up. Look for a pale moon in the blue sky.';
-      if (day) return 'It is day, and the Moon is below the horizon.';
+      if (day) return 'It is day, and the Moon is below the horizon. It will come up in the east.';
       return moon
         ? 'The Moon shines in the night. Its lit side always points to where the Sun is.'
-        : 'It is night, and the Moon is below the horizon. You see many stars.';
+        : 'It is night, and the Moon is below the horizon. It will come up in the east.';
     },
     readouts: [
       { label: 'Time', value: (s) => clock(s.time) },
@@ -199,18 +199,15 @@ export default lab({
       { mark: 'sun', color: '#e58a00', text: 'Sun' },
     ],
     views: [
-      { name: 'On the beach', from: [0.02, 0.05, 1], fit: [4.6, 4.6], field: 74, rise: 0.33 },
+      { name: 'On the beach', from: [0, 0, 1], fit: [0.226, 0.226], field: 74, rise: 0.33, eyes: true },
       { name: 'Moon', from: [0, 0, 1], fit: [0.045, 0.045], field: 18, eyes: true },
     ],
-    middle: [0, 1.7, 0],
-    nearest: 2.4,
-    farthest: 14,
     unseen:
-      'Someone stands on a small beach with open sea all round and looks at the sky. The Sun and the Moon move over it from east to west. By day the sky is blue and the Moon pale. At night there are stars, and the Moon lights a path on the water. The full moon rises when the Sun sets. A crescent stands near the Sun, and its lit side points to it.',
+      'A small beach with open sea all round, under a wide sky. The Sun and the Moon move over it from east to west, and the picture turns along with the Moon. While the Moon is down, it shows the east, where it will rise. By day the sky is blue and the Moon pale. At night there are stars, and the Moon lights a path on the water. The full moon rises when the Sun sets. A crescent stands near the Sun, and its lit side points to it.',
     simplified: [
       'The Moon and the Sun are drawn twelve times as wide as they look in the sky. Moonlight is drawn far stronger than it is.',
       'The waves of the sea are only drawn, on a clock of their own.',
-      'In Europe the first view looks south, in Australia north, and in Kenya west, where the Moon sets.',
+      'The first view turns along with the Moon: in Europe over the south, in Australia over the north. In Kenya the Moon goes right over your head.',
       'This is a day when spring or autumn begins. On other days the arcs are higher or lower.',
       'The Moon’s way also swings up to 5 degrees around that of the Sun.',
       MOON_IS,
@@ -220,12 +217,6 @@ export default lab({
       '= *Moon rises* = *sunrise* + *days since new moon* · 49 min',
     ],
     picture: { seconds: 1 },
-    scene: async () => {
-      const [{ world }, model] = await Promise.all([
-        withMoon(import('./world.ts')),
-        import('@nablara/scene/figure').then(({ loadFigure }) => loadFigure()),
-      ]);
-      return { default: world(model) };
-    },
+    scene: () => withMoon(import('./world.ts')),
   }),
 });
