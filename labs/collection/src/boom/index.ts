@@ -176,8 +176,7 @@ export default lab({
       },
     ],
     say: (s, p) => {
-      if (p.mach === 1)
-        return 'As fast as its own sound, the jet and its noise arrive together. Real jets don’t stay there.';
+      if (p.mach === 1) return 'As fast as its own sound, the jet and its noise arrive together.';
       if (p.mach < 1)
         return s.x < 0
           ? 'The sound of the jet runs ahead of it. The village can hear it coming.'

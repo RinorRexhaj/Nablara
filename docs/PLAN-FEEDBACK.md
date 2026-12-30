@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 4 are built and merged into `main`, also the second round for
-`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Group 5 is built on its own branch and waits for the owner. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 5 are built and merged into `main`, also the second round for
+`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Group 6 is built on its own branch and waits for the owner. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -384,7 +384,7 @@ There is no free 3D model that helps: a finished model can't be torn apart. So p
 
 **Budget:** 289 KB → 370 KB; 7 → 15 calls; up to 60,000 points; 10 MB of pictures.
 
-**Built on 2026-12-30,** waiting for the owner. Rows 2 to 6 hold. Where the plan was wrong or open:
+**Built on 2026-12-30** and merged. Rows 2 to 6 hold. Where the plan was wrong or open:
 
 - **Stars that start in arms don't stay in them.** The arms are wound up within 0.2 to 0.3 billion years, half a second of play (**measured**). So the drawn light carries the arms, as a wave that goes round slowly, and the solver's stars only start in them. The page says so.
 - **They still look small at the start,** because distances and sizes are to scale and stay so. Ours is about 60 pixels wide on a desktop, and both are seen as spirals, also on a phone.
@@ -426,6 +426,14 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Budget:** 302 KB → 460 KB; 8 → 40 calls; 5,054 → 55,000 triangles; 16 MB of pictures.
 
+**Built on 2026-12-30,** waiting for the owner. All seven rows hold. Where the plan was wrong or open:
+
+- **The hum doesn't get higher as the plane comes.** At a steady speed its note starts high and only falls; what grows is how loud it is. So that is what one hears, and the note stands in numbers.
+- **The run could end before the boom.** At high and fast settings the village never heard it, and in "The idea" at Mach 2.6 and more the listener didn't either. Both runs now go on until the boom has been there.
+- **At exactly the speed of sound** nothing reaches the village before the jet does, and the first waves arrive together.
+
+**Measured** at 1440 × 900: part 2 has 367 KB, 15 calls, 23,987 triangles and no pictures. A frame at pixel ratio 1.5 takes 45 ms without a graphics chip and 52 ms at the closest zoom; with an Intel chip 3.2 and 3.5 ms. The roller coaster takes 100 ms and 6 ms.
+
 ### `siren`: the ambulance
 
 | | Fault | What we do | It is done when |
@@ -437,6 +445,11 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 | 5 | No sound (extra, question 6) | The tone follows the number "You hear" | The tone and the number agree. The page says that the drive is slowed, but the note is the real one |
 
 **Budget:** 317 KB → 480 KB; 12 → 50 calls; 6,948 → 65,000 triangles; 14 MB of pictures.
+
+**Built on 2026-12-30,** waiting for the owner. Rows 1, 2, 4 and 5 hold. **Row 3 is open:** the ambulance is still the plain one, until the owner says whether to download the free model or to have one of our own.
+
+- **More than the budget:** 70 calls and 83,896 triangles, both within the limits of 80 and 100,000 (**measured**).
+- **Measured** at 1440 × 900: 350 KB and no pictures. A frame at pixel ratio 1.5 takes 36 ms without a graphics chip and 48 ms at the closest zoom; with an Intel chip 3.1 and 3.2 ms.
 
 ### `wifi`: the router
 

@@ -185,6 +185,14 @@ upper half and toward the north in its lower half.
 - **The far side is blurred.** Nobody on Earth sees it, and that saves bytes.
 - **Use it as `Moon`** from `@nablara/scene/moon`: `real`, `sky` for a lit sky, or `drawn` for "The idea". `faceEarth` turns it. It needs no lamp: `shine` tells it where the Sun is.
 
+## The jet
+
+[`assets/jet`](../assets/jet/) is our own slim jet for `boom` part 2: 1,068 triangles and 10 KB (**measured**). No real type and no signs.
+
+- **[`build_jet.py`](../assets/jet/build_jet.py) builds it** in Blender 5.2, and [`jet.manifest.json`](../assets/jet/jet.manifest.json) says what the gate holds it to.
+- **It is drawn far too large,** and the page says so.
+- **Without the file** the lab draws a simpler jet made by code.
+
 ## The space station
 
 [`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame

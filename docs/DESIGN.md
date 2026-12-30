@@ -20,7 +20,7 @@ The opening page, the page of labs and both parts of [lab 1](../labs/charged-par
 - **One calculation, shown two ways.** "The idea" is always a drawing on a pale workbench. "In the real world" is always
   the real place, such as the night sky in lab 1. Cards and the opening page repeat that pair.
 - **A real place can be by night or by day.** Night is dark, with pale lines. Day has a sky, the sun, shadows and grass
-  (`day: true` in a lab's `index.ts`). By day are `freekick`, `generator`, `skater`, `coaster`, `motor`, `drone`, `sailing` and, under a storm, `plane`.
+  (`day: true` in a lab's `index.ts`). By day are `freekick`, `generator`, `skater`, `coaster`, `motor`, `drone`, `sailing`, `boom` and, under a storm, `plane`.
 - **A real place has an interesting background:** a landscape, a street or a park that belongs to the example. It needs no
   crowd and no small details. It is paler and quieter than what the lab is about, and never hides it.
 - **The interface is black, white and grey.** If something is coloured, it is physics.
@@ -209,10 +209,19 @@ This is part of done, not a later pass.
 - Keep equations out of the main view. Offer them as optional detail.
 - The product is written **Nablara**, never "nablara" or "NABLARA".
 
+## Sound
+
+`boom` and `siren` can be heard. The sound is made live in the browser from the solver's numbers ([sound.ts](../packages/lab/src/sound.ts)); nothing is recorded.
+
+- **Off until somebody presses "Sound".** It is a real button beside the views, for mouse, finger and keyboard.
+- **A limit on the volume** that a test checks: no sample leaves the page above 0.3 of what the loudspeakers can do.
+- **It stops** with Pause, at the end of a run, when the part changes, and when the page is left or hidden. A note under the button says so for a few seconds.
+- **Everything that is heard can also be seen or read,** so the lab works without it.
+
 ## Not decided yet
 
 - [ ] Logo. The ∇ triangle is an obvious candidate. The tab icon, a globe half drawn and half real, doesn't decide it. Wait for the trademark check before paying for one.
 - [ ] A light theme. Wait until learners ask for one.
 - [ ] The text font. Each device uses its own today, so line lengths differ a little.
 - [ ] The material library itself.
-- [ ] Sound. Sonification helps some learners, but it needs its own design.
+- [ ] Sound that stands for numbers (sonification). It helps some learners, but it needs its own design. The sounds of a place are built, see below.
