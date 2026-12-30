@@ -6,8 +6,8 @@ import { Color } from 'three';
 const OPEN = 5;
 /** Film makes colours stronger than they are, and people are used to that. 1 would be the bare result. */
 const FILM = 1.1;
-/** What the ozone high up leaves of red and green light. That lab counts no ozone, and without it the sky gets a little violet high up. Low
- * over the horizon that doesn't show, so there all the red stays. By eye. */
+/** What the ozone high up leaves of red and green light, by eye, for the labs that are painted with light that was scattered once. Low over
+ * the horizon it doesn't show, so there all the red stays. */
 const [RED, GREEN] = [0.68, 0.93];
 /** Haze that lies low over the land: it halves about this high up, as a sine. Dust and drops make it, so it isn't blue. */
 const LOW_HAZE = 0.05;
@@ -17,13 +17,13 @@ const WARM = new Color(1, 0.97, 0.9);
 
 /**
  * The sky on a clear day, as the lab about the blue sky works it out: sunlight that the air has scattered, blue light the most.
- * That is brighter near the sun and deepest at a right angle to it. It counts only light that was scattered once, so near the
- * horizon it gets too yellow. There the drawn `haze` covers it.
- * `mist` says how high it reaches, as a sine.
+ * That is brighter near the sun and deepest at a right angle to it. The drawn `haze` covers the horizon, and `mist` says how high it
+ * reaches, as a sine. With `whole`, the ozone and all rounds of scattering are worked out too, as a low sun needs it. The older labs have a
+ * high sun and were painted without: there light is scattered once, and the ozone is by eye.
  */
-export function clearSky([x, y, z]: Point, haze: Color, mist = LOW_HAZE): Heaven {
+export function clearSky([x, y, z]: Point, haze: Color, { mist = LOW_HAZE, whole = false } = {}): Heaven {
   const sun = Math.atan2(y, Math.hypot(x, z));
-  const solver = new SkySolver();
+  const solver = new SkySolver(whole ? {} : { ozone: 0, often: false });
   solver.reset({ sun, air: 1 }, 1);
   const { colour } = solver.read({ colour: new Float64Array(), sun: [], arrives: 0 });
   const { rows, columns } = SKY;
@@ -45,8 +45,8 @@ export function clearSky([x, y, z]: Point, haze: Color, mist = LOW_HAZE): Heaven
     const [much, share] = [1 - Math.exp(-OPEN * most), (v: number) => (v / most) ** FILM];
     const cosine = Math.sin(high) * Math.sin(sun) + Math.cos(high) * Math.cos(sun) * Math.cos(round - toward);
     const veil = VEIL * Math.exp(-Math.acos(Math.min(1, Math.max(-1, cosine))) / WIDE);
-    const ozone = Math.min(1, 2 * Math.sin(high));
-    return new Color((1 - (1 - RED) * ozone) * share(red), GREEN * share(green), share(blue))
+    const ozone = whole ? 0 : Math.min(1, 2 * Math.sin(high));
+    return new Color((1 - (1 - RED) * ozone) * share(red), (whole ? 1 : GREEN) * share(green), share(blue))
       .multiplyScalar(much)
       .lerp(WARM, veil)
       .lerp(haze, 0.5 ** (Math.sin(high) / mist));
