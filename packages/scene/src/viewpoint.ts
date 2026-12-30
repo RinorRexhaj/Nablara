@@ -215,6 +215,25 @@ export class Viewpoint {
     departure?.target.add(way);
   }
 
+  /** How many CSS pixels high the picture is. */
+  get tall(): number {
+    return this.height;
+  }
+  /** How far the camera is from what it looks at. */
+  get distance(): number {
+    return this.orbit.object.position.distanceTo(this.orbit.target);
+  }
+  /** For a thing whose size in the scene changes: how close the learner can come to it now. Who is closer already gets moved away. */
+  keepOff(nearest: number): void {
+    const { orbit, deep } = this;
+    if (this.departure) return;
+    orbit.minDistance = nearest;
+    // A longer way in goes faster, so nobody has to turn the wheel for ever.
+    orbit.zoomSpeed = Math.max(1, Math.log(this.far / nearest) / Math.log(this.far));
+    if (this.camera !== deep || this.current !== BY_HAND || this.distance >= nearest) return;
+    deep.position.sub(orbit.target).setLength(nearest).add(orbit.target);
+  }
+
   /**
    * Lets the camera ride on something that moves and turns: from now on, the views and what the learner does by hand count from
    * there. `mount` says where that is and how it is turned, and with `null` the camera gets off. So what flies round Earth always

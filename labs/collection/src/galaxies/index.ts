@@ -1,4 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
+import { withDeepSky } from '@nablara/scene/deep-sky';
 import { LIGHT_YEARS, NeighboursSolver, type Pair, PassingSolver } from '@nablara/sim/galaxies';
 
 /** A thousand light years in the solver's unit of length. */
@@ -170,20 +171,24 @@ export default lab({
       { label: 'Distance', value: (s) => far(s.apart) },
     ],
     key: [
-      { mark: 'dot', color: '#9cc4ff', text: 'Stars of our galaxy' },
-      { mark: 'dot', color: '#ffcf9a', text: 'Stars of Andromeda' },
+      { mark: 'dot', color: '#6f9aff', text: 'Young stars' },
+      { mark: 'dot', color: '#ffc98a', text: 'Old stars' },
       { mark: 'dot', color: 'push', text: 'A star at the Sun’s place' },
-      { mark: 'line', color: 'soft', text: 'Where each one will go' },
+      { mark: 'line', color: '#9cc4ff', text: 'Our way' },
+      { mark: 'line', color: '#ffcf9a', text: 'Andromeda’s way' },
     ],
     views: [
-      { name: '3D', from: [0.15, 0.5, 1.15], fit: [2.7, 1.7] },
+      { name: '3D', from: [-0.72, 0.53, -0.45], fit: [1.7, 1.25], rise: -0.06 },
       { name: 'From above', from: [0, 1, 0.001], fit: [2.7, 1.9], flat: true },
     ],
+    nearest: 0.1,
     fromBelow: true,
     unseen:
-      'Two bright spirals of stars far apart in the dark. A line shows where each one will go, and changes with the speed sideways. Over billions of years they fall toward each other. If they move sideways only a little, they pass through each other, swing back and become one round cloud of stars.',
+      'Two spirals of stars far apart, in a nearly black sky with small far galaxies. Old yellow stars shine in their middles, and young blue ones in their arms. A line shows where each one will go, and changes with the speed sideways. Over billions of years they fall toward each other. If they move sideways only a little, they pass through each other, draw out long tails of stars, swing back and become one round cloud.',
     simplified: [
       'Distances and the sizes of the discs are to scale. The picture zooms in as they come closer.',
+      'The pull is worked out for 800 stars in each galaxy. The finer points of light, the glow and the dark dust are only drawn: they go along with those stars.',
+      'Arms are waves that go round the disc, and stars pass through them. Here the wave is only drawn, and it goes round more slowly than a real one.',
       'The halos keep their shape here. In a real crash they are shaken up as well, and new stars are born from colliding gas.',
       'A third, smaller galaxy nearby and the pull of all others are left out.',
       'The paths ahead are worked out for the speed you chose. The masses of both galaxies are known only roughly, so nobody can tell the end for sure.',
@@ -194,6 +199,6 @@ export default lab({
       'We see how fast Andromeda comes closer from the colour of its light. Its motion sideways looks as slow as a fingernail that grows on the Moon. Two space telescopes measured it at about 60 km/s, with a large error.',
     ],
     picture: { seconds: 7.9, set: { side: 25 }, frame: [0, 0, 0.7] },
-    scene: () => import('./world.ts'),
+    scene: () => withDeepSky('between', import('./world.ts')),
   }),
 });

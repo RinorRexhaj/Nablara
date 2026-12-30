@@ -1,7 +1,29 @@
 import type { SceneMaker } from '@nablara/lab/kit';
-import { type Ahead, type NeighboursParams, NeighboursSolver, type Pair, STARS } from '@nablara/sim/galaxies';
-import { Color, Group, OrthographicCamera, Vector3 } from 'three';
+import { deepSky } from '@nablara/scene/deep-sky';
+import {
+  type Ahead,
+  ANDROMEDA,
+  AXES,
+  type NeighboursParams,
+  NeighboursSolver,
+  OURS,
+  type Pair,
+  STARS,
+} from '@nablara/sim/galaxies';
+import {
+  BackSide,
+  Color,
+  Group,
+  LinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  OrthographicCamera,
+  SphereGeometry,
+  Vector3,
+} from 'three';
+import { closer } from './closer.ts';
 import { END } from './index.ts';
+import { GalaxyLight, MIDDLE } from './light.ts';
 
 /** 100,000 light years, in the solver's unit. */
 const SCALE = 30.66;
@@ -16,6 +38,12 @@ const PIECES = 300;
 const BEND = 0.06;
 /** How strong the lines are where a galaxy has been, and where it will go. */
 const [BEHIND, AHEAD] = [0.16, 0.7];
+
+/** Where the camera looks at first, and how far from there it stands. */
+const ZOOM = 1 / Math.tan((17 * Math.PI) / 180);
+const [LOOK, START] = [-0.5, 1.25 * ZOOM];
+/** Scene units in a kiloparsec, when the two are so far apart. */
+const zoomAt = (apart: number) => 2.25 / (0.55 * apart + 58);
 
 type Spot = readonly [number, number, number];
 
@@ -36,14 +64,24 @@ function corners(way: readonly number[], pass: number): number[] {
 }
 
 const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
-  kit.stars(500);
+  const far = deepSky('between');
+  let sky: Mesh | null = null;
+  if (far) {
+    // Smaller copies of the picture would only blur it near its poles, where it is squeezed.
+    Object.assign(far, { minFilter: LinearFilter, generateMipmaps: false });
+    const paint = new MeshBasicMaterial({ map: far, side: BackSide, depthWrite: false });
+    sky = kit.add(new Mesh(new SphereGeometry(60, 48, 32), paint));
+    sky.renderOrder = -2;
+    paint.addEventListener('dispose', () => far.dispose());
+  } else kit.stars(500);
   const [cool, warm] = [new Color('#9cc4ff'), new Color('#ffcf9a')];
-  const both = [
-    kit.dots(STARS, 0.05, cool, { soft: true, opacity: 0.95 }),
-    kit.dots(STARS, 0.05, warm, { soft: true, opacity: 0.95 }),
-  ];
-  const glows = [kit.shine(1, cool, 0.55), kit.shine(1, warm, 0.6)];
-  const sun = kit.dots(1, 0.13, 'push');
+  const both = [OURS, ANDROMEDA].map((galaxy, n) => kit.add(new GalaxyLight(galaxy, AXES[n] ?? [0, 0, 1], n)));
+  // The round middle of each: old yellow stars, so close together that one can't tell them apart.
+  const middles = [OURS, ANDROMEDA].map(({ disc }) =>
+    [0.75, 0.24].map((wide, k) => ({ wide: wide * disc, shine: kit.shine(1, MIDDLE, k ? 0.5 : 0.22) })),
+  );
+  const sun = kit.dots(1, 0.09, 'push');
+  const mark = sun.material.size;
   const names = NAMES.map((name) => kit.label(name, [0, 0, 0]));
   const bar = kit.moving(3, 'soft');
   const long = kit.label('100,000 light years', [0, 0, 0]);
@@ -60,10 +98,13 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
   const [middle, up, seen, spot] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   let ahead: Ahead;
   let drawn: number[][] = [];
+  const front = new Vector3();
+  const lead = closer(kit);
   /** The star that starts where the Sun is. */
   let ours = 0;
   return {
     begin(s, p) {
+      for (const light of both) light.begin(s.stars, s.cores);
       ahead = NeighboursSolver.ahead(p, s, END, EACH);
       drawn = ahead.ways.map((way) => corners(way, ahead.pass));
       let best = Number.POSITIVE_INFINITY;
@@ -74,17 +115,41 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
     },
     draw(s, _, time) {
       // The picture zooms in as they come closer.
-      const zoom = 2.25 / (0.55 * s.apart + 58);
+      const zoom = zoomAt(s.apart);
       const at = (list: ArrayLike<number>, i: number) =>
         [(list[i] ?? 0) * zoom, (list[i + 2] ?? 0) * zoom, -(list[i + 1] ?? 0) * zoom] as const;
-      for (const [n, dots] of both.entries()) {
-        for (let i = 0; i < STARS; i++) dots.put(i, ...at(s.stars, (n * STARS + i) * 6));
-        dots.show();
+      const { camera } = kit;
+      const flat = camera instanceof OrthographicCamera;
+      if (sky) sky.visible = !flat;
+      // From above it looks at the middle between the two, and otherwise a little nearer to ours, until they have come close.
+      const beside = kit.view === 1 ? 0 : LOOK * Math.min(1, s.apart / 780);
+      // Close by, a disc fills the picture. Once they go through each other, both do.
+      const field = flat ? 1 : (camera.projectionMatrix.elements[5] ?? ZOOM) / ZOOM;
+      const disc = (n: number) => (n === 0 && s.apart > 60 ? OURS : ANDROMEDA).disc;
+      const places = [at(s.cores, 0), at(s.cores, 6)];
+      lead([beside, 0, 0], places, kit.view === 1 ? 10 : START, (n) => 2.7 * zoom * field * disc(n));
+      const torn = Math.min(1, Math.max(0, (75 - s.near) / 50));
+      const last = ((ahead.ways[0]?.length ?? 3) / 3 - 1) * ahead.every;
+      const aged = Math.min(1, Math.max(0, (time - last - 0.2) / 3));
+      camera.updateMatrixWorld();
+      const [across = 1, , , , , upright = 1] = camera.projectionMatrix.elements;
+      // Close to each other, they share the picture.
+      const screen = ((kit.tall ** 2 * upright) / across) * (s.apart < 60 ? 0.6 : 1);
+      up.setFromMatrixColumn(camera.matrixWorld, 1);
+      for (const [n, light] of both.entries()) {
         const [x, y, z] = at(s.cores, n * 6);
-        const wide = (n ? 26 : 17) * zoom;
-        glows[n]?.position.set(x, y, z);
-        glows[n]?.scale.setScalar(Math.max(0.16, wide));
-        names[n]?.set(x, y + (n ? 34 : 19) * zoom + 0.12, z);
+        light.position.set(x, y, z);
+        light.scale.setScalar(zoom);
+        // How many pixels a kiloparsec has there.
+        spot.set(x, y, z);
+        seen.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar(zoom).add(spot).project(camera);
+        const dots = (Math.abs(seen.y - spot.project(camera).y) * kit.tall) / 2;
+        light.draw(s.stars, s.cores, time, torn, aged, dots, screen);
+        for (const { wide, shine } of middles[n] ?? []) {
+          shine.position.set(x, y, z);
+          shine.scale.setScalar(wide * zoom * 2);
+        }
+        names[n]?.set(x, y, z).addScaledVector(up, Math.min(0.5, (n ? 30 : 17) * zoom + 0.1));
       }
       // Without words, a name is gone from every side.
       const two = !NeighboursSolver.merged(s) && s.apart >= 25;
@@ -133,19 +198,53 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
       }
       pass.show();
       sun.put(0, ...at(s.stars, ours * 6));
+      // It is a mark, not a thing: the same few pixels at every zoom.
+      sun.material.size = mark * Math.min(1, kit.distance / START);
       sun.show();
-      // The scale stands below everything: lower down, or nearer when one looks from straight above.
-      const flat = kit.camera instanceof OrthographicCamera;
-      const [y, z, half] = [flat ? 0 : -1.42, flat ? 1.2 : 0, (SCALE * zoom) / 2];
-      const [high, near] = flat ? [0, 0.04] : [0.04, 0];
+      // The scale lies at the lower right of the picture, as far away as the nearer galaxy. So it is true for that one.
+      camera.getWorldDirection(front);
+      const deep = [0, 6].map((i) =>
+        spot
+          .set(...at(s.cores, i))
+          .sub(camera.position)
+          .dot(front),
+      );
+      const away = flat ? 10 : Math.max(0.2, Math.min(...deep.filter((d) => d > 0), 30));
+      // Half of what the picture shows at that distance, across and up.
+      const [wide, tall] = [0, 5].map((k) => (flat ? 1 : away) / (camera.projectionMatrix.elements[k] ?? 1)) as [
+        number,
+        number,
+      ];
+      const [right, high] = [0, 1].map((k) => new Vector3().setFromMatrixColumn(camera.matrixWorld, k)) as [
+        Vector3,
+        Vector3,
+      ];
+      const end = spot.copy(camera.position).addScaledVector(front, away);
+      end.addScaledVector(
+        right,
+        0.92 * wide - Math.max(0, 62 * kit.pixel * away * (flat ? 0.1 : 1) - (SCALE * zoom) / 2),
+      );
+      // Above the buttons, also on a phone.
+      end.addScaledVector(high, (112 / kit.tall - 1) * tall);
+      const begin = seen.copy(end).addScaledVector(right, -SCALE * zoom);
+      const tick = 0.012 * tall;
       bar.wipe();
-      bar.line(1.75 - half, y, z, 1.75 + half, y, z);
-      for (const side of [-1, 1]) {
-        const x = 1.75 + side * half;
-        bar.line(x, y - high, z + near, x, y + high, z - near);
-      }
+      bar.line(begin.x, begin.y, begin.z, end.x, end.y, end.z);
+      for (const { x, y, z } of [begin, end])
+        bar.line(
+          x - high.x * tick,
+          y - high.y * tick,
+          z - high.z * tick,
+          x + high.x * tick,
+          y + high.y * tick,
+          z + high.z * tick,
+        );
       bar.show();
-      long.set(1.75, y + (flat ? 0 : 0.13), z - (flat ? 0.13 : 0));
+      long
+        .copy(begin)
+        .add(end)
+        .multiplyScalar(0.5)
+        .addScaledVector(high, 0.05 * tall);
     },
   };
 };

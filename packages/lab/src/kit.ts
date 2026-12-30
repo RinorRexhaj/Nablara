@@ -130,6 +130,18 @@ export class Kit {
   follow(x: number, y: number, z: number): void {
     this.viewpoint.follow(x, y, z);
   }
+  /** How many CSS pixels high the picture is. */
+  get tall(): number {
+    return this.viewpoint.tall;
+  }
+  /** How far the camera is from what it looks at. */
+  get distance(): number {
+    return this.viewpoint.distance;
+  }
+  /** For a thing whose size in the scene changes: how close one can zoom to it now. */
+  keepOff(nearest: number): void {
+    this.viewpoint.keepOff(nearest);
+  }
   /** Keeps the camera above hilly ground. The heights should change gently, because the camera rises with them. */
   stayAbove(ground: (x: number, z: number) => number): void {
     this.viewpoint.ground = ground;

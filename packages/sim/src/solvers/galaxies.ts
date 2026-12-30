@@ -54,6 +54,16 @@ export function braking(g: Galaxy, mass: number, r: number, speed: number): numb
   return (4 * Math.PI * G * G * mass * density * FAR_AND_NEAR * slower) / speed ** 3;
 }
 
+/** How steeply the arms wind outward, in radians. In Andromeda it is between 9 and 16 degrees, by who measured what. */
+const PITCH = 0.23;
+/** Where the first of the two arms is at a distance from the middle, given as a share of the disc. They trail behind as the disc turns. */
+export const armOf = (r: number): number => -Math.log(Math.max(r, 0.02)) / Math.tan(PITCH);
+/** Turns an even number from 0 to 1 into an angle that is most often in one of the two arms. */
+function inArms(even: number, r: number): number {
+  const [arm, off] = [Math.floor(even * 2), ((even * 2) % 1) - 0.5];
+  return armOf(r) + Math.PI * (arm + off) - 1.0 * Math.sin(2 * Math.PI * off);
+}
+
 /** Stars per galaxy. */
 export const STARS = 800;
 
@@ -88,6 +98,17 @@ const cross = (a: readonly number[], b: readonly number[]): [number, number, num
   (a[0] ?? 0) * (b[1] ?? 0) - (a[1] ?? 0) * (b[0] ?? 0),
 ];
 
+/** The axis of a disc, and two directions in it: angles count from `a` toward `b`, the way the stars go. */
+export function discOf(axis: readonly number[]): Record<'a' | 'b' | 'up', readonly number[]> {
+  const size = Math.hypot(...axis);
+  const up = axis.map((v) => v / size);
+  const helper = Math.abs(up[1] ?? 0) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const raw = cross(helper, up);
+  const long = Math.hypot(...raw);
+  const a = raw.map((v) => v / long);
+  return { a, b: cross(up, a), up };
+}
+
 export function meet(m: Meeting, dice: Dice): Pair {
   const mass = (g: Galaxy) => g.middle + g.halo;
   const all = mass(m.first) + mass(m.second);
@@ -99,19 +120,11 @@ export function meet(m: Meeting, dice: Dice): Pair {
       cores[n * 6 + k] = (m.way[k] ?? 0) * (share[n] ?? 0);
       cores[n * 6 + 3 + k] = (m.going[k] ?? 0) * (share[n] ?? 0);
     }
-    const axis = m.axes[n] ?? [0, 0, 1];
-    const size = Math.hypot(...axis);
-    const up = axis.map((v) => v / size);
-    // Two directions in the disc.
-    const helper = Math.abs(up[1] ?? 0) < 0.9 ? [0, 1, 0] : [1, 0, 0];
-    const raw = cross(helper, up);
-    const long = Math.hypot(...raw);
-    const a = raw.map((v) => v / long);
-    const b = cross(up, a);
+    const { a, b, up } = discOf(m.axes[n] ?? [0, 0, 1]);
     for (let i = 0; i < STARS; i++) {
       // Denser toward the middle, as in real discs, and a little uneven.
       const r = galaxy.disc * (0.1 + 0.9 * dice.next() ** 0.75);
-      const turn = 2 * Math.PI * dice.next();
+      const turn = inArms(dice.next(), r / galaxy.disc);
       const high = galaxy.disc * 0.02 * dice.normal();
       const speed = circling(galaxy, r);
       const at = (n * STARS + i) * 6;
@@ -303,6 +316,11 @@ export type NeighboursParams = {
   /** Speed of Andromeda across our line of sight, km/s. Nobody knows it exactly. */
   side: number;
 };
+/** Axes around which our disc and Andromeda's turn. */
+export const AXES = [
+  [0.45, 0.5, 0.74],
+  [-0.6, 0.35, 0.72],
+] as const;
 const STEP = 0.004;
 /** Our galaxy and Andromeda, from today on. */
 export class NeighboursSolver extends StateSolver<NeighboursParams, Pair> {
@@ -322,10 +340,7 @@ export class NeighboursSolver extends StateSolver<NeighboursParams, Pair> {
       second: ANDROMEDA,
       way: [780, 0, 0],
       going: [-110 * KM_S, side * KM_S, 0],
-      axes: [
-        [0.45, 0.5, 0.74],
-        [-0.6, 0.35, 0.72],
-      ],
+      axes: AXES,
       brakes: true,
     };
   }

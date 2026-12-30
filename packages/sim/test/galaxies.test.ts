@@ -107,3 +107,27 @@ test('the way ahead is exactly the way that both galaxies then fly', () => {
     assert.ok(sky.NeighboursSolver.merged({ time, cores, apart }) || time > 11.48, `${side}: ${time}`);
   }
 });
+
+test('the stars start in two arms that trail behind, as many on each side', () => {
+  const solver = new sky.NeighboursSolver();
+  solver.reset({ side: 57 }, 3);
+  const s = solver.read({} as sky.Pair);
+  for (const [n, galaxy] of [sky.OURS, sky.ANDROMEDA].entries()) {
+    const { a, b } = sky.discOf(sky.AXES[n] ?? []);
+    let [inside, sum, one] = [0, 0, 0];
+    for (let i = 0; i < sky.STARS; i++) {
+      const at = (n * sky.STARS + i) * 6;
+      const off = [0, 1, 2].map((k) => (s.stars[at + k] ?? 0) - (s.cores[n * 6 + k] ?? 0));
+      const along = (way: readonly number[]) => off.reduce((all, v, k) => all + v * (way[k] ?? 0), 0);
+      const from = Math.atan2(along(b), along(a)) - sky.armOf(Math.hypot(...off) / galaxy.disc);
+      sum += Math.cos(2 * from);
+      if (Math.cos(2 * from) > 0) inside++;
+      if (Math.cos(from) > 0) one++;
+    }
+    // Spread evenly, half of them would lie there, and the sum would be zero.
+    assert.ok(inside > 0.75 * sky.STARS && sum > 0.5 * sky.STARS, `galaxy ${n}: ${inside} in the arms`);
+    assert.ok(Math.abs(one - sky.STARS / 2) < 0.08 * sky.STARS, `galaxy ${n}: ${one} on one side`);
+  }
+  // The angle grows the way the stars go, and the arm falls behind farther out.
+  assert.ok(sky.armOf(1) < sky.armOf(0.5));
+});
