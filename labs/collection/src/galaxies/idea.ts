@@ -1,6 +1,6 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { type Pair, type PassingParams, STARS } from '@nablara/sim/galaxies';
-import { closer } from './closer.ts';
+import { closer } from '../shared/closer.ts';
 import { framingOfIdea, U } from './framing.ts';
 import galaxies from './index.ts';
 

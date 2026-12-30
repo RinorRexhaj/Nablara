@@ -11,7 +11,7 @@ import {
   STARS,
 } from '@nablara/sim/galaxies';
 import { Color, Group, OrthographicCamera, Vector3 } from 'three';
-import { closer } from './closer.ts';
+import { closer } from '../shared/closer.ts';
 import { ABOVE, galaxiesIn, NAME, pictureOf, spanOf } from './framing.ts';
 import galaxies, { END } from './index.ts';
 import { GalaxyLight, MIDDLE } from './light.ts';

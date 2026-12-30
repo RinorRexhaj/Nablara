@@ -5,11 +5,11 @@ import {
   HIGH_SOUND,
   JET_FROM,
   JetSolver,
-  jetArriving,
   SOUND,
   SourceSolver,
   sourceArriving,
 } from '@nablara/sim/sound';
+import { roar } from './heard.ts';
 import { EAR, FROM } from './places.ts';
 
 const DEGREE = Math.PI / 180;
@@ -126,6 +126,7 @@ export default lab({
     title: 'A jet over a village',
     intro: 'The jet drags its cone over the land like a net. People hear the boom when the edge reaches them.',
     place: 'A jet above a village',
+    day: true,
     solver: () => new JetSolver(),
     start: { mach: 1.4, high: 10000 },
     controls: [
@@ -158,12 +159,7 @@ export default lab({
     // With a cone, the run goes on until the boom has been there, however long that takes.
     ended: (s, p) => (p.mach > 1 ? s.boom > AFTER : s.x > AWAY),
     // Nothing before the boom, then the roar of the jet from far away. A slower jet is heard all along.
-    sound: (s, p) => {
-      const waves = jetArriving(s.x, p);
-      const loud = waves.reduce((sum, { far, crowd }) => sum + (6000 / far) * Math.sqrt(Math.min(4, crowd)), 0);
-      const pitch = waves.length ? Math.min(2, Math.max(0.6, waves[0]?.crowd ?? 1)) : 1;
-      return { rumble: { loud: Math.min(1, loud), pitch }, bang: s.boom >= 0 };
-    },
+    sound: (s, p) => ({ rumble: roar(s.x, p), bang: s.boom >= 0 }),
     goals: [
       {
         text: 'Let the boom come more than 30 seconds after the jet',
@@ -207,19 +203,22 @@ export default lab({
       },
     ],
     key: [
+      { mark: 'streak', color: '#f4f9ff', text: 'Waves of sound' },
       { mark: 'line', color: 'push', text: 'Where the boom is now' },
       { mark: 'area', color: 'field', text: 'The cone' },
     ],
     views: [
-      { name: '3D', from: [0.35, 0.42, 1.6], fit: [6.2, 3.2] },
+      { name: '3D', from: [0.35, 0.55, 1.6], fit: [6.2, 3.2], above: true },
       { name: 'From the side', from: [0, 0, 1], fit: [6.2, 3.2], flat: true },
     ],
-    middle: [0.6, 1.4, 0],
+    middle: [0, 0, 0],
+    nearest: 1.3,
+    farthest: 22,
     unseen:
       'A jet flies over a village faster than sound. It drags a cone behind it. Where the cone meets the ground, a curved line sweeps over the land, and there people hear the boom.',
     simplified: [
       'Sound gets slower in the cold air high up, and that bends the cone. Here its speed is the same all the way down.',
-      'Jet and village are drawn far too large.',
+      'Jet, village and woods are drawn far too large. The land is made up.',
       'Time runs 20 times faster than really, so a wait of 30 seconds lasts a second and a half. The bang and the rumble are made by the page, not recorded.',
       'A real boom is double: one from the nose and one from the tail.',
     ],
@@ -229,6 +228,9 @@ export default lab({
       '*M* is the speed in speeds of sound.',
     ],
     picture: { seconds: 3.3, set: { mach: 1.6 } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, jet] = await Promise.all([import('./world.ts'), import('./model.ts').then((m) => m.loadJet())]);
+      return { default: world(jet) };
+    },
   }),
 });
