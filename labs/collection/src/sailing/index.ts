@@ -218,7 +218,7 @@ export default lab({
       { name: 'Close to the water', from: [0.9, 0.07, 1], fit: [0.62, 0.42], at: [0, 0.2, 0] },
     ],
     middle: [0, 0.2, 0],
-    nearest: 0.95,
+    nearest: 1.12,
     farthest: 10,
     unseen:
       'A white sailing boat on the open sea, with water as far as one can see. A buoy lies straight into the wind. The boat reaches it in a zigzag, first to one side of the wind and then to the other. Then a lamp on the buoy lights up, and the boat can sail on.',

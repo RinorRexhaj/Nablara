@@ -9,6 +9,7 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  OrthographicCamera,
   type PerspectiveCamera,
   Quaternion,
   SphereGeometry,
@@ -59,6 +60,7 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
     label: kit.label(text, [0, 0, 0]),
   }));
   const hidden = new Set<Vector3>();
+  const shown: Vector3[] = [];
   kit.names.isHidden = (at) => hidden.has(at);
   for (const angle of [0, FULL]) kit.ball(0.045, 'ink', { lit: false, detail: 16 }).position.set(...moonAt(angle));
 
@@ -105,7 +107,16 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
       board.quaternion.copy(kit.camera.quaternion);
       title.copy(board.position).addScaledVector(up, NAME);
       hidden.clear();
-      const half = HALF * kit.pixel;
+      shown.length = 0;
+      shown.push(title);
+      // How much a pixel covers now. `kit.pixel` counts from where the view begins.
+      const { camera } = kit;
+      const dot =
+        (camera instanceof OrthographicCamera
+          ? camera.top / camera.zoom
+          : kit.distance * Math.tan((camera.fov * Math.PI) / 360)) /
+        (kit.tall / 2);
+      const half = HALF * dot;
       const room = 2 * half < WAY - MOON - EARTH - 0.1;
       for (const { at, inside, label } of names) {
         // Beside the way, between it and Earth. On a phone there is no room for that, so they stand above it.
@@ -118,8 +129,14 @@ const idea: SceneMaker<PhaseParams, PhaseState> = (kit) => {
         const [aside, above] = [right, up].map((way) => Math.abs(off.copy(label).sub(moon.position).dot(way)));
         const [x, y] = [right, up].map((way) => label.dot(way));
         const behind = off.copy(label).cross(right).dot(up) > 0 && Math.hypot(x ?? 0, y ?? 0) < EARTH + 0.1;
+        // From far away there is no room for all of them.
+        const crowded = shown.some((other) => {
+          const [dx, dy] = [right, up].map((way) => Math.abs(off.copy(label).sub(other).dot(way)) / dot);
+          return (dx ?? 0) < 86 && (dy ?? 0) < 24;
+        });
         // The Moon passes where a name stands, and what is behind Earth has none.
-        if (behind || ((aside ?? 0) < MOON + half && (above ?? 0) < MOON + 0.07)) hidden.add(label);
+        if (behind || crowded || ((aside ?? 0) < MOON + half && (above ?? 0) < MOON + 0.07)) hidden.add(label);
+        else shown.push(label);
       }
       // Someone on Earth always sees the same side. Here the picture shows it to you, from wherever you look.
       round.position.copy(board.position);

@@ -28,6 +28,8 @@ const smooth = (from: number, to: number, v: number) => {
 export class Heavens {
   /** The colour of the Sun, and of the Moon's light after its way through the air: red near the horizon. */
   readonly sun = new Color();
+  /** Of the glow round the Sun. */
+  readonly glow = new Color();
   readonly moon = new Color();
   /** How dark it is, from 0 by day to 1 in the night. */
   dark = 0;
@@ -88,7 +90,11 @@ export class Heavens {
 
     const [r = 0, g = 0, b = 0] = day.sun;
     const top = Math.max(r, g, b, 1e-6);
-    this.sun.setRGB(r / top, g / top, b / top);
+    // Far too bright for eye and film: white high up, and orange only where the air has taken most of it.
+    const bright = (gain: number, v: number) => (1 - Math.exp(-gain * v)) / (1 - Math.exp(-gain * top));
+    const gain = 6 + 24 * Math.min(1, 2 * top);
+    this.sun.setRGB(bright(gain, r), bright(gain, g), bright(gain, b));
+    this.glow.setRGB(bright(3, r), bright(3, g), bright(3, b));
     const [mr = 0, mg = 0, mb = 0] = night.sun;
     this.moon.setRGB(mr ** 0.7, mg ** 0.7, mb ** 0.7).multiplyScalar(1.12);
     this.dark = smooth(0.02, -0.16, high);

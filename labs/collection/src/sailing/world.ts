@@ -109,7 +109,9 @@ const world: SceneMaker<SailParams, SailState> = (kit) => {
       here.set(x * near, 0, z * near);
       // Far out, the view goes along so far that the boat stays in it.
       if (near === 0) here.set(...farOut(x, z));
-      kit.follow(here.x, 0, here.z);
+      // Close by, the whole mast stays under the words at the top.
+      const tall = kit.view === 1 ? 0 : 0.05 * (1 - Math.min(1, Math.max(0, (kit.distance - 0.95) / 0.7)));
+      kit.follow(here.x, tall, here.z);
       orb.show(kit.camera.position, toOrb, face, 14 * DEGREE, 0.9);
 
       const [ahead, aside] = [

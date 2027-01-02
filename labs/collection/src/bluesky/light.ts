@@ -12,8 +12,9 @@ const IN_SUNLIGHT = 1.6;
 export interface Seen {
   /** The colour of the sky in every direction. */
   heaven: Heaven;
-  /** The colour of the sun, as bright as a screen can show it. */
+  /** The sun itself, far too bright for eye and film: white high up, and orange only where the air has taken most of it. And the glow round it. */
   sun: Color;
+  glow: Color;
   /** Bright things get lighter, and never brighter than 1. `share` says how much of the light on a white thing comes back. */
   shown(light: Rgb): Color;
   /** The light on level ground, straight from the sun and from the whole sky. A white ground would look as bright as the sky with that number. */
@@ -70,5 +71,7 @@ export function seen(s: Readonly<SkyState>, high: number, toward: number): Seen 
     return sum;
   });
   const top = Math.max(r, g, b, 1e-6);
-  return { heaven, sun: new Color(r / top, g / top, b / top), shown, straight, around };
+  const bright = (gain: number) =>
+    new Color(...each((n) => (1 - Math.exp(-gain * ([r, g, b][n] as number))) / (1 - Math.exp(-gain * top))));
+  return { heaven, sun: bright(6 + 24 * Math.min(1, 2 * top)), glow: bright(3), shown, straight, around };
 }
