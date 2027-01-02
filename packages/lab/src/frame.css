@@ -158,6 +158,12 @@
   }
 }
 
+/* A key over a lit place gets a plate of its own, so that it can be read over bright windows. */
+.stage:has(.under) .key {
+  padding: 2px var(--s-2);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+}
+
 /* A chart stands where the note would go to, so beside a chart the note stays at the bottom. */
 @media (min-width: 1000px) and (max-width: 1299px) and (min-height: 521px) {
   .stage:has(.under):has(.chart) > .slow {

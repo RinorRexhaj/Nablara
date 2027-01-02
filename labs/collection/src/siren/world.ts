@@ -13,10 +13,10 @@ const SOME = 16 / SIREN;
 const [WAVES, ROUND] = [9, 96];
 /** The waves are the only pale lines on the ground. */
 const PALE = '#dce9ff';
-/** The camera looks here, until one zooms in: then it goes to the ambulance. */
-const MIDDLE = [0, 0.3, 0.7] as const;
-/** How far the camera stands at first in 3D, and how close it comes to the ambulance. */
-const [START, CLOSEST] = [8.8, 1.7];
+/** How far the camera stands at least in 3D, and how close it comes to the ambulance when one zooms in. */
+const [START, CLOSEST] = [3.76, 1.5];
+/** How far from the middle of the picture something may be, as a share of its distance, and the room left beside each end. */
+const [WIDE, ROOM] = [0.425, 1];
 
 const world: SceneMaker<PassParams, PassState> = (kit) => {
   const night = new Color('#161c2c');
@@ -30,7 +30,7 @@ const world: SceneMaker<PassParams, PassState> = (kit) => {
     above: 0x93a4cc,
     below: 0x3a3026,
     clear: 14,
-    gone: 34,
+    gone: 40,
   });
   // The lamps make the light of this street, and they cast none of these shadows.
   sun.castShadow = false;
@@ -42,32 +42,49 @@ const world: SceneMaker<PassParams, PassState> = (kit) => {
   const you = kit.solid({ ink: person() }, { edge: null });
   you.scale.setScalar(0.26);
   // The listener is easy to find in the dark.
-  you.material.emissive.set('#6f7787');
+  you.material.emissive.set('#565d6c');
   you.rotation.y = Math.PI / 2;
-  const waves = kit.strokes(WAVES * ROUND, new Color(PALE), 2, false, true);
+  const waves = kit.strokes(WAVES * ROUND, new Color(PALE), 2.4, false, true);
   const turns = Array.from({ length: ROUND + 1 }, (_, i) => (i * 2 * Math.PI) / ROUND);
   const lead = closer(kit);
-  const [look, spot] = [new Vector3(), new Vector3()];
+  const [look, spot, way] = [new Vector3(), new Vector3(), new Vector3()];
   return {
     draw(s, p, time) {
       const x = s.x / UNIT;
       ambulance.group.position.x = x;
       const blink = 0.25 + 0.7 * Math.max(0, Math.sin(time * 34));
       ambulance.lamp.material.opacity = blink;
+      ambulance.glint.material.opacity = blink * 0.6;
       const away = p.away / UNIT;
       you.position.set(0, away > ROAD ? KERB : 0, away);
-      // The picture widens while the ambulance is far away, so that it never leaves it.
-      const back = Math.max(1, (Math.abs(x) + 0.5) / 5);
-      kit.standBack(back, 1);
-      // Who zooms in goes along with the ambulance.
-      look.set(...MIDDLE);
-      spot.set(x, 0.25, 0);
       const { camera } = kit;
+      spot.set(x, 0.2, 0);
       if (camera instanceof OrthographicCamera) {
-        // Seen from above, zooming in makes the picture larger and brings the camera no closer.
-        look.lerp(spot, Math.min(1, Math.max(0, (camera.zoom * back - 1) / 2)));
+        // The view from above stands still over the middle, and widens only when the ambulance would leave it.
+        const back = Math.max(1, (Math.abs(x) + 0.5) / 5);
+        kit.standBack(back, 1);
+        // Zooming in makes the picture larger and goes to the ambulance.
+        look.set(0, 0, 0.7).lerp(spot, Math.min(1, Math.max(0, (camera.zoom * back - 1) / 2)));
         kit.follow(look.x, look.y, look.z);
-      } else look.lerp(spot, lead(MIDDLE, [[spot.x, spot.y, spot.z]], START * back, () => CLOSEST) ** 2);
+      } else {
+        // The camera goes along with the ambulance and the listener, and comes close as they meet. It looks a little along the
+        // street, so of the two the nearer one is drawn larger and may be further from the middle.
+        camera.getWorldDirection(way);
+        const flat = Math.max(1e-6, Math.hypot(way.x, way.z));
+        const along = Math.max(-0.65, Math.min(0.65, -way.x / flat));
+        const across = Math.max(0.7, Math.abs(way.z) / flat);
+        // The share of the distance that the street may take, toward its left end and toward its right one.
+        const [left, right] = [WIDE / (across - WIDE * along), WIDE / (across + WIDE * along)];
+        // The listener stands nearer the camera than the road does, so the slanting look puts them further along.
+        const z = 0.25 + away * 0.4;
+        const you = (-along / across) * Math.max(0, away - z);
+        const [lo, hi] = [Math.min(x, 0) - ROOM / 2, Math.max(x + ROOM / 2, you + ROOM / 2)];
+        const distance = Math.max(START, (hi - lo) / (left + right));
+        const back = distance / START;
+        kit.standBack(back, 1);
+        const middle = [(lo + distance * left + hi - distance * right) / 2, 0.22, z] as const;
+        look.set(...middle).lerp(spot, lead(middle, [[spot.x, spot.y, spot.z]], START * back, () => CLOSEST) ** 2);
+      }
       town.look(look, x, blink);
       waves.wipe();
       // As if a lamp flashed in time with the waves: you see others each time, a little further on.
@@ -87,7 +104,7 @@ const world: SceneMaker<PassParams, PassState> = (kit) => {
             r * Math.sin(b),
           ];
           // Up to the fronts of the houses.
-          if (az > FAR && az < NEAR && bz > FAR && bz < NEAR && Math.abs(ax) < 10)
+          if (az > FAR && az < NEAR && bz > FAR && bz < NEAR && Math.abs(ax) < 14)
             waves.line(ax, 0.25, az, bx, 0.25, bz, strength);
         }
       }

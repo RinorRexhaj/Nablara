@@ -12,7 +12,7 @@ export function van(kit: Kit) {
           new BoxGeometry(0.24, 0.22, 0.29).translate(0.31, 0.19, 0),
         ],
         shade: [
-          new BoxGeometry(0.1, 0.1, 0.3).translate(0.37, 0.25, 0),
+          new BoxGeometry(0.1, 0.09, 0.3).translate(0.37, 0.248, 0),
           ...[-0.27, 0.27].flatMap((x) =>
             [-0.13, 0.13].map((z) =>
               new CylinderGeometry(0.065, 0.065, 0.05, 18).rotateX(Math.PI / 2).translate(x, 0.065, z),
@@ -26,6 +26,10 @@ export function van(kit: Kit) {
   );
   const lamp = kit.shine(1, new Color('#5a86ff'), 0.9);
   lamp.position.set(0.02, 0.47, 0);
-  all.add(lamp);
-  return { group: all, lamp };
+  // Its picture in the wet road.
+  const glint = kit.shine(0.8, new Color('#5a86ff'), 0.9);
+  glint.position.set(0.02, -0.5, 0);
+  glint.scale.set(0.5, 1.3, 1);
+  all.add(lamp, glint);
+  return { group: all, lamp, glint };
 }

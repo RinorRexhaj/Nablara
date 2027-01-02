@@ -164,11 +164,12 @@ export default lab({
     chart: { label: 'The note you hear', value: (s) => s.heard, from: 540, to: 900, seconds: 4 },
     key: [{ mark: 'streak', color: '#dce9ff', text: 'Some of the sound waves' }],
     views: [
-      { name: '3D', from: [0.15, 0.5, 1.6], fit: [5.2, 2.7] },
+      { name: '3D', from: [-1.1, 0.42, 1.35], fit: [2, 1.15] },
       { name: 'From above', from: [0, 1, 0.001], fit: [5.2, 3.2], flat: true },
     ],
     middle: [0, 0, 0],
-    nearest: 1.7,
+    nearest: 1.5,
+    farthest: 13,
     unseen:
       'An ambulance drives past a person. The note of its siren is high while it comes closer, falls as it passes, and is low while it drives away.',
     simplified: [

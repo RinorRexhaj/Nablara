@@ -11,6 +11,7 @@ import {
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
+  IcosahedronGeometry,
   InstancedMesh,
   LinearFilter,
   Matrix4,
@@ -195,9 +196,110 @@ function side(front: number, toward: number, seed: number): Group {
           );
     x += wide + 0.2;
   }
+  // Beyond the houses that have everything, the street goes on as plain blocks into the haze.
+  for (const end of [-1, 1])
+    for (let n = 0; n < 6; n++) {
+      const wide = 1 + 0.5 * scatter(seed + n, 24 + end);
+      const high = 0.8 + 0.8 * scatter(seed + n, 25 + end);
+      const at = end * (LONG + 0.9 + n * 1.55);
+      const z = front - toward * 0.45;
+      block(walls as Painted, '#3d3f4a', wide, high, 0.9, at, high / 2, z);
+      for (let k = 0; k < 6; k++)
+        if (scatter(seed * 3 + n * 11 + k, 26 + end) > 0.5)
+          block(
+            lights as Painted,
+            '#d3ab68',
+            0.11,
+            0.15,
+            0.006,
+            at + ((k % 3) - 1) * wide * 0.28,
+            0.25 + 0.38 * Math.floor(k / 3),
+            z + toward * 0.453,
+          );
+    }
   const all = new Group();
   all.add(solid(painted(walls as Painted), null), glowing(lights as Painted));
   return all;
+}
+
+/** The picture of something lit in the wet road: the same shape under the ground, drawn out and dimmer. */
+function mirrored(lit: Mesh): Mesh {
+  const picture = new Mesh(lit.geometry, new MeshBasicMaterial({ vertexColors: true, color: '#969696' }));
+  picture.scale.y = -2;
+  return picture;
+}
+
+/**
+ * Behind the pavement, on the side `toward`: a small square with lawns, low hedges, bushes, flower beds and benches. It is where
+ * the houses stand, so it shows only when they have sunk. A path is left free where the listener stands.
+ */
+function squares(to: Painted, toward: number) {
+  const y = KERB;
+  for (let i = -7; i <= 6; i++) {
+    const x = i * 1.5 + 0.75;
+    const seed = i * 3 + toward * 50;
+    for (const [from, deep] of [
+      [1.55, 0.85],
+      [2.62, 0.6],
+    ] as const) {
+      const z = toward * (from + deep / 2);
+      block(to, '#22362c', 1.16, 0.006, deep, x, y + 0.003, z);
+      for (const edge of [-1, 1]) block(to, '#2d4a38', 1.16, 0.05, 0.045, x, y + 0.025, z + (edge * deep) / 2);
+      for (let k = 0; k < 2; k++) {
+        const r = 0.055 + 0.05 * scatter(seed + k, 51);
+        put(
+          to,
+          k % 2 ? '#35553f' : '#294435',
+          new IcosahedronGeometry(r, 1).translate(
+            x - 0.3 + 0.6 * k + 0.12 * scatter(seed + k, 52),
+            y + r * 0.8,
+            z + (scatter(seed + k, 53) - 0.5) * deep * 0.6,
+          ),
+        );
+      }
+      if (scatter(seed, 54 + from) > 0.45)
+        for (let k = 0; k < 7; k++)
+          block(to, k % 2 ? '#8a5a6a' : '#b08a52', 0.05, 0.03, 0.05, x - 0.3 + 0.1 * k, y + 0.015, z + toward * 0.12);
+    }
+    for (const from of [3.45, 4.55]) {
+      block(to, '#1f3128', 1.16, 0.006, 0.9, x, y + 0.003, toward * (from + 0.45));
+      block(to, '#2b4535', 1.16, 0.04, 0.045, x, y + 0.02, toward * from);
+    }
+    // A bench on the path between the beds.
+    if (i % 2 === 0) {
+      const z = toward * 2.5;
+      block(to, '#6b4c34', 0.3, 0.012, 0.08, x, y + 0.066, z);
+      block(to, '#6b4c34', 0.3, 0.06, 0.012, x, y + 0.11, z + toward * 0.04);
+      for (const leg of [-0.12, 0.12]) block(to, '#3b3f47', 0.014, 0.065, 0.07, x + leg, y + 0.033, z);
+    }
+  }
+}
+
+/** The rest of the town, all round and hazy: dark houses with a few lit windows, so that the street doesn't end in nothing. */
+function horizon(walls: Painted, lights: Painted) {
+  for (let i = 0; i < 110; i++) {
+    const turn = (i / 110) * 2 * Math.PI;
+    const r = 15 + 5 * scatter(i, 61);
+    const wide = 1 + 1.4 * scatter(i, 62);
+    const high = 0.8 + 1.8 * scatter(i, 63) ** 2;
+    const [x, z] = [1.25 * r * Math.cos(turn), r * Math.sin(turn)];
+    const round = Math.PI / 2 - turn;
+    put(
+      walls,
+      i % 3 ? '#232a3b' : '#2a2f40',
+      new BoxGeometry(wide, high, 0.8).rotateY(round).translate(x, high / 2, z),
+    );
+    for (let k = 0; k < 6; k++)
+      if (scatter(i * 7 + k, 64) > 0.55)
+        put(
+          lights,
+          '#b9975f',
+          new PlaneGeometry(0.11, 0.14)
+            .translate(((k % 3) - 1) * wide * 0.28, 0.25 + 0.35 * Math.floor(k / 3), -0.41)
+            .rotateY(round)
+            .translate(x, 0, z),
+        );
+  }
 }
 
 /** A parked car of no make: a body and a roof drawn from the side, glass, and four wheels. */
@@ -319,7 +421,11 @@ type Source = readonly [x: number, z: number, color: string, wide: number, long:
 
 export function street(kit: Kit) {
   const ground: Painted = new Map();
-  block(ground, '#1b1e24', 90, 0.02, 90, 0, -0.022, 0);
+  // The dark ground beyond the pavements. Under the road there is none, so that what the wet road mirrors can be seen.
+  for (const toward of [-1, 1]) {
+    block(ground, '#1b1e24', 90, 0.02, 31, 0, -0.022, toward * 29.5);
+    block(ground, '#1b1e24', 25, 0.02, 28, toward * 32.5, -0.022, 0);
+  }
   // Pavements, their kerbs, and the joints between the slabs. They go on under the houses, so that nothing is missing where
   // a row of houses has sunk.
   for (const toward of [-1, 1]) {
@@ -337,25 +443,29 @@ export function street(kit: Kit) {
   kit.surround([0.06, 0.3, 0.02, 1.6]);
   const road = new Mesh(
     new PlaneGeometry(40, ROAD * 2).rotateX(-Math.PI / 2),
-    kit.finish('metal', new Color('#3a404b')),
+    kit.finish('metal', new Color('#343a46')),
   );
   road.position.y = 0.002;
-  road.material.roughness = 0.22;
+  Object.assign(road.material, { roughness: 0.2, transparent: true, opacity: 0.78 });
+  // Before everything else that lets light through, so that it never dims a wave.
+  road.renderOrder = -1;
   kit.add(road);
 
   const cars: Painted = new Map();
   const paints = ['#2d4a66', '#73302b', '#8d9096', '#24272d', '#a7a89f', '#33503f'];
   for (const [i, x] of [-7.6, -5.9, -4.4, -2.5, -0.9, 1.4, 2.3, 4.1, 6.5, 8.2].entries())
     car(cars, paints[(i * 5) % paints.length] as string, x, -0.52);
-  for (const [i, x] of [-8.4, -6.8, 6.9, 8.6].entries())
+  for (const [i, x] of [-9.8, -8.4, 6.9, 8.6].entries())
     car(cars, paints[(i * 5 + 2) % paints.length] as string, x, 0.52);
 
   // Street lamps along both kerbs, in turn.
   const sources: Source[] = [];
-  const glows: number[] = [];
-  const shades: number[] = [];
-  const lamps: Painted = new Map();
-  const bulbs: Painted = new Map();
+  // By side of the street, the far one first: the lamps on the side one looks from sink with its houses, so that no post
+  // stands in front of the ambulance. Their light stays.
+  const glows: number[][] = [[], []];
+  const shades: number[][] = [[], []];
+  const lamps: Painted[] = [new Map(), new Map()];
+  const bulbs: Painted[] = [new Map(), new Map()];
   const warm = new Color('#ffc978');
   for (let i = -4; i <= 4; i++)
     for (const [z, x] of [
@@ -365,24 +475,17 @@ export function street(kit: Kit) {
       [NEAR - 0.5, i * 2.6],
     ] as const) {
       const out = -Math.sign(z) * 0.16;
-      put(lamps, '#4b515b', new CylinderGeometry(0.012, 0.02, 0.78, 8).translate(x, 0.39, z));
-      block(lamps, '#4b515b', 0.016, 0.016, Math.abs(out), x, 0.78, z + out / 2);
-      block(lamps, '#4b515b', 0.08, 0.03, 0.1, x, 0.775, z + out);
-      block(bulbs, '#ffe6b8', 0.06, 0.008, 0.08, x, 0.756, z + out);
-      glows.push(x, 0.755, z + out);
-      shades.push(warm.r, warm.g, warm.b);
-      sources.push([x, z + out, '#ffb766', 0.09, 1.5]);
+      const s = z < 0 ? 0 : 1;
+      const [post, bulb] = [lamps[s] as Painted, bulbs[s] as Painted];
+      put(post, '#4b515b', new CylinderGeometry(0.012, 0.02, 0.78, 8).translate(x, 0.39, z));
+      block(post, '#4b515b', 0.016, 0.016, Math.abs(out), x, 0.78, z + out / 2);
+      block(post, '#4b515b', 0.08, 0.03, 0.1, x, 0.775, z + out);
+      block(bulb, '#ffe6b8', 0.06, 0.008, 0.08, x, 0.756, z + out);
+      glows[s]?.push(x, 0.755, z + out);
+      shades[s]?.push(warm.r, warm.g, warm.b);
+      sources.push([x, z + out, '#ffb766', 0.11, 1.9]);
     }
-  // Shop windows show in the wet too.
-  for (let x = -9; x <= 9; x += 1.9) {
-    sources.push([x + 0.3 * scatter(Math.round(x * 10), 30), FAR, '#e8d2a4', 0.3, 0.8]);
-    sources.push([x + 0.9, NEAR, '#e8d2a4', 0.3, 0.8]);
-  }
-  kit.add(solid([...painted(cars), ...painted(lamps)], null), glowing(bulbs));
-
-  const halo = new BufferGeometry()
-    .setAttribute('position', new Float32BufferAttribute(glows, 3))
-    .setAttribute('color', new Float32BufferAttribute(shades, 3));
+  kit.add(solid(painted(cars), null));
   const map = soft();
   const air = new PointsMaterial({
     map,
@@ -394,7 +497,6 @@ export function street(kit: Kit) {
     depthWrite: false,
   });
   air.addEventListener('dispose', () => map.dispose());
-  kit.add(new Points(halo, air));
 
   // A pool of light under every lamp.
   const spot = new CircleGeometry(0.75, 24).rotateX(-Math.PI / 2);
@@ -404,7 +506,7 @@ export function street(kit: Kit) {
   const streaks = light(
     strip,
     (x, z) => (Math.abs(x) < 0.1 ? Math.sin(Math.PI * Math.min(1, z ** 0.6)) * (Math.round(z * 12) % 2 ? 0.55 : 1) : 0),
-    0.3,
+    0.42,
     sources.length + 1,
   );
   const [matrix, turn, size] = [new Matrix4(), new Quaternion(), new Vector3()];
@@ -420,7 +522,27 @@ export function street(kit: Kit) {
   kit.add(kit.keep(pools), kit.keep(streaks));
 
   const sides = [side(FAR, 1, 100), side(NEAR, -1, 300)];
-  for (const one of sides) kit.add(one);
+  // What the road mirrors of each side: its windows and its lamps.
+  const pictures = sides.map((one, i) => {
+    const halo = new BufferGeometry()
+      .setAttribute('position', new Float32BufferAttribute(glows[i] as number[], 3))
+      .setAttribute('color', new Float32BufferAttribute(shades[i] as number[], 3));
+    const bulb = glowing(bulbs[i] as Painted);
+    const shimmer = new Points(halo, air);
+    shimmer.scale.y = -1.7;
+    const picture = new Group();
+    picture.add(mirrored(one.children[1] as Mesh), mirrored(bulb), shimmer);
+    one.add(solid(painted(lamps[i] as Painted), null), bulb, new Points(halo, air));
+    kit.add(one);
+    return kit.add(picture);
+  });
+  const green: Painted = new Map();
+  for (const toward of [-1, 1]) squares(green, toward);
+  const far: Painted = new Map();
+  const windows: Painted = new Map();
+  horizon(far, windows);
+  const distant = glowing(windows);
+  kit.add(solid([...painted(green), ...painted(far)], null), distant);
   kit.add(solid(painted(ground), null));
 
   const up = new Vector3(0, 1, 0);
@@ -440,22 +562,16 @@ export function street(kit: Kit) {
         const share = smooth(0.05, 0.4, (i ? dz : -dz) / flat) * low;
         one.position.y = -share * 4;
         one.visible = share < 0.999;
+        (pictures[i] as Group).visible = share < 0.5;
       }
-      const all: readonly Source[] = [...sources, [vanX, 0, '#5a86ff', 0.16, 1.1]];
+      const all: readonly Source[] = [...sources, [vanX, 0, '#5a86ff', 0.34, 1.8]];
       for (const [i, [x, z, , wide, long]] of all.entries()) {
         const across = Math.hypot(eye.x - x, eye.z - z);
         turn.setFromAxisAngle(up, Math.atan2(eye.x - x, eye.z - z));
-        // Seen from straight above, the wet ground has no streaks.
-        const stretch = smooth(0.1, 0.7, across / Math.hypot(across, eye.y));
+        // Looked down on from above, the wet ground has no streaks.
+        const stretch = low * smooth(0.1, 0.7, across / Math.hypot(across, eye.y));
         const gone = i === sources.length ? blink : 1;
-        // A shop window of a house that has sunk has no picture in the wet.
-        const house = i >= LAMPS && i < sources.length ? (z < 0 ? sides[0] : sides[1]) : undefined;
-        const seen = house && house.position.y < -0.3 ? 0 : 1;
-        matrix.compose(
-          place.set(x, KERB + 0.006, z),
-          turn,
-          size.set(wide * seen * gone * stretch, 1, long * seen * gone * stretch),
-        );
+        matrix.compose(place.set(x, KERB + 0.006, z), turn, size.set(wide * gone * stretch, 1, long * gone * stretch));
         streaks.setMatrixAt(i, matrix);
       }
       streaks.instanceMatrix.needsUpdate = true;

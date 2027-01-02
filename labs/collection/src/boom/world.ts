@@ -129,10 +129,11 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
         rings.done();
 
         // The picture widens when the jet is far away, and goes along with it for who zooms in.
-        const [lo, hi] = [-5, Math.max(5, x + 0.6)];
+        // It begins with the whole jet in it.
+        const [lo, hi] = [Math.min(-5, x - JET - 0.5), Math.max(5, x + 0.6)];
         const half = (hi - lo) / 2;
         const back = Math.max(1, half / 5.4);
-        target.set(MIDDLE[0] + (hi - 5) / 2, MIDDLE[1], MIDDLE[2]);
+        target.set(MIDDLE[0] + (lo + hi) / 2, MIDDLE[1], MIDDLE[2]);
         kit.standBack(back, 1);
         const start = 10.5 * back;
         lead(target.toArray(), [[x - JET * 0.5, high, 0]], start, () => 1.3);
