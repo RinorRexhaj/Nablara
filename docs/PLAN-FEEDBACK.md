@@ -306,7 +306,7 @@ Part 2, "In the real world":
 - **Part 1 can't stay under 420 KB.** Both parts of a lab load together, so the first one always carries the files of the second too. The limit of 600 KB for a page holds.
 - **"From above" makes no sense where one stands on a beach.** The views are "On the beach" and "Moon", as in `bluesky`. The second one follows the Moon across the sky.
 - **The first view now follows the Moon too** (second round, 2026-12-30). At first it always looked the same way. So the Moon left the picture after three seconds, and in Australia it never came in. Now one turns along
-  with it from where it rises to where it sets, and waits in the east while it is down. With less motion that goes in steps. The clock runs half as fast, 30 minutes a second. One stands in one place and looks around, so this view has no zoom any more.
+  with it from where it rises to where it sets, and waits in the east while it is down. (Since 2027-01-02 it first shows the Sun as it rises or sets.) With less motion that goes in steps. The clock runs half as fast, 30 minutes a second. One stands in one place and looks around, so this view has no zoom any more.
 - The night is drawn far brighter than it is, or one would see nothing. The page says so.
 
 **Measured,** at 1440 × 900 and pixel ratio 1.5, on a fast Windows desktop. Part 1: 485 KB, 14 calls, 23,714 triangles, 22 MB of pictures. Part 2: 477 KB, 12 calls, at most 58,342 triangles, 19 MB. The times are under `tides`.
@@ -332,6 +332,13 @@ Part 2, "In the real world":
 - The end of the bay is shallow, only six metres deep, so the boat lies on the mud at the lowest water. For the solver it is 75 metres deep everywhere, and the page says so.
 - The Moon stands low, 3.3° high, and the picture lies a little lower than at first. Before that, the numbers covered half of it on a phone.
 - When the Sun is switched on again, the Moon gets its right shape within a second or so, and doesn't jump.
+
+**Second round, 2027-01-02,** after a review of all labs from the feedback:
+
+- A green valley stands in front of the cut, and the haze over the sea has the colour of the sky behind it. Before, the land there was bare and brown.
+- Leafy trees instead of the firs, new rocks and a fishing boat. The Moon's road is silver, and weaker the less of the Moon is lit.
+- The Moon in part 1 can be dragged. The curve shows eight days instead of sixteen.
+- Part 2 now has 542 KB, 24 calls and at most 96,416 triangles (**measured**). The table below was measured before that.
 
 **The largest tides:** at about 300 km the water rises 11.7 metres at the end, on day 31. A test keeps the land above every tide, at every length of the bay. The camera stays above the land, and behind the bay it stands higher, so that one looks down into it.
 

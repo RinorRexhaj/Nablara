@@ -130,9 +130,9 @@ as it is in the list, and labs that rest go on being tested.
   in both views, on two computers, two embeds and four phones. "The idea" is checked the same way. A browser test compares the names with
   the real boxes.
 - The Moon's same side always faces Earth, and its lit side points to the Sun at every age. From Europe, Kenya and Australia it is turned as it really is. The script that makes its pictures checks where its seas lie.
-  In `phases` the first view keeps the Moon in the picture from where it rises to where it sets, in all three places, on a phone and in steps. It turns less than 16 degrees a second, and looks to the east before the Moon comes up.
+  In `phases` the first view keeps the Moon in the picture from where it rises to where it sets, in all three places, on a phone and in steps. It turns less than 28 degrees a second. While the Moon is down it shows the Sun as it rises or sets, and looks to the east before the Moon comes up.
 - In `tides` the drawn water is as high as in the solver, to 3 cm, at 100, 270 and 450 km. The largest tides come within three days of the full or the new moon, after the time that the bay needs to swing along. Without the Sun the Moon keeps its shape.
-  From eight sides and at three lengths, rays through the land say which numbers have to hide. No land stands in the open sea.
+  From eight sides and at three lengths, rays through the land say which numbers have to hide. No land stands in the open sea. The valley in front lies lower than the sea, and no tree stands in the water. In part 1 the water is highest under the Moon and on the far side, wherever the Moon is put.
 - Without its settings the sea's shader has the same text as before. After a change to it, compare `sailing`, `ship` and `bluesky` dot by dot, with motion turned off.
 - Without gusts the wind turbine gives the numbers from before there were any, bit for bit. After a change of the wind its blades catch up as the exact
   answer says, within 0.02%. In an even wind the blades catch what the generator makes, within 0.5%. In long gusts the mean power is that of the mean third power of the wind, within 1%. No energy is lost.

@@ -11,6 +11,8 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-02 | **While the Moon is down, "On the beach" in `phases` shows the Sun as it rises or sets,** and then waits in the east. It adds to the row of 2026-12-30 about that view. | The owner's "Yes, fix them all" after the review. Before, the view waited in the east for seconds with nothing to see. |
+| 2027-01-02 | **The Moon in part 1 of `tides` can be dragged,** round Earth and nearer or farther. The slider "Where the Moon stands" does the same. | The owner's "Yes, fix them all" after the review. One sees at once that the sea follows the Moon. |
 | 2027-01-02 | **The road of `siren` is dry and mirrors nothing.** It replaces the wet road of 2026-12-30. | The owner's "Keep it dry", after seeing it beside a version with rain. The waves stand out better, and it is lighter to draw. |
 | 2027-01-02 | **The ambulance of `siren` is a model of our own,** not the free one of the plan. | The owner's "Model our own". It has 3,097 triangles instead of 25,943, and needs no credit. |
 | 2026-12-30 | **No person stands on the beach of `phases` either, nor on the pier of `tides`.** | The owner: "remove the person on the beach", and then: "why was the person in the bay not removed?" |
@@ -83,6 +85,10 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2027-01-02 | **In front of the cut, the bay of `tides` has a low green valley,** with fields, hedges and hills. It is only drawn, and the page says so. The flat view leaves it out. | From the other sides one saw bare brown ground up to the sky. | A bay that isn't cut open |
+| 2027-01-02 | **The cliffs of `tides` have the same leafy trees as the other landscapes,** instead of firs made of cones. Boat and rocks are our own, drawn by code. | The firs looked like toys. The trees cost 90 KB, and the page stays under its limit (**measured**). | A page that needs the space |
+| 2027-01-02 | **The haze over the sea of `tides` takes the colour that the sky has in that direction.** | At dusk the sky is blue on one side and warm on the other. One colour for all sides left a band at the edge of the sea. | A lab whose sky looks the same all round |
+| 2027-01-02 | **The steep sides of `ship` darken the sea with four flat sheets** that stand for hull, load and bridge. It is a setting of the sea's shader, and there is no ninth one. | One sheet let a white bar of sunlight through beside the bridge. | A ship with another outline |
 | 2026-12-30 | **Sound is one shared piece** (`packages/lab/src/sound.ts`): a part says what is heard at this moment, and the page makes it with Web Audio. It follows the drawn pictures, and the last step cuts everything off at 0.3. | No files and no dependency, and nothing can go on when time stands still. The solver knows nothing of it. | A lab needs a sound that can't be made this way |
 | 2026-12-30 | **`boom` part 2 is by day, seen from high up.** The land is flat coloured shapes, without pictures or shadows. Jet, village and woods are far too large, and the page says so. | Sharp at every zoom, and quicker than the roller coaster. | The owner finds the land too flat or too plain |
 | 2027-01-02 | **The siren of `siren` sounds at 440 Hz, not 700, and with fewer high overtones.** | The owner found it annoying. Sharpness adds most to that ([sources](SOURCES.md)). The change of the note is the same share. | The owner picks another of the seven versions |
