@@ -12,7 +12,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 | Date | Decision | Why |
 | --- | --- | --- |
 | 2027-01-02 | **While the Moon is down, "On the beach" in `phases` shows the Sun as it rises or sets,** and then waits in the east. It adds to the row of 2026-12-30 about that view. | The owner's "Yes, fix them all" after the review. Before, the view waited in the east for seconds with nothing to see. |
-| 2027-01-02 | **The Moon in part 1 of `tides` can be dragged,** round Earth and nearer or farther. The slider "Where the Moon stands" does the same. | The owner's "Yes, fix them all" after the review. One sees at once that the sea follows the Moon. |
+| 2027-01-02 | **The Moon in part 1 of `tides` can be dragged,** round Earth and nearer or farther. The sliders "Where the Moon starts" and the one for its distance do the same. | The owner's "Yes, fix them all" after the review. One sees at once that the sea follows the Moon. |
 | 2027-01-02 | **The road of `siren` is dry and mirrors nothing.** It replaces the wet road of 2026-12-30. | The owner's "Keep it dry", after seeing it beside a version with rain. The waves stand out better, and it is lighter to draw. |
 | 2027-01-02 | **The ambulance of `siren` is a model of our own,** not the free one of the plan. | The owner's "Model our own". It has 3,097 triangles instead of 25,943, and needs no credit. |
 | 2026-12-30 | **No person stands on the beach of `phases` either, nor on the pier of `tides`.** | The owner: "remove the person on the beach", and then: "why was the person in the bay not removed?" |

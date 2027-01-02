@@ -338,7 +338,9 @@ Part 2, "In the real world":
 - A green valley stands in front of the cut, and the haze over the sea has the colour of the sky behind it. Before, the land there was bare and brown.
 - Leafy trees instead of the firs, new rocks and a fishing boat. The Moon's road is silver, and weaker the less of the Moon is lit.
 - The Moon in part 1 can be dragged. The curve shows eight days instead of sixteen.
-- Part 2 now has 542 KB, 24 calls and at most 96,416 triangles (**measured**). The table below was measured before that.
+- Part 2 now has 542 KB, 24 calls and at most 97,558 triangles, in the longest bay (**measured**). The table below was measured before that.
+- Time for a frame (**measured**, medians of three, part 2, before and now, and the roller coaster now): opening view with a graphics chip 3.5, 4.0 and 6.2 ms, without one 29, 37 and 54 ms. Closest zoom with a chip 1.8, 2.0 and 2.8 ms, without one 43 and 57 ms (median of two, only now).
+- The curve keeps its scale of 12 metres up and down, because the water rises that far at 300 km. So at 100 km it is almost flat.
 
 **The largest tides:** at about 300 km the water rises 11.7 metres at the end, on day 31. A test keeps the land above every tide, at every length of the bay. The camera stays above the land, and behind the bay it stands higher, so that one looks down into it.
 

@@ -47,7 +47,7 @@ export default lab({
       {
         kind: 'slider',
         key: 'round',
-        label: 'Where the Moon stands',
+        label: 'Where the Moon starts',
         min: 0,
         max: 360,
         step: 5,
