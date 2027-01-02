@@ -182,7 +182,7 @@ export default lab({
     key: [
       { mark: 'push', color: 'push', text: 'Its weight, and the push of the water' },
       { mark: 'dash', color: 'push', text: 'The line each of them pulls or pushes along' },
-      { mark: 'area', color: '#46586a', text: 'Dark: heavy containers' },
+      { mark: 'area', color: '#56708a', text: 'Dark: heavy containers' },
       { mark: 'pane', color: '#e6ddc6', text: 'Pale: light ones' },
     ],
     views: [
