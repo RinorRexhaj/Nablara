@@ -334,7 +334,7 @@ function fields(cover: Cover, border: (a: Spot, b: Spot, n: number) => void): vo
     }
     n++;
     // Only the plain is ploughed. The hills are grass and forest.
-    if (far > FIELDS || [middle, ...corners].some(([x, z]) => height(x, z) > PLOUGHED)) return;
+    if (far > FIELDS || [middle, ...corners].some(([x, z]) => height(x, z) > PLOUGHED || hilly(x, z) > 0.4)) return;
     border(a, b, n);
     border(b, c, n);
     // Where a whole wood stands, nobody sees a field.
@@ -504,7 +504,7 @@ function rest(map: Texture): Mesh {
       const r = radius(j);
       const [x, z] = [r * Math.cos(turn), r * Math.sin(turn)];
       const high = height(x, z);
-      const hill = smooth(PLOUGHED * 0.5, PLOUGHED * 1.6, high);
+      const hill = Math.max(smooth(PLOUGHED * 0.5, PLOUGHED * 1.6, high), smooth(0.2, 0.4, hilly(x, z)));
       // Grass at the foot, forest higher up with a soft edge, and bare rock on top.
       const leaves = smooth(0.34, 0.72, high * 0.55 + 0.55 * wild(x / 5, z / 5, 15) + 0.12 * wild(x, z, 18));
       const color = hedge.clone().lerp(
