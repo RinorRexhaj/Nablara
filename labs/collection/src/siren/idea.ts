@@ -20,11 +20,11 @@ const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
         new BoxGeometry(0.22, 0.1, 0.18).translate(-0.03, 0.23, 0),
       ],
       ink: wheels,
-      push: [new ConeGeometry(0.08, 0.12, 20, 1, true).rotateX(Math.PI).translate(0, 0.36, 0)],
+      push: [new ConeGeometry(0.08, 0.12, 20, 1, true).rotateX(Math.PI).translate(0, 0.33, 0)],
     }),
   );
   for (const side of [-1, 1]) {
-    const one = kit.solid({ ink: person() }, { edge: null });
+    const one = kit.solid({ ink: person({ hips: 0.972 }) }, { edge: null });
     one.scale.setScalar(0.42);
     one.position.set((side * 14) / UNIT, 0, 0);
     one.rotation.y = side > 0 ? Math.PI : 0;

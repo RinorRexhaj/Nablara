@@ -65,7 +65,7 @@ const PAINT = {
   boat: '#e8702a',
 };
 /** Heavy boxes are dark and light ones pale, so that they also differ without colour. */
-export const HEAVY = ['#46586a', '#6d3f38', '#3f5f55', '#4a4f57'] as const;
+export const HEAVY = ['#56708a', '#8d4a40', '#4c7868', '#646c78'] as const;
 export const LIGHT = ['#e6ddc6', '#cfd9dc', '#e9e6dc', '#d9d3b0'] as const;
 
 type At = readonly [x: number, y: number, z: number];

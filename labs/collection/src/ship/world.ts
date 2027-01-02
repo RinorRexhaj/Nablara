@@ -1,7 +1,16 @@
 import type { Force, Kit, SceneMaker } from '@nablara/lab/kit';
 import { Orb } from '@nablara/scene/pieces';
 import { Sea } from '@nablara/scene/sea';
-import { righting, SHIP, type ShipParams, type ShipState, shipAt, swellAt, swellSlope } from '@nablara/sim/float';
+import {
+  righting,
+  SHIP,
+  type ShipParams,
+  type ShipState,
+  shipAt,
+  stackOf,
+  swellAt,
+  swellSlope,
+} from '@nablara/sim/float';
 import { roughness } from '@nablara/sim/sea';
 import {
   BackSide,
@@ -17,7 +26,7 @@ import {
 } from 'three';
 import { clearSky, sunlightFrom } from '../air.ts';
 import { vessel } from './model.ts';
-import { CLEAR_FROM, CLEAR_TO, CUT, STERN, waterline } from './shape.ts';
+import { BRIDGE, CLEAR_FROM, CLEAR_TO, CUT, DECK, FLOOR, STERN, waterline } from './shape.ts';
 import { ALONG, PACE, SMALL, swellNow, UNIT, WIND } from './size.ts';
 
 /** Late in the afternoon the sun is 15° high, so one sees it over the water. */
@@ -28,6 +37,8 @@ const ARROWS = CUT - 4;
 const LONG = 1.25 / 265e6;
 /** Cut open, the water is a wall of this many strips, behind the ship. */
 const STRIPS = 96;
+/** And of so many rows: the light fades quickly at first, and then ever more slowly. */
+const ROWS = 14;
 /** The lid on the hold has so many places along it, and lies this far above the water, m: more than the small waves are high. */
 const [STATIONS, DRY] = [40, 1.8];
 const DASHES = 24;
@@ -85,7 +96,8 @@ const world: SceneMaker<ShipParams, ShipState> = (kit) => {
       sun: SUN,
       heaven: sky,
       haze,
-      sunlight: sunlight.clone().multiplyScalar(3.2),
+      // Weaker than the real one: the eye gets used to it, and its road must not turn into one white patch.
+      sunlight: sunlight.clone().multiplyScalar(1.15),
       swell: ALONG,
       // Its picture in the water is as long as the ship.
       slim: 0.95,
@@ -110,15 +122,21 @@ const world: SceneMaker<ShipParams, ShipState> = (kit) => {
   lid.frustumCulled = false;
 
   // Cut open, the water is cut too, and its edge is the solver's wave alone.
-  const sheet = new PlaneGeometry(2 * WALL_WIDE, 1, STRIPS, 1);
+  const sheet = new PlaneGeometry(2 * WALL_WIDE, 1, STRIPS, ROWS);
   const edge = sheet.attributes.position as BufferAttribute;
-  const [top, bottom] = [new Color('#3f86a8'), new Color('#0d3a58')];
+  const [lit, dim] = [new Color('#2f7390'), new Color('#04182a')];
+  // Shafts of light lean away from the sun, and get lost on the way down.
+  const shafts = (x: number) =>
+    0.5 + 0.22 * Math.sin(2.1 * x) + 0.16 * Math.sin(5.3 * x + 1) + 0.12 * Math.sin(9.7 * x + 2.4);
+  const wet = (n: number) => {
+    const [i, deep] = [n % (STRIPS + 1), Math.floor(n / (STRIPS + 1)) / ROWS];
+    const x = (i / STRIPS - 0.5) * 2 * WALL_WIDE;
+    const left = Math.exp(-3.2 * deep ** 1.5);
+    return dim.clone().lerp(lit, left * (0.72 + 0.5 * shafts(x + 1.4 * deep * WALL_DEEP) * (1 - 0.4 * deep)));
+  };
   sheet.setAttribute(
     'color',
-    new BufferAttribute(
-      new Float32Array([...Array(edge.count).keys()].flatMap((i) => (i <= STRIPS ? top : bottom).toArray())),
-      3,
-    ),
+    new BufferAttribute(new Float32Array([...Array(edge.count).keys()].flatMap((n) => wet(n).toArray())), 3),
   );
   const wall = kit.add(new Mesh(sheet, new MeshBasicMaterial({ vertexColors: true })));
   wall.position.z = (STERN - 20) / UNIT;
@@ -172,31 +190,31 @@ const world: SceneMaker<ShipParams, ShipState> = (kit) => {
       }
       holds.needsUpdate = true;
       // Its picture in the water: one sheet along it, and one across at the bridge.
-      const high = (heave + 56 - draught) / UNIT;
-      const foot = heave / UNIT;
-      const lay = (n: number, [ax, az]: [number, number], [bx, bz]: [number, number]) => {
+      const top = (y: number) => (heave + y - draught) / UNIT;
+      // It begins a little under the water, so that no light comes through at the hull.
+      const foot = (heave - 6) / UNIT;
+      const lay = (n: number, [ax, az]: [number, number], [bx, bz]: [number, number], high: number) => {
         for (const [i, [x, y, z]] of (
           [
             [ax, foot, az],
             [bx, foot, bz],
-            [bx, high, bz],
-            [ax, foot, az],
-            [bx, high, bz],
             [ax, high, az],
           ] as const
         ).entries())
           corners[n + i]?.set(x, y, z);
       };
-      lay(0, [0, STERN / UNIT], [0, 180 / UNIT]);
-      lay(6, [-30 / UNIT, 70 / UNIT], [30 / UNIT, 70 / UNIT]);
-      sea.mirror(corners, [0.55, 0.55, 0.55, 0.55], ship.position, 5.4);
+      lay(0, [0, STERN / UNIT], [0, 192 / UNIT], top(DECK));
+      lay(3, [0, (STERN + 12) / UNIT], [0, 150 / UNIT], top(Math.max(DECK, FLOOR + stackOf(p.boxes))));
+      lay(6, [-26 / UNIT, BRIDGE / UNIT], [26 / UNIT, BRIDGE / UNIT], top(63));
+      lay(9, [0, (BRIDGE - 7) / UNIT], [0, (BRIDGE + 7) / UNIT], top(63));
+      sea.mirror(corners, [-0.3, -0.4, -0.6, -0.6], ship.position, 5.4);
 
       if (open) {
         for (let i = 0; i <= STRIPS; i++) {
           const x = edge.getX(i);
           const y = swellAt(x * UNIT, p.waves, s.wave) / UNIT;
-          edge.setXY(i, x, y);
-          edge.setXY(i + STRIPS + 1, x, -WALL_DEEP);
+          for (let row = 0; row <= ROWS; row++)
+            edge.setXY(i + row * (STRIPS + 1), x, y - (y + WALL_DEEP) * (row / ROWS) ** 1.5);
           line.set([x, y, wall.position.z + 0.02], 3 * i);
         }
         rim.through(line);

@@ -79,7 +79,7 @@ export default lab({
       { mark: 'area', color: 'field', text: 'Water' },
     ],
     views: [
-      { name: '3D', from: [0.6, 0.42, 1.8], fit: [3.2, 2.05] },
+      { name: '3D', from: [0.6, 0.42, 1.8], fit: [3.95, 2.75], field: 24 },
       { name: 'From the side', from: [0, 0, 1], fit: [3, 1.75], flat: true },
     ],
     middle: [0, MIDDLE, 0],

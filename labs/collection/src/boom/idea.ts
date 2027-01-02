@@ -20,7 +20,7 @@ const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
   const plane = kit.solid({ ink: jet() }, { edge: null });
   plane.scale.setScalar(0.9);
   kit.solid({ body: [new BoxGeometry(7.6, 0.06, 1.6).translate(0, GROUND - 0.03, 0)] });
-  const listener = kit.solid({ ink: person() }, { edge: null });
+  const listener = kit.solid({ ink: person({ hips: 0.972 }) }, { edge: null });
   listener.scale.setScalar(0.3);
   listener.position.y = GROUND;
   const waves = rings(kit, CRESTS, false);

@@ -201,7 +201,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
 
   /**
    * What stands on the water shows in it, broken by the ripples, and throws a shadow on it: at most `SEA_THINGS` triangles, three corners each
-   * in the scene, and how bright each is. Only within `reach` of `at`, so that the rest of the sea costs nothing more.
+   * in the scene, and how bright each is. Below 0, it is a whole
+   * sheet: its fourth corner lies across from the first. Only within `reach` of `at`, so that the rest of the sea costs nothing more.
    */
   mirror(corners: readonly Vector3[], bright: readonly number[], at: Vector3, reach: number): void {
     const u = this.material.uniforms as Record<string, { value: unknown }>;
