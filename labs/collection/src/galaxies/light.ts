@@ -202,7 +202,8 @@ export class GalaxyLight extends Group {
   /**
    * `torn` says how far the two have pulled each other apart, from 0 to 1, and `aged` how far the young blue stars have died out since.
    * `dots` is how many pixels a kiloparsec has on the screen: seen from far away, more stars share one of them. `screen` is how
-   * many the whole picture has.
+   * many the whole picture has. `facing` is 1 when one looks straight down on the disc, and 0 from its edge, where its light is crowded
+   * together. There the eye closes a little, so that the colours stay and it doesn't just turn white.
    */
   draw(
     stars: Float64Array,
@@ -212,6 +213,7 @@ export class GalaxyLight extends Group {
     aged: number,
     dots: number,
     screen: number,
+    facing = 1,
   ): void {
     const { n, own, plan, galaxy } = this;
     const { a, b, up } = this.axes;
@@ -231,6 +233,7 @@ export class GalaxyLight extends Group {
     ];
     const cell = ACROSS / (2 * REACH * galaxy.disc);
     const young1 = 1 - 0.85 * aged;
+    const open = 1 - 0.74 * (1 - Math.min(1, facing / 0.6)) ** 1.3 * (1 - torn);
     for (const cloud of this.clouds) {
       const { at, paint, off, layer } = cloud;
       // How much of the disc one point covers, for all stars together.
@@ -243,7 +246,7 @@ export class GalaxyLight extends Group {
       const covers = STARS * wide * wide * (layer.pixels ? FIRM : SOFT);
       const enough = layer.pixels ? Math.min(layer.each, layer.light / covers / FAINT) : layer.each;
       const each = Math.max(1, Math.round(enough));
-      const light = layer.light / (covers * each);
+      const light = (layer.light * open * (1 - 0.3 * aged)) / (covers * each);
       // Once they are one, there is no way that most stars go, and the light lies round each star on all sides.
       const far = layer.along * galaxy.disc * (1 - 0.6 * aged);
       const broad = layer.beside * galaxy.disc * (1 + 2 * aged);

@@ -11,14 +11,24 @@ const idea: SceneMaker<RayParams, RayState> = (kit) => {
   const light = new Color('#d08c10');
   // Many rays side by side, in one plane.
   const rays = kit.moving(9000, 'shade', 0.75);
+  // Where a ray reaches the hole, it is lost. A dot there says that it ends, or its line would seem cut off.
+  const ends: [number, number][] = [];
   for (let b = -5.5; b <= 5.5; b += 0.5) {
     const way = rayOf(Math.abs(b) < 0.01 ? 0 : Math.abs(b));
     const points: number[] = [];
-    for (let i = 0; i < way.length; i += 2)
-      points.push((way[i] ?? 0) * U, 0, -Math.sign(b || 1) * (way[i + 1] ?? 0) * U);
+    for (let i = 0; i < way.length; i += 2) {
+      const [x, z] = [way[i] ?? 0, -Math.sign(b || 1) * (way[i + 1] ?? 0)];
+      const r = Math.hypot(x, z);
+      const out = r < 1 ? 1.01 / r : 1;
+      points.push(x * out * U, 0, z * out * U);
+      if (r <= 1) ends.push([x * out * U, z * out * U]);
+    }
     rays.through(points);
   }
   rays.show();
+  const lost = kit.dots(ends.length, 0.05, 'shade');
+  for (const [i, [x, z]] of ends.entries()) lost.put(i, x, 0, z);
+  lost.show();
   const ring = (radius: number, at: (c: number, s: number) => readonly [number, number, number], dashed: boolean) => {
     const pieces = 72;
     return Array.from({ length: pieces }, (_, i) => i).flatMap((i) => {

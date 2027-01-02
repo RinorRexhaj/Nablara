@@ -140,6 +140,7 @@ function useNumbers(model: AnyModel, write: () => void): void {
 /** Numbers beside the scene. They change all the time, so screen readers read them only when asked. */
 export function Readouts({ model }: { model: AnyModel }) {
   const list = useRef<HTMLDListElement>(null);
+  const widest = useRef<number[]>([]);
   const { readouts } = model.part;
   useNumbers(
     model,
@@ -148,7 +149,13 @@ export function Readouts({ model }: { model: AnyModel }) {
       for (const [i, { value }] of (readouts ?? []).entries()) {
         const place = places[i];
         const text = value(model.now, model.getStatus().params, model.time);
-        if (place && place.textContent !== text) place.textContent = text;
+        if (!place || place.textContent === text) continue;
+        place.textContent = text;
+        // The box never gets narrower again, or the legend beside it would jump between one line and two.
+        if (text.length > (widest.current[i] ?? 0)) {
+          widest.current[i] = text.length;
+          (place as HTMLElement).style.minWidth = `${(0.84 * text.length).toFixed(1)}ch`;
+        }
       }
     }, [model, readouts]),
   );

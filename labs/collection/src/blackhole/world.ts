@@ -124,7 +124,7 @@ const world: SceneMaker<HoleParams, HoleState> = (kit) => {
     'field',
   );
   const black = new Color('#000000');
-  const ramp = [kit.range(black, colors[0]), kit.range(colors[0], colors[1]), kit.range(colors[1], colors[2])] as const;
+  const shade = new Color();
   const [axis, knot, first, second] = Array.from({ length: 4 }, () => new Vector3()) as [
     Vector3,
     Vector3,
@@ -167,13 +167,15 @@ const world: SceneMaker<HoleParams, HoleState> = (kit) => {
         const share = ((seen[j * SPOTS + i] ?? 0) / most) ** 1.6;
         const color =
           share < 0.4
-            ? ramp[0](share / 0.4)
+            ? shade.lerpColors(black, colors[0], share / 0.4)
             : share < 0.8
-              ? ramp[1]((share - 0.4) / 0.4)
-              : ramp[2]((share - 0.8) / 0.35);
-        // Soft at the rim of the picture, so the stars around it show.
-        const off = Math.hypot(i - SPOTS / 2, j - SPOTS / 2) / (SPOTS / 2);
-        return [color, 1 - Math.min(1, Math.max(0, off - 0.78) / 0.2)];
+              ? shade.lerpColors(colors[0], colors[1], (share - 0.4) / 0.4)
+              : shade.lerpColors(colors[1], colors[2], (share - 0.8) / 0.35);
+        // Only what shines covers the stars, and the shadow of the hole itself.
+        const off = (Math.hypot(i + 0.5 - SPOTS / 2, j + 0.5 - SPOTS / 2) * 2 * NEAR) / SPOTS;
+        const rim = Math.min(1, Math.max(0, (NEAR - off) / 2));
+        const solid = Math.max(Math.min(1, share / 0.1), Math.min(1, Math.max(0, (CRITICAL + 0.5 - off) / 0.8)));
+        return [color, solid * rim];
       });
     },
   };
