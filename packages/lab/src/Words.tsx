@@ -153,8 +153,14 @@ export function Readouts({ model }: { model: AnyModel }) {
         place.textContent = text;
         // The box never gets narrower again, or the legend beside it would jump between one line and two.
         if (text.length > (widest.current[i] ?? 0)) {
+          const words = document.createRange();
+          words.selectNodeContents(place);
+          const wide = words.getBoundingClientRect().width;
+          if (!wide) continue;
           widest.current[i] = text.length;
-          (place as HTMLElement).style.minWidth = `${(0.84 * text.length).toFixed(1)}ch`;
+          // In em, because the letters are smaller in a small window.
+          const { style } = place as HTMLElement;
+          style.minWidth = `${(wide / Number.parseFloat(getComputedStyle(place).fontSize)).toFixed(2)}em`;
         }
       }
     }, [model, readouts]),
