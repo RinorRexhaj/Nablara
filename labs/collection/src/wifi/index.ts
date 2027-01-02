@@ -185,7 +185,7 @@ export default lab({
       '= *signal* = −20 dBm − 20 · log(*distance*) − *walls*',
       'One wall takes about 3 decibels if it is plaster, 8 if it is brick, and 15 if it is concrete.',
     ],
-    picture: { seconds: 0 },
+    picture: { seconds: 0, frame: [-0.16, 0, 1] },
     scene: async () => {
       const [{ world }, home, trees] = await Promise.all([
         import('./world.ts'),

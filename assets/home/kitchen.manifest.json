@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "home_kitchen",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_home.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "kitchen.glb",
+    "maxBytes": 142000
+  },
+  "bounds": {
+    "min": [-0.62, -0.00116, -2.9],
+    "max": [3.49484, 2.5, 3.1212],
+    "tolerance": 0.02
+  },
+  "budget": {
+    "triangles": 18500,
+    "primitives": 6,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "still",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "pump",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "clear",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "door",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "side",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "far",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}

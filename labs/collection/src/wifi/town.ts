@@ -364,11 +364,11 @@ export function town(grown: Plants | null): Group {
   );
   if (grown) {
     // Trees in the yards and along the street.
-    const places = Array.from({ length: 34 }, (_, i) => {
+    const places = Array.from({ length: 24 }, (_, i) => {
       const row = i % 3;
       const z =
         row === 0 ? -9.5 - 7 * scatter(i, 41) : row === 1 ? 12 + 4.8 * (i % 2 ? 1 : -1) : 33 + 4 * scatter(i, 41);
-      return [-56 + 112 * scatter(i, 42), z, (row === 1 ? 5.4 : 6.5) + 2.5 * scatter(i, 43)] as const;
+      return [-40 + 80 * scatter(i, 42), z, (row === 1 ? 5.4 : 6.5) + 2.5 * scatter(i, 43)] as const;
     });
     group.add(plants(grown, places, () => STREET, 2, 0.3));
   }
@@ -385,5 +385,7 @@ export function town(grown: Plants | null): Group {
     ),
   );
   group.add(ground, road, ...blocks.meshes(), pools(lamps));
+  // Drawn after the flat, which hides much of it.
+  for (const part of group.children) part.renderOrder = 1;
   return group;
 }

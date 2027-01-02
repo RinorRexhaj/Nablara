@@ -210,6 +210,27 @@ upper half and toward the north in its lower half.
 - **The file holds only the half toward +z,** about 1,740 triangles for each car. [`cars.ts`](../labs/collection/src/siren/cars.ts) adds the mirrored half and the paint, so a car has twice as many on the page.
 - **Without the file** the street has no parked cars.
 
+## The home
+
+[`assets/home`](../assets/home/) holds the furniture of two labs, both made by [`build_home.py`](../assets/home/build_home.py) from
+nothing else. It is our own design, without makes, words or signs.
+
+| File | What is in it | Triangles | Size |
+| --- | --- | --- | --- |
+| `flat.glb` | All furniture of the flat in `wifi` where it stands, and its open doors | 23,577 | 164 KB |
+| `kitchen.glb` | The kitchen of `fridge` with the fridge cut open. Door, glass, pump and what hangs on two walls are parts of their own | 18,116 | 138 KB |
+
+These numbers are **measured**.
+
+- **Code draws the rest:** floors, walls, windows, the router, the pipes and the town outside. Walls come from the solver's list, so
+  the signal and the picture always agree.
+- **Nothing in the flat is higher than 84 cm,** where the router stands. The script stops if something is.
+- **The place of each corner in the texture** says which piece it belongs to, and how much of the room it sees. The colours are in
+  [`home.ts`](../labs/collection/src/shared/home.ts). Neither blue, red nor orange is among them.
+- **Rebuild both** with the command at the top of the script, `flat` or `kitchen`. Then run `node optimize.mjs … small` and the gate from
+  `reference-kit/`.
+- **Without the files both labs still run,** with empty rooms.
+
 ## The space station
 
 [`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame

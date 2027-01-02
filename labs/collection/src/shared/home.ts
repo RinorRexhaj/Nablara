@@ -5,6 +5,7 @@ import { loadPieces } from './pieces.ts';
 /** Made in Blender: assets/home/build_home.py. */
 const FILES = {
   flat: new URL('../../../../assets/home/flat.glb', import.meta.url).href,
+  kitchen: new URL('../../../../assets/home/kitchen.glb', import.meta.url).href,
 };
 /**
  * The pieces in the order that the files count in. None of them is blue, red or orange: in both labs at home these colours mean
@@ -30,6 +31,7 @@ const PIECES = {
   milk: '#f6f4ec',
   lemon: '#dfc93c',
   soil: '#3b2f26',
+  silver: '#d3d6d7',
 };
 
 /** Furniture in metres, or nothing if the file is lost. */
@@ -63,12 +65,11 @@ export function flooring(kind: 'boards' | 'tiles', size = 512): CanvasTexture {
         const x = shift + i * w;
         box(grey(Math.round(light * 0.55)), x, j * h, w, h);
         box(grey(Math.round(light)), x + 1, j * h + 1, w - 2, h - 2);
-        // The grain of the wood, or the clouds in the tile.
-        for (let k = 0; k < (kind === 'boards' ? 26 : 9); k++) {
+        // The grain of the wood.
+        for (let k = 0; k < (kind === 'boards' ? 26 : 0); k++) {
           const [a, b] = [scatter(n * 40 + k, 34), scatter(n * 40 + k, 35)];
           const shade = `rgba(${k % 2 ? '255, 255, 255' : '60, 50, 40'}, ${0.05 + 0.1 * scatter(k, 36)})`;
-          if (kind === 'boards') box(shade, x + 2 + a * w * 0.6, j * h + 2 + b * (h - 5), w * (0.15 + 0.25 * b), 1.3);
-          else box(shade, x + 3 + a * (w - 30), j * h + 3 + b * (h - 30), 6 + 20 * b, 4 + 16 * a);
+          box(shade, x + 2 + a * w * 0.6, j * h + 2 + b * (h - 5), w * (0.15 + 0.25 * b), 1.3);
         }
       }
     }

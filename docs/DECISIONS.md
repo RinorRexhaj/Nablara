@@ -11,6 +11,7 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2027-01-02 | **The furniture of `wifi` and `fridge` and the engine are our own models, without a download. The person in `fridge` goes:** people stand only where a lab needs one. | The owner accepted it with the plan for the rest of the feedback. It narrows the row of 2026-12-29 about free models. |
 | 2027-01-02 | **While the Moon is down, "On the beach" in `phases` shows the Sun as it rises or sets,** and then waits in the east. It adds to the row of 2026-12-30 about that view. | The owner's "Yes, fix them all" after the review. Before, the view waited in the east for seconds with nothing to see. |
 | 2027-01-02 | **The Moon in part 1 of `tides` can be dragged,** round Earth and nearer or farther. The sliders "Where the Moon starts" and the one for its distance do the same. | The owner's "Yes, fix them all" after the review. One sees at once that the sea follows the Moon. |
 | 2027-01-02 | **The road of `siren` is dry and mirrors nothing.** It replaces the wet road of 2026-12-30. | The owner's "Keep it dry", after seeing it beside a version with rain. The waves stand out better, and it is lighter to draw. |
@@ -85,6 +86,9 @@ What was decided, why, and what would change it. Add new rows at the top of the 
 
 | Date | Decision | Why | What would change it |
 | --- | --- | --- | --- |
+| 2027-01-02 | **In `wifi` and `fridge` nothing but the signal, the pipes and the air is blue, red or orange.** All furniture takes its colours from one list in [`home.ts`](../labs/collection/src/shared/home.ts). Both floors of the flat have the same neutral tone. | On brown boards the blue of a strong signal turned grey, and the best room looked worse than the bathroom. | A lab at home where these colours mean nothing |
+| 2027-01-02 | **The walls of the kitchen in `fridge` can only be seen from inside,** and what hangs on a wall goes when it does. | So the hot pipes are seen from behind, and no wall ever stands in the way. | A room that one should also see from outside |
+| 2027-01-02 | **The rings of the router in `wifi` are 80 cm apart and always fill the flat.** Their strength comes from the solver, and the page says that real waves are 6 to 12 cm long. | Real ones would be a grey film. Since they fill the flat, they also show in a paused scene. | Nothing expected |
 | 2027-01-02 | **In front of the cut, the bay of `tides` has a low green valley,** with fields, hedges and hills. It is only drawn, and the page says so. The flat view leaves it out. | From the other sides one saw bare brown ground up to the sky. | A bay that isn't cut open |
 | 2027-01-02 | **The cliffs of `tides` have the same leafy trees as the other landscapes,** instead of firs made of cones. Boat and rocks are our own, drawn by code. | The firs looked like toys. The trees cost 90 KB, and the page stays under its limit (**measured**). | A page that needs the space |
 | 2027-01-02 | **The haze over the sea of `tides` takes the colour that the sky has in that direction.** | At dusk the sky is blue on one side and warm on the other. One colour for all sides left a band at the edge of the sea. | A lab whose sky looks the same all round |

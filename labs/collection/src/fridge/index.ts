@@ -3,6 +3,9 @@ import { FREEZING, FridgeSolver, ROOM, SqueezeSolver } from '@nablara/sim/heat-e
 
 const celsius = (kelvin: number) => `${Math.round(kelvin - FREEZING)} °C`.replace('-', '−').replace('−0 ', '0 ');
 
+/** The parts of the kitchen's file. What hangs on a wall goes when that wall does. */
+const PARTS = ['still', 'far', 'side', 'pump', 'clear', 'door'] as const;
+
 export default lab({
   id: 'fridge',
   name: 'Fridge',
@@ -98,6 +101,7 @@ export default lab({
     title: 'It carries heat out of the back',
     intro: 'A pump drives a cooling liquid round and round: cold through the inside, and hot through the pipes behind.',
     place: 'A fridge in a kitchen',
+    day: true,
     solver: () => new FridgeSolver(),
     start: { on: 0, door: 0 },
     controls: [
@@ -160,16 +164,17 @@ export default lab({
       { mark: 'dot', color: 'ink', text: 'The liquid goes round' },
     ],
     views: [
-      { name: '3D', from: [-0.38, 0.36, 1.8], fit: [3.1, 2.25] },
+      { name: '3D', from: [0.16, 0.2, 1.8], fit: [3.1, 2.4] },
       { name: 'From the side', from: [0, 0, 1], fit: [3.1, 2.25], flat: true },
     ],
-    middle: [0.35, 1.95, 0],
+    middle: [0.15, 2.02, 0],
     unseen:
-      'A fridge, cut open. A liquid goes round in pipes. Inside the fridge the pipes are cold and take up heat, and behind it they are hot and give the heat to the kitchen.',
+      'A kitchen by day, with a fridge that is cut open. Shelves, food and a lamp are inside, and a pump stands below. A liquid goes round in pipes. Inside the fridge the pipes are cold and take up heat, and behind it they are hot and give the heat to the kitchen.',
     simplified: [
       'The kitchen is small and shut, with no other heat in it. In an open flat the warming would hardly be felt.',
       'The pump takes 90 watts. New fridges manage with a small one that runs more of the time.',
       'The inside is one temperature here. In a real fridge the bottom is coldest.',
+      'The pipes are thicker than real ones, and many fridges hide them in their walls. The black beads show how the liquid goes round.',
     ],
     rule: [
       'Heat goes by itself only from hot to cold. To carry it the other way, a pump has to work, and that work turns into heat as well.',
@@ -177,6 +182,12 @@ export default lab({
       'So more heat always comes out behind than was taken from inside.',
     ],
     picture: { seconds: 2, set: { on: 1 } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, home] = await Promise.all([
+        import('./world.ts'),
+        import('../shared/home.ts').then(({ loadHome }) => loadHome('kitchen', PARTS)),
+      ]);
+      return { default: world(home) };
+    },
   }),
 });
