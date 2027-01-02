@@ -79,7 +79,7 @@ export default lab({
     ],
     key: [{ mark: 'line', color: 'field', text: 'Waves of sound' }],
     views: [
-      { name: '3D', from: [0.1, 0.95, 1.3], fit: [3.5, 2] },
+      { name: '3D', from: [0.1, 0.95, 1.3], fit: [3.5, 2], field: 16 },
       { name: 'From above', from: [0, 1, 0.001], fit: [3.5, 2.4], flat: true },
     ],
     unseen:
@@ -171,7 +171,7 @@ export default lab({
     ],
     middle: [0, 0, 0],
     nearest: 1.5,
-    farthest: 13,
+    farthest: 6.5,
     unseen:
       'An ambulance drives past a person. The note of its siren is high while it comes closer, falls as it passes, and is low while it drives away.',
     simplified: [

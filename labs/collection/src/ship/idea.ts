@@ -104,7 +104,7 @@ const idea: SceneMaker<BlockParams, BlockState> = (kit) => {
       kit.follow(0, look.y - MIDDLE, 0);
       // The arrows stand beside the box, as it looks from here. So it never hides them.
       right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
-      const out = (side / 2) * (Math.abs(right.x) + Math.abs(right.z)) + 0.25;
+      const out = (side / 2) * (Math.abs(right.x) + Math.abs(right.z)) + Math.max(0.25, 36 * kit.pixel);
       const at = (far: number) => [right.x * far, middle, right.z * far] as const;
       push.set(...at(out), 0, s.push, 0, 0.0058);
       weight.set(...at(out + 0.26), 0, -s.weight, 0, 0.0058);

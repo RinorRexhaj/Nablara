@@ -43,10 +43,11 @@ export const world =
     (kit.stars(350).material as PointsMaterial).fog = false;
     const town = street(kit, cars, trees);
     const ambulance = van(kit, shape, UNIT);
-    const you = kit.solid({ ink: person() }, { edge: null });
+    const you = kit.solid({ ink: person({ hips: 0.972 }) }, { edge: null });
     you.scale.setScalar(0.26);
-    // The listener is easy to find in the dark.
-    you.material.emissive.set('#565d6c');
+    // Dark clothes in the light of the lamps: a little of it comes back, so that the listener can be found.
+    you.material.emissive.set('#171a21');
+    you.material.color.set('#868e9c');
     you.rotation.y = Math.PI / 2;
     const waves = kit.strokes(WAVES * ROUND, new Color(PALE), 2.4, false, true);
     const turns = Array.from({ length: ROUND + 1 }, (_, i) => (i * 2 * Math.PI) / ROUND);

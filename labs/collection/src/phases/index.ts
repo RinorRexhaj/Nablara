@@ -203,7 +203,7 @@ export default lab({
       { name: 'Moon', from: [0, 0, 1], fit: [0.045, 0.045], field: 18, eyes: true },
     ],
     unseen:
-      'A small beach with open sea all round, under a wide sky. The Sun and the Moon move over it from east to west, and the picture turns along with the Moon. While the Moon is down, it shows the east, where it will rise. By day the sky is blue and the Moon pale. At night there are stars, and the Moon lights a path on the water. The full moon rises when the Sun sets. A crescent stands near the Sun, and its lit side points to it.',
+      'A small beach with open sea all round, under a wide sky. The Sun and the Moon move over it from east to west, and the picture turns along with the Moon. While the Moon is down, it shows the Sun as it rises or sets, and then the east, where the Moon will rise. By day the sky is blue and the Moon pale. At night there are stars, and the Moon lights a path on the water. The full moon rises when the Sun sets. A crescent stands near the Sun, and its lit side points to it.',
     simplified: [
       'The Moon and the Sun are drawn twelve times as wide as they look in the sky. Moonlight is drawn far stronger than it is.',
       'The waves of the sea are only drawn, on a clock of their own.',

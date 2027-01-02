@@ -179,9 +179,10 @@ export default lab({
       { mark: 'line', color: 'field', text: 'Way of Neptune, for size' },
     ],
     views: [
-      { name: '3D', from: [0, 0, 1], fit: [2.6, 1.7] },
+      { name: '3D', from: [0, 0, 1], fit: [2.6, 1.7], rise: 0.05 },
       { name: 'Closer', from: [0, 0, 1], fit: [1.35, 1.05], flat: true },
     ],
+    nearest: 3.2,
     fromBelow: true,
     unseen:
       'A black, round shadow with a bright, thin ring around it. A disc of glowing gas passes in front of the hole, and the far side of the disc is seen as a bow above it. The left side of the disc, where the gas comes toward you, is much brighter.',

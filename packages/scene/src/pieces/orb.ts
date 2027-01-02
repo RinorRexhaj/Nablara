@@ -9,6 +9,7 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  OneFactor,
   Quaternion,
   Sprite,
   SpriteMaterial,
@@ -36,9 +37,9 @@ export class Orb extends Group {
 
   /**
    * `edge` is how bright its edge is against its middle. The sun gets darker there, because one sees less deep into it. `times` draws it larger
-   * than it is. `face` is a ball of radius 1 to show instead of a plain disc, such as the real Moon. The scene turns and lights it.
+   * than it is. With `adds`, the glow makes a bright sky brighter still, instead of covering it. `face` is a ball of radius 1 to show instead of a plain disc, such as the real Moon. The scene turns and lights it.
    */
-  constructor(edge = 0.8, { times = 1, face }: { times?: number; face?: Mesh } = {}) {
+  constructor(edge = 0.8, { times = 1, face, adds = false }: { times?: number; face?: Mesh; adds?: boolean } = {}) {
     super();
     const radius = FAR * Math.tan((times * WIDE) / 2);
     const shape = new CircleGeometry(radius, 40);
@@ -55,7 +56,13 @@ export class Orb extends Group {
     const map = halo();
     // Transparent things come after all solid ones, so the glow would lie over whatever stands before the sun. Blended by hand, it counts as
     // solid and keeps its place right after the sky.
-    const material = new SpriteMaterial({ map, transparent: false, blending: CustomBlending, ...always });
+    const material = new SpriteMaterial({
+      map,
+      transparent: false,
+      blending: CustomBlending,
+      ...(adds && { blendDst: OneFactor }),
+      ...always,
+    });
     material.addEventListener('dispose', () => map.dispose());
     this.glow = new Sprite(material);
     this.glow.renderOrder = -8;
@@ -68,9 +75,9 @@ export class Orb extends Group {
   /**
    * `way` leads to it from the eye, with a length of 1. `wide` is how far the glow reaches, in radians, and `strong` how bright it is. A wide
    * picture stretches what is far from its middle, so a large sun there looks like an egg. With `ahead`, where the camera looks, it is
-   * drawn round and equally large everywhere.
+   * drawn round and equally large everywhere. The glow can have a colour of its own, `shine`.
    */
-  show(eye: Vector3, way: Vector3, color: Color, wide: number, strong: number, ahead?: Vector3): void {
+  show(eye: Vector3, way: Vector3, color: Color, wide: number, strong: number, ahead?: Vector3, shine = color): void {
     this.at.copy(eye).addScaledVector(way, FAR);
     const { press, disc } = this;
     press.position.copy(this.at);
@@ -90,7 +97,7 @@ export class Orb extends Group {
     }
     this.glow.position.copy(this.at);
     this.glow.scale.setScalar(2 * FAR * Math.tan(wide) * less);
-    this.glow.material.color.copy(color);
+    this.glow.material.color.copy(shine);
     this.glow.material.opacity = strong;
   }
 }

@@ -23,7 +23,7 @@ export default lab({
     title: 'Falling, and missing the ground',
     intro: 'Fire the cannon level with the ground, and change how fast the ball leaves.',
     solver: () => new OrbitSolver({ floor: 0, push: 0 }),
-    start: { height: 500 * KM, speed: 5 * KM, faster: 0, slower: 0 },
+    start: { height: 500 * KM, speed: 7 * KM, faster: 0, slower: 0 },
     controls: [
       {
         kind: 'slider',

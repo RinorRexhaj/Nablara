@@ -1,7 +1,7 @@
 import { earth } from '@nablara/lab/earth';
 import type { SceneMaker } from '@nablara/lab/kit';
 import { faceEarth, Moon } from '@nablara/scene/moon';
-import { type BulgeParams, type BulgeState, leftOver, MOON_FAR, moonPull } from '@nablara/sim/tides';
+import { type BulgeParams, type BulgeState, goneIn, leftOver, MOON_FAR, moonPull } from '@nablara/sim/tides';
 import { Color, ConeGeometry, Mesh, MeshLambertMaterial, SphereGeometry, Vector3 } from 'three';
 
 const [EARTH, SEA, MOON] = [0.72, 1, 0.2];
@@ -14,7 +14,7 @@ const lamp = new Vector3();
 const toEarth = new Vector3();
 
 const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
-  kit.bench(-1.25, 3.2, 2, 0.4);
+  kit.bench(-2.8, 2.8, 2.8, 0.4);
   const globe = earth(kit, { sun: null });
   globe.scale.setScalar(EARTH);
   const sea = new Mesh(
@@ -30,13 +30,27 @@ const idea: SceneMaker<BulgeParams, BulgeState> = (kit) => {
   kit.add(island);
   const name = kit.label('Moon', [2.6, 0, 0.35]);
   const arrows = Array.from({ length: ARROWS }, () => kit.arrow('push', 0.065));
+  let time = 0;
+  // The Moon can be taken round Earth, and nearer or farther.
+  const hand = kit.handle({
+    at: new Vector3(),
+    reach: MOON,
+    track: { plane: [0, 1, 0] },
+    set: ({ x, z }) => {
+      const turn = (Math.atan2(-z, x) - goneIn(time)) / (2 * Math.PI);
+      return { round: 2 * Math.PI * (turn - Math.floor(turn)), far: (Math.hypot(x, z) - 1.35) / 1.25 };
+    },
+  });
   return {
     draw(s, p) {
+      time = s.time;
       // From above, Earth turns the other way round than a clock, and so does the Moon.
       globe.rotation.y = s.earth;
       const away = 1.35 + 1.25 * p.far;
       const [cx, cz] = [Math.cos(s.moon), -Math.sin(s.moon)];
       moon.position.set(away * cx, 0, away * cz);
+      hand.at.copy(moon.position);
+      kit.standBack(Math.max(1, (away + 0.6) / 2.95));
       // The same side always faces Earth.
       faceEarth(toEarth.set(-cx, 0, -cz), UP, moon.quaternion);
       kit.camera.updateMatrixWorld();

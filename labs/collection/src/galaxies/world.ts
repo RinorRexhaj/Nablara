@@ -61,7 +61,10 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
   const both = [OURS, ANDROMEDA].map((galaxy, n) => kit.add(new GalaxyLight(galaxy, AXES[n] ?? [0, 0, 1], n)));
   // The round middle of each: old yellow stars, so close together that one can't tell them apart.
   const middles = [OURS, ANDROMEDA].map(({ disc }) =>
-    [0.75, 0.24].map((wide, k) => ({ wide: wide * disc, shine: kit.shine(1, MIDDLE, k ? 0.5 : 0.22) })),
+    [0.75, 0.24].map((wide, k) => {
+      const glow = k ? 0.5 : 0.22;
+      return { wide: wide * disc, shine: kit.shine(1, MIDDLE, glow), glow };
+    }),
   );
   const sun = kit.dots(1, 0.09, 'push');
   const mark = sun.material.size;
@@ -84,7 +87,7 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
   const [middle, up, seen, spot] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
   let ahead: Ahead;
   let drawn: number[][] = [];
-  const front = new Vector3();
+  const [front, toEye] = [new Vector3(), new Vector3()];
   const lead = closer(kit);
   /** How many pixels a kiloparsec has at each galaxy. */
   const fine = [1, 1];
@@ -104,11 +107,15 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
     draw(s, _, time) {
       // The picture zooms in as they come closer.
       const things = galaxiesIn(s);
-      const { zoom, look } = pictureOf(s, galaxies.world.views[kit.view], kit.room, half);
-      const at = (list: ArrayLike<number>, i: number) =>
-        [(list[i] ?? 0) * zoom, (list[i + 2] ?? 0) * zoom, -(list[i + 1] ?? 0) * zoom] as const;
       const { camera } = kit;
       const flat = camera instanceof OrthographicCamera;
+      // Who turns the scene by hand has both in the picture too.
+      const named = galaxies.world.views[kit.view];
+      camera.updateMatrixWorld();
+      const from = spot.setFromMatrixColumn(camera.matrixWorld, 2).toArray();
+      const { zoom, look } = pictureOf(s, named && !flat ? { ...named, from } : named, kit.room, half);
+      const at = (list: ArrayLike<number>, i: number) =>
+        [(list[i] ?? 0) * zoom, (list[i + 2] ?? 0) * zoom, -(list[i + 1] ?? 0) * zoom] as const;
       if (sky) sky.visible = !flat;
       // Close by, a disc fills the picture. Once they go through each other, both do.
       const field = flat ? 1 : (camera.projectionMatrix.elements[5] ?? ZOOM) / ZOOM;
@@ -133,8 +140,15 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
         seen.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar(zoom).add(spot).project(camera);
         const dots = (Math.abs(seen.y - spot.project(camera).y) * kit.tall) / 2;
         fine[n] = dots;
-        light.draw(s.stars, s.cores, time, torn, aged, dots, screen);
-        for (const { wide, shine } of middles[n] ?? []) {
+        // A flat disc seen from its edge: many more of its stars lie behind each other.
+        seen.fromArray(AXES[n] ?? [0, 0, 1]);
+        const facing = Math.abs(
+          spot.set(seen.x, seen.z, -seen.y).normalize().dot(toEye.setFromMatrixColumn(camera.matrixWorld, 2)),
+        );
+        light.draw(s.stars, s.cores, time, torn, aged, dots, screen, facing);
+        for (const { wide, shine, glow } of middles[n] ?? []) {
+          // Two middles in one place would be twice as bright.
+          shine.material.opacity = glow * (1 - 0.55 * together * Math.max(torn, aged)) * (0.7 + 0.3 * facing);
           shine.position.set(x, y, z);
           shine.scale.setScalar(wide * zoom * 2);
         }
@@ -161,12 +175,14 @@ const world: SceneMaker<NeighboursParams, Pair> = (kit) => {
         // The bright part starts at the galaxy itself.
         const here = [s.cores[n * 6] ?? 0, s.cores[n * 6 + 2] ?? 0, -(s.cores[n * 6 + 1] ?? 0)] as const;
         lines.wipe();
+        // Once they are one, nobody needs the ways that led there.
+        const old = BEHIND * (1 - aged);
         for (let i = 0; i + 1 < spots.length; i++) {
           const [from, to] = [spots[i] ?? 0, spots[i + 1] ?? 0];
-          if (to <= now) lines.line(...place(from), ...place(to), BEHIND);
+          if (to <= now) lines.line(...place(from), ...place(to), old);
           else if (from >= now) lines.line(...place(from), ...place(to), AHEAD);
           else {
-            lines.line(...place(from), ...here, BEHIND);
+            lines.line(...place(from), ...here, old);
             lines.line(...here, ...place(to), AHEAD);
           }
         }

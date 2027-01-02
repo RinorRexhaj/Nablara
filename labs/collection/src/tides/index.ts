@@ -17,9 +17,10 @@ export default lab({
   card: ['See what the Moon’s pull leaves over', 'build the bay with the highest tides'],
   idea: part({
     title: 'Water on both sides',
-    intro: 'The Moon pulls at the sea, and yet the water also rises on the far side. An island rides around under it.',
+    intro:
+      'The Moon pulls at the sea, and yet the water also rises on the far side. Drag the Moon, and watch the sea follow.',
     solver: () => new BulgeSolver(),
-    start: { far: 1, left: 0 },
+    start: { far: 1, left: 0, round: 0 },
     controls: [
       {
         kind: 'choice',
@@ -41,6 +42,18 @@ export default lab({
         ends: ['Near', 'Far'],
         unit: '%',
         size: 0.01,
+        live: true,
+      },
+      {
+        kind: 'slider',
+        key: 'round',
+        label: 'Where the Moon starts',
+        min: 0,
+        max: 360,
+        step: 5,
+        ends: ['Right', 'Once around'],
+        unit: '°',
+        size: Math.PI / 180,
         live: true,
       },
     ],
@@ -86,13 +99,12 @@ export default lab({
       { mark: 'cone', color: 'plus', text: 'Island' },
     ],
     views: [
-      { name: '3D', from: [0.1, 1.1, 1.1], fit: [2.9, 1.9] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [2.9, 1.9], flat: true },
+      { name: '3D', from: [0.1, 1.1, 1.1], fit: [2.95, 2] },
+      { name: 'From above', from: [0, 1, 0.001], fit: [2.95, 2.95], flat: true },
     ],
-    middle: [0.55, 0, 0],
     fromBelow: true,
     unseen:
-      'Earth from above, with the sea around it and the Moon to the right. The sea bulges toward the Moon and also away from it. An island turns with Earth, and passes both bulges each day: two high waters.',
+      'Earth from above, with the sea around it and the Moon beside it. You can move the Moon around Earth. The sea bulges toward the Moon and also away from it. An island turns with Earth, and passes both bulges each day: two high waters.',
     simplified: [
       'The bulges are drawn about two million times too high. In truth they are about half a metre.',
       'All of Earth is covered with sea here. Real tides run around the coasts as long waves, and can come hours late.',
@@ -103,7 +115,7 @@ export default lab({
       'What raises the tide isn’t the pull itself, but how much it differs from one side of Earth to the other.',
       '= *height of the tide* ~ *mass of the Moon* / *distance*³',
     ],
-    picture: { seconds: 2.5, set: { left: 1, far: 0.7 } },
+    picture: { seconds: 2.5, set: { left: 1, far: 0.7 }, frame: [0.22, 0, 1] },
     scene: () => withMoon(import('./idea.ts')),
   }),
   world: part({
@@ -177,7 +189,7 @@ export default lab({
       value: (s) => s.high[s.high.length - 1] ?? 0,
       from: -12,
       to: 12,
-      seconds: 16 * 86_400,
+      seconds: 8 * 86_400,
     },
     key: [
       { mark: 'area', color: 'field', text: 'Water of the bay' },
@@ -191,10 +203,11 @@ export default lab({
     nearest: 3.4,
     farthest: 14,
     unseen:
-      'A long bay by dusk, cut open from the side. Behind it stand red cliffs with firs, and the Moon stands over the open sea and changes its shape with the days. The tide comes in from the open sea on the left. At the closed end on the right, a boat beside a high pier rises and falls by many metres when the bay is about 300 kilometres long. At low water it lies on the mud between rocks.',
+      'A long bay by dusk, cut open from the side. Behind it stand red cliffs with trees on them, and rocks that the sea has left alone. The Moon stands over the open sea and changes its shape with the days. The tide comes in from the open sea on the left. At the closed end on the right, a boat beside a high pier rises and falls by many metres when the bay is about 300 kilometres long. At low water it lies on the mud between rocks.',
     simplified: [
       'The bay is a straight channel, 75 metres deep everywhere. The real one gets narrower and shallower toward its end. The picture shows only the uppermost metres, and mud at the end.',
-      'Boat and pier are drawn far too large for the bay, but true to the height of the water.',
+      'Boat, trees and pier are drawn far too large for the bay, but true to the height of the water.',
+      'The bay is cut open in front, so that you can see its water from the side. The low green valley there is only drawn.',
       MOON_IS,
       'It always stays dusk here, and the Moon stays in its place, eight times as wide as it looks. Really it would cross the sky once in four seconds. Only its shape follows the days.',
       'High water doesn’t come when the Moon stands highest. The tide runs through the ocean and up the bay as a wave, and that takes hours. For the same reason the largest tides come a day or two after the full and the new moon.',
@@ -207,6 +220,12 @@ export default lab({
       'At 75 metres it is 98 km/h. In a quarter of 12.4 hours it gets about 300 km far.',
     ],
     picture: { seconds: 21.6, set: { long: 290e3 } },
-    scene: () => withMoon(import('./world.ts')),
+    scene: async () => {
+      const [{ world }, plants] = await Promise.all([
+        withMoon(import('./world.ts')),
+        import('@nablara/scene/land').then((m) => m.loadPlants('summer')),
+      ]);
+      return { default: world(plants) };
+    },
   }),
 });

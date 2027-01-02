@@ -39,7 +39,7 @@ export const world =
     const dome = kit.add(sky(black, () => black));
     const night = kit.add(stars(1400, 60, new Color(0xffffff)));
     night.renderOrder = -9.5;
-    const orb = kit.add(new Orb());
+    const orb = kit.add(new Orb(0.8, { adds: true }));
     const sea = kit.add(
       new Sea({
         unit: 1,
@@ -101,7 +101,7 @@ export const world =
       },
     });
 
-    const [way, tint] = [new Vector3(), new Color()];
+    const [way, tint, shine] = [new Vector3(), new Color(), new Color()];
     let shown = '';
     let aimed = '';
     return {
@@ -123,7 +123,7 @@ export const world =
         kit.shading = shown !== wanted;
         if (shown !== wanted) {
           shown = wanted;
-          const { heaven, sun, shown: look, straight, around } = seen(s, p.sun, last);
+          const { heaven, sun, glow, shown: look, straight, around } = seen(s, p.sun, last);
           repaint(dome, heaven);
           night.visible = p.air === 0;
           const share = (part: Point): Color =>
@@ -138,7 +138,7 @@ export const world =
           sea.shine({
             sun: way.toArray(),
             heaven,
-            sunlight: new Color(r, g, b).multiplyScalar(0.25 + 3.4 * s.arrives ** 3),
+            sunlight: new Color(r, g, b).multiplyScalar(0.25 + 0.75 * s.arrives ** 2),
             deep: share(DEEP),
             through: share(CREST),
             foam: 0,
@@ -157,8 +157,9 @@ export const world =
             .lerp(air.color, 0.3);
           air.intensity = Math.PI * 0.8;
           tint.copy(sun);
+          shine.copy(glow);
         }
-        orb.show(eye, way, tint, (p.air ? 16 : 5) * DEGREE, p.air ? 0.95 : 0.6);
+        orb.show(eye, way, tint, (p.air ? 26 : 7) * DEGREE, p.air ? 0.5 : 0.8, undefined, shine);
         grip.at.copy(orb.at);
         for (const line of [up, across]) line.position.copy(eye);
         up.scale.setScalar(50);

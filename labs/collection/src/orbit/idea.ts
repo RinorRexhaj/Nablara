@@ -32,9 +32,14 @@ const idea: SceneMaker<OrbitParams, OrbitState> = (kit) => {
       ball.position.set(x, y, 0);
       ball.scale.setScalar(Math.max(1, (6 * kit.pixel) / 0.035));
       path.reach(x, y, 0);
-      going.set(x, y, 0, u, v, 0, 6e-5, 0.035);
+      // The picture widens as the ball flies away, and moves toward it, so that it and all of Earth stay in it.
       const far = Math.hypot(x, y);
-      pull.set(x, y, 0, -x, -y, 0, s.down ? 0 : 0.42 / far ** 3, 0.035);
+      const aside = Math.max(0, Math.min(far - 1.1, (far - 0.5) / 2));
+      const back = Math.max(1, (1.2 * aside + 1.5) / 1.6);
+      kit.standBack(back);
+      kit.follow((x / far) * aside, (y / far) * aside, 0);
+      going.set(x, y, 0, u, v, 0, 6e-5 * back, 0.035 * back);
+      pull.set(x, y, 0, -x, -y, 0, s.down ? 0 : (0.42 * back) / far ** 3, 0.035 * back);
       cannon.visible = p.height > 0;
     },
   };

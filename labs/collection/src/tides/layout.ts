@@ -1,4 +1,4 @@
-import { bumps } from '@nablara/scene/pieces';
+import { bumps, scatter } from '@nablara/scene/pieces';
 import { type BayState, CELLS, RATES } from '@nablara/sim/tides';
 
 /** Heights: one scene unit is 9 m. Along the bay it is 100 km. */
@@ -42,6 +42,19 @@ export function inland(x: number, z: number, long: number): number {
   return Math.max(narrow, x - LAST + 0.35 * uneven(z, 29));
 }
 
+/** In front of the cut lies a green valley, lower than the sea. It rises to wooded hills far behind the viewer. */
+export function valley(x: number, z: number): number {
+  const off = z - FRONT;
+  const far = Math.hypot(0.55 * x, off);
+  const rolls = bumps(x * 0.11, z * 0.11, 81) - 0.35;
+  return (
+    BASE +
+    0.1 * smooth(0, 4, off) * (bumps(x * 0.5, z * 0.5, 83) - 0.5) +
+    smooth(13, 30, far) * smooth(1, 9, off) * (1.9 + 3.6 * rolls) +
+    smooth(28, 60, far) * smooth(1, 9, off) * 2.6
+  );
+}
+
 /** How high the ground is at a place, in the scene. */
 export function ground(x: number, z: number, long: number): number {
   const deep = inland(x, z, long);
@@ -65,22 +78,52 @@ export function ground(x: number, z: number, long: number): number {
 
 /** The camera stays above this: over the land it stands high enough to look down into the bay. It rises there gently. */
 export const hill = (x: number, z: number, long: number): number =>
-  (2 * smooth(-1.3, 0, inland(x, z, long)) + 1.6 * smooth(0.6, 3.5, x - LAST)) * (1 - smooth(FRONT, FRONT + 1.3, z));
+  (2.85 * smooth(-1.3, 0, inland(x, z, long)) + 1.6 * smooth(0.6, 3.5, x - LAST)) *
+    (1 - smooth(FRONT, FRONT + 1.3, z)) +
+  Math.max(0, z > FRONT ? valley(x, z) + 0.5 : 0);
 
 /** Rocks that stand alone in the bay, as the sea leaves them: x, z, how high their top is, and how wide. */
 export const ROCKS = [
-  [END - 0.4, -0.6, 1.5, 0.27],
-  [END + 0.4, -0.78, 1.42, 0.21],
-  [END + 0.68, -0.36, 0.5, 0.13],
+  [END - 0.52, -0.42, 1.42, 0.3],
+  [END + 0.16, -0.5, 1.18, 0.23],
+  [END + 0.56, -0.72, 0.42, 0.15],
 ] as const;
 /** How far a rock reaches from its middle, at a share of its height and in a direction. */
 export const reach = (n: number, share: number, turn: number): number =>
   (ROCKS[n]?.[3] ?? 0) *
   waist(share) *
-  (0.78 + 0.44 * bumps(3 * Math.cos(turn) + 9 * n, 3 * Math.sin(turn) + 2 * share, 61));
-/** How wide such a rock is at a height, as a share: narrow at its foot, where the sea eats it. */
+  (0.6 + 0.6 * bumps(1.3 * Math.cos(turn) + 9 * n, 1.3 * Math.sin(turn) + 1.9 * share, 61)) *
+  // Harder layers stand out a little further than the soft ones between them.
+  (0.95 + 0.1 * bumps(18 * share, 5 * n + 0.6 * Math.cos(turn), 62));
+/** How wide such a rock is at a height, as a share: narrow where the sea eats it, and overhanging above the highest water. */
 export const waist = (share: number): number =>
-  0.62 + 0.42 * smooth(0.28, 0.62, share) - 0.5 * smooth(0.88, 1.02, share) + 0.14 * (1 - smooth(0, 0.12, share));
+  0.62 + 0.16 * (1 - smooth(0, 0.2, share)) + 0.5 * smooth(0.34, 0.6, share) - 0.2 * smooth(0.9, 1, share);
+
+/** One tree: x, z and how tall. */
+export type Tree = readonly [x: number, z: number, tall: number];
+/** All trees on the land behind the bay. Where the land begins depends on the bay, so some of them stand there only in a long one. */
+export const WOODS: readonly Tree[] = (() => {
+  const long = 450e3;
+  const mouth = mouthOf(long);
+  const all: Tree[] = ROCKS.slice(0, 2).map(([x, z], n) => [x + 0.02, z - 0.02, 0.3 - 0.06 * n]);
+  for (let i = 0; i < 700 && all.length < 64; i++) {
+    const x = mouth + 0.45 + (LAST + 4 - mouth) * scatter(i, 51) ** 0.8;
+    const z = x > LAST + 0.3 ? 0.5 - 4 * scatter(i, 52) : BACK - 0.3 - (BACK - OUTER - 0.6) * scatter(i, 52);
+    if (inland(x, z, long) < 0.27 || Math.abs(z - 0.05) < 0.4) continue;
+    if (all.some(([px, pz]) => Math.hypot(px - x, pz - z) < 0.27)) continue;
+    // Every third is a bush between the trees.
+    all.push([x, z, i % 3 === 0 ? 0.16 + 0.1 * scatter(i, 53) : 0.4 + 0.38 * scatter(i, 53) ** 1.4]);
+  }
+  return all;
+})();
+/** What is lower than this is a bush. */
+export const BUSH = 0.27;
+/** Where a tree has its foot, or nothing where it would stand in the sea. */
+export function footOf([x, z]: Tree, n: number, long: number): number | null {
+  const rock = n < 2 ? ROCKS[n] : undefined;
+  if (rock) return rock[2] - 0.03;
+  return inland(x, z, long) < 0.27 ? null : ground(x, z, long) - 0.02;
+}
 
 /** The boat, and the pole with the marks. */
 export const BOAT = [END + 0.02, 0.32] as const;
@@ -101,7 +144,15 @@ export function behindLand(
       number,
       number,
     ];
-    if (z > FRONT || y > 2.1) continue;
+    if (z > FRONT || y > 2.7) continue;
+    // A crown hides as much as a round thing above its stem.
+    for (const [n, tree] of WOODS.entries()) {
+      const [tx, tz, tall] = tree;
+      if (Math.hypot(x - tx, z - tz) > 0.3 * tall) continue;
+      const foot = footOf(tree, n, long);
+      if (foot !== null && y < foot + tall && y > foot + 0.25 * tall) return true;
+    }
+    if (y > 2.1) continue;
     // Nobody sees through land, and not through water that lies in between.
     if (y < ground(x, z, long) || y < water(x)) return true;
     for (const [rx, rz, top, wide] of ROCKS)

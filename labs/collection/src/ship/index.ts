@@ -79,7 +79,7 @@ export default lab({
       { mark: 'area', color: 'field', text: 'Water' },
     ],
     views: [
-      { name: '3D', from: [0.6, 0.42, 1.8], fit: [3.2, 2.05] },
+      { name: '3D', from: [0.6, 0.42, 1.8], fit: [3.95, 2.75], field: 24 },
       { name: 'From the side', from: [0, 0, 1], fit: [3, 1.75], flat: true },
     ],
     middle: [0, MIDDLE, 0],
@@ -182,7 +182,7 @@ export default lab({
     key: [
       { mark: 'push', color: 'push', text: 'Its weight, and the push of the water' },
       { mark: 'dash', color: 'push', text: 'The line each of them pulls or pushes along' },
-      { mark: 'area', color: '#46586a', text: 'Dark: heavy containers' },
+      { mark: 'area', color: '#56708a', text: 'Dark: heavy containers' },
       { mark: 'pane', color: '#e6ddc6', text: 'Pale: light ones' },
     ],
     views: [

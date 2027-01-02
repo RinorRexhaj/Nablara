@@ -60,6 +60,7 @@ export default lab({
     ],
     key: [
       { mark: 'dot', color: '#5b7bff', text: 'Blue light' },
+      { mark: 'dot', color: '#4fc06a', text: 'all colours between' },
       { mark: 'dot', color: '#ff5a36', text: 'Red light' },
     ],
     views: [

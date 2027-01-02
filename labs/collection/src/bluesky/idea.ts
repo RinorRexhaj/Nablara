@@ -12,12 +12,11 @@ const HALF = TANK.half / UNIT;
 const idea: SceneMaker<TankParams, TankState> = (kit) => {
   kit.light([-2, 4, 4]);
   // It is dark behind the tank, or you wouldn't see its faint light.
+  const wall = kit.solid({ ink: [new BoxGeometry(LONG + 0.9, 2.9, 0.06).translate(0.1, 0, -1.25)] }, { edge: null });
+  wall.material.transparent = true;
   kit.solid(
     {
-      ink: [
-        new BoxGeometry(LONG + 0.9, 2.9, 0.06).translate(0.1, 0, -1.25),
-        new BoxGeometry(LONG + 0.9, 0.06, 2.4).translate(0.1, -0.98, -0.05),
-      ],
+      ink: [new BoxGeometry(LONG + 0.9, 0.06, 2.4).translate(0.1, -0.98, -0.05)],
       body: [new BoxGeometry(0.5, 0.62, 0.62).translate(-LONG / 2 - 0.42, 0, 0)],
       soft: [new CylinderGeometry(0.27, 0.27, 0.1, 32).rotateZ(Math.PI / 2).translate(-LONG / 2 - 0.13, 0, 0)],
     },
@@ -74,6 +73,10 @@ const idea: SceneMaker<TankParams, TankState> = (kit) => {
   let shown = -1;
   return {
     draw(s, p) {
+      // Who goes round to the back looks through the wall.
+      const front = Math.min(1, Math.max(0, kit.camera.position.z + 1.9));
+      wall.material.opacity = 0.14 + 0.86 * front;
+      wall.material.depthWrite = front === 1;
       for (let i = 0; i < count; i++) {
         packets.put(
           i,

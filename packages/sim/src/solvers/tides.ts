@@ -30,6 +30,8 @@ export type BulgeParams = {
   far: number;
   /** 0 shows the Moon's pull, and 1 what is left of it once Earth's own fall is taken away. */
   left: number;
+  /** Where the Moon stands at the beginning, in radians. From there it goes on round Earth. */
+  round: number;
 };
 export type BulgeState = {
   /** Hours. */
@@ -41,21 +43,24 @@ export type BulgeState = {
   level: number;
 };
 
+/** How far the Moon goes round Earth in so many hours, in radians. */
+export const goneIn = (hours: number): number => (2 * Math.PI * hours) / MONTH;
+
 /** An island rides around with Earth, under the two bulges. */
 export class BulgeSolver extends StateSolver<BulgeParams, BulgeState> {
   readonly dt = 1 / 30;
   protected begin(): BulgeState {
-    return { time: 0, earth: -Math.PI / 2, moon: 0, level: 0 };
+    return { time: 0, earth: -Math.PI / 2, moon: this.p.round, level: 0 };
   }
   protected override changed(): void {
     const { s, p } = this;
+    s.moon = p.round + goneIn(s.time);
     s.level = bulge(s.earth - s.moon, p.far * MOON_FAR);
   }
   step(): void {
     const { s, dt } = this;
     s.time += dt;
     s.earth += (2 * Math.PI * dt) / TURN;
-    s.moon += (2 * Math.PI * dt) / MONTH;
     this.changed();
   }
 }

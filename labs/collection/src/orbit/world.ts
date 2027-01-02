@@ -180,6 +180,8 @@ export const world =
         dash();
       },
       draw(s, _, time) {
+        // In a low picture, as on a phone, the buttons would lie over Earth.
+        kit.standBack(kit.view === WITH || kit.room.tall > 420 ? 1 : 1.3, 1);
         if (kit.pixel !== drawnFor) {
           show(s);
           dash();

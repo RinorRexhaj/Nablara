@@ -738,7 +738,7 @@ export function seaMaterial(looks: SeaLooks): ShaderMaterial {
       deep: { value: new Vector3() },
       through: { value: new Vector3() },
       haze: { value: new Vector3() },
-      /** Triangles that stand on the water, such as sails: three corners each, how bright each is, and where all of them are, with a reach. */
+      /** Triangles that stand on the water, such as sails: three corners each, how bright each is (below 0: a sheet with a fourth corner across from the first), and where all of them are, with a reach. */
       things: { value: Array.from({ length: 3 * SEA_THINGS }, () => new Vector3()) },
       bright: { value: new Vector4() },
       near4: { value: new Vector4(0, 0, 0, 0) },
@@ -908,8 +908,8 @@ ${
           if (abs(size) < 1e-7) continue;
           vec3 t = from - a, q = cross(t, one);
           float u = dot(t, p) / size, v = dot(way, q) / size;
-          float hides = step(0.0, dot(two, q) / size) * smoothstep(-0.03, 0.05, min(min(u, v), 1.0 - u - v));
-          found = mix(found, vec2(bright[i], 1.0), hides);
+          float hides = step(0.0, dot(two, q) / size) * smoothstep(-0.03, 0.05, min(min(u, v), bright[i] < 0.0 ? 1.0 - max(u, v) : 1.0 - u - v));
+          found = mix(found, vec2(abs(bright[i]), 1.0), hides);
         }
         return found;
       }

@@ -153,17 +153,23 @@ test('the first view keeps the Moon in the picture from where it rises to where 
         }
 });
 
-test('that view turns slowly and without a jerk, and waits in the east until the Moon comes up', () => {
-  for (const place of places) {
-    const way = (hours: number) => {
-      const { flat, high } = gaze(moonAfter(place, hours), place);
-      return new Vector3(flat[0] * Math.cos(high), Math.sin(high), flat[1] * Math.cos(high));
-    };
-    // Half an hour goes by in a second.
-    for (let hours = 0; hours < 24; hours += 0.05) {
-      const speed = way(hours).angleTo(way(hours + 0.05)) / DEG / 0.1;
-      assert.ok(speed < 16, `${speed.toFixed(1)}° a second at ${hours.toFixed(2)} h`);
+test('that view turns without a jerk, shows the Sun as it rises or sets while the Moon is down, and waits in the east for the Moon', () => {
+  for (const place of places)
+    for (let age = 0; age < 360; age += 15) {
+      const way = (hours: number) => {
+        const { flat, high } = gaze(moonAfter(place, hours), place, false, age * DEG);
+        return new Vector3(flat[0] * Math.cos(high), Math.sin(high), flat[1] * Math.cos(high));
+      };
+      // Half an hour goes by in a second.
+      for (let hours = 0; hours < 24; hours += 0.05) {
+        const speed = way(hours).angleTo(way(hours + 0.05)) / DEG / 0.1;
+        assert.ok(speed < 28, `${speed.toFixed(1)}° a second at ${hours.toFixed(2)} h`);
+      }
+      for (const hours of [-6.4, -6.1]) assert.ok(way(hours).x > 0.99, 'it looks to the east');
+      // The Sun runs ahead of the Moon by this angle, and rises 18 hours after it stood highest, and sets after 6.
+      const [rises, sets] = [18, 30].map((hour) => hour - age / 15) as [number, number];
+      // Near the full moon, one goes down as the other comes up on the other side. Nobody can look both ways at once.
+      if (rises > 6 + 4.3 && rises < 18) assert.ok(way(rises).x > 0.76, `it sees the sunrise, ${age}°`);
+      if (sets > 6 && sets < 18 - 6.5) assert.ok(way(sets).x < -0.76, `it sees the sunset, ${age}°`);
     }
-    for (const hours of [-7.9, -7, -6.1]) assert.ok(way(hours).x > 0.99, 'it looks to the east');
-  }
 });

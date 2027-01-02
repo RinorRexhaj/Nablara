@@ -201,7 +201,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
 
   /**
    * What stands on the water shows in it, broken by the ripples, and throws a shadow on it: at most `SEA_THINGS` triangles, three corners each
-   * in the scene, and how bright each is. Only within `reach` of `at`, so that the rest of the sea costs nothing more.
+   * in the scene, and how bright each is. Below 0, it is a whole
+   * sheet: its fourth corner lies across from the first. Only within `reach` of `at`, so that the rest of the sea costs nothing more.
    */
   mirror(corners: readonly Vector3[], bright: readonly number[], at: Vector3, reach: number): void {
     const u = this.material.uniforms as Record<string, { value: unknown }>;
@@ -209,6 +210,12 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     for (let i = 0; i < 3 * SEA_THINGS; i++) list[i]?.copy(corners[i] ?? at);
     (u.bright as { value: Vector4 }).value.fromArray([0, 1, 2, 3].map((i) => bright[i] ?? 0));
     (u.near4 as { value: Vector4 }).value.set(at.x, at.y, at.z, reach);
+  }
+
+  /** The colour of the haze in the direction in which one looks, where the sky low down isn't the same all round. */
+  mist(color: Color): void {
+    const { haze } = this.material.uniforms as { haze: { value: Vector3 } };
+    haze.value.set(color.r, color.g, color.b);
   }
 
   /** Another light: toward the sun, the colours of the sky that the water mirrors, and what comes back from the sun and out of the water. */
@@ -301,6 +308,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     }
     // A high swell lifts the nearest water, so there the grid has to begin further below the picture.
     const [wide, low] = [1.12, this.long[0] || this.long[1] || this.bay ? -1.7 : -1.18];
+    // Who looks nearly straight up sees no water, so nothing may be laid over the sky.
+    if (deep && ahead.y >= 0.98) top = low;
     const corner = (x: number, y: number, z: number) => new Vector3(x, y, z).unproject(camera);
     for (const [list, z] of [
       [(near as { value: Vector3[] }).value, -1],

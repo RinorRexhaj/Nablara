@@ -32,16 +32,21 @@ export const wayOver = (place: number, count: number): Vector3[] =>
   );
 
 const DEGREE = Math.PI / 180;
+/** While the Moon is down: when it has just set, how long one takes to turn round to the east, and when that begins at the latest. All in degrees of
+ * the sky, of which 7.5 go by in a second. */
+const [SETS, ROUND] = [95, 75];
+const LATEST = 262 - ROUND;
 const smooth = (share: number) => share * share * (3 - 2 * share);
 /**
  * Which way one looks to keep the Moon in sight: along the horizon, as east and north, and how high, in radians. One turns along with it
- * from where it rises to where it sets. While it is down, one turns on to the east and waits there. With `steps` it goes in steps, for
- * people who don't want things to move.
+ * from where it rises to where it sets. While it is down, one sees the Sun rise or set: `angle` says how far the Moon stands from it. Then
+ * one waits in the east until the Moon comes up. With `steps` it goes in steps, for people who don't want things to move.
  */
 export function gaze(
   moon: readonly number[],
   place: number,
   steps = false,
+  angle = 0,
 ): { flat: [e: number, n: number]; high: number } {
   const [e = 0, u = 0, n = 0] = moon;
   // How far the sky has turned since the Moon stood highest: a quarter turn when it sets.
@@ -50,8 +55,13 @@ export function gaze(
   const wide = Math.max(0.38, Math.abs(Math.sin(place)));
   let round = Math.atan2(Math.sin(turn), wide * Math.cos(turn));
   if (Math.abs(turn) > Math.PI / 2) {
-    const since = ((turn / DEGREE + 360) % 360) - 95;
-    round = (90 + 180 * smooth(Math.min(1, Math.max(0, since / 145)))) * DEGREE;
+    const down = (turn / DEGREE + 360) % 360;
+    // A growing moon sets before the Sun comes up, so one turns round to the east at once. A shrinking one goes down while the Sun is still
+    // up, and then one sees that set first, in the west.
+    const apart = (((angle / DEGREE) % 360) + 360) % 360;
+    const sunset = Math.min(LATEST, Math.max(SETS, 450 - apart + 8));
+    const from = SETS + (sunset - SETS) * smooth(Math.min(1, Math.max(0, (apart - 180) / 25)));
+    round = (90 + 180 * smooth(Math.min(1, Math.max(0, (down - from) / ROUND)))) * DEGREE;
   }
   // Up to 40 degrees it is in the picture while one looks straight ahead, and the horizon too.
   const over = Math.asin(Math.min(1, Math.max(-1, u))) / DEGREE - 40;

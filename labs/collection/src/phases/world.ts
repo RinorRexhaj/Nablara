@@ -47,7 +47,7 @@ const world: SceneMaker<MoonSkyParams, MoonSkyState> = (kit) => {
   fade.blending = AdditiveBlending;
   const plain = (night.geometry.attributes.color as BufferAttribute).clone();
   const moon = new Moon(1, { look: 'sky' });
-  const sun = kit.add(new Orb(0.8, { times: LARGER }));
+  const sun = kit.add(new Orb(0.9, { times: LARGER, adds: true }));
   const shine = kit.add(new Orb(1, { times: LARGER, face: moon }));
   const sea = kit.add(
     new Sea({
@@ -121,7 +121,7 @@ const world: SceneMaker<MoonSkyParams, MoonSkyState> = (kit) => {
       toScene(s.sun, p.place, toSun).normalize();
       toScene(s.moon, p.place, toMoon).normalize();
       // The first view turns along with the Moon, and looks from the other side of the beach. It stands still once one looks around by hand.
-      const { flat, high } = gaze(s.moon, p.place, kit.calm);
+      const { flat, high } = gaze(s.moon, p.place, kit.calm, s.angle);
       toScene([flat[0], 0, flat[1]], p.place, off);
       const [cos, sin] = [Math.cos(high), Math.sin(high)];
       kit.aim(
@@ -185,14 +185,14 @@ const world: SceneMaker<MoonSkyParams, MoonSkyState> = (kit) => {
       }
       starsAt(p.place, s.time, night.quaternion);
       if (night.visible) hide();
-      sun.show(eye, toSun, heavens.sun, 26 * DEGREE, 0.9, ahead);
+      sun.show(eye, toSun, heavens.sun, 34 * DEGREE, 0.6, ahead, heavens.glow);
       sun.visible = toSun.y > -0.07;
       faceEarth(off.copy(toMoon).negate(), up, shine.turn);
       shine.show(eye, toMoon, heavens.moon, 15 * DEGREE, 0.32 * full ** 1.5 * heavens.dark, ahead);
       shine.visible = toMoon.y > -0.07;
       moon.shine(toSun, kit.camera);
       way.position.copy(eye);
-      for (const { at, to, north } of names) toScene([to, -0.07, north], p.place, at).multiplyScalar(FAR).add(eye);
+      for (const { at, to, north } of names) toScene([to, -0.022, north], p.place, at).multiplyScalar(FAR).add(eye);
       night.position.copy(eye);
     },
   };
