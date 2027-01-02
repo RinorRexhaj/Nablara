@@ -53,6 +53,22 @@ export function outside({ at, radius }: Ball, middle: Vector3, way: Vector3): nu
   return root > 0 ? Math.max(0, Math.sqrt(root) - along) : 0;
 }
 
+/** A room that the camera stays in, as two of its corners. */
+export interface Room {
+  from: Triple;
+  to: Triple;
+}
+
+/** How far from `middle` a camera can go in the direction `way` before it is at a wall of the room. */
+export function within({ from, to }: Room, middle: Vector3, way: Vector3): number {
+  let far = Number.POSITIVE_INFINITY;
+  for (const n of [0, 1, 2] as const) {
+    const toward = way.getComponent(n);
+    if (toward !== 0) far = Math.min(far, ((toward > 0 ? to[n] : from[n]) - middle.getComponent(n)) / toward);
+  }
+  return Math.max(0, far);
+}
+
 /** What `current` is after the learner turns the scene by hand. */
 export const BY_HAND = -1;
 /** Degrees from top to bottom, on a stage wide enough for the view. */
@@ -96,6 +112,10 @@ export class Viewpoint {
   private riding = false;
   /** For a hilly place: how high the ground is there. The camera stays above it, as far from what it looks at as before. */
   ground: ((x: number, z: number) => number) | null = null;
+  private room: Room | null = null;
+  /** How far away the learner wants the camera, and how far it stands at a wall now: 0 if none is in the way. */
+  private wanted = 0;
+  private held = 0;
   private aspect = 1;
   private height = 1;
   /** Where the thing is that the camera goes along with. It stays at zero for a scene that stands still. */
@@ -129,6 +149,7 @@ export class Viewpoint {
     this.orbit.addEventListener('change', () => {
       this.stepOut();
       this.stepUp();
+      this.stepIn();
       changed();
     });
     this.orbit.addEventListener('end', settled);
@@ -146,6 +167,24 @@ export class Viewpoint {
     const way = position.clone().sub(this.orbit.target);
     const [now, least] = [way.length(), outside(ball, this.orbit.target, way.normalize())];
     if (this.camera === this.deep && now < least) position.copy(this.orbit.target).addScaledVector(way, least);
+  }
+
+  /** Keeps the camera in a room, and never higher over what it looks at than `highest`, in radians. */
+  stayWithin(room: Room, highest: number): void {
+    this.room = room;
+    this.orbit.minPolarAngle = Math.PI / 2 - highest;
+  }
+
+  /** Back into the room. Where a wall is near, the camera stands closer, and farther away again where there is space. */
+  private stepIn(): void {
+    const { deep, room, orbit } = this;
+    if (!room || this.camera !== deep || this.departure || this.riding) return;
+    const way = deep.position.clone().sub(orbit.target);
+    const now = way.length();
+    if (!this.held || Math.abs(now - this.held) > 1e-4 * this.held) this.wanted = now;
+    const most = within(room, orbit.target, way.normalize());
+    this.held = most < this.wanted ? most : 0;
+    deep.position.copy(orbit.target).addScaledVector(way, Math.min(most, this.wanted));
   }
 
   /** Out of a hill. */
@@ -266,6 +305,7 @@ export class Viewpoint {
   shoot(draw: (camera: PerspectiveCamera | OrthographicCamera) => void): void {
     const { camera } = this;
     this.stepUp();
+    this.stepIn();
     if (!this.riding) {
       draw(camera);
       return;
@@ -395,6 +435,7 @@ export class Viewpoint {
    */
   private place(camera: PerspectiveCamera | OrthographicCamera, from: Vector3, half: number, view: View): void {
     this.orbit.object = camera;
+    this.held = 0;
     let distance = DISTANCE_FOR_FLAT;
     if (camera === this.deep) {
       distance = view.fit[1] / Math.tan(MathUtils.degToRad((view.field ?? FIELD_OF_VIEW) / 2));

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { StateSolver } from '@nablara/sim';
-import { part } from '../src/define.ts';
+import { type Control, part } from '../src/define.ts';
 import { LabModel } from '../src/model.ts';
 import { settle } from '../src/settle.ts';
 
@@ -182,7 +182,21 @@ test('a thing that is dragged gives only values that its slider has too', () => 
   assert.ok(Math.abs((at(0.2549).speed ?? 0) - 0.24) < 1e-12);
   assert.ok(Math.abs((at(0.2551).speed ?? 0) - 0.27) < 1e-12);
   assert.ok(Math.abs((at(-4).speed ?? 0) - 0.18) < 1e-12 && Math.abs((at(9).speed ?? 0) - 0.36) < 1e-12);
-  // Anything that is no slider, and anything that is no number, is left alone.
+  // A choice takes only what it offers, as when a door is pulled open by hand.
+  const choices: Control<Record<string, number>>[] = [
+    {
+      kind: 'choice',
+      key: 'door',
+      label: 'Door',
+      options: [
+        { value: 0, text: 'Shut' },
+        { value: 1, text: 'Open' },
+      ],
+    },
+  ];
+  assert.deepEqual(settle(choices, { door: 1 }), { door: 1 });
+  assert.deepEqual(settle(choices, { door: 0.5 }), {});
+  // A button, and anything that is no number, is left alone.
   assert.deepEqual(settle(controls, { speed: Number.NaN, kicks: 3, other: 1 }), {});
 });
 

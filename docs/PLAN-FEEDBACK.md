@@ -494,6 +494,10 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Budget:** 326 KB → 460 KB; 12 → 50 calls; 434 → 55,000 triangles; 10 MB of pictures.
 
+**Built on 2027-01-02, measured:** 496 KB, 34 calls, at most 73,800 triangles with shadows, 22 MB of pictures. A frame takes 37 ms without a graphics chip and 3.0 ms with one, and the roller coaster 50 and 3.0 ms in the same run. It costs more than the budget above: the leafy trees and the roofs in the street do that. It stays under the limits for every page.
+
+**After the owner's look and a review by a fresh session, the same day:** the flat lies inside a whole house with see-through walls and roof, under a clear evening sky. The red dots also show from above, shadows are fainter so that dark means weak, two doors no longer meet, and the words name every weak room. **Measured again:** 545 KB, 39 calls, at most 72,600 triangles with shadows, 22 MB of pictures. A frame takes 39 ms without a graphics chip, and the roller coaster 51 ms. With a chip both take 3.4 ms in the same run, and in another one 3.5 against 3.0 ms. The see-through house itself costs no time that we could measure.
+
 ### `fridge`
 
 | | Fault | What we do | It is done when |
@@ -502,10 +506,14 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 | 2 | Its pipes are behind it, where a wall would be | It stands at the end of the row, a little away from the wall. The wall behind it is cut open | The hot pipes are seen in the opening view |
 | 3 | The fridge is a box | Rounded door, handle, seals, glass shelves, drawers, light inside, a real compressor. A model of our own, because it is cut open | It is recognised from every side |
 | 4 | The food is boxes | Bottles, milk, eggs, vegetables. No brands | No more than ten things |
-| 5 | The person is large and dark, and hides the fridge from one side | The person gets the usual clothes and stands to the side | The fridge is free from every side but one |
+| 5 | The person is large and dark, and hides the fridge from one side | The person goes (decided 2027-01-02) | The fridge is free from every side |
 | 6 | Red and blue pipes are the lesson | Nothing else in the kitchen is red or blue | Checked in pictures |
 
 **Budget:** 315 KB → 460 KB; 14 → 50 calls; 20,032 → 65,000 triangles; 10 MB of pictures.
+
+**Built on 2027-01-02, measured:** 383 KB, 31 calls, at most 65,106 triangles with shadows, 18 MB of pictures. A frame takes 27 ms without a graphics chip and 2.3 ms with one. At the closest zoom it takes 3.0 ms with a chip, and the roller coaster 2.8 ms.
+
+**After the owner's look and a review by a fresh session, the same day:** the camera stays inside the room, which now has a corner to sit in beside the kitchen. So no side is blank. The pipes are full red and blue while the pump runs, the door can be pulled by hand, the lamp is on only when the fridge is, and cold air falls out of the open door instead of specks everywhere. **Measured again:** 438 KB, 36 calls, at most 81,400 triangles with shadows, 19 MB of pictures. A frame takes 29 ms without a graphics chip and 2.3 ms with one, where the roller coaster takes 51 and 3.4 ms. The budget above had 65,000 triangles. The larger room takes more, and stays under the limit for every page.
 
 ### `billiards`: the cue ball
 
@@ -676,8 +684,8 @@ Searched on 2026-12-29. **Pictures** are only looked at. Nothing is traced or pu
 | 1 | `lroc_color_poles_4k.tif`, the Moon's colours | NASA | Free, name the source | 13.1 MB | `phases`, `tides` |
 | 2 | `ldem_4_uint.tif`, the Moon's heights | NASA | Free, name the source | 2.1 MB | `phases`, `tides` |
 | 3 | Shvan '92 Ambulance: **not used,** we built our own | Daniel Zhabotinsky | CC BY | 13.7 MB | `siren` |
-| 4 | Inline-4 Engine | rafaelaraujo55 | CC BY | 6.2 MB | `engine` |
-| 5 | Home & Kitchen Furniture Pack | Aghasonic | CC BY | 0.4 MB | `wifi`, `fridge` |
+| 4 | Inline-4 Engine: **not used,** we build our own | rafaelaraujo55 | CC BY | 6.2 MB | `engine` |
+| 5 | Home & Kitchen Furniture Pack: **not used,** we built our own | Aghasonic | CC BY | 0.4 MB | `wifi`, `fridge` |
 
 - Numbers 1 and 2 can be fetched without an account.
 - **Numbers 3 to 5 need an account at Sketchfab.** We don't make accounts or sign in for you. You would download them and put them into a folder that we name.
