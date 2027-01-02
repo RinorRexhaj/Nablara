@@ -301,6 +301,8 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     }
     // A high swell lifts the nearest water, so there the grid has to begin further below the picture.
     const [wide, low] = [1.12, this.long[0] || this.long[1] || this.bay ? -1.7 : -1.18];
+    // Who looks nearly straight up sees no water, so nothing may be laid over the sky.
+    if (deep && ahead.y >= 0.98) top = low;
     const corner = (x: number, y: number, z: number) => new Vector3(x, y, z).unproject(camera);
     for (const [list, z] of [
       [(near as { value: Vector3[] }).value, -1],

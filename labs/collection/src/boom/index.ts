@@ -16,7 +16,7 @@ const DEGREE = Math.PI / 180;
 /** Half the angle of the cone, or nothing for something slower than its waves. */
 const cone = (mach: number) => (mach > 1 ? Math.asin(1 / mach) / DEGREE : null);
 /** How long the jet flies on after the boom, and how far it goes if there is none: s and m. */
-const [AFTER, AWAY] = [20, 42000];
+const [AFTER, AWAY] = [45, 42000];
 /** When a run over the village ends, s. */
 const over = (p: { mach: number; high: number }) =>
   ((p.mach > 1 ? coneBehind(p) : AWAY) - JET_FROM) / (p.mach * HIGH_SOUND) + (p.mach > 1 ? AFTER : 0);

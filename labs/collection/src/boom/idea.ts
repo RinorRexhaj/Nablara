@@ -1,7 +1,8 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { person } from '@nablara/scene/pieces';
 import { CRESTS, firstArrival, SOUND, type SourceParams, type SourceState } from '@nablara/sim/sound';
-import { BoxGeometry } from 'three';
+import { BoxGeometry, OrthographicCamera } from 'three';
+import { closer } from '../shared/closer.ts';
 import { jet } from '../shared/jet.ts';
 import { rings } from '../shared/rings.ts';
 import { EAR, FROM } from './places.ts';
@@ -11,6 +12,8 @@ const UNIT = 5;
 const GROUND = -8 / UNIT;
 /** How long the flash of the bang is seen, in the lab's own seconds. */
 const FLASH = 0.025;
+/** From here on, zooming in leads to one of the two. */
+const START = 5;
 
 const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
   kit.light([-2, 4, 4]);
@@ -25,10 +28,22 @@ const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
   const [near, far] = [kit.color('field'), kit.color('ground')];
   // The bang, seen where and when it is heard.
   const burst = rings(kit, 3, false);
-  const word = kit.label('Boom!', [0, -99, 0], true);
+  const word = kit.label('Boom!', [0, Infinity, 0], true);
+  const lead = closer(kit);
   return {
     draw(s, p) {
       const x = s.x / UNIT;
+      // Who comes close gets to the plane or to the listener, whoever is nearer, and not into the air between them.
+      if (!(kit.camera instanceof OrthographicCamera))
+        lead(
+          [0, 0.1, 0],
+          [
+            [Math.min(3.4, x - 0.4), 0, 0],
+            [0, GROUND + 0.25, 0],
+          ],
+          START,
+          () => 1.6,
+        );
       plane.position.x = x - 0.4;
       waves.wipe();
       for (let i = 0; i < Math.min(CRESTS, s.sent); i++) {
@@ -52,7 +67,7 @@ const idea: SceneMaker<SourceParams, SourceState> = (kit) => {
         for (let i = 0; i < 3; i++)
           burst.ring(EAR[0] / UNIT, EAR[1] / UNIT, 0.02, 0.12 + (since / FLASH) * 0.5 + i * 0.1, kit.color('push'));
       burst.show();
-      word.set(EAR[0] / UNIT + 0.55, since >= 0 ? EAR[1] / UNIT + 0.2 : -99, 0);
+      word.set(EAR[0] / UNIT + 0.55, since >= 0 ? EAR[1] / UNIT + 0.2 : Infinity, 0);
       // The edge that all waves touch: from the plane back to where the first wave touches it.
       const mach = p.speed / SOUND;
       const first = (s.time * SOUND) / UNIT;

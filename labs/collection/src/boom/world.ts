@@ -15,8 +15,8 @@ const [ROUND, LONG, EDGE, PIECES] = [56, 24, 26, 220];
 /** A new wave is drawn each time the jet has flown this far, and at most so many at once. */
 const [APART, WAVES, AROUND] = [1.6, 9, 64];
 
-/** Words that aren’t said now are far above everything, where no camera looks. */
-const HIDDEN = 999;
+/** Below this height of the jet the word lies in front of the village, or the jet would fly behind it. */
+const LOW = 1.5;
 
 /** The waves are pale, so that the land and the jet show through them. */
 const PALE = '#f4f9ff';
@@ -25,7 +25,7 @@ const MIDDLE = [0.4, 1.25, 0] as const;
 
 export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
   return (kit) => {
-    const sun = kit.daylight({ sun: [-3, 5, 4], clear: 22, gone: 72 });
+    const sun = kit.daylight({ sun: [-3, 5, 4], clear: 11, gone: 62 });
     // The land has its light and shade in its colours, so shadows would only cost time.
     sun.castShadow = false;
     kit.shadows = false;
@@ -59,7 +59,7 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
     const waves = kit.strokes(WAVES * AROUND * 2, new Color(PALE), 1.6, false, true);
     const rings = kit.strokes(3 * AROUND, 'push', 2.5);
     const texts = ['Quiet', 'Boom!', 'Rumble'];
-    const words = texts.map((text) => kit.label(text, [0, HIDDEN, 0], true));
+    const words = texts.map((text) => kit.label(text, [0, Infinity, 0], true));
     const turns = Array.from({ length: AROUND + 1 }, (_, i) => (i * 2 * Math.PI) / AROUND);
 
     const lead = closer(kit);
@@ -128,7 +128,9 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
 
         // What the village hears, seen: nothing, the bang, the roar.
         const heard = texts.indexOf(villageHears(s, p));
-        for (const [i, place] of words.entries()) place.set(0, i === heard ? 0.8 : HIDDEN, 0);
+        const low = high < LOW;
+        for (const [i, place] of words.entries())
+          place.set(0, i === heard ? (low ? 0.05 : 0.8) : Infinity, low ? 1.15 : 0);
         rings.wipe();
         if (s.boom >= 0 && s.boom < 16)
           for (let n = 0; n < 3; n++) {
@@ -142,7 +144,7 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
 
         // The picture widens when the jet is far away, and goes along with it for who zooms in.
         // It begins with the whole jet in it.
-        const [lo, hi] = [Math.min(-5, x - JET - 0.5), Math.max(5, x + 0.6)];
+        const [lo, hi] = [Math.min(-5, x - JET - 1.5), Math.max(5, x + 0.6)];
         const half = (hi - lo) / 2;
         const back = Math.max(1, half / 5.4);
         target.set(MIDDLE[0] + (lo + hi) / 2, MIDDLE[1], MIDDLE[2]);

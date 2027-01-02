@@ -52,7 +52,7 @@ export class ArrowNames {
     this.arrows.push({ element, arrow });
   }
 
-  /** A name that stands still in the scene, such as a pole. */
+  /** A name that stands still in the scene, such as a pole. At `Infinity` nobody sees it. */
   addPlace(name: string, at: Vector3, plate = false): void {
     const element = document.createElement('span');
     element.className = plate ? 'place plate' : 'place';
@@ -78,7 +78,7 @@ export class ArrowNames {
   draw(camera: Camera, width: number, height: number, { middle, reach }: Turning): void {
     const toScreen = (v: Vector3) => {
       v.project(camera);
-      return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height };
+      return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height, z: v.z };
     };
     let shown = 0;
     const isHidden = this.isHidden(middle);
@@ -108,7 +108,10 @@ export class ArrowNames {
         shown > 0 &&
         Math.abs(place.x - this.x) < half + halfWidth &&
         Math.abs(place.y - y) < halfHeight + LINE_HEIGHT / 2;
-      element.hidden = covered || this.isHidden(at);
+      // Behind the camera a place would come out upside down in front of it. What lies nowhere isn't a number.
+      const ahead = place.z <= 1;
+      element.hidden = covered || !ahead || this.isHidden(at);
+      if (!ahead) continue;
       element.style.transform = `translate(${(place.x - half).toFixed(1)}px, ${(place.y - LINE_HEIGHT / 2).toFixed(1)}px)`;
     }
   }

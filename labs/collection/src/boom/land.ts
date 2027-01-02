@@ -166,12 +166,25 @@ export function height(x: number, z: number): number {
 /** Above this it is too steep and too high to plough, and grass and forest grow. */
 const PLOUGHED = 0.12;
 
-/** Low clouds: x, y, z and how wide. They stay away from the village and from the way of the jet. */
-const CLOUDS = Array.from({ length: 30 }, (_, i) => {
-  const turn = i * 2.39996;
-  const far = 5.5 + 17 * ((i + 0.5) / 30) ** 0.8;
-  return [far * Math.cos(turn), 0.95 + 0.45 * random(i, 31), far * Math.sin(turn), 1.5 + 1.7 * random(i, 32)] as const;
-}).filter(([, , z]) => Math.abs(z) > 3.2);
+/**
+ * Low clouds: x, y, z and how wide. They drift in groups, a large one with smaller ones round it, and clear sky lies between the groups. They
+ * stay away from the village and from the way of the jet.
+ */
+const CLOUDS = Array.from({ length: 19 }, (_, i) => {
+  const turn = i * 2.39996 + 0.5;
+  const far = 6.5 + 17 * ((i + 0.5) / 19) ** 0.8;
+  const [x, z, big] = [far * Math.cos(turn), far * Math.sin(turn), 2 + 2.6 * random(i, 32)];
+  return Array.from({ length: 2 + Math.floor(3.4 * random(i, 34)) }, (_, k) => {
+    const wide = k ? big * (0.22 + 0.4 * random(i * 7 + k, 35)) : big;
+    const [aside, round] = [k ? big * (0.42 + 0.4 * random(i * 7 + k, 36)) : 0, k * 2.2 + 6 * random(i, 37)];
+    const [cx, cz] = [x + aside * Math.cos(round), z + 0.7 * aside * Math.sin(round)];
+    // Their floors are level, as of real ones on a warm day. So a large one reaches higher. Over a hill they lie above its top.
+    const floor = Math.max(0.72 + 0.2 * random(i, 31), height(cx, cz) + 0.2);
+    return [cx, floor + wide * 0.13, cz, wide] as const;
+  });
+})
+  .flat()
+  .filter(([, , z, wide]) => Math.abs(z) > 2.6 + wide / 2);
 /** How much light is left under the clouds. The sun stands on the left in front, so their shadows lie behind them on the right. */
 function shade(x: number, z: number): number {
   let dark = 0;
@@ -229,8 +242,9 @@ const toRoad = (x: number, z: number) => {
 /** Where woods stand in the plain: above 0 there is one. They leave the village, the water and the roads free. */
 function wooded(x: number, z: number): number {
   const grown = 0.62 * wild(x / 1.35, z / 1.1, 21) + 0.38 * wild(x / 0.55, z / 0.55, 12);
-  // In the hills the forest is part of the ground.
-  const here = grown - 0.6 - 0.5 * smooth(0.1, 0.3, height(x, z));
+  // More of them stand in the hills, where nobody ploughs, and none up among the rocks.
+  const high = height(x, z);
+  const here = grown - 0.6 + 0.13 * smooth(0.1, 0.4, high) - 0.4 * smooth(1.5, 2.3, high);
   if (here < -0.05) return here;
   const room = Math.min(Math.hypot(x, z) - 0.95, toWater(x, z) - 0.06, toRoad(x, z) - 0.1);
   return Math.min(here, room * 0.5);
@@ -377,8 +391,8 @@ function fields(cover: Cover, border: (a: Spot, b: Spot, n: number) => void): vo
     for (let k = -half; k < half; k++) cut([corner(i, k), corner(i + 1, k), corner(i + 1, k + 1), corner(i, k + 1)], 0);
 }
 
-/** The roof of a wood, seen from above: round crowns with dark gaps between them. The picture goes on at its edges. */
-function crowns(size = 512): Texture {
+/** The roof of a wood, seen from above: round crowns with dark gaps between them. The picture goes on at its edges. With less `deep` it is grass. */
+function crowns(size = 512, deep = 1): Texture {
   const high = billows(size, [
     [5, 0.3],
     [37, 0.8],
@@ -395,7 +409,7 @@ function crowns(size = 512): Texture {
       const at = (x: number, y: number) => high[((y + size) % size) * size + ((x + size) % size)] as number;
       // The side that looks to the sun is lighter.
       const sunny = at(i + 1, j - 1) - at(i - 1, j + 1);
-      const light = 255 * Math.min(1, Math.max(0.1, 0.3 + 0.28 * at(i, j) - 0.6 * sunny));
+      const light = 255 * Math.min(1, Math.max(0.1, 0.47 + deep * (0.28 * at(i, j) - 0.17 - 0.6 * sunny)));
       picture.data.set([light, light, light * 0.92, 255], 4 * k);
     }
     pen.putImageData(picture, 0, 0);
@@ -523,7 +537,9 @@ function rest(map: Texture): Mesh {
       const of = (a: number, b: number) => points[b * around + (a % around)] as number;
       cover.square(of(i, j - 1), of(i + 1, j - 1), of(i + 1, j), of(i, j));
     }
-  return cover.mesh(new MeshLambertMaterial({ map, vertexColors: true, color: new Color().setScalar(1.9) }));
+  const material = new MeshLambertMaterial({ map, vertexColors: true, color: new Color().setScalar(1.9) });
+  material.addEventListener('dispose', () => map.dispose());
+  return cover.mesh(material);
 }
 
 /** Houses with pitched roofs, and a church. Drawn far too large, or nobody would see the village. */
@@ -606,6 +622,14 @@ const MIDWAY = COURSE.reduce(
   0,
 );
 
+/** The corners of a cloud's picture: right or left, and up or down. */
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [1, 1],
+  [-1, 1],
+] as const;
+
 /** Everything on the ground, and the clouds above it. */
 export class Land extends Group {
   private readonly water = new Water(DAY);
@@ -665,7 +689,7 @@ export class Land extends Group {
     // They hang over the land, but the cone and the waves are drawn on top of them.
     this.sky.renderOrder = -0.5;
     const leaves = crowns();
-    this.ground.add(rest(leaves), cover.mesh(ploughed), woods(leaves), trees(places), this.stream(), houses);
+    this.ground.add(rest(crowns(256, 0.35)), cover.mesh(ploughed), woods(leaves), trees(places), this.stream(), houses);
     this.add(this.ground, this.sky);
   }
 
@@ -683,11 +707,17 @@ export class Land extends Group {
   show(time: number, camera: Camera): void {
     this.water.flow(time);
     const at = this.sky.geometry.getAttribute('position');
-    for (const [i, [x, , z, wide]] of CLOUDS.entries()) {
-      const [dx, dz] = [camera.position.x - x, camera.position.z - z];
-      const half = wide / 2 / (Math.hypot(dx, dz) || 1);
-      for (const [k, side] of [-1, 1, 1, -1].entries())
-        at.setXYZ(i * 4 + k, x + side * dz * half, at.getY(i * 4 + k), z - side * dx * half);
+    for (const [i, [x, y, z, wide]] of CLOUDS.entries()) {
+      const [dx, dy, dz] = [camera.position.x - x, camera.position.y - y, camera.position.z - z];
+      const flat = Math.hypot(dx, dz) || 1;
+      const [half, lean] = [wide / 2, Math.atan2(dy, flat) * 0.8];
+      // They lean back toward who looks from above, and every other one shows its picture the other way round.
+      const [up, back] = [(Math.cos(lean) * half) / 2, (Math.sin(lean) * half) / 2 / flat];
+      const turned = i % 2 ? 1 : -1;
+      for (const [k, [side, top]] of CORNERS.entries()) {
+        const out = (side * turned * half) / flat;
+        at.setXYZ(i * 4 + k, x + out * dz - top * back * dx, y + top * up, z - out * dx - top * back * dz);
+      }
     }
     at.needsUpdate = true;
   }
