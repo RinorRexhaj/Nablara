@@ -5,7 +5,6 @@ import {
   Color,
   CylinderGeometry,
   Group,
-  IcosahedronGeometry,
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
@@ -310,16 +309,6 @@ export class Furniture {
       const [c, s] = [0.3 * Math.cos((i * Math.PI) / 4), 0.3 * Math.sin((i * Math.PI) / 4)];
       parts.push([IRON, rod([c, 0, s], [c, 1.5, s], 0.012)]);
     }
-    // A dark heart in the crown. Without it one looks through the leaves, and from above there are only thin stars.
-    const heart = new IcosahedronGeometry(0.25 * tall, 1);
-    const at = heart.getAttribute('position');
-    for (let k = 0; k < at.count; k++) {
-      const n = Math.round(at.getX(k) * 9) + 7 * Math.round(at.getY(k) * 9) + 31 * Math.round(at.getZ(k) * 9);
-      const out = 0.75 + 0.45 * scatter(n + 500, 86);
-      at.setXYZ(k, at.getX(k) * out, at.getY(k) * out * 0.42, at.getZ(k) * out);
-    }
-    heart.computeVertexNormals();
-    parts.push(['#3c6a38', heart.translate(0, 0.66 * tall, 0)]);
     this.at(spot, parts);
     this.greens.push([x, z, 0, tall]);
   }

@@ -11,11 +11,13 @@ import {
   DataTexture,
   Float32BufferAttribute,
   Group,
+  IcosahedronGeometry,
   InstancedMesh,
   LinearFilter,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   MeshPhongMaterial,
   PlaneGeometry,
   Points,
@@ -207,6 +209,18 @@ function beyond(toward: number, from: number): Furniture {
   }
   return all;
 }
+/** A lumpy round crown for a tree that is one unit high. */
+function crown(): BufferGeometry {
+  const ball = new IcosahedronGeometry(0.27, 2);
+  const at = ball.getAttribute('position');
+  for (let k = 0; k < at.count; k++) {
+    const n = Math.round(at.getX(k) * 40) + 7 * Math.round(at.getY(k) * 40) + 31 * Math.round(at.getZ(k) * 40);
+    const out = 0.8 + 0.4 * scatter(n + 900, 86);
+    at.setXYZ(k, at.getX(k) * out, at.getY(k) * 0.5, at.getZ(k) * out);
+  }
+  ball.computeVertexNormals();
+  return ball;
+}
 const BIKES = ['#8c2f28', '#2f6272', '#b5b9be'];
 
 /** A round spot of light that fades to its edge. */
@@ -370,12 +384,22 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
     kit.add(one);
     return kit.add(picture);
   });
+  const hearts: InstancedMesh[] = [];
   const furnish = (all: Furniture, into: Group) => {
     into.add(all.build(UNIT, KERB));
     if (!trees) return;
     const feet = new Map(all.greens.map(([x, , foot]) => [x * M, KERB + foot * M]));
     const places = all.greens.map(([x, z, , tall]) => [x * M, z * M, tall * M] as const);
     into.add(plants(trees, places, (x) => feet.get(x) ?? KERB, 2.5 * M, 0.42));
+    // Leaves stand upright, so from straight above a crown is a thin star. A round heart fills it, and is there only in that view.
+    const tops = places.filter(([, , tall]) => tall > 2.5 * M);
+    if (!tops.length) return;
+    const heart = new InstancedMesh(crown(), new MeshLambertMaterial({ color: '#45743f' }), tops.length);
+    for (const [i, [x, z, tall]] of tops.entries())
+      heart.setMatrixAt(i, new Matrix4().makeScale(tall, tall, tall).setPosition(x, KERB + 0.68 * tall, z));
+    heart.visible = false;
+    hearts.push(heart);
+    into.add(heart);
   };
   for (const [i, one] of sides.entries()) furnish(kerbside(i ? 1 : -1), one);
   furnish(square(), kit.add(new Group()));
@@ -404,6 +428,7 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
       const flat = Math.max(1e-6, Math.hypot(dx, dz));
       // The houses on the side one looks from sink into the ground, unless one looks from high up.
       const low = 1 - smooth(0.75, 1.1, Math.atan2(dy, flat));
+      for (const heart of hearts) heart.visible = low < 0.3;
       const sunk = [0, 0];
       for (const [i, one] of sides.entries()) {
         const share = smooth(0.05, 0.4, (i ? dz : -dz) / flat) * low;
