@@ -205,6 +205,7 @@ for (const { who, id, file, count, least } of [
   { who: 'the storm', id: 'plane', file: 'storm', count: 1, least: 4000 },
   { who: 'the station', id: 'gyroscope', file: 'station', count: 1, least: 10_000 },
   { who: 'the light station', id: 'orbit', file: 'light', count: 1, least: 4000 },
+  { who: 'the furniture', id: 'wifi', file: 'flat', count: 1, least: 15_000 },
 ] as const)
   test(`${who} in ${id}: made from a file, and without it the lab still runs`, async ({ page, errors }) => {
     await page.addInitScript(countDrawing);
@@ -223,6 +224,37 @@ for (const { who, id, file, count, least } of [
       return drawn(page);
     }
   });
+
+test('the router can be dragged across the flat, in the same steps as its sliders', async ({ page }) => {
+  await page.goto('/labs/wifi/real-world/');
+  const scene = page.locator('.scene canvas');
+  await expect(scene).toBeVisible({ timeout: 20_000 });
+  await button(page, 'From above').click();
+  const sliders = page.locator('input[type=range]');
+  await expect(sliders.first()).toHaveValue('-5.5');
+  const box = await scene.boundingBox();
+  if (!box) throw new Error('There is no scene');
+  // Somewhere in the lower left, the pointer is over the router.
+  await expect
+    .poll(async () => {
+      for (let i = 0; i < 24; i++)
+        for (let j = 0; j < 16; j++) {
+          const [x, y] = [box.x + box.width * (0.04 + 0.01 * i), box.y + box.height * (0.7 + 0.015 * j)];
+          await page.mouse.move(x, y);
+          if ((await scene.evaluate((canvas: HTMLElement) => canvas.style.cursor)) === 'grab') return true;
+        }
+      return false;
+    })
+    .toBe(true);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  for (const slider of [sliders.first(), sliders.nth(1)]) {
+    const value = Number(await slider.inputValue());
+    expect(Math.abs(value)).toBeLessThan(2.5);
+    expect(value * 2).toBe(Math.round(value * 2));
+  }
+});
 
 // The picture is only a part of the sky, so nobody would notice if it was missing from the site.
 for (const [id, file] of [['galaxies', 'far']] as const)

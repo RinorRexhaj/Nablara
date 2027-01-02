@@ -93,7 +93,7 @@ export default lab({
   }),
   world: part({
     title: 'Find the best place in this flat',
-    intro: 'The router stands in the corner, next to the TV. The walls are concrete. Find it a better place.',
+    intro: 'The router stands in the corner, next to the TV. The walls are concrete. Drag it to a better place.',
     place: 'A flat with five rooms',
     solver: () => new HomeSolver(),
     start: { x: -5.5, z: 4, walls: 2 },
@@ -132,7 +132,9 @@ export default lab({
         live: true,
       },
     ],
-    pace: 0,
+    pace: 1,
+    timeLabel: 'Slowed 250 million times',
+    stepTime: 0.2,
     goals: [
       {
         text: 'Reach all five rooms, through walls of concrete',
@@ -166,14 +168,16 @@ export default lab({
       { mark: 'dot', color: 'hot', text: 'Too weak' },
     ],
     views: [
-      { name: '3D', from: [0.2, 1.25, 1.2], fit: [4.9, 3.3] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [4.9, 3.5], flat: true },
+      { name: '3D', from: [-0.16, 1.3, 1.2], fit: [5.9, 3.7] },
+      { name: 'From above', from: [0, 1, 0.001], fit: [5.1, 4.3], flat: true },
     ],
+    middle: [-0.1, 0, 0.3],
     unseen:
-      'The plan of a flat with five rooms. With the router in a corner and walls of concrete, two rooms have a weak signal. With the router in the middle, all rooms are reached.',
+      'A furnished flat with five rooms on the top floor of a house, in the evening. Its walls are cut off at waist height. Rings leave the router all the time and get paler behind each wall. With the router in a corner and walls of concrete, two rooms have a weak signal. With the router in the middle, all rooms are reached.',
     simplified: [
       'The signal goes straight here, through walls and doorways. In truth it is also thrown back and bends around corners, so there is a little everywhere.',
-      'People, mirrors and fish tanks take some of it too. They are left out.',
+      'The rings are drawn 80 centimetres apart. Real waves of Wi-Fi are 6 to 12 centimetres long, and their rings are balls.',
+      'Furniture, people and mirrors take some of the signal too. Here only the walls do, and the furniture is there to look at.',
       'The router sends with 100 milliwatts to all sides.',
     ],
     rule: [
@@ -182,6 +186,13 @@ export default lab({
       'One wall takes about 3 decibels if it is plaster, 8 if it is brick, and 15 if it is concrete.',
     ],
     picture: { seconds: 0 },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, home, trees] = await Promise.all([
+        import('./world.ts'),
+        import('../shared/home.ts').then(({ loadHome }) => loadHome('flat', ['flat'])),
+        import('@nablara/scene/land').then(({ loadPlants }) => loadPlants('summer')),
+      ]);
+      return { default: world(home?.flat ?? null, trees) };
+    },
   }),
 });
