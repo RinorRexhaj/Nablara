@@ -3,7 +3,7 @@ import { coneBehind, type JetParams, type JetState } from '@nablara/sim/sound';
 import { BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { closer } from '../shared/closer.ts';
 import { villageHears } from './heard.ts';
-import { land } from './land.ts';
+import { height, Land } from './land.ts';
 import type { JetMaker } from './model.ts';
 
 /** One scene unit is 5 km. */
@@ -11,9 +11,12 @@ const UNIT = 5000;
 /** The jet is drawn this long: far longer than it is, or nobody would see it. */
 const JET = 1.25;
 /** How far the cone and the edge on the ground are drawn. */
-const [ROUND, LONG, EDGE] = [56, 24, 30];
+const [ROUND, LONG, EDGE, PIECES] = [56, 24, 30, 180];
 /** A new wave is drawn each time the jet has flown this far, and at most so many at once. */
 const [APART, WAVES, AROUND] = [1.6, 9, 64];
+
+/** Words that aren’t said now are far above everything, where no camera looks. */
+const HIDDEN = 999;
 
 /** The waves are pale, so that the land and the jet show through them. */
 const PALE = '#f4f9ff';
@@ -23,10 +26,10 @@ const MIDDLE = [0.4, 1.25, 0] as const;
 export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
   return (kit) => {
     const sun = kit.daylight({ sun: [-3, 5, 4], clear: 22, gone: 72 });
-    // Everything lies flat on the ground here, so shadows would only cost time.
+    // The land has its light and shade in its colours, so shadows would only cost time.
     sun.castShadow = false;
     kit.shadows = false;
-    kit.add(land());
+    const land = kit.add(new Land());
     const plane = kit.add(kit.keep(jet()));
     plane.scale.setScalar(JET);
 
@@ -51,18 +54,21 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
     skin.frustumCulled = false;
     kit.add(kit.keep(skin));
 
-    const edge = kit.strokes(64, 'push', 4);
+    const edge = kit.strokes(PIECES, 'push', 4);
     // The waves: each a ball of sound, shown by a ring that stands and one that lies flat.
     const waves = kit.strokes(WAVES * AROUND * 2, new Color(PALE), 1.6, false, true);
     const rings = kit.strokes(3 * AROUND, 'push', 2.5);
     const texts = ['Quiet', 'Boom!', 'Rumble'];
-    const words = texts.map((text) => kit.label(text, [0, -99, 0], true));
+    const words = texts.map((text) => kit.label(text, [0, HIDDEN, 0], true));
     const turns = Array.from({ length: AROUND + 1 }, (_, i) => (i * 2 * Math.PI) / AROUND);
 
     const lead = closer(kit);
-    const target = new Vector3();
+    const [target, way] = [new Vector3(), new Vector3()];
     return {
-      draw(s, p) {
+      draw(s, p, time) {
+        // The view from the side looks level along the ground.
+        const flat = kit.camera.getWorldDirection(way).y > -0.06;
+        land.show(time, kit.camera, flat);
         const [x, high] = [s.x / UNIT, p.high / UNIT];
         plane.position.set(x - JET * 0.5, high, 0);
         const fast = p.mach > 1.01;
@@ -81,14 +87,20 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
           at.needsUpdate = true;
           shape.computeVertexNormals();
           const behind = coneBehind(p) / UNIT;
-          let last: [number, number] | null = null;
-          for (let i = 0; i <= 64; i++) {
+          let last: [number, number, number] | null = null;
+          for (let i = 0; i <= PIECES; i++) {
             // More pieces near the way of the jet, where the line bends the most.
-            const share = i / 32 - 1;
+            const share = (2 * i) / PIECES - 1;
             const z = Math.sign(share) * share * share * EDGE;
-            const gone = x - behind * Math.hypot(1, z / high);
-            const here: [number, number] | null = Math.hypot(gone, z) < EDGE ? [gone, z] : null;
-            if (last && here) edge.line(last[0], 0.03, last[1], here[0], 0.03, here[1]);
+            let gone = x - behind * Math.hypot(1, z / high);
+            // On a hill the cone arrives a little earlier. Its shape is the same, only the ground is nearer to the jet.
+            const up = flat ? 0 : height(gone, z);
+            if (up) gone = x - (behind / high) * Math.hypot(high - up, z);
+            const here: [number, number, number] | null =
+              Math.hypot(gone, z) < EDGE
+                ? [gone, 0.03 + up + (flat ? 0 : Math.min(0.06, 0.008 * Math.hypot(gone, z))), z]
+                : null;
+            if (last && here) edge.line(...last, ...here);
             last = here;
           }
         }
@@ -116,7 +128,7 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
 
         // What the village hears, seen: nothing, the bang, the roar.
         const heard = texts.indexOf(villageHears(s, p));
-        for (const [i, place] of words.entries()) place.set(0, i === heard ? 0.8 : -99, 0);
+        for (const [i, place] of words.entries()) place.set(0, i === heard ? 0.8 : HIDDEN, 0);
         rings.wipe();
         if (s.boom >= 0 && s.boom < 16)
           for (let n = 0; n < 3; n++) {

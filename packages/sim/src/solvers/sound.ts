@@ -91,7 +91,7 @@ export type PassState = {
   fell: number;
 };
 /** The note of the siren, Hz, and where the ambulance starts, m. */
-export const SIREN = 700;
+export const SIREN = 440;
 export const PASS_FROM = -45;
 
 /** The sound that arrives now left the ambulance a little earlier: how long ago, for an ambulance at x, s. */

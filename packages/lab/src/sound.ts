@@ -9,7 +9,7 @@ import type { Heard } from './define.ts';
 /** Nothing that leaves the loudspeakers is higher than this, on a scale where 1 is the most they can do. */
 export const LIMIT = 0.3;
 /** How loud each voice is at most. Together they can pass the limit, which the last step then cuts off. */
-const [TONE, RUMBLE, BANG] = [0.09, 0.1, 0.34];
+const [TONE, ROUND, RUMBLE, BANG] = [0.09, 0.13, 0.1, 0.34];
 /** A voice that isn't told anything new fades away after this long, s. So nothing goes on when no more pictures are drawn. */
 const HOLD = 0.3;
 /** How fast a voice follows a new loudness or note, s. */
@@ -19,6 +19,12 @@ const [SOFT, QUICK] = [0.03, 0.015];
 export function limited(points = 2049): Float32Array<ArrayBuffer> {
   return Float32Array.from({ length: points }, (_, i) => Math.min(LIMIT, Math.max(-LIMIT, (i / (points - 1)) * 2 - 1)));
 }
+
+/**
+ * How strong each overtone is, from the note itself upward. The bright one is heard from small loudspeakers even when it is low. High
+ * overtones are what annoys most in a sound that lasts, so the soft one has few (docs/SOURCES.md).
+ */
+export const OVERTONES = { bright: [1, 0.55, 0.35, 0.22, 0.14, 0.08], soft: [1, 0.3, 0.1, 0.03] } as const;
 
 /** Tells apart the moment when the bang comes from every later one. */
 export class Once {
@@ -87,6 +93,8 @@ function boom(context: BaseAudioContext): AudioBuffer {
 interface Voice {
   level: GainNode;
   note: AudioParam;
+  /** Gives it the one or the other sound. */
+  shape?: (soft: boolean) => void;
   /** Whether it was last told to be silent. */
   still: boolean;
 }
@@ -107,16 +115,21 @@ export class Sounds {
     limit.connect(context.destination);
     this.mix = context.createGain();
     this.mix.connect(limit);
-    // A note with a few higher ones on top, so that a low one is heard from small loudspeakers too.
-    const harmonics = [0, 1, 0.55, 0.35, 0.22, 0.14, 0.08];
-    const wave = context.createPeriodicWave(new Float32Array(harmonics), new Float32Array(harmonics.length));
+    const wave = (overtones: readonly number[]) =>
+      context.createPeriodicWave(new Float32Array([0, ...overtones]), new Float32Array(overtones.length + 1));
+    const [bright, round] = [wave(OVERTONES.bright), wave(OVERTONES.soft)];
     this.tones = [0, 1].map(() => {
       const source = context.createOscillator();
-      source.setPeriodicWave(wave);
+      source.setPeriodicWave(bright);
+      let now = false;
+      const shape = (soft: boolean) => {
+        if (soft !== now) source.setPeriodicWave(soft ? round : bright);
+        now = soft;
+      };
       const level = this.voice();
       source.connect(level);
       source.start();
-      return { level, note: source.frequency, still: true };
+      return { level, note: source.frequency, shape, still: true };
     });
     const source = context.createBufferSource();
     source.buffer = roar(context);
@@ -141,7 +154,8 @@ export class Sounds {
   hear({ tones = [], rumble }: Heard, at = this.context.currentTime): void {
     for (const [i, voice] of this.tones.entries()) {
       const tone = tones[i];
-      this.tell(voice, (tone?.loud ?? 0) * TONE, tone?.hz, at);
+      if (tone) voice.shape?.(Boolean(tone.soft));
+      this.tell(voice, (tone?.loud ?? 0) * (tone?.soft ? ROUND : TONE), tone?.hz, at);
     }
     this.tell(this.rumble, (rumble?.loud ?? 0) * RUMBLE, rumble && 260 * rumble.pitch, at);
   }

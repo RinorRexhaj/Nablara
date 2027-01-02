@@ -133,7 +133,9 @@ export default lab({
     ended: (s) => s.x > 45,
     // The note that is shown as "You hear", and louder when the sound has a shorter way.
     sound: (s, p) => ({
-      tones: [{ hz: s.heard, loud: Math.min(1, Math.sqrt(12 / (SOUND * soundAge(s.x, p.away, p.speed) + 4))) }],
+      tones: [
+        { hz: s.heard, soft: true, loud: Math.min(1, Math.sqrt(12 / (SOUND * soundAge(s.x, p.away, p.speed) + 4))) },
+      ],
       bang: false,
     }),
     goals: [
@@ -161,7 +163,7 @@ export default lab({
       { label: 'You hear', value: (s) => `${Math.round(s.heard)} Hz` },
       { label: 'The driver hears', value: () => `${SIREN} Hz` },
     ],
-    chart: { label: 'The note you hear', value: (s) => s.heard, from: 540, to: 900, seconds: 4 },
+    chart: { label: 'The note you hear', value: (s) => s.heard, from: 340, to: 560, seconds: 4 },
     key: [{ mark: 'streak', color: '#dce9ff', text: 'Some of the sound waves' }],
     views: [
       { name: '3D', from: [-1.1, 0.42, 1.35], fit: [2, 1.15] },
@@ -176,7 +178,7 @@ export default lab({
       'A real siren jumps between two notes or howls up and down. Here it is one note, so that you hear only the change.',
       'Echoes from the houses are left out, and so is the wind.',
       'The drive is slowed 3.3 times, but the note that you hear is the real one.',
-      'Only every sixteenth wave is drawn, as if a lamp flashed in time with them.',
+      'Only every tenth wave is drawn, as if a lamp flashed in time with them.',
     ],
     rule: [
       'What counts is how fast the ambulance came toward you when the sound left it.',

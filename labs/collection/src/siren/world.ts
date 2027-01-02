@@ -8,8 +8,8 @@ import { van } from './van.ts';
 
 /** One scene unit is 7 m. */
 const UNIT = 7;
-/** Every sixteenth wave is drawn. */
-const SOME = 16 / SIREN;
+/** Every tenth wave is drawn. */
+const SOME = 10 / SIREN;
 const [WAVES, ROUND] = [9, 96];
 /** The waves are the only pale lines on the ground. */
 const PALE = '#dce9ff';

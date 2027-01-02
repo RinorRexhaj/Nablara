@@ -30,7 +30,7 @@ import { Ahead, type Billows, GroundMesh, relief, relieving, scatter } from '../
 import { AROUND, type Crags, crags, type Eyes, inSight, rock } from './rock.ts';
 import { DAY, STORM, Water, type WaterColors } from './water.ts';
 
-export { STORM, Water } from './water.ts';
+export { DAY, STORM, Water } from './water.ts';
 
 type Light = [red: number, green: number, blue: number];
 /** One set of trees: two for close by, a simpler one or a bush, and three pictures of whole trees. */

@@ -41,7 +41,7 @@ export function crops(ground: Mesh<BufferGeometry, Material>, many: number): Mes
 }
 
 /** Tracks of a tractor through a crop that has grown unevenly. It goes on at its edges, and its first corner is plain. */
-function rows(size = 256): CanvasTexture {
+export function rows(size = 256): CanvasTexture {
   const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
   const pen = canvas.getContext('2d');
   const uneven = billows(size, [

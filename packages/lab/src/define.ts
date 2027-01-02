@@ -206,6 +206,8 @@ export type Role =
 export interface Tone {
   hz: number;
   loud: number;
+  /** Rounder, with hardly any high overtones. They are what makes a long note shrill. */
+  soft?: boolean;
 }
 export interface Heard {
   /** Two at most, such as two waves that arrive at once. */
