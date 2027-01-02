@@ -436,7 +436,7 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **After the owner's look on 2027-01-02:** the land was too simple. It now has hills, fields with crop rows, woods, a river that widens into a lake, mountains in the haze and clouds. Code draws all of it. The land of the lightning lab would make the page too large. In the flat side view the hills are lower, so that the edge stays easy to read.
 
-**Measured again:** 420 KB, at most 22 calls and 98,438 triangles, 4.1 MB of pictures. A frame takes 74 ms without a graphics chip and 78 ms at the closest zoom; with an Intel chip 4.0 and 4.1 ms. On the same day the roller coaster took 98 ms in its opening view, and 4.2 and 4.1 ms with the chip.
+**Measured again:** 403 KB, at most 22 calls and 98,438 triangles, 4.1 MB of pictures. A frame takes 74 ms without a graphics chip and 78 ms at the closest zoom; with an Intel chip 4.0 and 4.1 ms. On the same day the roller coaster took 98 ms in its opening view, and 4.2 and 4.1 ms with the chip.
 
 ### `siren`: the ambulance
 
@@ -463,7 +463,7 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 - **A real square:** stone slabs, a bus shelter, benches, flower beds, café tables, a fountain, bicycles, bollards, bins, and street trees with guards. A garden with lawns and a closed market were tried too. The lawns looked plain, and the stalls hid the waves.
 - **Four cars instead of 14,** from a model of our own.
 
-**Measured again:** 577 KB, 40 calls in the opening view and at most 56. At most about 99,000 triangles, with both rows of houses showing. 9.5 MB of pictures. A frame takes 63 ms without a graphics chip and 71 ms at the closest zoom; with an Intel chip 3.3 and 3.7 ms. Nothing more fits into this street.
+**Measured again:** 582 KB, 40 calls in the opening view and at most 56. At most 99,040 triangles, counted all the way round at five heights. 9.5 MB of pictures. A frame takes 63 ms without a graphics chip and 71 ms at the closest zoom; with an Intel chip 3.3 and 3.7 ms. Nothing more fits into this street.
 
 ### `wifi`: the router
 

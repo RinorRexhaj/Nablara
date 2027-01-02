@@ -156,7 +156,7 @@ export class Furniture {
   shelter(spot: Spot): void {
     const parts: [string, BufferGeometry][] = [
       [IRON, new BoxGeometry(4.3, 0.09, 1.7).translate(0, 2.42, 0)],
-      [STEEL, new BoxGeometry(4.34, 0.05, 1.74).translate(0, 2.48, 0)],
+      ['#22262d', new BoxGeometry(4.34, 0.05, 1.74).translate(0, 2.48, 0)],
       [WOOD, new BoxGeometry(2.6, 0.04, 0.36).translate(-0.3, 0.46, -0.4)],
       [IRON, new BoxGeometry(1.36, 2.1, 0.16).rotateY(Math.PI / 2).translate(2.02, 1.2, -0.05)],
       [IRON, new CylinderGeometry(0.035, 0.035, 2.9, 8).translate(-2.9, 1.45, 0.5)],
