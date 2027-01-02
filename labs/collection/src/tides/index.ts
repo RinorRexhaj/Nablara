@@ -115,7 +115,7 @@ export default lab({
       'What raises the tide isn’t the pull itself, but how much it differs from one side of Earth to the other.',
       '= *height of the tide* ~ *mass of the Moon* / *distance*³',
     ],
-    picture: { seconds: 2.5, set: { left: 1, far: 0.7 } },
+    picture: { seconds: 2.5, set: { left: 1, far: 0.7 }, frame: [0.22, 0, 1] },
     scene: () => withMoon(import('./idea.ts')),
   }),
   world: part({
