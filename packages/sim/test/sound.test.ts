@@ -4,12 +4,14 @@ import {
   arrivesAt,
   BREAKS,
   coneBehind,
+  firstArrival,
   GLASS,
   GlassSolver,
   type GlassState,
   HIGH_SOUND,
   JetSolver,
   type JetState,
+  jetArriving,
   PASS_FROM,
   PassSolver,
   type PassState,
@@ -20,6 +22,7 @@ import {
   SwingSolver,
   type SwingState,
   soundAge,
+  sourceArriving,
   steadyGlass,
   steadySwing,
 } from '../src/solvers/sound.ts';
@@ -123,4 +126,56 @@ test('a glass swings only at its own note, and breaks only when it swings too fa
   };
   assert.ok(breaks(GLASS.note, 113) && !breaks(GLASS.note, 106) && !breaks(GLASS.note + 6, 126));
   assert.ok(BREAKS > 1e-4 && BREAKS < 1e-3, `${BREAKS} m`);
+});
+
+test('what an ear hears at each moment is what the crests say', () => {
+  const ear = [0, -6.5] as const;
+  for (const share of [0.3, 0.7, 1.4, 2]) {
+    const p = { speed: share * SOUND, rate: 900 };
+    const solver = new SourceSolver(14, [ear]);
+    solver.reset(p, 1);
+    const state = {} as SourceState;
+    const first = firstArrival(p, 14, ear);
+    while (solver.read(state).arrived[0] === 0) solver.step();
+    // The first crest of all arrives when the formula says, to within the time between two crests.
+    near(state.last[0] ?? 0, first, 0.015, `first at ${share}`);
+    assert.equal(sourceArriving(first - 0.001, p, 14, ear).length, 0);
+    // Some time later, so many crests arrive in a second as the notes say.
+    const count = (until: number) => {
+      while (solver.read(state).time < until) solver.step();
+      return state.arrived[0] ?? 0;
+    };
+    const from = first + 0.01;
+    const [a, b] = [count(from), count(from + 0.01)];
+    const said = sourceArriving(from + 0.005, p, 14, ear).reduce((sum, { hz }) => sum + hz, 0);
+    near((b - a) / 0.01, said, 0.15, `rate at ${share}`);
+  }
+});
+
+test('a hum falls as the source passes, and never rises on the way', () => {
+  const p = { speed: 0.5 * SOUND, rate: 130 };
+  let last = Infinity;
+  for (let t = firstArrival(p, 14, [0, -6.5]) + 1e-6; t < 0.3; t += 0.002) {
+    const [one] = sourceArriving(t, p, 14, [0, -6.5]);
+    assert.ok(one && one.hz <= last + 1e-9);
+    last = one.hz;
+  }
+  assert.ok(last < p.rate);
+});
+
+test('the village hears a jet from when the cone arrives, or all along if it is slower than sound', () => {
+  for (const p of [
+    { mach: 1.4, high: 10000 },
+    { mach: 3, high: 18000 },
+  ]) {
+    const at = coneBehind(p);
+    assert.equal(jetArriving(at - 10, p).length, 0);
+    assert.equal(jetArriving(at + 10, p).length, 2);
+    // Each of the two left the jet when it says.
+    for (const { far } of jetArriving(at + 5000, p)) {
+      const sent = [-1, 1].map((side) => side * Math.sqrt(far ** 2 - p.high ** 2));
+      assert.ok(sent.some((x) => Math.abs(arrivesAt(x, p) - (at + 5000) / (p.mach * HIGH_SOUND)) < 1e-6));
+    }
+  }
+  assert.equal(jetArriving(-20000, { mach: 0.9, high: 10000 }).length, 1);
 });

@@ -95,6 +95,7 @@ whole page. Before the first public release, somebody should open each one.
 | | How much of the sea is white, at 6 m/s about 0.2% | [A study of whitecaps, 2016](https://acp.copernicus.org/articles/16/13725/2016/acp-16-13725-2016.pdf) |
 | | Gusts are seen as dark patches on the water, "cat's paws" | [Oceanography 101](https://geo.libretexts.org/Bookshelves/Oceanography/Oceanography_101_(Miracosta)/10%3A_Waves/10.08%3A_Cat's_Paws) |
 | | The waves behind a boat stay within 19.5° to each side | [Kelvin wake](https://en.wikipedia.org/wiki/Kelvin_wake_pattern). For very fast boats it is [disputed](https://arxiv.org/pdf/1304.2653) |
+| `siren` | Besides loudness, shrillness (sharpness) adds most to how annoying a sound is, and roughness hardly any. So the siren has few high overtones | [A listening study](https://journals.publisso.de/en/journals/zaud/volume7/zaud000073) |
 
 ## Not settled
 

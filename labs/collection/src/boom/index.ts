@@ -1,9 +1,25 @@
 import { lab, part } from '@nablara/lab/define';
-import { coneBehind, HIGH_SOUND, JetSolver, SOUND, SourceSolver } from '@nablara/sim/sound';
+import {
+  coneBehind,
+  firstArrival,
+  HIGH_SOUND,
+  JET_FROM,
+  JetSolver,
+  SOUND,
+  SourceSolver,
+  sourceArriving,
+} from '@nablara/sim/sound';
+import { roar } from './heard.ts';
+import { EAR, FROM } from './places.ts';
 
 const DEGREE = Math.PI / 180;
 /** Half the angle of the cone, or nothing for something slower than its waves. */
 const cone = (mach: number) => (mach > 1 ? Math.asin(1 / mach) / DEGREE : null);
+/** How long the jet flies on after the boom, and how far it goes if there is none: s and m. */
+const [AFTER, AWAY] = [20, 42000];
+/** When a run over the village ends, s. */
+const over = (p: { mach: number; high: number }) =>
+  ((p.mach > 1 ? coneBehind(p) : AWAY) - JET_FROM) / (p.mach * HIGH_SOUND) + (p.mach > 1 ? AFTER : 0);
 
 export default lab({
   id: 'boom',
@@ -13,7 +29,7 @@ export default lab({
   idea: part({
     title: 'Faster than its own waves',
     intro: 'A little plane sends out waves as it flies. Make it as fast as the waves, and then faster.',
-    solver: () => new SourceSolver(14, [[0, -6.5]]),
+    solver: () => new SourceSolver(FROM, [EAR]),
     start: { speed: 0.5 * SOUND, rate: 130 },
     controls: [
       {
@@ -32,7 +48,16 @@ export default lab({
     timeLabel: 'Slowed 60 times',
     stepTime: 0.002,
     again: 'Fly again',
-    ended: (s) => s.x > 15,
+    // Gone from the picture, and, if it is faster than sound, only after the listener has heard the bang.
+    ended: (s, p) => s.x > 15 && (p.speed < SOUND || s.time > firstArrival(p, FROM, EAR) + 0.012),
+    // The hum as the listener on the ground has it. Nothing until the first wave is there.
+    sound: (s, p) => ({
+      tones: sourceArriving(s.time, p, FROM, EAR).map(({ hz, far, crowd }) => ({
+        hz: Math.min(2000, hz),
+        loud: Math.min(1, 0.7 * Math.sqrt((-EAR[1] / far) * Math.min(3, crowd))),
+      })),
+      bang: p.speed > 0.999 * SOUND && s.time >= firstArrival(p, FROM, EAR),
+    }),
     goals: [
       {
         text: 'Fly exactly as fast as the waves',
@@ -61,6 +86,14 @@ export default lab({
     readouts: [
       { label: 'Waves at the listener', value: (s) => `${s.arrived[0] ?? 0}` },
       {
+        label: 'Note of the hum there',
+        value: (s, p) => {
+          const waves = sourceArriving(s.time, p, FROM, EAR);
+          const notes = waves.map(({ hz }) => Math.round(Math.min(2000, hz))).join(' and ');
+          return waves.length ? `${notes} Hz` : 'silent';
+        },
+      },
+      {
         label: 'Tip of the cone',
         value: (_, p) => (cone(p.speed / SOUND) ? `${Math.round(2 * (cone(p.speed / SOUND) ?? 0))}°` : 'no cone'),
       },
@@ -78,6 +111,7 @@ export default lab({
       'A plane sends out rings of sound. When it flies faster than sound, the rings pile up along a cone behind it. A listener on the ground hears nothing until the edge of the cone arrives.',
     simplified: [
       'A real plane presses the air all the time and not in single beats. Its cone looks the same.',
+      'Time is slowed 60 times, but the hum has the note that it would have in real air. The bang is made by the page.',
       'The strong wave of a boom runs a little faster than ordinary sound. That is left out.',
     ],
     rule: [
@@ -92,6 +126,7 @@ export default lab({
     title: 'A jet over a village',
     intro: 'The jet drags its cone over the land like a net. People hear the boom when the edge reaches them.',
     place: 'A jet above a village',
+    day: true,
     solver: () => new JetSolver(),
     start: { mach: 1.4, high: 10000 },
     controls: [
@@ -120,7 +155,11 @@ export default lab({
     pace: 20,
     stepTime: 2,
     again: 'Fly again',
-    ended: (s) => s.x > 42000 || s.boom > 30,
+    rest: { at: over, seconds: 1.5 },
+    // With a cone, the run goes on until the boom has been there, however long that takes.
+    ended: (s, p) => (p.mach > 1 ? s.boom > AFTER : s.x > AWAY),
+    // Nothing before the boom, then the roar of the jet from far away. A slower jet is heard all along.
+    sound: (s, p) => ({ rumble: roar(s.x, p), bang: s.boom >= 0 }),
     goals: [
       {
         text: 'Let the boom come more than 30 seconds after the jet',
@@ -137,12 +176,13 @@ export default lab({
       },
     ],
     say: (s, p) => {
-      if (p.mach <= 1)
+      if (p.mach === 1) return 'As fast as its own sound, the jet and its noise arrive together.';
+      if (p.mach < 1)
         return s.x < 0
           ? 'The sound of the jet runs ahead of it. The village can hear it coming.'
           : 'The jet has passed. There was a rumble, but no boom.';
       if (s.boom >= 0)
-        return `Boom! It came ${Math.round(s.delay)} seconds after the jet, which was ${Math.round(coneBehind(p) / 1000)} km further on by then.`;
+        return `Boom! It came ${Math.round(s.delay)} seconds after the jet, here about ${Math.max(1, Math.round(s.delay / 20))}. The jet was ${Math.round(coneBehind(p) / 1000)} km further on.`;
       return s.x < 0
         ? 'The jet comes, and the village hears nothing at all.'
         : 'The jet is already past. It is still silent down there.';
@@ -162,19 +202,23 @@ export default lab({
       },
     ],
     key: [
+      { mark: 'streak', color: '#f4f9ff', text: 'Waves of sound' },
       { mark: 'line', color: 'push', text: 'Where the boom is now' },
       { mark: 'area', color: 'field', text: 'The cone' },
     ],
     views: [
-      { name: '3D', from: [0.35, 0.42, 1.6], fit: [6.2, 3.2] },
-      { name: 'From the side', from: [0, 0, 1], fit: [6.2, 3.2], flat: true },
+      { name: '3D', from: [0.35, 0.55, 1.6], fit: [6.2, 3.2], above: true },
+      { name: 'From the side', from: [0, 0.14, 1], fit: [6.2, 3.2], above: true },
     ],
-    middle: [0.6, 1.4, 0],
+    middle: [0, 0, 0],
+    nearest: 1.3,
+    farthest: 22,
     unseen:
       'A jet flies over a village faster than sound. It drags a cone behind it. Where the cone meets the ground, a curved line sweeps over the land, and there people hear the boom.',
     simplified: [
       'Sound gets slower in the cold air high up, and that bends the cone. Here its speed is the same all the way down.',
-      'Jet and village are drawn far too large.',
+      'Jet, village, woods, hills and clouds are drawn far too large. The land is made up.',
+      'Time runs 20 times faster than really, so a wait of 30 seconds lasts a second and a half. The bang and the rumble are made by the page, not recorded.',
       'A real boom is double: one from the nose and one from the tail.',
     ],
     rule: [
@@ -183,6 +227,9 @@ export default lab({
       '*M* is the speed in speeds of sound.',
     ],
     picture: { seconds: 3.3, set: { mach: 1.6 } },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, jet] = await Promise.all([import('./world.ts'), import('./model.ts').then((m) => m.loadJet())]);
+      return { default: world(jet) };
+    },
   }),
 });

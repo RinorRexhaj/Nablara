@@ -307,7 +307,8 @@ export class LabModel<P extends object, S extends object> {
     const usual = (this.status.moment && moment?.pace) || pace;
     if (!rest) return usual;
     // Like a thing that slides to a stop: with the root of what is left. A little stays, so that it does get there.
-    const left = (rest.at - this.time) / ((usual * rest.seconds) / 2);
+    const at = typeof rest.at === 'function' ? rest.at(this.status.params) : rest.at;
+    const left = (at - this.time) / ((usual * rest.seconds) / 2);
     return usual * Math.min(1, Math.max(0.04, Math.sqrt(Math.max(0, left))));
   }
 

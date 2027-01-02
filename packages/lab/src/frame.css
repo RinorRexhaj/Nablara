@@ -70,6 +70,107 @@
   stroke-width: 1;
 }
 
+/* ---------- under the scene, for a part with sound: the views and "Sound" in one row */
+.under {
+  position: absolute;
+  left: var(--s-4);
+  bottom: var(--s-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  max-width: calc(100% - 2 * var(--s-4));
+  pointer-events: none;
+}
+.under .views {
+  position: static;
+  pointer-events: auto;
+}
+.hear {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap-small);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--on-ground-soft);
+  border-radius: var(--r-control);
+  background: var(--ground);
+  color: var(--on-ground);
+  font: 600 var(--t-small) / 1 var(--font-body);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.hear::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0; /* takes a touch a little outside its edge */
+}
+@media (hover: hover) {
+  .hear:hover {
+    background: color-mix(in srgb, var(--ground), var(--on-ground) 12%);
+  }
+}
+.hear:active {
+  background: color-mix(in srgb, var(--ground), var(--on-ground) 24%);
+}
+.hear[aria-pressed="true"] {
+  background: var(--on-ground);
+  color: var(--ground);
+}
+.hear-note {
+  flex: 0 0 100%;
+  order: -1;
+  margin: 0;
+  font-size: var(--t-small);
+}
+.hear-note:empty {
+  display: none;
+}
+/* It says its piece and goes, so that it doesn't lie over the scene. */
+.hear-note:not(:empty) {
+  animation: hear-note-gone 0s 4s forwards;
+}
+@keyframes hear-note-gone {
+  to {
+    visibility: hidden;
+  }
+}
+.hear-note::first-line {
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+}
+/* The row under the scene is wide with "Sound" in it, so the note about time stands above it where there is little room. */
+@media (max-width: 1299px), (max-height: 520px) {
+  .stage:has(.under) > .slow {
+    bottom: calc(var(--s-4) + 44px);
+    text-align: right;
+  }
+}
+@media (max-width: 599px), (max-height: 520px) {
+  .under {
+    left: var(--s-1);
+    bottom: var(--s-1);
+    max-width: calc(100% - 2 * var(--s-1));
+  }
+  /* The stronger of the rules above is the one for numbers, so this one has to be stronger still. */
+  .stage:has(.under):has(.readouts) > .slow {
+    bottom: calc(var(--s-1) + 44px);
+  }
+}
+
+/* A key over a lit place gets a plate of its own, so that it can be read over bright windows. */
+.stage:has(.under) .key {
+  padding: 2px var(--s-2);
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+}
+
+/* A chart stands where the note would go to, so beside a chart the note stays at the bottom. */
+@media (min-width: 1000px) and (max-width: 1299px) and (min-height: 521px) {
+  .stage:has(.under):has(.chart) > .slow {
+    bottom: var(--s-4);
+  }
+}
+
 /* ---------- a button in the panel that does something in the scene */
 .act {
   justify-self: start;

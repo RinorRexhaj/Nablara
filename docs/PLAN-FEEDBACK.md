@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
-**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 4 are built and merged into `main`, also the second round for
-`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Group 5 is built on its own branch and waits for the owner. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+**Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 5 are built and merged into `main`, also the second round for
+`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Group 6 is built too, and the owner has accepted it. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -384,7 +384,7 @@ There is no free 3D model that helps: a finished model can't be torn apart. So p
 
 **Budget:** 289 KB → 370 KB; 7 → 15 calls; up to 60,000 points; 10 MB of pictures.
 
-**Built on 2026-12-30,** waiting for the owner. Rows 2 to 6 hold. Where the plan was wrong or open:
+**Built on 2026-12-30** and merged. Rows 2 to 6 hold. Where the plan was wrong or open:
 
 - **Stars that start in arms don't stay in them.** The arms are wound up within 0.2 to 0.3 billion years, half a second of play (**measured**). So the drawn light carries the arms, as a wave that goes round slowly, and the solver's stars only start in them. The page says so.
 - **They still look small at the start,** because distances and sizes are to scale and stay so. Ours is about 60 pixels wide on a desktop, and both are seen as spirals, also on a phone.
@@ -426,6 +426,22 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Budget:** 302 KB → 460 KB; 8 → 40 calls; 5,054 → 55,000 triangles; 16 MB of pictures.
 
+**Built on 2026-12-30,** and accepted by the owner on 2027-01-02. All seven rows hold. Where the plan was wrong or open:
+
+- **The hum doesn't get higher as the plane comes.** At a steady speed its note starts high and only falls; what grows is how loud it is. So that is what one hears, and the note stands in numbers.
+- **The run could end before the boom.** At high and fast settings the village never heard it, and in "The idea" at Mach 2.6 and more the listener didn't either. Both runs now go on until the boom has been there.
+- **At exactly the speed of sound** nothing reaches the village before the jet does, and the first waves arrive together.
+
+**Measured** at 1440 × 900: part 2 has 455 KB, 15 calls, 23,987 triangles and no pictures. A frame at pixel ratio 1.5 takes 44 ms without a graphics chip and 50 ms at the closest zoom; with an Intel chip about 3.5 ms. The roller coaster takes 100 ms and 4 ms.
+
+**After the owner's look on 2027-01-02:** the land was too simple. It now has hills, fields with crop rows, woods, a river that widens into a lake, mountains in the haze and clouds. Code draws all of it. The land of the lightning lab would make the page too large. In the flat side view the hills are lower, so that the edge stays easy to read.
+
+**Measured again:** 403 KB, at most 22 calls and 98,438 triangles, 4.1 MB of pictures. A frame takes 74 ms without a graphics chip and 78 ms at the closest zoom; with an Intel chip 4.0 and 4.1 ms. On the same day the roller coaster took 98 ms in its opening view, and 4.2 and 4.1 ms with the chip.
+
+**After the owner's third look, the same day:** the fields lie only on the plain round the village. Round it stand green hills, and behind them mountains, without any fields. The river comes out of the mountains, winds past the village and leaves between the hills; the lake is gone. "From the side" is now an ordinary camera a little above the land. Before, nothing looked smaller far away in that view, so the hills had to be squashed. Now both views show the same land.
+
+**Measured again:** 403 KB, at most 21 calls and 84,706 triangles. A frame takes 68 ms without a graphics chip and 3.9 ms with one, and the roller coaster 99 and 4.4 ms.
+
 ### `siren`: the ambulance
 
 | | Fault | What we do | It is done when |
@@ -437,6 +453,23 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 | 5 | No sound (extra, question 6) | The tone follows the number "You hear" | The tone and the number agree. The page says that the drive is slowed, but the note is the real one |
 
 **Budget:** 317 KB → 480 KB; 12 → 50 calls; 6,948 → 65,000 triangles; 14 MB of pictures.
+
+**Built on 2026-12-30,** the ambulance on 2027-01-02, and accepted by the owner on that day. All five rows hold. **Row 3 is not the free model:** the owner chose one of our own, as the free one has 25,943 triangles (**sourced**) and only about 5,000 were left.
+
+- **After a second look,** the same day: the camera looks a little along the street and goes with the ambulance, so that it is large at the start, also on a phone. Behind the houses that sink there are small squares with lawns, hedges and benches. The street goes on as plain blocks, with the rest of the town hazy beyond. The road mirrors the lit windows, the lamps and the blue light.
+- **More than the budget:** 23 calls and 66,979 triangles with one row of houses, and 31 calls and 97,517 with both. All within the limits of 80 and 100,000 (**measured**), but nothing more fits into this street.
+- **Measured** at 1440 × 900: 442 KB and no pictures. A frame at pixel ratio 1.5 takes 44 ms without a graphics chip and 57 ms at the closest zoom; with an Intel chip 3.7 and 3.8 ms. The roller coaster takes 100 ms and 4 ms.
+
+**After the owner's look on 2027-01-02,** four things are new. They replace the small squares, the plain blocks and the cars described above.
+
+- **The note is softer:** 440 Hz instead of 700, with fewer high overtones. Seven versions were made to compare.
+- **The houses have rooms behind their windows,** some with lamps, curtains or a television, and now and then a light goes on or off. Shops are lit. Behind them stands the rest of the town, with tall blocks and two churches.
+- **A real square:** stone slabs, a bus shelter, benches, flower beds, café tables, a fountain, bicycles, bollards, bins, and street trees with guards. A garden with lawns and a closed market were tried too. The lawns looked plain, and the stalls hid the waves.
+- **Four cars instead of 14,** from a model of our own.
+
+**Measured again:** 582 KB, 40 calls in the opening view and at most 56. At most 99,040 triangles, counted all the way round at five heights. 9.5 MB of pictures. A frame takes 63 ms without a graphics chip and 71 ms at the closest zoom; with an Intel chip 3.3 and 3.7 ms. Nothing more fits into this street.
+
+**After the owner's third look, the same day:** the road is dry asphalt and mirrors nothing, as it doesn't rain here. Its only lights are those of the lamps and a blue one round the ambulance. Rain on a wet road was tried too. **Measured again:** 581 KB, at most 47 calls and 93,305 triangles. A frame takes 61 ms without a graphics chip and 3.4 ms with one.
 
 ### `wifi`: the router
 
@@ -633,7 +666,7 @@ Searched on 2026-12-29. **Pictures** are only looked at. Nothing is traced or pu
 | --- | --- | --- | --- | --- | --- |
 | 1 | `lroc_color_poles_4k.tif`, the Moon's colours | NASA | Free, name the source | 13.1 MB | `phases`, `tides` |
 | 2 | `ldem_4_uint.tif`, the Moon's heights | NASA | Free, name the source | 2.1 MB | `phases`, `tides` |
-| 3 | Shvan '92 Ambulance | Daniel Zhabotinsky | CC BY | 13.7 MB | `siren` |
+| 3 | Shvan '92 Ambulance: **not used,** we built our own | Daniel Zhabotinsky | CC BY | 13.7 MB | `siren` |
 | 4 | Inline-4 Engine | rafaelaraujo55 | CC BY | 6.2 MB | `engine` |
 | 5 | Home & Kitchen Furniture Pack | Aghasonic | CC BY | 0.4 MB | `wifi`, `fridge` |
 

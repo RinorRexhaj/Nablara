@@ -1,5 +1,5 @@
 import { lab, part } from '@nablara/lab/define';
-import { PassSolver, SIREN, SOUND, SourceSolver } from '@nablara/sim/sound';
+import { PASS_FROM, PassSolver, SIREN, SOUND, SourceSolver, soundAge } from '@nablara/sim/sound';
 
 const KMH = 1 / 3.6;
 
@@ -128,7 +128,16 @@ export default lab({
     pace: 0.3,
     stepTime: 0.05,
     again: 'Drive again',
+    // The run slows down before it ends, instead of stopping dead.
+    rest: { at: (p) => (45 - PASS_FROM) / p.speed, seconds: 1.5 },
     ended: (s) => s.x > 45,
+    // The note that is shown as "You hear", and louder when the sound has a shorter way.
+    sound: (s, p) => ({
+      tones: [
+        { hz: s.heard, soft: true, loud: Math.min(1, Math.sqrt(12 / (SOUND * soundAge(s.x, p.away, p.speed) + 4))) },
+      ],
+      bang: false,
+    }),
     goals: [
       {
         text: 'Make the note fall by more than a quarter',
@@ -154,19 +163,22 @@ export default lab({
       { label: 'You hear', value: (s) => `${Math.round(s.heard)} Hz` },
       { label: 'The driver hears', value: () => `${SIREN} Hz` },
     ],
-    chart: { label: 'The note you hear', value: (s) => s.heard, from: 540, to: 900, seconds: 4 },
-    key: [{ mark: 'line', color: 'field', text: 'Some of the sound waves' }],
+    chart: { label: 'The note you hear', value: (s) => s.heard, from: 340, to: 560, seconds: 4 },
+    key: [{ mark: 'streak', color: '#dce9ff', text: 'Some of the sound waves' }],
     views: [
-      { name: '3D', from: [0.15, 0.5, 1.6], fit: [5.2, 2.7] },
+      { name: '3D', from: [-1.1, 0.42, 1.35], fit: [2, 1.15] },
       { name: 'From above', from: [0, 1, 0.001], fit: [5.2, 3.2], flat: true },
     ],
-    middle: [0, 0.3, 0.7],
+    middle: [0, 0, 0],
+    nearest: 1.5,
+    farthest: 13,
     unseen:
       'An ambulance drives past a person. The note of its siren is high while it comes closer, falls as it passes, and is low while it drives away.',
     simplified: [
       'A real siren jumps between two notes or howls up and down. Here it is one note, so that you hear only the change.',
       'Echoes from the houses are left out, and so is the wind.',
-      'Only every sixteenth wave is drawn, as if a lamp flashed in time with them.',
+      'The drive is slowed 3.3 times, but the note that you hear is the real one.',
+      'Only every tenth wave is drawn, as if a lamp flashed in time with them.',
     ],
     rule: [
       'What counts is how fast the ambulance came toward you when the sound left it.',
@@ -174,6 +186,14 @@ export default lab({
       'The same happens with light. Stars that move away look a little redder, and radar measures how fast cars go.',
     ],
     picture: { seconds: 5.5, frame: [0, 0, 0.7] },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, shape, cars, trees] = await Promise.all([
+        import('./world.ts'),
+        import('./model.ts').then((m) => m.loadAmbulance()),
+        import('./cars.ts').then((m) => m.loadCars()),
+        import('@nablara/scene/land').then((m) => m.loadPlants('summer')),
+      ]);
+      return { default: world(shape, cars, trees) };
+    },
   }),
 });

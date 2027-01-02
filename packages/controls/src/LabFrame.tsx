@@ -55,7 +55,7 @@ export interface NextStep {
 }
 
 export interface RunBarProps {
-  /** What the first button does in this lab, such as "Launch". Where there is room it says "again" too. */
+  /** What the first button does in this lab, such as "Launch". Where there is room it says "again" too, unless it already does. */
   launch: string;
   playing: boolean;
   /** Nothing moves by itself in this lab, so there is nothing to run or stop. */
@@ -69,6 +69,9 @@ export interface RunBarProps {
   children: ReactNode;
 }
 
+/** "Drive again" and "Start over" need no second "again". */
+const saysAgain = /\b(again|over)$/i;
+
 /**
  * Under the scene: run it, stop it, move it on a little, what is happening in words, and where to go next. Phones show the
  * words under the scene and the rest at the bottom of the screen, where a thumb reaches.
@@ -81,7 +84,7 @@ export function RunBar({ launch, playing, still, onAgain, onPlayOrPause, onStep,
           <RestartIcon />
           <span>
             {launch}
-            <span className="more"> again</span>
+            {!saysAgain.test(launch) && <span className="more"> again</span>}
           </span>
         </button>
         <button type="button" className="btn play" onClick={onPlayOrPause}>
