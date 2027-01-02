@@ -47,12 +47,14 @@ const world: SceneMaker<PassParams, PassState> = (kit) => {
   const waves = kit.strokes(WAVES * ROUND, new Color(PALE), 2.4, false, true);
   const turns = Array.from({ length: ROUND + 1 }, (_, i) => (i * 2 * Math.PI) / ROUND);
   const lead = closer(kit);
+  // How far the learner has zoomed in, from 0 to 1.
+  let close = 0;
   const [look, spot, way] = [new Vector3(), new Vector3(), new Vector3()];
   return {
     draw(s, p, time) {
       const x = s.x / UNIT;
       ambulance.group.position.x = x;
-      const blink = 0.25 + 0.7 * Math.max(0, Math.sin(time * 34));
+      const blink = 0.25 + 0.7 * Math.max(0, Math.cos(time * 34));
       ambulance.lamp.material.opacity = blink;
       ambulance.glint.material.opacity = blink * 0.6;
       const away = p.away / UNIT;
@@ -73,17 +75,27 @@ const world: SceneMaker<PassParams, PassState> = (kit) => {
         const flat = Math.max(1e-6, Math.hypot(way.x, way.z));
         const along = Math.max(-0.65, Math.min(0.65, -way.x / flat));
         const across = Math.max(0.7, Math.abs(way.z) / flat);
+        // 1 seen from the listener's side of the road, -1 from behind, and in between as one turns.
+        const side = Math.max(-1, Math.min(1, (-2 * way.z) / flat));
         // The share of the distance that the street may take, toward its left end and toward its right one.
         const [left, right] = [WIDE / (across - WIDE * along), WIDE / (across + WIDE * along)];
-        // The listener stands nearer the camera than the road does, so the slanting look puts them further along.
-        const z = 0.25 + away * 0.4;
-        const you = (-along / across) * Math.max(0, away - z);
-        const [lo, hi] = [Math.min(x, 0) - ROOM / 2, Math.max(x + ROOM / 2, you + ROOM / 2)];
+        // It looks between the road and the listener. From behind it looks at the road, which is then the nearer one.
+        const z = 0.15 + ((0.1 + away * 0.4) * (1 + side)) / 2;
+        // What stands off that line shows further left or right, because the look is slanting.
+        const slant = (side * -along) / across;
+        const seen = slant * (away - z);
+        const ambulanceSeen = side < 0 ? x - slant * z : x;
+        const [lo, hi] = [
+          Math.min(x, ambulanceSeen, seen, 0) - ROOM / 2,
+          Math.max(x, ambulanceSeen, seen, 0) + ROOM / 2,
+        ];
         const distance = Math.max(START, (hi - lo) / (left + right));
         const back = distance / START;
-        kit.standBack(back, 1);
+        // A turned view comes and goes with the ambulance too. Who has zoomed in keeps their distance.
+        kit.standBack(back, close > 0 ? 1 : 0);
         const middle = [(lo + distance * left + hi - distance * right) / 2, 0.22, z] as const;
-        look.set(...middle).lerp(spot, lead(middle, [[spot.x, spot.y, spot.z]], START * back, () => CLOSEST) ** 2);
+        close = lead(middle, [[spot.x, spot.y, spot.z]], START * back, () => CLOSEST);
+        look.set(...middle).lerp(spot, close ** 2);
       }
       town.look(look, x, blink);
       waves.wipe();

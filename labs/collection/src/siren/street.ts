@@ -511,12 +511,9 @@ export function street(kit: Kit) {
   );
   const [matrix, turn, size] = [new Matrix4(), new Quaternion(), new Vector3()];
   const place = new Vector3();
-  for (const [i, [x, z, color]] of sources.entries()) {
+  for (const [i, [, , color]] of sources.entries()) {
     streaks.setColorAt(i, new Color(color));
-    if (i < LAMPS) {
-      pools.setMatrixAt(i, matrix.makeTranslation(x, KERB + 0.004, z));
-      pools.setColorAt(i, warm);
-    }
+    if (i < LAMPS) pools.setColorAt(i, warm);
   }
   streaks.setColorAt(sources.length, new Color('#5a86ff'));
   kit.add(kit.keep(pools), kit.keep(streaks));
@@ -558,8 +555,10 @@ export function street(kit: Kit) {
       const flat = Math.max(1e-6, Math.hypot(dx, dz));
       // The houses on the side one looks from sink into the ground, unless one looks from high up.
       const low = 1 - smooth(0.75, 1.1, Math.atan2(dy, flat));
+      const sunk = [0, 0];
       for (const [i, one] of sides.entries()) {
         const share = smooth(0.05, 0.4, (i ? dz : -dz) / flat) * low;
+        sunk[i] = share;
         one.position.y = -share * 4;
         one.visible = share < 0.999;
         (pictures[i] as Group).visible = share < 0.5;
@@ -570,11 +569,18 @@ export function street(kit: Kit) {
         turn.setFromAxisAngle(up, Math.atan2(eye.x - x, eye.z - z));
         // Looked down on from above, the wet ground has no streaks.
         const stretch = low * smooth(0.1, 0.7, across / Math.hypot(across, eye.y));
-        const gone = i === sources.length ? blink : 1;
-        matrix.compose(place.set(x, KERB + 0.006, z), turn, size.set(wide * gone * stretch, 1, long * gone * stretch));
+        // A lamp that has sunk with its houses leaves no light behind on the square.
+        const there = i === sources.length ? 1 : 1 - (sunk[z < 0 ? 0 : 1] as number);
+        const gone = i === sources.length ? blink : there;
+        if (i < LAMPS) {
+          matrix.makeScale(there, 1, there).setPosition(x, KERB + 0.007, z);
+          pools.setMatrixAt(i, matrix);
+        }
+        matrix.compose(place.set(x, KERB + 0.008, z), turn, size.set(wide * gone * stretch, 1, long * gone * stretch));
         streaks.setMatrixAt(i, matrix);
       }
       streaks.instanceMatrix.needsUpdate = true;
+      pools.instanceMatrix.needsUpdate = true;
     },
   };
 }

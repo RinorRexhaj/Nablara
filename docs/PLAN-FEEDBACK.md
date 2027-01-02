@@ -449,8 +449,8 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 **Built on 2026-12-30,** waiting for the owner. Rows 1, 2, 4 and 5 hold. **Row 3 is open:** the ambulance is still the plain one, until the owner says whether to download the free model or to have one of our own.
 
 - **After a second look,** the same day: the camera looks a little along the street and goes with the ambulance, so that it is large at the start, also on a phone. Behind the houses that sink there are small squares with lawns, hedges and benches. The street goes on as plain blocks, with the rest of the town hazy beyond. The road mirrors the lit windows, the lamps and the blue light.
-- **More than the budget:** 22 calls and 64,182 triangles with one row of houses, 30 calls and 94,720 with both, and 72 calls in the very first frame, which also makes what the road's finish mirrors. All within the limits of 80 and 100,000 (**measured**), with little room left for triangles.
-- **Measured** at 1440 × 900: 376 KB and no pictures. A frame at pixel ratio 1.5 takes 42 ms without a graphics chip, 52 ms from above and 55 ms at the closest zoom; with an Intel chip 3.1 to 4.1 ms. The roller coaster takes 100 ms and 4 ms.
+- **More than the budget:** 22 calls and 64,182 triangles with one row of houses, 30 calls and 94,720 with both, and 72 calls in the very first frame, which also makes what the road's finish mirrors. All within the limits of 80 and 100,000 (**measured**), which leaves about 5,000 triangles: the free ambulance, at 25,943 (**sourced**), would need heavy cutting or a plainer street.
+- **Measured** at 1440 × 900: 395 KB and no pictures. A frame at pixel ratio 1.5 takes 45 ms without a graphics chip and 54 ms at the closest zoom; with an Intel chip 3.6 to 3.9 ms. The roller coaster takes 100 ms and 4 ms.
 
 ### `wifi`: the router
 
