@@ -217,8 +217,8 @@ nothing else. It is our own design, without makes, words or signs.
 
 | File | What is in it | Triangles | Size |
 | --- | --- | --- | --- |
-| `flat.glb` | All furniture of the flat in `wifi` where it stands, and its open doors | 23,577 | 164 KB |
-| `kitchen.glb` | The kitchen of `fridge` with the fridge cut open. Door, glass, pump and what hangs on two walls are parts of their own | 18,116 | 138 KB |
+| `flat.glb` | All furniture of the flat in `wifi` where it stands, and its open doors | 21,921 | 152 KB |
+| `kitchen.glb` | The room of `fridge`: a kitchen, a corner to sit in, and the fridge cut open. Door, glass, pump and what stands or hangs at three walls are parts of their own | 26,192 | 194 KB |
 
 These numbers are **measured**.
 

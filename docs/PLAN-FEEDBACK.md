@@ -496,6 +496,8 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Built on 2027-01-02, measured:** 496 KB, 34 calls, at most 73,800 triangles with shadows, 22 MB of pictures. A frame takes 37 ms without a graphics chip and 3.0 ms with one, and the roller coaster 50 and 3.0 ms in the same run. It costs more than the budget above: the leafy trees and the roofs in the street do that. It stays under the limits for every page.
 
+**After the owner's look and a review by a fresh session, the same day:** the flat lies inside a whole house with see-through walls and roof, under a clear evening sky. The red dots also show from above, shadows are fainter so that dark means weak, two doors no longer meet, and the words name every weak room. **Measured again:** 545 KB, 39 calls, at most 72,600 triangles with shadows, 22 MB of pictures. A frame takes 39 ms without a graphics chip, and the roller coaster 51 ms. With a chip both take 3.4 ms in the same run, and in another one 3.5 against 3.0 ms. The see-through house itself costs no time that we could measure.
+
 ### `fridge`
 
 | | Fault | What we do | It is done when |
@@ -510,6 +512,8 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 **Budget:** 315 KB → 460 KB; 14 → 50 calls; 20,032 → 65,000 triangles; 10 MB of pictures.
 
 **Built on 2027-01-02, measured:** 383 KB, 31 calls, at most 65,106 triangles with shadows, 18 MB of pictures. A frame takes 27 ms without a graphics chip and 2.3 ms with one. At the closest zoom it takes 3.0 ms with a chip, and the roller coaster 2.8 ms.
+
+**After the owner's look and a review by a fresh session, the same day:** the camera stays inside the room, which now has a corner to sit in beside the kitchen. So no side is blank. The pipes are full red and blue while the pump runs, the door can be pulled by hand, the lamp is on only when the fridge is, and cold air falls out of the open door instead of specks everywhere. **Measured again:** 438 KB, 36 calls, at most 81,400 triangles with shadows, 19 MB of pictures. A frame takes 29 ms without a graphics chip and 2.3 ms with one, where the roller coaster takes 51 and 3.4 ms. The budget above had 65,000 triangles. The larger room takes more, and stays under the limit for every page.
 
 ### `billiards`: the cue ball
 
