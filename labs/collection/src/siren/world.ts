@@ -60,7 +60,6 @@ export const world =
         ambulance.group.position.x = x;
         const blink = 0.25 + 0.7 * Math.max(0, Math.cos(time * 34));
         ambulance.lamp.material.opacity = blink;
-        ambulance.glint.material.opacity = blink * 0.6;
         const away = p.away / UNIT;
         you.position.set(0, away > ROAD ? KERB : 0, away);
         const { camera } = kit;

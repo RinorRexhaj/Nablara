@@ -78,9 +78,8 @@ export interface Stuffs {
   plaster: Material;
   tiles: Material;
   paving: Material;
+  asphalt: Material;
   rooms: Material;
-  /** The rooms as the wet road shows them: darker. */
-  wet: Material;
   trim: Material;
 }
 export function stuffs(): Stuffs {
@@ -98,14 +97,14 @@ export function stuffs(): Stuffs {
     const map = stuff('paving');
     return keeping(new MeshLambertMaterial({ map, color: '#565a64' }), map);
   };
-  const inside = rooms();
+  const [inside, grain] = [rooms(), stuff('asphalt')];
   return {
     bricks: wall('bricks'),
     plaster: wall('plaster'),
     tiles: wall('tiles'),
     paving: floor(),
+    asphalt: keeping(new MeshLambertMaterial({ map: grain, color: '#4a4f59' }), grain),
     rooms: keeping(new MeshBasicMaterial({ map: inside, vertexColors: true }), inside),
-    wet: new MeshBasicMaterial({ map: inside, vertexColors: true, color: '#c4c4c4' }),
     trim: new MeshLambertMaterial({ vertexColors: true }),
   };
 }
@@ -632,8 +631,7 @@ export class Houses {
     }
   }
 
-  /** All of it, and what the wet road mirrors of it, which is only what shines. */
-  build({ bricks, plaster, tiles, rooms, wet, trim }: Stuffs): { all: Group; mirrored: Mesh } {
+  build({ bricks, plaster, tiles, rooms, trim }: Stuffs): Group {
     const { skins } = this;
     const panes = new Skin();
     const many = skins.lit.at.length / 3;
@@ -650,12 +648,7 @@ export class Houses {
     ] as const)
       if (skin.faces.length) all.add(new Mesh(skin.shape(), material));
     all.add(new Mesh(this.rooms, rooms));
-    const lit = new BufferGeometry();
-    for (const [name, values] of Object.entries(this.rooms.attributes)) lit.setAttribute(name, values);
-    lit.setIndex(skins.lit.faces);
-    const mirrored = new Mesh(lit, wet);
-    mirrored.scale.y = -2;
-    return { all, mirrored };
+    return all;
   }
 
   /** What changes behind the windows after so many seconds: somebody switches a light, or a television flickers softly. */

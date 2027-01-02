@@ -438,6 +438,10 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Measured again:** 403 KB, at most 22 calls and 98,438 triangles, 4.1 MB of pictures. A frame takes 74 ms without a graphics chip and 78 ms at the closest zoom; with an Intel chip 4.0 and 4.1 ms. On the same day the roller coaster took 98 ms in its opening view, and 4.2 and 4.1 ms with the chip.
 
+**After the owner's third look, the same day:** the fields lie only on the plain round the village. Round it stand green hills, and behind them mountains, without any fields. The river comes out of the mountains, winds past the village and leaves between the hills; the lake is gone. "From the side" is now an ordinary camera a little above the land. Before, nothing looked smaller far away in that view, so the hills had to be squashed. Now both views show the same land.
+
+**Measured again:** 403 KB, at most 21 calls and 84,706 triangles. A frame takes 68 ms without a graphics chip and 3.9 ms with one, and the roller coaster 99 and 4.4 ms.
+
 ### `siren`: the ambulance
 
 | | Fault | What we do | It is done when |
@@ -464,6 +468,8 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 - **Four cars instead of 14,** from a model of our own.
 
 **Measured again:** 582 KB, 40 calls in the opening view and at most 56. At most 99,040 triangles, counted all the way round at five heights. 9.5 MB of pictures. A frame takes 63 ms without a graphics chip and 71 ms at the closest zoom; with an Intel chip 3.3 and 3.7 ms. Nothing more fits into this street.
+
+**After the owner's third look, the same day:** the road is dry asphalt and mirrors nothing, as it doesn't rain here. Its only lights are those of the lamps and a blue one round the ambulance. Rain on a wet road was tried too. **Measured again:** 581 KB, at most 47 calls and 93,305 triangles. A frame takes 61 ms without a graphics chip and 3.4 ms with one.
 
 ### `wifi`: the router
 

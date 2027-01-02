@@ -18,20 +18,18 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
-  MeshPhongMaterial,
   PlaneGeometry,
   Points,
   PointsMaterial,
-  Quaternion,
   RGBAFormat,
-  Vector3,
+  type Vector3,
 } from 'three';
 import { type Cars, parked } from './cars.ts';
 import { Furniture } from './furniture.ts';
 import { Houses, type Lamps, SLABS, stuffs } from './houses.ts';
 
 /**
- * A town street at night, after rain. One unit is 7 m. The ambulance drives along x at z = 0. The listener stands on the side of
+ * A town street on a dry night. One unit is 7 m. The ambulance drives along x at z = 0. The listener stands on the side of
  * +z, up to 3 units from it, so that side has a wide pavement before its houses.
  */
 
@@ -43,8 +41,6 @@ export const [ROAD, KERB] = [0.72, 0.022];
 const UNIT = 7;
 /** The street is built this far each way. Beyond it there is only the road, going into the dark. */
 const LONG = 11;
-/** The street lamps: nine by each kerb and nine by the near houses. */
-const LAMPS = 27;
 
 type Painted = Map<string, BufferGeometry[]>;
 const put = (to: Painted, color: string, shape: BufferGeometry) => {
@@ -120,13 +116,6 @@ function town(): Houses {
   houses.church(5.5, -10.5, 0.35, 0.75);
   houses.church(-6, 12.5, Math.PI - 0.3, 0.75);
   return houses;
-}
-
-/** The picture of something lit in the wet road: the same shape under the ground, drawn out and dimmer. */
-function mirrored(lit: Mesh): Mesh {
-  const picture = new Mesh(lit.geometry, new MeshBasicMaterial({ vertexColors: true, color: '#969696' }));
-  picture.scale.y = -2;
-  return picture;
 }
 
 const M = 1 / UNIT;
@@ -260,12 +249,12 @@ function light(shape: BufferGeometry, bright: (x: number, z: number) => number, 
   return mesh;
 }
 
-/** A lamp or a lit window, and its picture in the wet ground. */
-type Source = readonly [x: number, z: number, color: string, wide: number, long: number];
+/** A lamp: where its light falls. */
+type Source = readonly [x: number, z: number];
 
 export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
   const ground: Painted = new Map();
-  // The dark ground beyond the pavements. Under the road there is none, so that what the wet road mirrors can be seen.
+  // The dark ground beyond the pavements.
   for (const toward of [-1, 1]) {
     block(ground, '#1b1e24', 90, 0.02, 31, 0, -0.022, toward * 29.5);
     block(ground, '#1b1e24', 25, 0.02, 28, toward * 32.5, -0.022, 0);
@@ -283,14 +272,12 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
   // Lines on the road, darker than the waves.
   for (let x = -18; x <= 18; x += 0.86) block(ground, '#6d7079', 0.42, 0.002, 0.028, x, 0.004, 0);
 
-  // The road, wet: it mirrors the few bright things of the night, which are drawn a second time under it.
-  const road = new Mesh(
-    new PlaneGeometry(40, ROAD * 2).rotateX(-Math.PI / 2),
-    new MeshPhongMaterial({ color: '#3c4350', specular: 0x1c2230, shininess: 60, transparent: true, opacity: 0.66 }),
-  );
+  // The road: dull asphalt, which mirrors nothing.
+  const road = new Mesh(new PlaneGeometry(40, ROAD * 2).rotateX(-Math.PI / 2), look.asphalt);
+  const spread = road.geometry.getAttribute('uv');
+  for (let k = 0; k < spread.count; k++)
+    spread.setXY(k, spread.getX(k) * (40 / 0.5), spread.getY(k) * ((2 * ROAD) / 0.5));
   road.position.y = 0.002;
-  // Before everything else that lets light through, so that it never dims a wave.
-  road.renderOrder = -1;
   kit.add(road);
 
   if (cars)
@@ -332,7 +319,7 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
       block(bulb, '#ffe6b8', 0.06, 0.008, 0.08, x, 0.756, z + out);
       glows[s]?.push(x, 0.755, z + out);
       shades[s]?.push(warm.r, warm.g, warm.b);
-      sources.push([x, z + out, '#ffb766', 0.11, 1.9]);
+      sources.push([x, z + out]);
     }
   const map = soft();
   const air = new PointsMaterial({
@@ -346,43 +333,23 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
   });
   air.addEventListener('dispose', () => map.dispose());
 
-  // A pool of light under every lamp.
+  // A pool of light under every lamp, and a blue one that goes along with the ambulance.
   const spot = new CircleGeometry(0.75, 24).rotateX(-Math.PI / 2);
-  const pools = light(spot, (x, z) => (Math.hypot(x, z) < 0.01 ? 1 : 0), 0.15, LAMPS);
-  // And streaks in the wet, which always point at whoever looks.
-  const strip = new PlaneGeometry(1, 1, 2, 12).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
-  const streaks = light(
-    strip,
-    (x, z) => (Math.abs(x) < 0.1 ? Math.sin(Math.PI * Math.min(1, z ** 0.6)) * (Math.round(z * 12) % 2 ? 0.55 : 1) : 0),
-    0.42,
-    sources.length + 1,
-  );
-  const [matrix, turn, size] = [new Matrix4(), new Quaternion(), new Vector3()];
-  const place = new Vector3();
-  for (const [i, [, , color]] of sources.entries()) {
-    streaks.setColorAt(i, new Color(color));
-    if (i < LAMPS) pools.setColorAt(i, warm);
-  }
-  streaks.setColorAt(sources.length, new Color('#5a86ff'));
-  kit.add(kit.keep(pools), kit.keep(streaks));
+  const pools = light(spot, (x, z) => (Math.hypot(x, z) < 0.01 ? 1 : 0), 0.15, sources.length + 1);
+  const [matrix, blue, flash] = [new Matrix4(), new Color('#4a78ff'), new Color()];
+  for (let i = 0; i < sources.length; i++) pools.setColorAt(i, warm);
+  pools.setColorAt(sources.length, blue);
+  kit.add(kit.keep(pools));
 
   const built = [side(FAR, 1, 100), side(NEAR, -1, 300)];
-  const made = built.map((houses) => houses.build(look));
-  const sides = made.map(({ all }) => all);
-  // What the road mirrors of each side: its windows and its lamps.
-  const pictures = sides.map((one, i) => {
+  const sides = built.map((houses) => houses.build(look));
+  for (const [i, one] of sides.entries()) {
     const halo = new BufferGeometry()
       .setAttribute('position', new Float32BufferAttribute(glows[i] as number[], 3))
       .setAttribute('color', new Float32BufferAttribute(shades[i] as number[], 3));
-    const bulb = glowing(bulbs[i] as Painted);
-    const shimmer = new Points(halo, air);
-    shimmer.scale.y = -1.7;
-    const picture = new Group();
-    picture.add((made[i] as (typeof made)[number]).mirrored, mirrored(bulb), shimmer);
-    one.add(solid(painted(lamps[i] as Painted), null), bulb, new Points(halo, air));
+    one.add(solid(painted(lamps[i] as Painted), null), glowing(bulbs[i] as Painted), new Points(halo, air));
     kit.add(one);
-    return kit.add(picture);
-  });
+  }
   const hearts: InstancedMesh[] = [];
   const furnish = (all: Furniture, into: Group) => {
     into.add(all.build(UNIT, KERB));
@@ -407,10 +374,9 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
     furnish(all, group);
     return group;
   });
-  kit.add(town().build(look).all);
+  kit.add(town().build(look));
   kit.add(solid(painted(ground), null));
 
-  const up = new Vector3(0, 1, 0);
   const smooth = (from: number, to: number, value: number) => {
     const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
     return t * t * (3 - 2 * t);
@@ -434,26 +400,16 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
         sunk[i] = share;
         one.position.y = -share * 4;
         one.visible = share < 0.999;
-        (pictures[i] as Group).visible = share < 0.5;
         (more[i] as Group).visible = share > 0.5;
       }
-      const all: readonly Source[] = [...sources, [vanX, 0, '#5a86ff', 0.34, 1.8]];
-      for (const [i, [x, z, , wide, long]] of all.entries()) {
-        const across = Math.hypot(eye.x - x, eye.z - z);
-        turn.setFromAxisAngle(up, Math.atan2(eye.x - x, eye.z - z));
-        // Looked down on from above, the wet ground has no streaks.
-        const stretch = low * smooth(0.1, 0.7, across / Math.hypot(across, eye.y));
+      for (const [i, [x, z]] of sources.entries()) {
         // A lamp that has sunk with its houses leaves no light behind on the square.
-        const there = i === sources.length ? 1 : 1 - (sunk[z < 0 ? 0 : 1] as number);
-        const gone = i === sources.length ? blink : there;
-        if (i < LAMPS) {
-          matrix.makeScale(there, 1, there).setPosition(x, KERB + 0.007, z);
-          pools.setMatrixAt(i, matrix);
-        }
-        matrix.compose(place.set(x, KERB + 0.008, z), turn, size.set(wide * gone * stretch, 1, long * gone * stretch));
-        streaks.setMatrixAt(i, matrix);
+        const there = 1 - (sunk[z < 0 ? 0 : 1] as number);
+        pools.setMatrixAt(i, matrix.makeScale(there, 1, there).setPosition(x, KERB + 0.007, z));
       }
-      streaks.instanceMatrix.needsUpdate = true;
+      pools.setMatrixAt(sources.length, matrix.makeScale(1.5, 1, 1.2).setPosition(vanX, KERB + 0.008, 0));
+      pools.setColorAt(sources.length, flash.copy(blue).multiplyScalar(blink * 1.7));
+      if (pools.instanceColor) pools.instanceColor.needsUpdate = true;
       pools.instanceMatrix.needsUpdate = true;
     },
   };

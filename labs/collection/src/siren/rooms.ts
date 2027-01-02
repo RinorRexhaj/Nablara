@@ -424,7 +424,7 @@ export function rooms(): CanvasTexture {
 }
 
 /** A picture of a wall or a roof that goes on at all edges. It is pale, and takes the colour of what it lies on. */
-export function stuff(kind: 'bricks' | 'plaster' | 'tiles' | 'paving', size = 256): CanvasTexture {
+export function stuff(kind: 'bricks' | 'plaster' | 'tiles' | 'paving' | 'asphalt', size = 256): CanvasTexture {
   const [made, pen] = canvas(size, size);
   if (pen) {
     box(pen, kind === 'bricks' ? '#b9b2a8' : '#dedede', 0, 0, size, size);
@@ -451,6 +451,14 @@ export function stuff(kind: 'bricks' | 'plaster' | 'tiles' | 'paving', size = 25
             box(pen, 'rgba(0, 0, 0, 0.6)', at, (j + 1) * h - 4, w, 4);
           }
         }
+    if (kind === 'asphalt') {
+      // Small stones, light and dark, close together.
+      box(pen, '#a6a6a6', 0, 0, size, size);
+      for (let i = 0; i < 9000; i++) {
+        const light = Math.round(90 + 150 * scatter(i, 71));
+        box(pen, `rgba(${light}, ${light}, ${light}, 0.55)`, scatter(i, 72) * size, scatter(i, 73) * size, 1.6, 1.6);
+      }
+    }
     if (kind === 'paving') {
       // Slabs of stone in rows, one row half a slab further, and the grain of the stone.
       for (let j = 0; j < 4; j++)

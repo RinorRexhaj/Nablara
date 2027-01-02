@@ -132,6 +132,8 @@ for (const { name, labs } of onSite().categories)
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(question);
         await check(page, idea.title);
         await page.setViewportSize({ width: 1280, height: 720 });
+        // The first button says "again" once, not "Drive again again".
+        await expect(page.locator('.run button').first()).not.toHaveText(/(again|over) again/);
         await page.locator('.parts').getByRole('link', { name: 'In the real world' }).click();
         await expect(page).toHaveURL(`/labs/${id}/real-world/`);
         await check(page, world.title);
