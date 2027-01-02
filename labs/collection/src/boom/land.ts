@@ -12,9 +12,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
   MeshLambertMaterial,
-  PlaneGeometry,
   Quaternion,
   RepeatWrapping,
   type Texture,
@@ -23,8 +21,8 @@ import {
 import { rows } from '../plane/crops.ts';
 
 /**
- * The land under the jet, seen from high up: fields that lie over hills, woods, a river with a lake, a village, mountains in the haze,
- * and low clouds with their shadows. Code draws all of it, with edges that stay sharp close up. Village, woods and hills are far too
+ * The land under the jet, seen from high up: a plain with fields, woods, a village and a river that comes down from the hills. Round
+ * it stand green hills, and mountains in the haze. Low clouds throw their shadows. Code draws all of it, with edges that stay sharp close up. Village, woods and hills are far too
  * large, and the page says so. One unit is 5 km.
  */
 
@@ -33,8 +31,6 @@ const KM = 0.2;
 /** Fields are drawn this far from the village. Beyond it there are mountains in the haze. */
 const FIELDS = 24;
 const GROUND = 70;
-/** How far down the cut face of the ground goes, seen from the side. */
-const DEEP = 40;
 
 const FIELD_COLORS = [
   '#7d9a50',
@@ -47,8 +43,6 @@ const FIELD_COLORS = [
   '#8f7555',
   '#72944e',
 ];
-/** What grows where it is too steep to plough. */
-const PASTURE = ['#7c9a53', '#88a25a', '#6f8f4d', '#94a862'];
 const HEDGE = '#5d7343';
 const CROWNS = ['#47693a', '#557a41', '#3d5f36', '#648747'];
 
@@ -71,31 +65,106 @@ function wild(x: number, z: number, salt: number): number {
   return near * (1 - b) + far * b;
 }
 
-/** Where the middle of the river runs at `x`, and half its width. On the right it widens to a lake. */
-const riverAt = (x: number): number => 0.95 + 0.7 * Math.sin(x * 0.55) + 0.28 * Math.sin(x * 1.6 + 1);
-const halfWide = (x: number): number => 0.055 + 0.5 * Math.exp(-(((x - 4.9) / 0.95) ** 2)) + 0.02 * Math.sin(x * 4.3);
-const toWater = (x: number, z: number) => Math.abs(z - riverAt(x)) - halfWide(x);
+/**
+ * The river: it comes out of the mountains behind on the left, winds through the plain and close round the village, and leaves between
+ * the hills in front on the right. It gets wider on its way.
+ */
+const COURSE: Spot[] = (() => {
+  const through: Spot[] = [
+    [-15, -44],
+    [-12.5, -32],
+    [-13.5, -23],
+    [-10.4, -16],
+    [-9.2, -11],
+    [-6.4, -8],
+    [-6.2, -5.4],
+    [-3.9, -3.6],
+    [-3.3, -1.7],
+    [-1.9, -0.7],
+    [-1.35, 0.55],
+    [-0.1, 1.15],
+    [1.3, 1.1],
+    [2.4, 2],
+    [4, 2.5],
+    [5, 4.2],
+    [7.3, 5.4],
+    [8, 8.2],
+    [10.6, 10.5],
+    [11.5, 15],
+    [15, 20],
+    [16.5, 28],
+    [21, 44],
+  ];
+  const line: Spot[] = [];
+  for (let i = 0; i < through.length - 1; i++) {
+    const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map((k) => through[Math.min(through.length - 1, Math.max(0, k))]) as [
+      Spot,
+      Spot,
+      Spot,
+      Spot,
+    ];
+    const pieces = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.11);
+    const bend = (axis: 0 | 1, t: number) =>
+      0.5 *
+      (2 * b[axis] +
+        (c[axis] - a[axis]) * t +
+        (2 * a[axis] - 5 * b[axis] + 4 * c[axis] - d[axis]) * t * t +
+        (3 * b[axis] - a[axis] - 3 * c[axis] + d[axis]) * t ** 3);
+    for (let k = 0; k < pieces; k++) line.push([bend(0, k / pieces), bend(1, k / pieces)]);
+  }
+  return line;
+})();
+/** Half the width of the river at a point of its course. */
+const halfWide = (n: number): number =>
+  0.032 + 0.075 * smooth(0.1, 0.95, n / COURSE.length) + 0.006 * Math.sin(n * 0.31);
+
+/** The points of the river near each square of the land, so that not every question walks along all of it. */
+const REACH = 2.4;
+const BY_RIVER = new Map<number, number[]>();
+const square = (i: number, j: number) => (i + 64) * 128 + j + 64;
+for (const [n, [x, z]] of COURSE.entries())
+  for (let i = Math.floor(x - REACH); i <= Math.floor(x + REACH); i++)
+    for (let j = Math.floor(z - REACH); j <= Math.floor(z + REACH); j++) {
+      const list = BY_RIVER.get(square(i, j));
+      if (list) list.push(n);
+      else BY_RIVER.set(square(i, j), [n]);
+    }
+/** How far it is to the water: below 0 in it, and never more than about `REACH`. */
+function toWater(x: number, z: number): number {
+  let [near, at] = [REACH * REACH, 0];
+  for (const n of BY_RIVER.get(square(Math.floor(x), Math.floor(z))) ?? []) {
+    const [a, b] = COURSE[n] as Spot;
+    const far = (a - x) ** 2 + (b - z) ** 2;
+    if (far < near) [near, at] = [far, n];
+  }
+  return Math.sqrt(near) - halfWide(at);
+}
 /** The village is drawn this much larger again. */
 const BIG = 1.35;
 
+/** 0 on the plain round the village, and 1 in the hills round it. Its edge goes in and out, and it is longer along the way of the jet. */
+const hilly = (x: number, z: number): number =>
+  smooth(6.2, 12.5, Math.hypot(x * 0.72, z) + 4.2 * (wild(x / 4.6, z / 4.6, 27) - 0.5));
+
 /**
- * How high the ground is. Round the village and by the river it is level, and under the way of the jet it is nearly so. Mountains
- * stand far out.
+ * How high the ground is. The plain is level but for a gentle swell, and hills rise round it. Mountains stand far out. The river has
+ * cut a valley through all of it.
  */
 export function height(x: number, z: number): number {
   const far = Math.hypot(x, z);
-  const level = smooth(1.7, 7, far) * smooth(0.06, 1.5, toWater(x, z));
-  if (!level) return 0;
-  const hills = 0.62 * wild(x / 3.3, z / 2.9, 7) ** 1.5 + 0.16 * wild(x / 1.15, z / 1.15, 8);
+  const open = smooth(0.05, REACH - 0.15, toWater(x, z));
+  if (!open) return 0;
+  const rise = hilly(x, z);
+  const swell = 0.07 * smooth(1.6, 4, far) * wild(x / 2.4, z / 2.4, 8);
+  if (!rise) return open * swell;
+  const hills = 0.25 + 0.75 * wild(x / 3.6, z / 3.2, 7) ** 1.3 + 0.1 * wild(x / 1.3, z / 1.3, 8);
   // Folded in the middle, so that the mountains have ridges.
   const ridge = (size: number, salt: number) => 1 - Math.abs(2 * wild(x / size, z / size, salt) - 1);
-  const peaks = smooth(12, 34, far) * (2.5 * ridge(8.5, 9) ** 2 + 0.9 * ridge(3.4, 10));
-  return (
-    level *
-    (hills + peaks + smooth(9, 20, far) * 0.3 * wild(x / 1.5, z / 1.5, 19)) *
-    (0.3 + 0.7 * smooth(0.6, 5, Math.abs(z)))
-  );
+  const peaks = smooth(13, 34, far) * (1.9 * ridge(8.5, 9) ** 2 + 1.5 * ridge(5.2, 10) ** 1.5 + 0.5 * ridge(2.3, 11));
+  return open * (swell + rise * (hills + peaks));
 }
+/** Above this it is too steep and too high to plough, and grass and forest grow. */
+const PLOUGHED = 0.12;
 
 /** Low clouds: x, y, z and how wide. They stay away from the village and from the way of the jet. */
 const CLOUDS = Array.from({ length: 30 }, (_, i) => {
@@ -157,10 +226,11 @@ const toRoad = (x: number, z: number) => {
   return Math.sqrt(near);
 };
 
-/** Where woods stand: above 0 there is one. They like the slopes, and leave the village, the water and the roads free. */
+/** Where woods stand in the plain: above 0 there is one. They leave the village, the water and the roads free. */
 function wooded(x: number, z: number): number {
   const grown = 0.62 * wild(x / 1.35, z / 1.1, 21) + 0.38 * wild(x / 0.55, z / 0.55, 12);
-  const here = grown - 0.6 + 0.16 * Math.min(1, height(x, z) * 1.6);
+  // In the hills the forest is part of the ground.
+  const here = grown - 0.6 - 0.5 * smooth(0.1, 0.3, height(x, z));
   if (here < -0.05) return here;
   const room = Math.min(Math.hypot(x, z) - 0.95, toWater(x, z) - 0.06, toRoad(x, z) - 0.1);
   return Math.min(here, room * 0.5);
@@ -200,7 +270,7 @@ class Cover {
   /** A band along a line. */
   band(
     line: readonly Spot[],
-    wide: (x: number) => number,
+    wide: (n: number) => number,
     color: Color,
     lift: number | ((far: number) => number),
   ): void {
@@ -209,7 +279,7 @@ class Cover {
       const [ax, az] = line[Math.max(0, i - 1)] as Spot;
       const [bx, bz] = line[Math.min(line.length - 1, i + 1)] as Spot;
       const long = Math.hypot(bx - ax, bz - az) || 1;
-      const half = wide(x) / 2;
+      const half = wide(i) / 2;
       const [nx, nz] = [(-(bz - az) / long) * half, ((bx - ax) / long) * half];
       const up = typeof lift === 'number' ? lift : lift(Math.hypot(x, z));
       const now: [number, number] = [this.point(x + nx, z + nz, color, up), this.point(x - nx, z - nz, color, up)];
@@ -237,10 +307,7 @@ const CROP = 0.42;
  */
 function fields(cover: Cover, border: (a: Spot, b: Spot, n: number) => void): void {
   let n = 0;
-  const [crops, pasture] = [FIELD_COLORS, PASTURE].map((list) => list.map((hex) => new Color(hex))) as [
-    Color[],
-    Color[],
-  ];
+  const colors = FIELD_COLORS.map((hex) => new Color(hex));
   const mix = (a: Spot, b: Spot, share: number): Spot => [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
   const long = (a: Spot, b: Spot) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   const cut = (corners: [Spot, Spot, Spot, Spot], depth: number): void => {
@@ -266,7 +333,8 @@ function fields(cover: Cover, border: (a: Spot, b: Spot, n: number) => void): vo
       return;
     }
     n++;
-    if (far > FIELDS) return;
+    // Only the plain is ploughed. The hills are grass and forest.
+    if (far > FIELDS || [middle, ...corners].some(([x, z]) => height(x, z) > PLOUGHED)) return;
     border(a, b, n);
     border(b, c, n);
     // Where a whole wood stands, nobody sees a field.
@@ -276,8 +344,6 @@ function fields(cover: Cover, border: (a: Spot, b: Spot, n: number) => void): vo
     const [p, q, r, s] = corners.map((corner) =>
       mix(corner, middle, Math.min(0.2, gap / (long(corner, middle) || 1))),
     ) as [Spot, Spot, Spot, Spot];
-    const steep = height(...middle) > 0.3 + 0.3 * random(n, 5);
-    const colors = steep ? pasture : crops;
     const color = (colors[Math.floor(random(n, 3) * colors.length)] as Color)
       .clone()
       .multiplyScalar(0.92 + 0.16 * random(n, 4));
@@ -423,17 +489,14 @@ function trees(places: readonly (readonly [x: number, z: number, size: number])[
   return mesh;
 }
 
-/** The ground under the hedges, and the mountains beyond the fields: fine near the village and coarse far out. */
+/** The ground under the hedges, the green hills and the mountains behind them: fine near the village and coarse far out. */
 function rest(map: Texture): Mesh {
   const cover = new Cover();
-  const [hedge, meadow, wood, rock] = [HEDGE, '#839a59', '#47653c', '#8d8f83'].map((hex) => new Color(hex)) as [
-    Color,
-    Color,
-    Color,
-    Color,
-  ];
-  const [around, rings] = [132, 42];
-  const radius = (j: number) => GROUND * (j / (rings - 1)) ** 1.55;
+  const [hedge, meadow, pale, wood, rock] = [HEDGE, '#7f9a52', '#98a862', '#4a683c', '#8f9086'].map(
+    (hex) => new Color(hex),
+  ) as [Color, Color, Color, Color, Color];
+  const [around, rings] = [216, 74];
+  const radius = (j: number) => GROUND * (j / (rings - 1)) ** 1.75;
   const points: number[] = [];
   for (let j = 0; j < rings; j++)
     for (let i = 0; i < around; i++) {
@@ -441,16 +504,19 @@ function rest(map: Texture): Mesh {
       const r = radius(j);
       const [x, z] = [r * Math.cos(turn), r * Math.sin(turn)];
       const high = height(x, z);
-      const leaves = smooth(0.4, 0.62, 0.6 * wild(x / 2.6, z / 2.6, 15) + 0.4 * wild(x, z, 18) + 0.06 * high);
-      const out = meadow
-        .clone()
-        .lerp(wood, leaves)
-        .lerp(rock, smooth(1.7, 2.9, high));
-      const color = hedge.clone().lerp(out, smooth(FIELDS - 3, FIELDS, r));
-      // Under the fields it lies a little lower, so that it never comes through them.
-      points.push(
-        cover.point(x, z, color, -0.02 - 0.13 * smooth(1.7, 5, r) * (1 - smooth(FIELDS, FIELDS + 4, r)), x / 3, z / 3),
+      const hill = smooth(PLOUGHED * 0.5, PLOUGHED * 1.6, high);
+      // Grass at the foot, forest higher up with a soft edge, and bare rock on top.
+      const leaves = smooth(0.34, 0.72, high * 0.55 + 0.55 * wild(x / 5, z / 5, 15) + 0.12 * wild(x, z, 18));
+      const color = hedge.clone().lerp(
+        meadow
+          .clone()
+          .lerp(pale, wild(x / 6, z / 6, 16) * 0.7)
+          .lerp(wood, leaves)
+          .lerp(rock, smooth(2, 3.1, high + 0.5 * wild(x / 1.5, z / 1.5, 19))),
+        hill,
       );
+      // Under the fields it lies a little lower, so that it never comes through them.
+      points.push(cover.point(x, z, color, -0.02 - 0.05 * smooth(1.7, 5, r) * (1 - hill), x / 3, z / 3));
     }
   for (let j = 1; j < rings; j++)
     for (let i = 0; i < around; i++) {
@@ -534,6 +600,12 @@ function village(): Group {
   return group;
 }
 
+/** The point of the river that is nearest to the village. */
+const MIDWAY = COURSE.reduce(
+  (best, [x, z], n) => (Math.hypot(x, z) < Math.hypot(...(COURSE[best] as Spot)) ? n : best),
+  0,
+);
+
 /** Everything on the ground, and the clouds above it. */
 export class Land extends Group {
   private readonly water = new Water(DAY);
@@ -562,9 +634,12 @@ export class Land extends Group {
     });
     for (let i = 0; i < 150; i++) {
       // Along the water, more of them near the village.
-      const x = 16 * (random(i, 45) - 0.5) * (0.35 + 0.65 * random(i, 46));
-      const z = riverAt(x) + (i % 2 ? 1 : -1) * (halfWide(x) + 0.035 + 0.05 * random(i, 47));
-      if (toRoad(x, z) > 0.03) places.push([x, z, 0.016 + 0.014 * random(i, 48)]);
+      const n = MIDWAY + Math.round(150 * (random(i, 45) - 0.5) * (0.35 + 0.65 * random(i, 46)));
+      const [[ax, az], [bx, bz]] = [COURSE[n] as Spot, COURSE[n + 1] as Spot];
+      const off =
+        ((i % 2 ? 1 : -1) * (halfWide(n) + 0.035 + 0.05 * random(i, 47))) / (Math.hypot(bx - ax, bz - az) || 1);
+      const [x, z] = [ax - (bz - az) * off, az + (bx - ax) * off];
+      if (toRoad(x, z) > 0.03 && toWater(x, z) > 0.02) places.push([x, z, 0.016 + 0.014 * random(i, 48)]);
     }
     for (let i = 0; i < 90; i++) {
       // Gardens.
@@ -572,8 +647,7 @@ export class Land extends Group {
       if (Math.min(Math.abs(x), Math.abs(z)) > 0.14) places.push([x, z, 0.014 + 0.01 * random(i, 51)]);
     }
 
-    const course: Spot[] = Array.from({ length: 481 }, (_, i) => [(i / 240 - 1) * 34, riverAt((i / 240 - 1) * 34)]);
-    cover.band(course, (x) => 2 * halfWide(x) + 0.05, new Color('#b9b083'), 0.005);
+    cover.band(COURSE, (n) => 2 * halfWide(n) + 0.05, new Color('#a9a57a'), 0.005);
     const road = new Color('#e0dacb');
     for (const [i, line] of ROADS.entries())
       cover.band(
@@ -588,39 +662,30 @@ export class Land extends Group {
 
     const houses = village();
     houses.scale.setScalar(BIG);
-    // Seen from the side, the ground is cut open: soil below it, and no sky. From above it can’t be seen.
-    const soil = new Mesh(
-      new PlaneGeometry(2 * GROUND, DEEP).translate(0, -DEEP / 2 - 0.02, 0),
-      new MeshBasicMaterial({ color: '#5d4c39', fog: false }),
-    );
     // They hang over the land, but the cone and the waves are drawn on top of them.
     this.sky.renderOrder = -0.5;
     const leaves = crowns();
-    this.ground.add(rest(leaves), cover.mesh(ploughed), woods(leaves), trees(places), this.stream(course), houses);
-    this.add(this.ground, soil, this.sky);
+    this.ground.add(rest(leaves), cover.mesh(ploughed), woods(leaves), trees(places), this.stream(), houses);
+    this.add(this.ground, this.sky);
   }
 
-  private stream(course: readonly Spot[]): Mesh {
+  private stream(): Mesh {
     const cover = new Cover();
-    cover.band(course, (x) => 2 * halfWide(x), new Color('#ffffff'), 0.009);
+    cover.band(COURSE, (n) => 2 * halfWide(n), new Color('#ffffff'), 0.009);
     const { geometry } = cover.mesh(this.water);
     const [at, uv] = [geometry.getAttribute('position'), geometry.getAttribute('uv')];
     for (let k = 0; k < at.count; k++) uv.setXY(k, at.getX(k) / 0.9, at.getZ(k) / 0.9);
     return new Mesh(geometry, this.water);
   }
 
-  /**
-   * Once for each picture: the waves on the water after so many seconds, which are drawn, not computed, and the clouds, which are
-   * pictures that turn to whoever looks. In a flat view from the side nothing looks smaller far away, so there the hills are low, or
-   * they would tower over the jet, and no cloud hangs in front of it.
-   */
-  show(time: number, camera: Camera, flat: boolean): void {
+  /** Once for each picture: the waves on the water after so many seconds, which are drawn, not computed, and the clouds, which turn to
+   * whoever looks. */
+  show(time: number, camera: Camera): void {
     this.water.flow(time);
-    this.ground.scale.y = flat ? 0.16 : 1;
     const at = this.sky.geometry.getAttribute('position');
     for (const [i, [x, , z, wide]] of CLOUDS.entries()) {
-      const [dx, dz] = flat ? [0, 1] : [camera.position.x - x, camera.position.z - z];
-      const half = flat && z > 0 ? 0 : wide / 2 / (Math.hypot(dx, dz) || 1);
+      const [dx, dz] = [camera.position.x - x, camera.position.z - z];
+      const half = wide / 2 / (Math.hypot(dx, dz) || 1);
       for (const [k, side] of [-1, 1, 1, -1].entries())
         at.setXYZ(i * 4 + k, x + side * dz * half, at.getY(i * 4 + k), z - side * dx * half);
     }

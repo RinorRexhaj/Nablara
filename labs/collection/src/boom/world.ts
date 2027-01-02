@@ -11,7 +11,7 @@ const UNIT = 5000;
 /** The jet is drawn this long: far longer than it is, or nobody would see it. */
 const JET = 1.25;
 /** How far the cone and the edge on the ground are drawn. */
-const [ROUND, LONG, EDGE, PIECES] = [56, 24, 30, 180];
+const [ROUND, LONG, EDGE, PIECES] = [56, 24, 26, 220];
 /** A new wave is drawn each time the jet has flown this far, and at most so many at once. */
 const [APART, WAVES, AROUND] = [1.6, 9, 64];
 
@@ -63,12 +63,10 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
     const turns = Array.from({ length: AROUND + 1 }, (_, i) => (i * 2 * Math.PI) / AROUND);
 
     const lead = closer(kit);
-    const [target, way] = [new Vector3(), new Vector3()];
+    const target = new Vector3();
     return {
       draw(s, p, time) {
-        // The view from the side looks level along the ground.
-        const flat = kit.camera.getWorldDirection(way).y > -0.06;
-        land.show(time, kit.camera, flat);
+        land.show(time, kit.camera);
         const [x, high] = [s.x / UNIT, p.high / UNIT];
         plane.position.set(x - JET * 0.5, high, 0);
         const fast = p.mach > 1.01;
@@ -93,13 +91,15 @@ export function world(jet: JetMaker): SceneMaker<JetParams, JetState> {
             const share = (2 * i) / PIECES - 1;
             const z = Math.sign(share) * share * share * EDGE;
             let gone = x - behind * Math.hypot(1, z / high);
+            let up = height(gone, z);
             // On a hill the cone arrives a little earlier. Its shape is the same, only the ground is nearer to the jet.
-            const up = flat ? 0 : height(gone, z);
-            if (up) gone = x - (behind / high) * Math.hypot(high - up, z);
+            // Where it meets a slope, a few rounds of trying find the place.
+            for (let k = 0; up && k < 5; k++) {
+              gone = (gone + x - (behind / high) * Math.hypot(high - up, z)) / 2;
+              up = height(gone, z);
+            }
             const here: [number, number, number] | null =
-              Math.hypot(gone, z) < EDGE
-                ? [gone, 0.03 + up + (flat ? 0 : Math.min(0.06, 0.008 * Math.hypot(gone, z))), z]
-                : null;
+              Math.hypot(gone, z) < EDGE ? [gone, 0.03 + up + Math.min(0.06, 0.008 * Math.hypot(gone, z)), z] : null;
             if (last && here) edge.line(...last, ...here);
             last = here;
           }
