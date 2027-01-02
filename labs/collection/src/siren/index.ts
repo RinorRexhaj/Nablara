@@ -184,6 +184,12 @@ export default lab({
       'The same happens with light. Stars that move away look a little redder, and radar measures how fast cars go.',
     ],
     picture: { seconds: 5.5, frame: [0, 0, 0.7] },
-    scene: () => import('./world.ts'),
+    scene: async () => {
+      const [{ world }, shape] = await Promise.all([
+        import('./world.ts'),
+        import('./model.ts').then((m) => m.loadAmbulance()),
+      ]);
+      return { default: world(shape) };
+    },
   }),
 });

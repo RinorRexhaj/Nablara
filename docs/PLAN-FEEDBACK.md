@@ -446,11 +446,11 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Budget:** 317 KB → 480 KB; 12 → 50 calls; 6,948 → 65,000 triangles; 14 MB of pictures.
 
-**Built on 2026-12-30,** waiting for the owner. Rows 1, 2, 4 and 5 hold. **Row 3 is open:** the ambulance is still the plain one, until the owner says whether to download the free model or to have one of our own.
+**Built on 2026-12-30,** the ambulance on 2027-01-02, waiting for the owner. All five rows hold. **Row 3 is not the free model:** the owner chose one of our own, as the free one has 25,943 triangles (**sourced**) and only about 5,000 were left.
 
 - **After a second look,** the same day: the camera looks a little along the street and goes with the ambulance, so that it is large at the start, also on a phone. Behind the houses that sink there are small squares with lawns, hedges and benches. The street goes on as plain blocks, with the rest of the town hazy beyond. The road mirrors the lit windows, the lamps and the blue light.
-- **More than the budget:** 22 calls and 64,182 triangles with one row of houses, 30 calls and 94,720 with both, and 72 calls in the very first frame, which also makes what the road's finish mirrors. All within the limits of 80 and 100,000 (**measured**), which leaves about 5,000 triangles: the free ambulance, at 25,943 (**sourced**), would need heavy cutting or a plainer street.
-- **Measured** at 1440 × 900: 395 KB and no pictures. A frame at pixel ratio 1.5 takes 45 ms without a graphics chip and 54 ms at the closest zoom; with an Intel chip 3.6 to 3.9 ms. The roller coaster takes 100 ms and 4 ms.
+- **More than the budget:** 23 calls and 66,979 triangles with one row of houses, and 31 calls and 97,517 with both. All within the limits of 80 and 100,000 (**measured**), but nothing more fits into this street.
+- **Measured** at 1440 × 900: 442 KB and no pictures. A frame at pixel ratio 1.5 takes 44 ms without a graphics chip and 57 ms at the closest zoom; with an Intel chip 3.7 and 3.8 ms. The roller coaster takes 100 ms and 4 ms.
 
 ### `wifi`: the router
 
@@ -647,7 +647,7 @@ Searched on 2026-12-29. **Pictures** are only looked at. Nothing is traced or pu
 | --- | --- | --- | --- | --- | --- |
 | 1 | `lroc_color_poles_4k.tif`, the Moon's colours | NASA | Free, name the source | 13.1 MB | `phases`, `tides` |
 | 2 | `ldem_4_uint.tif`, the Moon's heights | NASA | Free, name the source | 2.1 MB | `phases`, `tides` |
-| 3 | Shvan '92 Ambulance | Daniel Zhabotinsky | CC BY | 13.7 MB | `siren` |
+| 3 | Shvan '92 Ambulance: **not used,** we built our own | Daniel Zhabotinsky | CC BY | 13.7 MB | `siren` |
 | 4 | Inline-4 Engine | rafaelaraujo55 | CC BY | 6.2 MB | `engine` |
 | 5 | Home & Kitchen Furniture Pack | Aghasonic | CC BY | 0.4 MB | `wifi`, `fridge` |
 

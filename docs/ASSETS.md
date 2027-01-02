@@ -193,6 +193,15 @@ upper half and toward the north in its lower half.
 - **It is drawn far too large,** and the page says so.
 - **Without the file** the lab draws a simpler jet made by code.
 
+## The ambulance
+
+[`assets/ambulance`](../assets/ambulance/) is our own van for `siren` part 2: 3,097 triangles and 27 KB (**measured**). No make, no signs, no numbers; only an orange stripe and blue lamps.
+
+- **[`build_ambulance.py`](../assets/ambulance/build_ambulance.py) builds it** in Blender 5.2. Rebuild it like the car, with `small`.
+- **Its body is one skin,** cut across every few centimetres. Windows and the stripe are cells of that skin, so nothing can gape.
+- **The colours are in [`model.ts`](../labs/collection/src/siren/model.ts).** The street of this lab has hardly any triangles left.
+- **Without the file** the lab draws a plain one of boxes, made by code.
+
 ## The space station
 
 [`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame
