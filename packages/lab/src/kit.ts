@@ -156,6 +156,10 @@ export class Kit {
   stayAbove(ground: (x: number, z: number) => number): void {
     this.viewpoint.ground = ground;
   }
+  /** Keeps the camera in a room, given by two corners. `highest` is how steeply it may look down, in radians. */
+  stayWithin(from: Point, to: Point, highest: number): void {
+    this.viewpoint.stayWithin({ from, to }, highest);
+  }
   /**
    * Lets the camera ride on something that moves and turns, or get off again with `null`. The views then count from there. Call it for
    * every picture. Things can't be taken by hand meanwhile.

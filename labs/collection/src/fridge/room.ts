@@ -1,7 +1,6 @@
 import {
   BoxGeometry,
   CanvasTexture,
-  type Color,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -15,9 +14,15 @@ import { flooring } from '../shared/home.ts';
 import { painted } from '../shared/shapes.ts';
 
 /** The kitchen in metres. It fits around the furniture from assets/home/build_home.py. */
-export const SIZE = { left: -0.62, right: 3.3, far: -2.9, near: 3.1 } as const;
+export const SIZE = { left: -4, right: 4, far: -2.9, near: 4.75 } as const;
+/** The wall behind the fridge: its side toward the kitchen, its other side, and where it ends. */
+export const BEHIND = { from: -0.74, to: -0.62, end: 0.36 } as const;
 export const HIGH = 2.5;
-const WINDOW = { from: 0.66, to: 1.78, low: 1.12, high: 2.16 } as const;
+/** One over the sink, and one over the sofa. */
+const WINDOWS = [
+  { from: 0.66, to: 1.78, low: 1.12, high: 2.16 },
+  { from: -3.1, to: -1.75, low: 0.95, high: 2.16 },
+] as const;
 
 /** What one sees through the window: a bright sky and a garden, both out of focus. */
 function garden(): CanvasTexture {
@@ -46,77 +51,88 @@ function garden(): CanvasTexture {
 }
 
 /**
- * The room around the furniture. Its walls can only be seen from inside. So from wherever one looks, those in between are not there, and
- * from behind one sees the pipes at the back of the fridge. `far` is the window, which belongs to the far wall.
+ * The room around the furniture. Nobody looks at it from outside, because the camera stays in it. Only the wall behind the fridge can be
+ * looked through from its other side, so that one sees the pipes there. `far` belongs to the wall with the windows, and `behind` to that one.
  */
-export function room(wall: Color): { group: Group; far: Mesh[] } {
+export function room(): { group: Group; far: Mesh[]; behind: Mesh[] } {
   const group = new Group();
   const { left, right, far, near } = SIZE;
   const [wide, deep] = [right - left, near - far];
   const paint = new MeshLambertMaterial({ color: '#e6e1d6' });
-  const tiles = flooring('tiles');
-  const floor = new Mesh(
-    new PlaneGeometry(wide, deep).rotateX(-Math.PI / 2),
-    new MeshLambertMaterial({ map: tiles, color: '#c3b8a6' }),
-  );
-  const uv = floor.geometry.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * wide) / 1.6, (uv.getY(i) * deep) / 1.6);
-  floor.position.set((left + right) / 2, 0, (near + far) / 2);
-  // Around the house: a plain ground in the colour of the haze, so nothing ends in the dark.
-  const around = new Mesh(new PlaneGeometry(90, 90).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: wall }));
-  around.position.y = -0.02;
+  const plane = (w: number, h: number) => new PlaneGeometry(w, h);
+  // Tiles in the kitchen, and boards where one sits.
+  const edge = (BEHIND.from + BEHIND.to) / 2;
+  const floors = (
+    [
+      ['tiles', edge, right, '#c3b8a6', 1.6],
+      ['boards', left, edge, '#c4a67e', 1.9],
+    ] as const
+  ).map(([kind, from, to, color, size]) => {
+    const shape = plane(to - from, deep).rotateX(-Math.PI / 2);
+    const uv = shape.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * (to - from)) / size, (uv.getY(i) * deep) / size);
+    const mesh = new Mesh(shape, new MeshLambertMaterial({ map: flooring(kind), color }));
+    mesh.position.set((from + to) / 2, 0, (near + far) / 2);
+    return mesh;
+  });
 
   const back = new Shape();
   back.moveTo(left, 0).lineTo(right, 0).lineTo(right, HIGH).lineTo(left, HIGH).closePath();
-  const hole = new Shape();
-  const { from, to, low, high } = WINDOW;
-  hole.moveTo(from, low).lineTo(from, high).lineTo(to, high).lineTo(to, low).closePath();
-  back.holes.push(hole);
-  const plane = (w: number, h: number) => new PlaneGeometry(w, h);
+  for (const { from, to, low, high } of WINDOWS) {
+    const hole = new Shape();
+    hole.moveTo(from, low).lineTo(from, high).lineTo(to, high).lineTo(to, low).closePath();
+    back.holes.push(hole);
+  }
+  const middle = (near + far) / 2;
   const walls = [
     new ShapeGeometry(back).translate(0, 0, far),
     plane(deep, HIGH)
       .rotateY(Math.PI / 2)
-      .translate(left, HIGH / 2, (near + far) / 2),
+      .translate(left, HIGH / 2, middle),
     plane(deep, HIGH)
       .rotateY(-Math.PI / 2)
-      .translate(right, HIGH / 2, (near + far) / 2),
+      .translate(right, HIGH / 2, middle),
     plane(wide, HIGH)
       .rotateY(Math.PI)
       .translate((left + right) / 2, HIGH / 2, near),
     plane(wide, deep)
       .rotateX(Math.PI / 2)
-      .translate((left + right) / 2, HIGH, (near + far) / 2),
+      .translate((left + right) / 2, HIGH, middle),
+  ].map((shape) => new Mesh(shape, paint));
+
+  const { from: outer, to: inner, end } = BEHIND;
+  const behind: Mesh[] = [
+    plane(end - far, HIGH)
+      .rotateY(Math.PI / 2)
+      .translate(inner, HIGH / 2, (end + far) / 2),
+    plane(inner - outer, HIGH).translate(edge, HIGH / 2, end),
   ].map((shape) => new Mesh(shape, paint));
 
   // Small tiles between the worktop and the cupboards.
-  const splash = flooring('tiles', 256);
+  const [{ from, to, low }] = WINDOWS;
+  const band = new Shape();
+  band.moveTo(inner, 0.9).lineTo(2.44, 0.9).lineTo(2.44, 1.45).lineTo(to, 1.45).lineTo(to, low).lineTo(from, low);
+  band.lineTo(from, 1.45).lineTo(inner, 1.45).closePath();
+  const splash = new MeshLambertMaterial({ map: flooring('tiles', 256), color: '#f4f1e8' });
   const tiled = [
-    new ShapeGeometry(
-      (() => {
-        const band = new Shape();
-        band.moveTo(left, 0.9).lineTo(2.44, 0.9).lineTo(2.44, 1.45).lineTo(to, 1.45).lineTo(to, low).lineTo(from, low);
-        return band.lineTo(from, 1.45).lineTo(left, 1.45).closePath();
-      })(),
-    ).translate(0, 0, far + 0.006),
+    new ShapeGeometry(band).translate(0, 0, far + 0.006),
     plane(2.56, 0.6)
       .rotateY(Math.PI / 2)
-      .translate(left + 0.006, 1.2, (far - 0.34) / 2),
+      .translate(inner + 0.006, 1.2, (far - 0.34) / 2),
   ].map((shape, i) => {
-    const [at, to] = [shape.getAttribute('position'), shape.getAttribute('uv')];
-    for (let k = 0; k < at.count; k++) to.setXY(k, (i ? at.getZ(k) : at.getX(k)) / 0.6, at.getY(k) / 0.6);
-    return new Mesh(shape, new MeshLambertMaterial({ map: splash, color: '#f4f1e8' }));
+    const [at, uv] = [shape.getAttribute('position'), shape.getAttribute('uv')];
+    for (let k = 0; k < at.count; k++) uv.setXY(k, (i ? at.getZ(k) : at.getX(k)) / 0.6, at.getY(k) / 0.6);
+    return new Mesh(shape, splash);
   });
+  behind.push(tiled[1] as Mesh);
 
-  const view = new Mesh(
-    plane(to - from + 0.6, high - low + 0.5).translate((from + to) / 2, (low + high) / 2, far - 0.25),
-    new MeshBasicMaterial({ map: garden(), fog: false }),
-  );
+  const outside = new MeshBasicMaterial({ map: garden(), fog: false });
   const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
     new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  const m = (from + to) / 2;
-  const frame = new Mesh(
-    painted([
+  const windows = WINDOWS.flatMap(({ from, to, low, high }) => {
+    const m = (from + to) / 2;
+    const view = plane(to - from + 1.4, high - low + 1).translate(m, (low + high) / 2, far - 0.5);
+    const frame = painted([
       [
         '#f1eee6',
         [
@@ -133,12 +149,12 @@ export function room(wall: Color): { group: Group; far: Mesh[] } {
         ],
       ],
       ['#a5a9ac', [box(m + 0.045, 1.55, far - 0.03, m + 0.06, 1.68, far - 0.005)]],
-    ]),
-    new MeshLambertMaterial({ vertexColors: true }),
-  );
-  for (const mesh of [floor, ...walls, ...tiled, frame]) mesh.receiveShadow = true;
-  group.add(floor, around, ...walls, ...tiled, view, frame);
+    ]);
+    return [new Mesh(view, outside), new Mesh(frame, new MeshLambertMaterial({ vertexColors: true }))];
+  });
+  for (const mesh of [...floors, ...walls, ...behind, ...tiled]) mesh.receiveShadow = true;
+  group.add(...floors, ...walls, ...behind, ...tiled, ...windows);
   // Drawn after the furniture, so nothing is painted that stands behind it.
   for (const mesh of group.children) mesh.renderOrder = 1;
-  return { group, far: [view, frame] };
+  return { group, far: windows, behind };
 }

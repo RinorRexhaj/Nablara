@@ -9,16 +9,16 @@
   },
   "glb": {
     "path": "kitchen.glb",
-    "maxBytes": 142000
+    "maxBytes": 200000
   },
   "bounds": {
-    "min": [-0.62, -0.00116, -2.9],
-    "max": [3.49484, 2.5, 3.1212],
+    "min": [-4.05, -0.00369, -2.901],
+    "max": [4.015, 2.5, 4.751],
     "tolerance": 0.02
   },
   "budget": {
-    "triangles": 18500,
-    "primitives": 6,
+    "triangles": 27000,
+    "primitives": 7,
     "materials": 1,
     "textureVramBytes": 0
   },
@@ -26,6 +26,12 @@
   "parts": [
     {
       "node": "still",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "near",
       "role": "static",
       "pivot": [0, 0, 0],
       "closed": false

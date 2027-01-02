@@ -257,6 +257,36 @@ test('the router can be dragged across the flat, in the same steps as its slider
   }
 });
 
+test('the door of the fridge can be pulled open and pushed shut', async ({ page }) => {
+  await page.goto('/labs/fridge/real-world/');
+  const scene = page.locator('.scene canvas');
+  await expect(scene).toBeVisible({ timeout: 20_000 });
+  await button(page, 'From the side').click();
+  const open = page.getByRole('radio', { name: 'Open' });
+  await expect(open).not.toBeChecked();
+  const box = await scene.boundingBox();
+  if (!box) throw new Error('There is no scene');
+  const grab = async () => {
+    for (let i = 0; i < 30; i++) {
+      await page.mouse.move(box.x + box.width * (0.6 + 0.012 * i), box.y + box.height * 0.5);
+      if ((await scene.evaluate((canvas: HTMLElement) => canvas.style.cursor)) === 'grab')
+        return box.width * (0.6 + 0.012 * i);
+    }
+    return 0;
+  };
+  for (const [way, checked] of [
+    [0.16, true],
+    [-0.2, false],
+  ] as const) {
+    let from = 0;
+    await expect.poll(async () => (from = await grab())).toBeGreaterThan(0);
+    await page.mouse.down();
+    await page.mouse.move(box.x + from + box.width * way, box.y + box.height * 0.5, { steps: 6 });
+    await page.mouse.up();
+    await expect(open).toBeChecked({ checked });
+  }
+});
+
 // The picture is only a part of the sky, so nobody would notice if it was missing from the site.
 for (const [id, file] of [['galaxies', 'far']] as const)
   test(`the sky of ${id} comes from its picture, and without it the lab still runs`, async ({ page, errors }) => {

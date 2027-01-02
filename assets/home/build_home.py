@@ -250,7 +250,6 @@ def flat():
     drawers("flat", 1.5, 0.7, 0.44, 3, 3, "white", "oak")
     bowl("flat", -0.45, 0.7, 0, 0.1, "stone")
     books("flat", 0.2, 0.7, -0.02, 0.0001, 1, 0.0001)
-    plant("flat", -2.42, 0.1 - 0.02, 0.75)
     # ---------- bathroom
     at(-0.82, -4.08)
     tub = lambda y, k, e=3.6: [V(0.86 * k * math.copysign(abs(math.cos(a)) ** (2 / e), math.cos(a)), y, 0.38 * (1 - (1 - k) * 1.6) * math.copysign(abs(math.sin(a)) ** (2 / e), math.sin(a))) for a in [2 * math.pi * (i + 0.5) / 32 for i in range(32)]]
@@ -279,7 +278,6 @@ def flat():
     at(2.2, -3.25)
     add("flat", "straw", turned([(0, 0.17), (0.02, 0.18), (0.44, 0.22), (0.46, 0.21), (0.42, 0.19), (0.36, 0.17)], n=18))
     add("flat", "linen", soft(0.34, 0.16, 0.34, 0, 0.33, 0, 2.4, 2, 14, 6))
-    plant("flat", -1.68, 0.1, 0.72)
     # ---------- study
     at(4.9, -3.98)
     add("flat", "oak", box(1.7, 0.035, 0.76, 0, 0.685, 0, 0.01))
@@ -309,7 +307,6 @@ def flat():
     bowl("flat", 0, 0.41, 0.02, 0.11, "stone")
     at(3.28, -3.6, 40)
     sofa(0.92, 1, "sand", False)
-    plant("flat", 3.0, 0.05, 0.76)
     # ---------- living room
     at(-3.4, 1.42)
     sofa()
@@ -351,7 +348,7 @@ def flat():
         chair()
     plant("flat", 0.78, 4.12, 0.74)
     # ---------- open doors. The signal goes through the doorways.
-    door(-2.5, 0.5, 97)
+    door(-3.4, 0.5, 84)
     door(-2, -0.5, 185)
     door(1.2, 0.5, -96 + 180)
     door(2.5, -1.4, 5)
@@ -361,7 +358,7 @@ def flat():
 # ---------- the kitchen of the fridge lab. The fridge stands in the middle, its front toward +x, its back to a wall. Its near side,
 # toward +z, is cut away. Nothing here is red or blue, because these are the pipes, which the page draws.
 BACK, FRONT, TOP, LOW, SIDE, THICK = -0.3125, 0.3125, 1.8225, 0.1875, 0.3225, 0.045
-WALL, END, RIGHT, NEAR = -0.62, -2.9, 3.3, 3.1
+WALL, END, RIGHT, NEAR, LEFT = -0.62, -2.9, 4.0, 4.75, -4.0
 
 
 def wrap(d0, d1, z0, z1, r=0.035):
@@ -403,8 +400,8 @@ def fridge():
     add("still", "dark", *[turned([(0, 0.02), (0.012, 0.022), (0.028, 0.014)], x, 0, z, 10) for x in (-0.26, 0.24) for z in (-0.26, 0.26)])
     # The pump: a round pot of steel on rubber feet, with a little box for its wires.
     pot = lambda y, k: [V(-0.19 + 0.105 * k * math.cos(a), y, 0.085 * k * math.sin(a)) for a in [2 * math.pi * (i + 0.5) / 24 for i in range(24)]]
-    add("pump", "dark", loft([pot(0.05, 0.75), pot(0.055, 0.9), pot(0.075, 1), pot(0.108, 1)]), loft([pot(0.114, 1), pot(0.135, 0.95), pot(0.152, 0.78), pot(0.163, 0.45), pot(0.166, 0.1)]))
-    add("pump", "steel", loft([pot(0.107, 1.05), pot(0.115, 1.05)]))
+    add("pump", "silver", loft([pot(0.05, 0.75), pot(0.055, 0.9), pot(0.075, 1), pot(0.108, 1)]), loft([pot(0.114, 1), pot(0.135, 0.95), pot(0.152, 0.78), pot(0.163, 0.45), pot(0.166, 0.1)]))
+    add("pump", "dark", loft([pot(0.107, 1.05), pot(0.115, 1.05)]))
     add("pump", "dark", *[turned([(0.036, 0.014), (0.056, 0.011)], -0.19 + x, 0, z, 8) for x in (-0.08, 0.08) for z in (-0.06, 0.06)])
     add("pump", "stone", box(0.05, 0.05, 0.05, -0.085, 0.075, 0.03))
     # Ledges for the shelves at the far side, and the lamp's holder at the top.
@@ -469,6 +466,50 @@ def jar(x, y, z, r, h, piece, lid="oak"):
     add("still", lid, turned([(h * 0.94, r * 0.97), (h * 1.08, r * 0.97)], x, y, z, 16))
 
 
+def picture(part, w, h, leaves=5):
+    """A picture of a plant in a frame. It hangs on a wall at z = 0, its foot at y = 0."""
+    add(part, "oak", *[box(w, 0.03, 0.025, 0, y, 0.013, 0.004) for y in (0, h - 0.03)], *[box(0.03, h, 0.025, x, 0, 0.013, 0.004) for x in (-w / 2 + 0.015, w / 2 - 0.015)])
+    add(part, "milk", box(w - 0.04, h - 0.04, 0.01, 0, 0.02, 0.006, 0))
+    stem = [(0.02 * math.sin(k), h * (0.16 + 0.14 * k), 0.014) for k in range(6)]
+    add(part, "moss", *rod(stem, 0.004, 5))
+    for k in range(leaves):
+        for d in (-1, 1):
+            y = h * (0.22 + 0.125 * k)
+            loop = [V(d * b * w * 1.8, y + a * h * 1.4 + 0.05 * b, 0.012) for a, b in ((0, 0), (0.0, 0.07), (0.045, 0.15 - 0.018 * k), (0.07, 0.07))]
+            add(part, "leaf" if d > 0 else "moss", loft([loop, [p + Z * 0.004 for p in loop]]))
+
+
+def living():
+    """Beside the kitchen: a corner to sit in, so that no side of the room is empty."""
+    at(-2.2, END + 0.52)
+    sofa(2.0, 3, "linen")
+    at(-2.2, -1.1)
+    add("still", "sand", soft(2.5, 0.03, 1.7, 0, 0, 0, 12, 4, 24, 4))
+    table(0.95, 0.5, 0.38, "walnut", "walnut")
+    add("still", "cream", box(0.26, 0.02, 0.19, -0.2, 0.38, 0.02, 0.003))
+    bowl("still", 0.2, 0.38, 0, 0.1, "stone")
+    plant("still", -3.5, END + 0.58, 1.25, 0.19, 15)
+    at(-1.28, END, 0, 1.25)
+    picture("far", 0.5, 0.68)
+    at(LEFT + 0.2, -0.6, 90)
+    drawers("still", 1.8, 0.62, 0.38, 3, 1, "cream", "oak", 0.08)
+    books("still", -0.75, 0.62, 0, 0.5, 8, 0.25, 0.18)
+    add("still", "straw", turned([(0.62, 0.06), (0.64, 0.085), (0.78, 0.09), (0.9, 0.045), (0.93, 0.05)], 0.45, 0, 0, 18))
+    at(LEFT, 1.9, 90, 1.15)
+    picture("still", 0.7, 0.95)
+    at(-3.35, 2.2, 125)
+    sofa(0.95, 1, "moss", False)
+    # A lamp to read by.
+    at(-3.5, 3.3)
+    add("still", "dark", turned([(0, 0.15), (0.02, 0.14), (0.025, 0.02)], n=20), bar((0, 0.02, 0), (0, 1.45, 0), 0.011))
+    add("still", "milk", turned([(1.38, 0.2), (1.66, 0.13)], n=22))
+    at(-0.9, NEAR - 0.23, 180)
+    drawers("near", 1.5, 0.8, 0.42, 3, 2, "cream", "oak", 0.08)
+    bowl("near", 0.3, 0.8, 0, 0.15, "stone")
+    at(-0.9, NEAR, 180, 1.2)
+    picture("near", 0.62, 0.85)
+
+
 def kitchen():
     fridge()
     fridge_door()
@@ -514,7 +555,7 @@ def kitchen():
     at(WALL + 0.27, -0.62, 20)
     add("still", "steel", turned([(0.91, 0.08), (0.93, 0.085), (1.02, 0.075), (1.07, 0.05), (1.085, 0.015), (1.1, 0.012)], n=20), *rod([(0.05, 1.0, 0), (0.1, 1.05, 0), (0.125, 1.06, 0)], 0.014, 8))
     add("still", "dark", *rod([(-0.06, 1.05, 0), (-0.12, 1.06, 0), (-0.13, 0.98, 0), (-0.08, 0.95, 0)], 0.01, 8))
-    at(WALL + 0.2, -1.85)
+    at(0.58, END + 0.3)
     add("still", "cream", turned([(0.91, 0.045), (0.92, 0.05), (1.04, 0.052), (1.04, 0.045)], n=16))
     add("still", "oak", *[bar((0, 0.93, 0), (0.06 * math.cos(a), 1.2 + 0.02 * k, 0.06 * math.sin(a)), 0.006, 6, 0.014) for k, a in enumerate((0.3, 1.7, 3.1, 4.6))])
     # Open shelves beside the window, with plates, bowls and cups.
@@ -553,26 +594,17 @@ def kitchen():
     add("still", "cream", *[box(0.62, h, 0.052, 0, y, 0, 0.006) for y, h in ((0.15, 0.7), (1.0, 0.9))])
     add("still", "steel", box(0.12, 0.014, 0.02, -0.33, 0.98, 0.05, 0.004))
     at(1.7, NEAR - 0.2, 180)
-    add("still", "oak", box(1.4, 0.04, 0.34, 0, 0.42, 0, 0.008), *[box(0.05, 0.42, 0.3, x, 0, 0, 0.004) for x in (-0.6, 0.6)])
-    add("still", "moss", soft(0.6, 0.07, 0.32, -0.3, 0.455, 0, 8, 3, 18, 4))
-    # On the wall beside the fridge: a picture of a leaf. By the door: a basket.
-    at(0, 0)
-    add("side", "oak", *[box(0.025, h, d, WALL + 0.013, y, z, 0.004) for h, d, y, z in ((0.03, 0.56, 1.2, 1.15), (0.03, 0.56, 1.89, 1.15), (0.72, 0.03, 1.2, 0.885), (0.72, 0.03, 1.2, 1.415))])
-    add("side", "milk", box(0.01, 0.68, 0.52, WALL + 0.006, 1.22, 1.15, 0))
-    stem = lambda k: (WALL + 0.014, 1.32 + 0.1 * k, 1.15 + 0.02 * math.sin(k))
-    add("side", "moss", *rod([stem(k) for k in range(6)], 0.004, 5))
-    for k in range(5):
-        for d in (-1, 1):
-            y, z = 1.36 + 0.09 * k, 1.15
-            loop = [V(WALL + 0.012, y + a + 0.05 * b, z + d * b) for a, b in ((0, 0), (0.0, 0.07), (0.045, 0.15 - 0.018 * k), (0.07, 0.07))]
-            add("side", "leaf" if d > 0 else "moss", loft([loop, [p + X * 0.004 for p in loop]]))
+    add("near", "oak", box(1.4, 0.04, 0.34, 0, 0.42, 0, 0.008), *[box(0.05, 0.42, 0.3, x, 0, 0, 0.004) for x in (-0.6, 0.6)])
+    add("near", "moss", soft(0.6, 0.07, 0.32, -0.3, 0.455, 0, 8, 3, 18, 4))
     at(RIGHT - 0.25, 0.8)
     add("still", "straw", turned([(0, 0.15), (0.02, 0.165), (0.26, 0.19), (0.28, 0.185), (0.25, 0.17), (0.05, 0.14)], n=20))
     add("still", "linen", soft(0.3, 0.14, 0.3, 0, 0.17, 0, 2.4, 2, 16, 6))
     # Skirting along the walls.
     at(0, 0)
-    add("still", "white", box(RIGHT - WALL, 0.08, 0.014, (RIGHT + WALL) / 2, 0, NEAR - 0.007, 0), box(0.014, 0.08, NEAR - 0.32, WALL + 0.007, 0, (NEAR + 0.32) / 2, 0), box(0.014, 0.08, NEAR - END, RIGHT - 0.007, 0, (NEAR + END) / 2, 0))
-    plant("still", RIGHT - 0.35, NEAR - 0.4, 1.2, 0.17, 15)
+    mid = WALL - 0.12
+    add("still", "white", box(RIGHT - LEFT, 0.08, 0.014, 0, 0, NEAR - 0.007, 0), box(mid - LEFT, 0.08, 0.014, (mid + LEFT) / 2, 0, END + 0.007, 0), *[box(0.014, 0.08, NEAR - END, x, 0, (NEAR + END) / 2, 0) for x in (RIGHT - 0.007, LEFT + 0.007)])
+    living()
+    plant("still", RIGHT - 0.6, NEAR - 0.6, 1.2, 0.17, 15)
 
 
 {"flat": flat, "kitchen": kitchen}[WHICH]()

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { outside } from '@nablara/scene/viewpoint';
+import { outside, within } from '@nablara/scene/viewpoint';
 import { type BufferGeometry, type Mesh, Vector3 } from 'three';
 import motor from '../src/motor/index.ts';
 import { simple } from '../src/motor/simple.ts';
@@ -9,6 +9,19 @@ import { PARTS } from './play.ts';
 
 /** Half of what the camera sees from top to bottom, as in viewpoint.ts. */
 const half = (field = 34) => Math.tan((field * Math.PI) / 360);
+
+test('in a room, the camera stops at the wall that it looks away from, in every direction', () => {
+  const room = { from: [-4, 0, -2], to: [3, 2.5, 5] } as const;
+  const middle = new Vector3(0.5, 1, 0);
+  for (let i = 0; i < 400; i++) {
+    const [turn, high] = [i * 2.4, Math.asin((2 * i) / 399 - 1)];
+    const way = new Vector3(Math.cos(turn) * Math.cos(high), Math.sin(high), Math.sin(turn) * Math.cos(high));
+    const at = middle.clone().addScaledVector(way, within(room, middle, way));
+    const gaps = at.toArray().flatMap((v, n) => [v - (room.from[n] as number), (room.to[n] as number) - v]);
+    // Inside all six, and right at one of them.
+    assert.ok(Math.abs(Math.min(...gaps)) < 1e-9, `${at.toArray()}`);
+  }
+});
 
 test('no view opens closer to its middle, or further from it, than one can zoom there', () => {
   for (const { name, part } of PARTS)

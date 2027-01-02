@@ -1,9 +1,18 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import { Balls, type Point, scatter } from '@nablara/scene/pieces';
 import { FREEZING, type FridgeParams, type FridgeState, ROOM } from '@nablara/sim/heat-engines';
-import { type BufferGeometry, Color, Group, type Material, Mesh, MeshLambertMaterial, MeshPhongMaterial } from 'three';
+import {
+  type BufferGeometry,
+  Color,
+  Group,
+  type Material,
+  Mesh,
+  MeshLambertMaterial,
+  MeshPhongMaterial,
+  Vector3,
+} from 'three';
 import { pipe } from '../shared/shapes.ts';
-import { HIGH as CEILING, room, SIZE } from './room.ts';
+import { BEHIND, HIGH as CEILING, room, SIZE } from './room.ts';
 
 /** One scene unit is 50 cm. The front of the fridge is toward +x, and its near side is cut away. */
 const UNIT = 0.5;
@@ -42,7 +51,7 @@ function winding(x: number, from: number, to: number, rows: number): Point[] {
   return points;
 }
 
-export type Home = Record<'still' | 'far' | 'side' | 'pump' | 'clear' | 'door', BufferGeometry>;
+export type Home = Record<'still' | 'near' | 'far' | 'side' | 'pump' | 'clear' | 'door', BufferGeometry>;
 
 export const world =
   (home: Home | null): SceneMaker<FridgeParams, FridgeState> =>
@@ -50,8 +59,8 @@ export const world =
     const wall = new Color('#d9d3c7');
     kit.daylight({
       sun: [3.2, 5.4, 4.6],
-      middle: [1.2, 1.6, -0.6],
-      reach: 5,
+      middle: [0, 1.2, 0.8],
+      reach: 9.5,
       clear: 16,
       gone: 46,
       map: 2048,
@@ -65,7 +74,7 @@ export const world =
     });
     const place = kit.add(new Group());
     place.scale.setScalar(1 / UNIT);
-    const { group, far } = room(wall);
+    const { group, behind } = room();
     place.add(group);
     // Only small things shine. A whole room that does costs a third more time.
     const shiny = () => new MeshPhongMaterial({ vertexColors: true, specular: 0x333333, shininess: 50 });
@@ -79,15 +88,28 @@ export const world =
     const door = new Group();
     door.position.set((FRONT + 0.05) * UNIT, 0, (-WIDE / 2) * UNIT);
     place.add(door);
-    // Who looks in from outside a wall doesn't see it, and nothing that hangs on it.
-    const inFront = () => kit.camera.position.z * UNIT > SIZE.far;
-    const hung: [Mesh, () => boolean][] = far.map((mesh) => [mesh, inFront]);
+    // The camera never leaves the room. Something that hangs right before it is left out.
+    const { left, right, far: back, near } = SIZE;
+    kit.stayWithin(
+      [(left + 0.15) / UNIT, 0, (back + 0.35) / UNIT],
+      [(right - 0.15) / UNIT, (CEILING - 0.1) / UNIT, (near - 0.15) / UNIT],
+      0.42,
+    );
+    const inFront = () => kit.camera.position.z * UNIT > back + 0.7;
+    // From behind the fridge, one looks through the wall there from both sides.
+    const inKitchen = () => {
+      const { x, z } = kit.camera.position;
+      return x * UNIT > (z * UNIT > BEHIND.end ? BEHIND.from : 0.35);
+    };
+    const beside = () => inKitchen() && (kit.camera.position.x * UNIT > 0 || kit.camera.position.z * UNIT > BEHIND.end);
+    const hung: [Mesh, () => boolean][] = behind.map((mesh) => [mesh, inKitchen]);
     let pump: Mesh<BufferGeometry, MeshPhongMaterial> | null = null;
     if (home) {
       const plain = new MeshLambertMaterial({ vertexColors: true });
       metres(home.still, place, plain);
+      hung.push([metres(home.near, place, plain), () => kit.camera.position.z * UNIT < near - 0.6]);
       hung.push([metres(home.far, place, plain), inFront]);
-      hung.push([metres(home.side, place, plain), () => kit.camera.position.x * UNIT > SIZE.left]);
+      hung.push([metres(home.side, place, plain), beside]);
       metres(home.door, door, shiny());
       pump = metres(home.pump, place, shiny());
       const clear = new Mesh(
@@ -146,7 +168,7 @@ export const world =
     const glow = kit.shine(0.9, new Color('#fff3cf'), 0.8);
     glow.position.set(0.1, HIGH - 0.16, -0.1);
     const pale = new Color('#e4e2dc');
-    /** Pale like the kitchen at its usual warmth, blue when it is colder, and red when it is hotter. */
+    /** Pale at the warmth of the room, and soon blue or red. The pipes should be read at a glance. */
     const tint = (coldest: number, hottest: number) => {
       const [blue, red, out] = [kit.color('field'), kit.color('hot'), new Color()];
       return (kelvin: number) => {
@@ -154,36 +176,61 @@ export const world =
         return out.lerpColors(pale, kelvin < ROOM ? blue : red, Math.min(1, share));
       };
     };
-    const color = tint(FREEZING - 12, FREEZING + 50);
-    const airy = tint(FREEZING, ROOM + 30);
+    const color = tint(FREEZING + 6, ROOM + 12);
+    const paint = (mesh: typeof hot, kelvin: number) => {
+      mesh.material.color.copy(color(kelvin));
+      // Its own colour also where no light falls.
+      mesh.material.emissive.copy(mesh.material.color).multiplyScalar(0.12);
+    };
+    kit.label('Pump', [-0.1, 0.02, 0.7], true);
 
-    // Air, coloured by its temperature: in the fridge, and in the kitchen.
-    const [AIR, COOL] = [150, 60];
-    const air = kit.dots(AIR + COOL, 0.05, 'soft', { opacity: 0.9 });
-    for (let i = 0; i < AIR; i++) {
-      const [x, y, z] = [
-        (SIZE.left + 0.1 + scatter(i, 1) * 3) / UNIT,
-        (0.1 + scatter(i, 2) * (CEILING - 0.3)) / UNIT,
-        1.8 - scatter(i, 3) * 6.4,
+    // The door can be pulled open at its edge.
+    const hinge = new Vector3(FRONT + 0.05, 1.9, -WIDE / 2);
+    const edge = kit.handle({
+      at: new Vector3(),
+      reach: 0.42,
+      track: { line: [1, 0, 0] },
+      set: ({ x }) => ({ door: x - hinge.x > 0.5 ? 1 : 0 }),
+    });
+
+    // Cold air falls out of the open door, and spreads over the floor.
+    const AIR = 70;
+    const air = kit.dots(AIR, 0.045, 'field', { exact: true });
+    const spill = (i: number, time: number): Point => {
+      const share = (scatter(i, 1) + time * 0.0016) % 1;
+      const from = 0.6 + 2.7 * scatter(i, 2);
+      const down = Math.min(1, share * 1.9);
+      const on = Math.max(0, share - 0.35);
+      return [
+        FRONT - 0.3 + 0.5 * down + 2.6 * on,
+        Math.max(0.06, from * (1 - down * down)),
+        (scatter(i, 3) - 0.5) * (1 + 2.4 * on),
       ];
-      const within = Math.abs(x) < 0.95 && Math.abs(z) < 0.85 && y < 3.8;
-      air.put(i, within ? x + 2.1 : x, y, z);
-    }
-    for (let i = 0; i < COOL; i++)
-      air.put(AIR + i, 0.05 + (scatter(i, 4) - 0.5) * 0.9, 0.55 + scatter(i, 5) * 2.9, (scatter(i, 6) - 0.5) * 1.02);
-    const kitchenColor = tint(ROOM - 6, ROOM + 4);
+    };
+    /** How far the door is open, from 0 to 1. Below 0 nothing was drawn yet. In each picture it moves on by this much. */
+    let swing = -1;
+    const SWING = 1 / 22;
     return {
-      draw(s, p) {
-        door.rotation.y = p.door ? 1.75 : 0;
-        hot.material.color.copy(color(s.hot));
-        cold.material.color.copy(color(s.cold));
+      draw(s, p, time) {
+        // The door swings for about a third of a second, also while the lab is paused.
+        const ajar = swing < 0 || kit.calm ? p.door : swing + Math.min(SWING, Math.max(-SWING, p.door - swing));
+        if (ajar !== p.door) kit.redraw();
+        swing = ajar;
+        door.rotation.y = 1.75 * ajar * ajar * (3 - 2 * ajar);
+        const turn = door.rotation.y;
+        // From behind, the fridge itself is in the way of the hand. From the front, the door would come straight at the viewer.
+        const { x, z } = kit.camera.position;
+        edge.reach = x > -0.5 && Math.abs(z) > 0.5 * x ? 0.42 : 0;
+        edge.at.copy(hinge).add(new Vector3(Math.sin(turn) * 1.1, 0, Math.cos(turn) * 1.1));
+        paint(hot, s.hot);
+        paint(cold, s.cold);
         pump?.material.emissive.setScalar(s.power > 0 ? 0.02 : 0);
         for (let i = 0; i < DROPS; i++) drops.put(i, ...at(i / DROPS + s.round * 0.012), 0.054);
         for (const [mesh, seen] of hung) mesh.visible = seen();
-        glow.visible = p.door === 1;
+        glow.visible = ajar > 0.1 && p.on === 1;
         drops.show();
-        const [around, within] = [kitchenColor(s.kitchen), airy(s.inside)];
-        for (let i = 0; i < AIR + COOL; i++) air.color(i, i < AIR ? around : within);
+        air.visible = ajar === 1 && s.inside < ROOM - 1.5;
+        if (air.visible) for (let i = 0; i < AIR; i++) air.put(i, ...spill(i, time));
         air.show();
       },
     };

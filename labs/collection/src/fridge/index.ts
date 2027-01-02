@@ -4,7 +4,7 @@ import { FREEZING, FridgeSolver, ROOM, SqueezeSolver } from '@nablara/sim/heat-e
 const celsius = (kelvin: number) => `${Math.round(kelvin - FREEZING)} °C`.replace('-', '−').replace('−0 ', '0 ');
 
 /** The parts of the kitchen's file. What hangs on a wall goes when that wall does. */
-const PARTS = ['still', 'far', 'side', 'pump', 'clear', 'door'] as const;
+const PARTS = ['still', 'near', 'far', 'side', 'pump', 'clear', 'door'] as const;
 
 export default lab({
   id: 'fridge',
@@ -162,16 +162,18 @@ export default lab({
       { mark: 'line', color: 'field', text: 'Cold pipes' },
       { mark: 'line', color: 'hot', text: 'Hot pipes' },
       { mark: 'dot', color: 'ink', text: 'The liquid goes round' },
+      { mark: 'dot', color: 'field', text: 'Cold air' },
     ],
     views: [
-      { name: '3D', from: [0.16, 0.2, 1.8], fit: [3.1, 2.4] },
-      { name: 'From the side', from: [0, 0, 1], fit: [3.1, 2.25], flat: true },
+      { name: '3D', from: [0.16, 0.2, 1.8], fit: [3.1, 2.55] },
+      { name: 'From the side', from: [0, 0.08, 1], fit: [3.1, 2.25], flat: true },
     ],
-    middle: [0.15, 2.02, 0],
+    middle: [-0.7, 2.02, 0],
     unseen:
       'A kitchen by day, with a fridge that is cut open. Shelves, food and a lamp are inside, and a pump stands below. A liquid goes round in pipes. Inside the fridge the pipes are cold and take up heat, and behind it they are hot and give the heat to the kitchen.',
     simplified: [
-      'The kitchen is small and shut, with no other heat in it. In an open flat the warming would hardly be felt.',
+      'The blue dots in front of the open door are only drawn. Real cold air can’t be seen, and how it spreads isn’t worked out.',
+      'The sums are for a small, shut kitchen with no other heat in it. In an open flat like this one the warming would hardly be felt.',
       'The pump takes 90 watts. New fridges manage with a small one that runs more of the time.',
       'The inside is one temperature here. In a real fridge the bottom is coldest.',
       'The pipes are thicker than real ones, and many fridges hide them in their walls. The black beads show how the liquid goes round.',
