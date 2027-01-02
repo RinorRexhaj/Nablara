@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "cars",
+  "units": "m",
+  "upAxis": "+Y",
+  "source": {
+    "script": "build_cars.py",
+    "blender": "5.2.1"
+  },
+  "glb": {
+    "path": "cars.glb",
+    "maxBytes": 36000
+  },
+  "bounds": {
+    "min": [-2.27, 0.00388, -0.87436],
+    "max": [2.29, 1.515, 1.08851],
+    "tolerance": 0.02
+  },
+  "budget": {
+    "triangles": 3480,
+    "primitives": 2,
+    "materials": 1,
+    "textureVramBytes": 0
+  },
+  "attributes": ["TEXCOORD_0"],
+  "parts": [
+    {
+      "node": "hatch",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    },
+    {
+      "node": "saloon",
+      "role": "static",
+      "pivot": [0, 0, 0],
+      "closed": false
+    }
+  ]
+}

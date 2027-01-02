@@ -1,8 +1,10 @@
 import type { SceneMaker } from '@nablara/lab/kit';
+import type { Plants } from '@nablara/scene/land';
 import { person } from '@nablara/scene/pieces';
 import { type PassParams, type PassState, SIREN, SOUND } from '@nablara/sim/sound';
 import { type BufferGeometry, Color, OrthographicCamera, type PointsMaterial, Vector3 } from 'three';
 import { closer } from '../shared/closer.ts';
+import type { Cars } from './cars.ts';
 import { FAR, KERB, NEAR, ROAD, street } from './street.ts';
 import { van } from './van.ts';
 
@@ -19,7 +21,7 @@ const [START, CLOSEST] = [3.76, 1.5];
 const [WIDE, ROOM] = [0.425, 1];
 
 export const world =
-  (shape: BufferGeometry | null): SceneMaker<PassParams, PassState> =>
+  (shape: BufferGeometry | null, cars: Cars | null, trees: Plants | null): SceneMaker<PassParams, PassState> =>
   (kit) => {
     const night = new Color('#161c2c');
     const sun = kit.daylight({
@@ -39,7 +41,7 @@ export const world =
     kit.shadows = false;
     // The stars are far beyond the haze.
     (kit.stars(350).material as PointsMaterial).fog = false;
-    const town = street(kit);
+    const town = street(kit, cars, trees);
     const ambulance = van(kit, shape, UNIT);
     const you = kit.solid({ ink: person() }, { edge: null });
     you.scale.setScalar(0.26);
@@ -100,6 +102,8 @@ export const world =
           look.set(...middle).lerp(spot, close ** 2);
         }
         town.look(look, ambulance.lamp.position.x + x, blink);
+        // The drive is slowed, but the town lives at its own pace.
+        town.live(time / 0.3);
         waves.wipe();
         // As if a lamp flashed in time with the waves: you see others each time, a little further on.
         const drift = (time * 4) % 1;

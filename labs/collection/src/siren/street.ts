@@ -1,4 +1,5 @@
 import type { Kit } from '@nablara/lab/kit';
+import { type Plants, plants } from '@nablara/scene/land';
 import { scatter, solid } from '@nablara/scene/pieces';
 import {
   AdditiveBlending,
@@ -8,23 +9,24 @@ import {
   Color,
   CylinderGeometry,
   DataTexture,
-  ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   LinearFilter,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshPhongMaterial,
   PlaneGeometry,
   Points,
   PointsMaterial,
   Quaternion,
   RGBAFormat,
-  Shape,
   Vector3,
 } from 'three';
+import { type Cars, parked } from './cars.ts';
+import { Furniture } from './furniture.ts';
+import { Houses, type Lamps, SLABS, stuffs } from './houses.ts';
 
 /**
  * A town street at night, after rain. One unit is 7 m. The ambulance drives along x at z = 0. The listener stands on the side of
@@ -35,12 +37,12 @@ import {
 export const [FAR, NEAR] = [-1.25, 3.5];
 /** Half the road, and how high the pavement stands. */
 export const [ROAD, KERB] = [0.72, 0.022];
+/** One unit is so many metres. */
+const UNIT = 7;
 /** The street is built this far each way. Beyond it there is only the road, going into the dark. */
 const LONG = 11;
 /** The street lamps: nine by each kerb and nine by the near houses. */
 const LAMPS = 27;
-/** One floor of a house. */
-const FLOOR = 0.42;
 
 type Painted = Map<string, BufferGeometry[]>;
 const put = (to: Painted, color: string, shape: BufferGeometry) => {
@@ -61,165 +63,61 @@ function glowing(of: Painted): Mesh {
   return lit;
 }
 
-const WALLS = ['#7a4a3c', '#8a5a44', '#a99a86', '#8f8578', '#6d463d', '#9a8f7c', '#77808a'];
-const BRICKS = new Set(['#7a4a3c', '#8a5a44', '#6d463d']);
-const LIGHTS = ['#f2c879', '#ffd99a', '#e9b866', '#cfe0ff'];
-
-/** A house with four finished sides. `front` is where its front wall is, and `toward` which way it looks: 1 is toward +z. */
-function house(walls: Painted, lights: Painted, x: number, wide: number, front: number, toward: number, seed: number) {
-  const deep = 0.75 + 0.35 * scatter(seed, 11);
-  const floors = 2 + Math.floor(scatter(seed, 12) * 3);
-  const high = floors * FLOOR + 0.08;
-  const wall = WALLS[Math.floor(scatter(seed, 13) * WALLS.length)] as string;
-  const middle = front - (toward * deep) / 2;
-  block(walls, wall, wide, high, deep, x, high / 2, middle);
-  // Courses of brick, all the way round.
-  if (BRICKS.has(wall))
-    for (let y = 0.1; y < high - 0.03; y += 0.095)
-      block(walls, '#5a3a31', wide + 0.004, 0.006, deep + 0.004, x, y, middle);
-  if (scatter(seed, 14) > 0.5) {
-    // A roof with two slopes, and a chimney.
-    const rise = 0.22 + 0.12 * scatter(seed, 15);
-    const gable = new Shape()
-      .moveTo(-deep / 2 - 0.05, 0)
-      .lineTo(deep / 2 + 0.05, 0)
-      .lineTo(0, rise)
-      .closePath();
-    put(
-      walls,
-      scatter(seed, 16) > 0.5 ? '#3d3f47' : '#5b3930',
-      new ExtrudeGeometry(gable, { depth: wide + 0.04, bevelEnabled: false })
-        .rotateY(Math.PI / 2)
-        .translate(x - wide / 2 - 0.02, high, middle),
-    );
-    block(walls, '#5a3a31', 0.1, 0.24, 0.1, x + wide * 0.28, high + rise * 0.8, middle);
-  } else {
-    block(walls, '#4a4a50', wide + 0.05, 0.045, deep + 0.05, x, high + 0.022, middle);
-    block(walls, '#3b3b42', wide * 0.3, 0.12, deep * 0.3, x - wide * 0.15, high + 0.1, middle);
-  }
-
-  const shop = scatter(seed, 17) > 0.55;
-  /** A window in a wall: its middle, and whether that wall runs along x. */
-  const window = (wx: number, y: number, z: number, along: boolean, lit: number, fine = false) => {
-    const [w, d] = along ? [0.14, 0.014] : [0.014, 0.14];
-    block(walls, '#c9c3b5', w + (along ? 0.028 : 0), 0.224, d + (along ? 0 : 0.028), wx, y, z);
-    const [pw, pd] = along ? [w, d + 0.006] : [w + 0.006, d];
-    if (lit > 0.66) block(lights, LIGHTS[Math.floor(lit * 37) % LIGHTS.length] as string, pw, 0.2, pd, wx, y, z);
-    else block(walls, '#232c3c', pw, 0.2, pd, wx, y, z);
-    // Toward the street a window also has a sill and the cross of its frame.
-    if (!fine) return;
-    block(walls, '#c9c3b5', w + 0.05, 0.022, 0.036, wx, y - 0.118, z);
-    block(walls, '#8f8a80', 0.01, 0.2, pd + 0.004, wx, y, z);
+/** How far apart the lamps of one row stand, and how high they shine. */
+const [APART, HIGH] = [2.6, 0.755];
+/** The light of a row of lamps at `z`, the first one `shift` beside the middle, as it falls on the walls. */
+const row =
+  (z: number, shift: number): Lamps =>
+  (px, py, pz) => {
+    const dx = ((((px - shift) / APART + 0.5) % 1) + 1) % 1;
+    return 0.12 / (0.1 + ((dx - 0.5) * APART) ** 2 + (py - HIGH) ** 2 + (pz - z) ** 2);
   };
-  const across = Math.max(2, Math.floor(wide / 0.27));
-  const along = Math.max(2, Math.floor(deep / 0.34));
-  for (let f = 0; f < floors; f++) {
-    const y = 0.25 + f * FLOOR;
-    for (let i = 0; i < across; i++) {
-      const wx = x - wide / 2 + ((i + 0.5) * wide) / across;
-      // The ground floor of a shop and the place of the door have no windows.
-      if (!(f === 0 && (shop || i === 0))) window(wx, y, front, true, scatter(seed * 31 + f * 7 + i, 1), true);
-      window(wx, y, front - toward * deep, true, scatter(seed * 37 + f * 7 + i, 2));
-    }
-    for (let i = 0; i < along; i++) {
-      const wz = front - (toward * ((i + 0.5) * deep)) / along;
-      window(x - wide / 2, y, wz, false, scatter(seed * 41 + f * 7 + i, 3));
-      window(x + wide / 2, y, wz, false, scatter(seed * 43 + f * 7 + i, 4));
-    }
-  }
-  const step = front + toward * 0.008;
-  const door = x - wide / 2 + (0.5 * wide) / across;
-  block(walls, '#33241e', 0.14, 0.28, 0.016, door, 0.14, step);
-  if (shop) {
-    const [from, to] = [door + 0.12, x + wide / 2 - 0.05];
-    const long = to - from;
-    block(walls, '#22252c', long + 0.04, 0.3, 0.014, from + long / 2, 0.19, step);
-    block(lights, scatter(seed, 18) > 0.5 ? '#ffe2ae' : '#d6e6f2', long, 0.23, 0.018, from + long / 2, 0.19, step);
-    for (let i = 1; i < 4; i++)
-      block(walls, '#22252c', 0.012, 0.23, 0.022, from + (i * long) / 4, 0.19, step + toward * 0.002);
-    // Goods in the window, and an awning over it.
-    for (let i = 0; i < 5; i++)
-      block(
-        walls,
-        '#6a5137',
-        long * 0.11,
-        0.04 + 0.05 * scatter(seed + i, 19),
-        0.02,
-        from + ((i + 0.5) * long) / 5,
-        0.1,
-        step,
-      );
-    const awning = new BoxGeometry(long + 0.08, 0.012, 0.2)
-      .rotateX(toward * 0.42)
-      .translate(from + long / 2, 0.365, front + toward * 0.09);
-    put(walls, ['#7c3b32', '#2f5548', '#35466b'][Math.floor(scatter(seed, 20) * 3)] as string, awning);
-  }
-}
 
 /** One side of the street: a row of houses, and a second row behind it. It can sink out of the way. */
-function side(front: number, toward: number, seed: number): Group {
-  const [walls, lights]: Painted[] = [new Map(), new Map()];
+function side(front: number, toward: number, seed: number): Houses {
+  const houses = new Houses(row(toward > 0 ? -ROAD + 0.06 : NEAR - 0.66, 0));
+  const turn = toward > 0 ? 0 : Math.PI;
   let x = -LONG;
   for (let n = 0; x < LONG; n++) {
-    const wide = 0.75 + 0.6 * scatter(seed + n, 10);
-    house(
-      walls as Painted,
-      lights as Painted,
-      x + wide / 2,
-      wide,
-      front - toward * 0.08 * scatter(seed + n, 9),
-      toward,
-      seed + n,
-    );
-    x += wide + 0.09;
+    const wide = 0.8 + 0.65 * scatter(seed + n, 10);
+    houses.house(x + wide / 2, front, turn, wide, seed + n, { fine: true });
+    // Most of them share a wall. Here and there an alley is left.
+    x += wide + (n % 4 === 3 ? 0.16 : 0);
   }
   // The row behind is plainer: it is only seen between roofs and from above.
-  const back = front - toward * 2.3;
   x = -LONG - 0.6;
   for (let n = 0; x < LONG; n++) {
-    const wide = 1.1 + 0.9 * scatter(seed + n, 21);
-    const high = 0.7 + 0.9 * scatter(seed + n, 22);
-    block(walls as Painted, '#3a3d47', wide, high, 0.8, x + wide / 2, high / 2, back);
-    block(walls as Painted, '#2a2d35', wide + 0.04, 0.05, 0.84, x + wide / 2, high + 0.025, back);
-    for (let i = 0; i < 8; i++)
-      if (scatter(seed * 5 + n * 9 + i, 23) > 0.6)
-        for (const face of [-0.405, 0.405])
-          block(
-            lights as Painted,
-            '#c9a262',
-            0.1,
-            0.13,
-            0.006,
-            x + wide * (0.14 + 0.24 * (i % 4)),
-            high - 0.2 - 0.3 * Math.floor(i / 4),
-            back + face,
-          );
-    x += wide + 0.2;
+    const wide = 1.1 + 0.7 * scatter(seed + n, 21);
+    houses.house(x + wide / 2, front - toward * 2.1, turn, wide, seed + n + 40, { deep: 0.8, dim: 0.75 });
+    x += wide + 0.25;
   }
-  // Beyond the houses that have everything, the street goes on as plain blocks into the haze.
+  // Beyond the houses that have everything, the street goes on into the haze.
   for (const end of [-1, 1])
-    for (let n = 0; n < 6; n++) {
-      const wide = 1 + 0.5 * scatter(seed + n, 24 + end);
-      const high = 0.8 + 0.8 * scatter(seed + n, 25 + end);
-      const at = end * (LONG + 0.9 + n * 1.55);
-      const z = front - toward * 0.45;
-      block(walls as Painted, '#3d3f4a', wide, high, 0.9, at, high / 2, z);
-      for (let k = 0; k < 6; k++)
-        if (scatter(seed * 3 + n * 11 + k, 26 + end) > 0.5)
-          block(
-            lights as Painted,
-            '#d3ab68',
-            0.11,
-            0.15,
-            0.006,
-            at + ((k % 3) - 1) * wide * 0.28,
-            0.25 + 0.38 * Math.floor(k / 3),
-            z + toward * 0.453,
-          );
-    }
-  const all = new Group();
-  all.add(solid(painted(walls as Painted), null), glowing(lights as Painted));
-  return all;
+    for (let n = 0; n < 7; n++)
+      houses.house(end * (LONG + 1.1 + n * 1.3), front, turn, 1.24, seed + n + 60 + end * 7, { deep: 0.9, dim: 0.9 });
+  return houses;
+}
+
+/** The rest of the town, all round and hazy, with a church and a few tall blocks, so that the street doesn't end in nothing. */
+function town(): Houses {
+  const houses = new Houses();
+  for (let i = 0; i < 96; i++) {
+    const turn = (i / 96) * 2 * Math.PI;
+    const r = 11.5 + 8 * ((i * 0.618) % 1);
+    const [x, z] = [1.4 * r * Math.cos(turn), r * Math.sin(turn)];
+    // The street itself goes on at both ends.
+    if (Math.abs(z) < 5) continue;
+    const tall = i % 13 === 5;
+    houses.house(x, z, Math.atan2(-x, -z) + 0.5 * (scatter(i, 61) - 0.5), tall ? 1.5 : 1.1 + scatter(i, 62), 500 + i, {
+      floors: tall ? 8 : 2 + Math.floor(3.5 * scatter(i, 63)),
+      deep: 1,
+      dim: 0.6,
+      behind: false,
+    });
+  }
+  houses.church(5.5, -10.5, 0.35, 0.75);
+  houses.church(-6, 12.5, Math.PI - 0.3, 0.75);
+  return houses;
 }
 
 /** The picture of something lit in the wet road: the same shape under the ground, drawn out and dimmer. */
@@ -229,155 +127,87 @@ function mirrored(lit: Mesh): Mesh {
   return picture;
 }
 
-/**
- * Behind the pavement, on the side `toward`: a small square with lawns, low hedges, bushes, flower beds and benches. It is where
- * the houses stand, so it shows only when they have sunk. A path is left free where the listener stands.
- */
-function squares(to: Painted, toward: number) {
-  const y = KERB;
-  for (let i = -7; i <= 6; i++) {
-    const x = i * 1.5 + 0.75;
-    const seed = i * 3 + toward * 50;
-    for (const [from, deep] of [
-      [1.55, 0.85],
-      [2.62, 0.6],
-    ] as const) {
-      const z = toward * (from + deep / 2);
-      block(to, '#22362c', 1.16, 0.006, deep, x, y + 0.003, z);
-      for (const edge of [-1, 1]) block(to, '#2d4a38', 1.16, 0.05, 0.045, x, y + 0.025, z + (edge * deep) / 2);
-      for (let k = 0; k < 2; k++) {
-        const r = 0.055 + 0.05 * scatter(seed + k, 51);
-        put(
-          to,
-          k % 2 ? '#35553f' : '#294435',
-          new IcosahedronGeometry(r, 1).translate(
-            x - 0.3 + 0.6 * k + 0.12 * scatter(seed + k, 52),
-            y + r * 0.8,
-            z + (scatter(seed + k, 53) - 0.5) * deep * 0.6,
-          ),
-        );
-      }
-      if (scatter(seed, 54 + from) > 0.45)
-        for (let k = 0; k < 7; k++)
-          block(to, k % 2 ? '#8a5a6a' : '#b08a52', 0.05, 0.03, 0.05, x - 0.3 + 0.1 * k, y + 0.015, z + toward * 0.12);
-    }
-    for (const from of [3.45, 4.55]) {
-      block(to, '#1f3128', 1.16, 0.006, 0.9, x, y + 0.003, toward * (from + 0.45));
-      block(to, '#2b4535', 1.16, 0.04, 0.045, x, y + 0.02, toward * from);
-    }
-    // A bench on the path between the beds.
-    if (i % 2 === 0) {
-      const z = toward * 2.5;
-      block(to, '#6b4c34', 0.3, 0.012, 0.08, x, y + 0.066, z);
-      block(to, '#6b4c34', 0.3, 0.06, 0.012, x, y + 0.11, z + toward * 0.04);
-      for (const leg of [-0.12, 0.12]) block(to, '#3b3f47', 0.014, 0.065, 0.07, x + leg, y + 0.033, z);
-    }
+const M = 1 / UNIT;
+/** What stands before the houses of one side and sinks with them: whatever is tall. All places are in metres. */
+function kerbside(toward: number): Furniture {
+  const all = new Furniture();
+  if (toward < 0) {
+    // The far side has a pavement as narrow as in most streets.
+    for (const [i, x] of [-63, -45.5, -27.3, -9.1, 9.1, 27.3, 45.5, 63].entries())
+      all.tree([x, -6.5], 5.2 + 1.3 * scatter(i, 91));
+    all.shelter([-17.5, -6.75]);
+    all.shelter([36.5, -6.75]);
+    for (const [i, x] of [1.6, 2.6, 3.6].entries()) all.bicycle([x, -7.1, Math.PI / 2 + 0.06 * i], BIKES[i] as string);
+    for (const x of [-37, 13.6, 15.9]) all.table([x, -7.85]);
+    all.boxes([-5, -8.35]);
+    all.bench([20.5, -8.2]);
+    for (const x of [-35.4, -1, 19.3, 53]) all.bin([x, -5.9]);
+    return all;
   }
+  // On the near side there is a wide square before the houses.
+  for (const [i, x] of [-54.6, -36.4, 36.4, 54.6].entries()) all.tree([x, 6.7], 5.4 + 1.2 * scatter(i, 92));
+  for (const [i, x] of [-63, -45.5, -27.3, -9.1, 9.1, 27.3, 45.5, 63].entries())
+    all.tree([x, 19.6], 6 + 1.6 * scatter(i, 93));
+  all.shelter([-20, 6.7, Math.PI]);
+  return all;
 }
 
-/** The rest of the town, all round and hazy: dark houses with a few lit windows, so that the street doesn't end in nothing. */
-function horizon(walls: Painted, lights: Painted) {
-  for (let i = 0; i < 110; i++) {
-    const turn = (i / 110) * 2 * Math.PI;
-    const r = 15 + 5 * scatter(i, 61);
-    const wide = 1 + 1.4 * scatter(i, 62);
-    const high = 0.8 + 1.8 * scatter(i, 63) ** 2;
-    const [x, z] = [1.25 * r * Math.cos(turn), r * Math.sin(turn)];
-    const round = Math.PI / 2 - turn;
-    put(
-      walls,
-      i % 3 ? '#232a3b' : '#2a2f40',
-      new BoxGeometry(wide, high, 0.8).rotateY(round).translate(x, high / 2, z),
-    );
-    for (let k = 0; k < 6; k++)
-      if (scatter(i * 7 + k, 64) > 0.55)
-        put(
-          lights,
-          '#b9975f',
-          new PlaneGeometry(0.11, 0.14)
-            .translate(((k % 3) - 1) * wide * 0.28, 0.25 + 0.35 * Math.floor(k / 3), -0.41)
-            .rotateY(round)
-            .translate(x, 0, z),
-        );
-  }
+/** What is low and always stays on the square in front of the near houses. Nothing stands in the way of the listener, at x = 0. */
+function square(): Furniture {
+  const all = new Furniture();
+  all.fountain([21, 15]);
+  all.bench([16.4, 15, Math.PI / 2]);
+  all.bench([25.6, 15, -Math.PI / 2]);
+  all.bed([-9, 9.6], 7);
+  all.bed([9.5, 9.6], 7);
+  all.bed([-31, 9.6], 7);
+  all.bed([42, 9.6], 7);
+  for (const x of [-9, 9.5, -31]) all.bench([x, 11.6]);
+  for (const [i, x] of [26.5, 27.5, 28.5].entries())
+    all.bicycle([x, 7.6, Math.PI / 2 - 0.05 * i], BIKES[(i + 1) % 3] as string);
+  for (const [x, z] of [
+    [-17, 15.5],
+    [-14.2, 17.2],
+    [-11.2, 15.2],
+    [-19.8, 17.6],
+  ] as const)
+    all.table([x, z, x]);
+  for (const [x, z] of [
+    [-5, 16.5],
+    [6.4, 16.5],
+    [-24, 15],
+    [34, 15],
+  ] as const)
+    all.tub([x, z]);
+  for (const [x, z] of [
+    [-4.6, 11.6],
+    [14.6, 11.4],
+    [30, 11],
+  ] as const)
+    all.bin([x, z]);
+  for (let i = 0; i < 14; i++) if (i !== 6 && i !== 7) all.bollard([(i - 6.5) * 3.2, 5.6]);
+  for (const [x, z] of [
+    [3.4, 13],
+    [-22, 10.6],
+  ] as const)
+    all.cover([x, z]);
+  return all;
 }
 
-/** A parked car of no make: a body and a roof drawn from the side, glass, and four wheels. */
-function car(to: Painted, color: string, x: number, z: number) {
-  const outline = (points: readonly (readonly [number, number])[], deep: number, bevel: number) => {
-    const shape = new Shape();
-    for (const [i, [px, py]] of points.entries())
-      if (i) shape.lineTo(px, py);
-      else shape.moveTo(px, py);
-    return new ExtrudeGeometry(shape, {
-      depth: deep,
-      bevelEnabled: bevel > 0,
-      bevelSize: bevel,
-      bevelThickness: bevel,
-      bevelSegments: 1,
-    }).translate(x, 0, z - deep / 2);
-  };
-  put(
-    to,
-    color,
-    outline(
-      [
-        [-0.29, 0.05],
-        [0.29, 0.05],
-        [0.3, 0.1],
-        [0.16, 0.125],
-        [-0.27, 0.13],
-        [-0.3, 0.1],
-      ],
-      0.22,
-      0.016,
-    ),
-  );
-  put(
-    to,
-    color,
-    outline(
-      [
-        [-0.2, 0.135],
-        [0.11, 0.135],
-        [0.02, 0.21],
-        [-0.15, 0.212],
-      ],
-      0.21,
-      0.008,
-    ),
-  );
-  put(
-    to,
-    '#1a2230',
-    outline(
-      [
-        [-0.182, 0.146],
-        [0.083, 0.146],
-        [0.016, 0.2],
-        [-0.14, 0.2],
-      ],
-      0.232,
-      0,
-    ),
-  );
-  block(to, color, 0.018, 0.066, 0.236, x - 0.05, 0.172, z);
-  for (const dx of [-0.19, 0.19])
-    for (const dz of [-0.115, 0.115]) {
-      put(
-        to,
-        '#0c0d10',
-        new CylinderGeometry(0.058, 0.058, 0.04, 12).rotateX(Math.PI / 2).translate(x + dx, 0.058, z + dz),
-      );
-      put(
-        to,
-        '#8b9099',
-        new CylinderGeometry(0.028, 0.028, 0.044, 10).rotateX(Math.PI / 2).translate(x + dx, 0.058, z + dz),
-      );
-    }
-  block(to, '#7d1d18', 0.01, 0.022, 0.19, x - 0.312, 0.104, z);
-  block(to, '#c8cbd0', 0.01, 0.022, 0.19, x + 0.314, 0.092, z);
+/** Where houses have sunk, the square goes on, `from` the line of their fronts. All of it is low. */
+function beyond(toward: number, from: number): Furniture {
+  const all = new Furniture();
+  const turn = toward > 0 ? Math.PI : 0;
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 13 + 4 * toward;
+    all.bed([x, toward * (from + 3.4), turn], 6);
+    all.bench([x, toward * (from + 5.6), turn]);
+    if (i % 2) all.tub([x + 6.5, toward * (from + 4.4)]);
+    else all.bin([x + 2.2, toward * (from + 5.7)]);
+  }
+  return all;
 }
+const BIKES = ['#8c2f28', '#2f6272', '#b5b9be'];
 
 /** A round spot of light that fades to its edge. */
 function soft(): DataTexture {
@@ -419,44 +249,50 @@ function light(shape: BufferGeometry, bright: (x: number, z: number) => number, 
 /** A lamp or a lit window, and its picture in the wet ground. */
 type Source = readonly [x: number, z: number, color: string, wide: number, long: number];
 
-export function street(kit: Kit) {
+export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
   const ground: Painted = new Map();
   // The dark ground beyond the pavements. Under the road there is none, so that what the wet road mirrors can be seen.
   for (const toward of [-1, 1]) {
     block(ground, '#1b1e24', 90, 0.02, 31, 0, -0.022, toward * 29.5);
     block(ground, '#1b1e24', 25, 0.02, 28, toward * 32.5, -0.022, 0);
   }
-  // Pavements, their kerbs, and the joints between the slabs. They go on under the houses, so that nothing is missing where
-  // a row of houses has sunk.
+  const look = stuffs();
+  // The pavements. They go on under the houses, so that nothing is missing where a row of houses has sunk.
   for (const toward of [-1, 1]) {
-    const [from, to] = [ROAD, 14];
-    block(ground, '#3b3e46', 40, KERB, to - from, 0, KERB / 2, (toward * (from + to)) / 2);
-    for (let z = from + 0.35; z < 9; z += 0.35) block(ground, '#30333a', 24, 0.001, 0.008, 0, KERB + 0.001, toward * z);
-    for (let x = -12; x <= 12; x += 0.45)
-      block(ground, '#30333a', 0.008, 0.001, 9 - from, x, KERB + 0.001, (toward * (from + 9)) / 2);
+    const deep = 14 - ROAD;
+    const slabs = new PlaneGeometry(40, deep).rotateX(-Math.PI / 2).translate(0, KERB, toward * (ROAD + deep / 2));
+    const uv = slabs.getAttribute('uv');
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * (40 / SLABS), uv.getY(k) * (deep / SLABS));
+    kit.add(new Mesh(slabs, look.paving));
   }
   for (const z of [-ROAD, ROAD]) block(ground, '#474c56', 40, KERB + 0.008, 0.05, 0, (KERB + 0.008) / 2, z);
   // Lines on the road, darker than the waves.
   for (let x = -18; x <= 18; x += 0.86) block(ground, '#6d7079', 0.42, 0.002, 0.028, x, 0.004, 0);
 
-  // The road, wet: it mirrors the few bright things of the night.
-  kit.surround([0.06, 0.3, 0.02, 1.6]);
+  // The road, wet: it mirrors the few bright things of the night, which are drawn a second time under it.
   const road = new Mesh(
     new PlaneGeometry(40, ROAD * 2).rotateX(-Math.PI / 2),
-    kit.finish('metal', new Color('#343a46')),
+    new MeshPhongMaterial({ color: '#3c4350', specular: 0x1c2230, shininess: 60, transparent: true, opacity: 0.66 }),
   );
   road.position.y = 0.002;
-  Object.assign(road.material, { roughness: 0.2, transparent: true, opacity: 0.78 });
   // Before everything else that lets light through, so that it never dims a wave.
   road.renderOrder = -1;
   kit.add(road);
 
-  const cars: Painted = new Map();
-  const paints = ['#2d4a66', '#73302b', '#8d9096', '#24272d', '#a7a89f', '#33503f'];
-  for (const [i, x] of [-7.6, -5.9, -4.4, -2.5, -0.9, 1.4, 2.3, 4.1, 6.5, 8.2].entries())
-    car(cars, paints[(i * 5) % paints.length] as string, x, -0.52);
-  for (const [i, x] of [-9.8, -8.4, 6.9, 8.6].entries())
-    car(cars, paints[(i * 5 + 2) % paints.length] as string, x, 0.52);
+  if (cars)
+    kit.add(
+      parked(
+        cars,
+        [
+          ['saloon', '#2c4a68', -7.4, -0.55],
+          ['hatch', '#a9aeb5', -3.9, -0.55],
+          ['hatch', '#8c2f28', 2.05, -0.55],
+          ['saloon', '#56645a', 4.3, -0.55],
+          ['saloon', '#2c4a68', 7.7, 0.55, true],
+        ],
+        UNIT,
+      ),
+    );
 
   // Street lamps along both kerbs, in turn.
   const sources: Source[] = [];
@@ -485,7 +321,6 @@ export function street(kit: Kit) {
       shades[s]?.push(warm.r, warm.g, warm.b);
       sources.push([x, z + out, '#ffb766', 0.11, 1.9]);
     }
-  kit.add(solid(painted(cars), null));
   const map = soft();
   const air = new PointsMaterial({
     map,
@@ -518,7 +353,9 @@ export function street(kit: Kit) {
   streaks.setColorAt(sources.length, new Color('#5a86ff'));
   kit.add(kit.keep(pools), kit.keep(streaks));
 
-  const sides = [side(FAR, 1, 100), side(NEAR, -1, 300)];
+  const built = [side(FAR, 1, 100), side(NEAR, -1, 300)];
+  const made = built.map((houses) => houses.build(look));
+  const sides = made.map(({ all }) => all);
   // What the road mirrors of each side: its windows and its lamps.
   const pictures = sides.map((one, i) => {
     const halo = new BufferGeometry()
@@ -528,18 +365,26 @@ export function street(kit: Kit) {
     const shimmer = new Points(halo, air);
     shimmer.scale.y = -1.7;
     const picture = new Group();
-    picture.add(mirrored(one.children[1] as Mesh), mirrored(bulb), shimmer);
+    picture.add((made[i] as (typeof made)[number]).mirrored, mirrored(bulb), shimmer);
     one.add(solid(painted(lamps[i] as Painted), null), bulb, new Points(halo, air));
     kit.add(one);
     return kit.add(picture);
   });
-  const green: Painted = new Map();
-  for (const toward of [-1, 1]) squares(green, toward);
-  const far: Painted = new Map();
-  const windows: Painted = new Map();
-  horizon(far, windows);
-  const distant = glowing(windows);
-  kit.add(solid([...painted(green), ...painted(far)], null), distant);
+  const furnish = (all: Furniture, into: Group) => {
+    into.add(all.build(UNIT, KERB));
+    if (!trees) return;
+    const feet = new Map(all.greens.map(([x, , foot]) => [x * M, KERB + foot * M]));
+    const places = all.greens.map(([x, z, , tall]) => [x * M, z * M, tall * M] as const);
+    into.add(plants(trees, places, (x) => feet.get(x) ?? KERB, 2.5 * M, 0.42));
+  };
+  for (const [i, one] of sides.entries()) furnish(kerbside(i ? 1 : -1), one);
+  furnish(square(), kit.add(new Group()));
+  const more = [beyond(-1, 8.75), beyond(1, 24.5)].map((all) => {
+    const group = kit.add(new Group());
+    furnish(all, group);
+    return group;
+  });
+  kit.add(town().build(look).all);
   kit.add(solid(painted(ground), null));
 
   const up = new Vector3(0, 1, 0);
@@ -548,6 +393,10 @@ export function street(kit: Kit) {
     return t * t * (3 - 2 * t);
   };
   return {
+    /** What changes in the houses after so many seconds. */
+    live(time: number) {
+      for (const houses of built) houses.live(time);
+    },
     /** Moves what depends on where one looks from, and on where the ambulance and its lamp are. */
     look(at: Vector3, vanX: number, blink: number) {
       const eye = kit.camera.position;
@@ -562,6 +411,7 @@ export function street(kit: Kit) {
         one.position.y = -share * 4;
         one.visible = share < 0.999;
         (pictures[i] as Group).visible = share < 0.5;
+        (more[i] as Group).visible = share > 0.2;
       }
       const all: readonly Source[] = [...sources, [vanX, 0, '#5a86ff', 0.34, 1.8]];
       for (const [i, [x, z, , wide, long]] of all.entries()) {

@@ -187,11 +187,13 @@ export default lab({
     ],
     picture: { seconds: 5.5, frame: [0, 0, 0.7] },
     scene: async () => {
-      const [{ world }, shape] = await Promise.all([
+      const [{ world }, shape, cars, trees] = await Promise.all([
         import('./world.ts'),
         import('./model.ts').then((m) => m.loadAmbulance()),
+        import('./cars.ts').then((m) => m.loadCars()),
+        import('@nablara/scene/land').then((m) => m.loadPlants('summer')),
       ]);
-      return { default: world(shape) };
+      return { default: world(shape, cars, trees) };
     },
   }),
 });

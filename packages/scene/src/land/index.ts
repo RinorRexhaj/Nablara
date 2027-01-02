@@ -274,31 +274,48 @@ export function loadLand(name: keyof typeof LANDS): Promise<LandModel | null> {
   return loading;
 }
 
+/** Trees and bushes alone, for a lab that has its own ground. */
+export type Plants = Pick<LandModel, 'trees'> & { look: Pick<Look, 'trees' | 'leaves'> };
+/** Loads one set of trees. Without them a scene can still run, so a failed download is no error. */
+export const loadPlants = (name: keyof typeof TREES): Promise<Plants | null> =>
+  new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .loadAsync(TREES[name].file)
+    .then(({ scene }) => ({ trees: kindsOf(scene, TREES[name]), look: { trees: TREES[name] } }))
+    .catch((error) => {
+      console.warn('The trees did not load, so there are none.', error);
+      return null;
+    });
+
+/** A part of a file. Compression puts its mesh on a child without a name. */
+function shapeOf(model: Group, name: string): Shape {
+  const mesh = model.getObjectByName(name)?.getObjectByProperty('isMesh', true) as Shape | undefined;
+  if (!mesh) throw new Error(`${name} is missing`);
+  mesh.updateWorldMatrix(true, false);
+  return mesh;
+}
+function picturedOf(model: Group, name: string): Pictured {
+  const mesh = shapeOf(model, name);
+  if (!mesh.material.map) throw new Error(`${name} has lost its picture`);
+  return mesh as Pictured;
+}
+/** The two trees for close by, and the simpler one or the bush. */
+const kindsOf = (wood: Group, { near, middle, whole }: Trees): LandModel['trees'] =>
+  [...near, middle].map((name) => ({
+    leaves: picturedOf(wood, whole ? name : `${name}_leaves`),
+    stem: whole ? null : shapeOf(wood, `${name}_stem`),
+  }));
+
 /** Finds everything in the files that a scene will need, so that a file with something missing counts as one that never came. */
 function whole(land: Group, wood: Group, notes: Notes, look: Look): LandModel {
-  // Compression puts the mesh of a part on a child without a name.
-  const shape = (model: Group, name: string): Shape => {
-    const mesh = model.getObjectByName(name)?.getObjectByProperty('isMesh', true) as Shape | undefined;
-    if (!mesh) throw new Error(`${name} is missing`);
-    mesh.updateWorldMatrix(true, false);
-    return mesh;
-  };
-  const pictured = (model: Group, name: string): Pictured => {
-    const mesh = shape(model, name);
-    if (!mesh.material.map) throw new Error(`${name} has lost its picture`);
-    return mesh as Pictured;
-  };
-  const ground = pictured(land, 'land');
+  const ground = picturedOf(land, 'land');
   const form = formOf(notes);
   return {
     land: ground,
     form,
     heights: readHeights(ground, form),
-    trees: [...look.trees.near, look.trees.middle].map((name) => ({
-      leaves: pictured(wood, look.trees.whole ? name : `${name}_leaves`),
-      stem: look.trees.whole ? null : shape(wood, `${name}_stem`),
-    })),
-    woods: look.trees.woods.map((name) => pictured(wood, name)),
+    trees: kindsOf(wood, look.trees),
+    woods: look.trees.woods.map((name) => picturedOf(wood, name)),
     notes,
     look,
   };
@@ -908,7 +925,7 @@ export class Land extends Group {
  * `bush` has its stem in the ground.
  */
 export function plants(
-  { trees: kinds, look }: LandModel,
+  { trees: kinds, look }: Plants,
   places: readonly (readonly [x: number, z: number, tall: number])[],
   height: (x: number, z: number) => number,
   bush: number,

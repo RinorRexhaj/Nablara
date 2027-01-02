@@ -27,7 +27,7 @@ export const loadAmbulance = (): Promise<BufferGeometry | null> =>
     });
 
 /** Its body, `unit` metres to a unit of the scene. */
-export function body(shape: BufferGeometry, unit: number): Mesh {
+export function body(shape: BufferGeometry, unit: number): Mesh<BufferGeometry, MeshPhongMaterial> {
   const mesh = new Mesh(shape, new MeshPhongMaterial({ vertexColors: true, specular: 0x39424f, shininess: 45 }));
   mesh.scale.setScalar(1 / unit);
   return mesh;
