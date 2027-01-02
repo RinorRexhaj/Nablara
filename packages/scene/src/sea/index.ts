@@ -212,6 +212,12 @@ export class Sea extends Mesh<BufferGeometry, ShaderMaterial> {
     (u.near4 as { value: Vector4 }).value.set(at.x, at.y, at.z, reach);
   }
 
+  /** The colour of the haze in the direction in which one looks, where the sky low down isn't the same all round. */
+  mist(color: Color): void {
+    const { haze } = this.material.uniforms as { haze: { value: Vector3 } };
+    haze.value.set(color.r, color.g, color.b);
+  }
+
   /** Another light: toward the sun, the colours of the sky that the water mirrors, and what comes back from the sun and out of the water. */
   shine({
     sun,

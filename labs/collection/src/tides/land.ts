@@ -1,22 +1,46 @@
-import { bumps, pines, relief, scatter } from '@nablara/scene/pieces';
+import { type Plants, plants } from '@nablara/scene/land';
+import { bumps, relief, scatter } from '@nablara/scene/pieces';
 import {
   BufferGeometry,
   Color,
   DataTexture,
   Float32BufferAttribute,
   Group,
-  type InstancedMesh,
+  InstancedMesh,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix4,
   Mesh,
   MeshLambertMaterial,
   RepeatWrapping,
   Vector2,
 } from 'three';
-import { BACK, BASE, END, FRONT, ground, inland, LAST, MUD, mouthOf, OUTER, ROCKS, reach } from './layout.ts';
+import {
+  BACK,
+  BASE,
+  BUSH,
+  END,
+  FRONT,
+  footOf,
+  ground,
+  inland,
+  LAST,
+  MUD,
+  mouthOf,
+  OUTER,
+  ROCKS,
+  reach,
+  smooth,
+  type Tree,
+  valley,
+  WOODS,
+} from './layout.ts';
 
 const [RED, PALE, DARK] = ['#9c5b43', '#b87a5c', '#6d3f31'].map((hex) => new Color(hex)) as [Color, Color, Color];
 const [MUDDY, GRASS, DRY] = ['#7a5a48', '#56633c', '#6f6d45'].map((hex) => new Color(hex)) as [Color, Color, Color];
+const FIELDS = ['#5c6b3c', '#6b7342', '#857a48', '#4f6138', '#77804d'].map((hex) => new Color(hex));
+/** The leaves get so much of their usual light at dusk. */
+const DUSK = 0.5;
 const WEED = new Color('#33301f');
 /** So far the land goes on, until the haze hides it. */
 const FAR = 62;
@@ -53,10 +77,16 @@ export class Land extends Group {
   private readonly stuff: MeshLambertMaterial;
   private readonly parts: { mesh: Mesh<BufferGeometry, MeshLambertMaterial>; dry: Float32Array; floods: boolean }[] =
     [];
-  private firs: InstancedMesh | null = null;
+  private readonly plants: Plants | null;
+  /** The valley in front of the cut. */
+  readonly front: Group;
+  private readonly woods = new Group();
+  /** Each row of trees: where its trees are when their feet are at 0, and which of `WOODS` they are. */
+  private readonly trees: { mesh: InstancedMesh; first: Float32Array; trees: number[] }[] = [];
 
-  constructor() {
+  constructor(some: Plants | null = null) {
     super();
+    this.plants = some;
     const rough = relief(256, undefined, 3);
     const layers = strata();
     this.stuff = new MeshLambertMaterial({
@@ -69,15 +99,26 @@ export class Land extends Group {
       rough.dispose();
       layers.dispose();
     });
+    this.front = this.plain();
+    if (!some) return;
+    this.woods.add(plants(some, WOODS, () => 0, BUSH, DUSK));
+    const at = new Matrix4();
+    this.woods.traverse((mesh) => {
+      if (!(mesh instanceof InstancedMesh)) return;
+      const trees = Array.from({ length: mesh.count }, (_, i) => {
+        mesh.getMatrixAt(i, at);
+        const [x, z] = [at.elements[12] as number, at.elements[14] as number];
+        const far = WOODS.map(([tx, tz]) => Math.hypot(tx - x, tz - z));
+        return far.indexOf(Math.min(...far));
+      });
+      this.trees.push({ mesh, first: Float32Array.from(mesh.instanceMatrix.array), trees });
+    });
   }
 
   /** Builds it for a bay of this length, m. */
   build(long: number): void {
     this.clear();
     for (const { mesh } of this.parts.splice(0)) mesh.geometry.dispose();
-    this.firs?.dispose();
-    this.firs?.geometry.dispose();
-    (this.firs?.material as MeshLambertMaterial | undefined)?.dispose();
     const mouth = mouthOf(long);
     const xs = row(
       mouth - 0.12,
@@ -147,45 +188,86 @@ export class Land extends Group {
       }
     this.take(face, faceUv, faceBands, facePaint, sheet(line.length, rows, false), false);
     this.rocks();
-    this.plain();
+    this.add(this.front, this.woods);
 
-    const places: [number, number, number][] = [];
-    for (let i = 0; i < 260 && places.length < 24; i++) {
-      const x = mouth + 0.45 + (LAST + 3 - mouth) * scatter(i, 51) ** 0.8;
-      const z = x > LAST + 0.3 ? 0.5 - 4 * scatter(i, 52) : BACK - 0.3 - (BACK - OUTER - 0.6) * scatter(i, 52);
-      if (inland(x, z, long) < 0.27 || Math.abs(z - 0.05) < 0.4) continue;
-      if (places.some(([px, pz]) => Math.hypot(px - x, pz - z) < 0.24)) continue;
-      places.push([x, z, 0.42 + 0.34 * scatter(i, 53)]);
-    }
-    for (const [x, z] of ROCKS.slice(0, 2)) places.push([x, z, 0.3]);
-    const high = (x: number, z: number) =>
-      (ROCKS.find((rock) => rock[0] === x && rock[1] === z)?.[2] ?? ground(x, z, long)) - 0.03;
-    this.firs = pines(places, high, '#7d9a72');
-    this.add(this.firs);
+    this.plant(long);
   }
 
-  /** The dry ground in front of the cut. */
-  private plain(): void {
-    const xs = [-FAR, -34, -18, -10, -6, -4, -3, -2, -1, 0, 1, 2, 3, 4, 6, 10, 18, 34, FAR];
-    const zs = row(FRONT, [[FRONT + 3, 0.5]], FAR);
+  /** Trees stand where there is land, at its height. They are planted once, and later only moved. */
+  private plant(long: number): void {
+    const [all, shift] = [new Matrix4(), new Matrix4()];
+    for (const { mesh, first, trees } of this.trees) {
+      for (const [i, n] of trees.entries()) {
+        const foot = footOf(WOODS[n] as Tree, n, long);
+        all.fromArray(first, i * 16);
+        if (foot === null) all.makeScale(0, 0, 0);
+        else all.premultiply(shift.makeTranslation(0, foot, 0));
+        mesh.setMatrixAt(i, all);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+  }
+
+  /** The green valley in front of the cut, with its fields, hedges and woods. It never changes. */
+  private plain(): Group {
+    const line = (to: number) => {
+      const out = [0];
+      for (let step = 0.5; (out.at(-1) as number) < to; ) {
+        out.push((out.at(-1) as number) + step);
+        if ((out.at(-1) as number) > 9) step *= 1.16;
+      }
+      return out;
+    };
+    const right = line(FAR);
+    const xs = [
+      ...right
+        .slice(1)
+        .map((x) => -x)
+        .reverse(),
+      ...right,
+    ];
+    const zs = line(FAR).map((z) => FRONT + z);
     const [at, uv, bands, paint]: [number[], number[], number[], number[]] = [[], [], [], []];
     const color = new Color();
     for (const z of zs)
       for (const x of xs) {
-        at.push(x, BASE, z);
+        const y = valley(x, z);
+        at.push(x, y, z);
         uv.push(x / 1.4, z / 1.4);
         bands.push(0, PLAIN);
+        const [i, j] = fieldOf(x, z);
+        const wild = smooth(-0.9, 0.7, y) * 0.8;
         color
-          .copy(MUDDY)
-          .lerp(RED, 0.7 * bumps(x * 0.9, z * 0.9, 47))
-          .multiplyScalar(0.8 + 0.3 * bumps(x * 0.5, z * 0.5, 48));
+          .copy(FIELDS[Math.floor(scatter(i * 31 + j * 17, 91) * FIELDS.length)] as Color)
+          .lerp(GRASS, wild)
+          .multiplyScalar(0.84 + 0.3 * bumps(x * 0.9, z * 0.9, 48));
+        // Close to the cut the grass is short and stony.
+        color.lerp(MUDDY, 0.5 * (1 - smooth(0.1, 0.9, z - FRONT)));
         paint.push(color.r, color.g, color.b);
       }
-    this.take(at, uv, bands, paint, sheet(xs.length, zs.length, false), false);
+    const group = new Group();
+    const mesh = new Mesh(shapeOf(at, uv, bands, paint, sheet(xs.length, zs.length, false)), this.stuff);
+    group.add(mesh);
+    if (!this.plants) return group;
+    const places: Tree[] = [];
+    for (let i = 0; i < 900 && places.length < 150; i++) {
+      const far = 2.2 + 30 * scatter(i, 92) ** 1.3;
+      const turn = Math.PI * scatter(i, 93);
+      const [x, z] = [far * Math.cos(turn), FRONT + far * Math.sin(turn)];
+      // Hedges go along the edges of the fields, and woods cover the hills.
+      const [, , edge] = fieldOf(x, z);
+      const wood = valley(x, z) > -0.9 && bumps(x * 0.3, z * 0.3, 94) > 0.4;
+      if (z < FRONT + 1.2 || (!wood && edge > 0.07)) continue;
+      const tree = scatter(i, 95) < (wood ? 0.6 : 0.25);
+      places.push([x, z, tree ? 0.42 + 0.34 * scatter(i, 96) : 0.15 + 0.1 * scatter(i, 96)]);
+    }
+    group.add(plants(this.plants, places, valley, BUSH, DUSK));
+    return group;
   }
 
   private rocks(): void {
-    const [rings, around] = [13, 16];
+    const [rings, around] = [24, 22];
     const color = new Color();
     for (const [n, [rx, rz, top, wide]] of ROCKS.entries()) {
       const [at, uv, bands, paint]: [number[], number[], number[], number[]] = [[], [], [], []];
@@ -196,10 +278,13 @@ export class Land extends Group {
           const r = j === rings ? 0 : reach(n, share, turn);
           const [x, y, z] = [rx + r * Math.cos(turn), low + (top - low) * share, rz + r * Math.sin(turn)];
           at.push(x, y, z);
-          uv.push((turn * wide) / 0.9, y / 0.9);
+          // The top is seen from above.
+          if (share > 0.86) uv.push(x / 0.9, z / 0.9);
+          else uv.push((turn * wide) / 0.9, y / 0.9);
           bands.push(turn / 7 + n / 3, y / 1.3);
           stone(x, y, z, color)
-            .lerp(PALE, 0.45)
+            .lerp(PALE, 0.3 + 0.45 * scatter(Math.floor(y * 11), 97))
+            .multiplyScalar(1.12)
             .lerp(GRASS, smooth01((share - 0.93) / 0.05));
           paint.push(color.r, color.g, color.b);
         }
@@ -208,14 +293,7 @@ export class Land extends Group {
   }
 
   private take(at: number[], uv: number[], bands: number[], paint: number[], index: number[], floods = true): void {
-    const shape = new BufferGeometry()
-      .setAttribute('position', new Float32BufferAttribute(at, 3))
-      .setAttribute('uv', new Float32BufferAttribute(uv, 2))
-      .setAttribute('uv1', new Float32BufferAttribute(bands, 2))
-      .setAttribute('color', new Float32BufferAttribute(paint, 3))
-      .setIndex(index);
-    shape.computeVertexNormals();
-    const mesh = new Mesh(shape, this.stuff);
+    const mesh = new Mesh(shapeOf(at, uv, bands, paint, index), this.stuff);
     this.parts.push({ mesh, floods, dry: Float32Array.from(paint) });
     this.add(mesh);
   }
@@ -245,6 +323,22 @@ export class Land extends Group {
       color.needsUpdate = true;
     }
   }
+}
+function shapeOf(at: number[], uv: number[], bands: number[], paint: number[], index: number[]): BufferGeometry {
+  const shape = new BufferGeometry()
+    .setAttribute('position', new Float32BufferAttribute(at, 3))
+    .setAttribute('uv', new Float32BufferAttribute(uv, 2))
+    .setAttribute('uv1', new Float32BufferAttribute(bands, 2))
+    .setAttribute('color', new Float32BufferAttribute(paint, 3))
+    .setIndex(index);
+  shape.computeVertexNormals();
+  return shape;
+}
+/** Which field a place belongs to, and how far it is from the edge of it. The fields lie a little askew. */
+function fieldOf(x: number, z: number): [i: number, j: number, edge: number] {
+  const [u, v] = [(x * 0.95 + z * 0.3) / 3.4, (z * 0.95 - x * 0.3) / 2.5];
+  const from = (t: number, wide: number) => wide * Math.min(t - Math.floor(t), 1 - (t - Math.floor(t)));
+  return [Math.floor(u), Math.floor(v), Math.min(from(u, 3.4), from(v, 2.5))];
 }
 const smooth01 = (t: number) => Math.min(1, Math.max(0, t));
 

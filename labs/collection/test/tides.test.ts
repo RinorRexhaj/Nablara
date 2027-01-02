@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Sea } from '@nablara/scene/sea';
 import { lit } from '@nablara/sim/moon';
-import { type BayParams, BaySolver, CELLS } from '@nablara/sim/tides';
+import { type BayParams, BaySolver, BulgeSolver, CELLS, goneIn } from '@nablara/sim/tides';
 import { Color, InstancedMesh, Raycaster, Vector3 } from 'three';
 import tides from '../src/tides/index.ts';
 import { Land, Waterline } from '../src/tides/land.ts';
@@ -13,6 +13,7 @@ import {
   behindLand,
   END,
   FRONT,
+  footOf,
   ground,
   hill,
   inland,
@@ -24,6 +25,8 @@ import {
   POLE,
   ROCKS,
   TALL,
+  valley,
+  WOODS,
 } from '../src/tides/layout.ts';
 import { camera } from './viewer.ts';
 
@@ -233,5 +236,31 @@ test('the numbers of the heights hide behind land, from eight sides', () => {
       if (side === 0) assert.equal(hidden, 0);
     }
     assert.ok(hidden >= 5, `only ${hidden} are hidden`);
+  }
+});
+
+test('wherever the Moon is put, the water is highest under it and on the far side, and it goes on from there', () => {
+  for (const round of [0, 1, 2.5, 5]) {
+    const solver = new BulgeSolver();
+    solver.reset({ far: 1, left: 0, round }, 1);
+    const [high, times]: [number[], number[]] = [[], []];
+    for (let i = 0; i < 30 * 25; i++) {
+      solver.step();
+      const s = solver.read({} as never) as { time: number; earth: number; moon: number; level: number };
+      assert.ok(Math.abs(s.moon - round - goneIn(s.time)) < 1e-12);
+      high.push(s.level);
+      times.push(Math.abs(Math.cos(s.earth - s.moon)));
+    }
+    assert.ok((times[high.indexOf(Math.max(...high))] as number) > 0.9999);
+    assert.ok((times[high.indexOf(Math.min(...high))] as number) < 0.01);
+  }
+});
+
+test('the valley lies lower than the sea at the cut, and no tree stands in the water', () => {
+  for (let x = -12; x < 12; x += 0.5) assert.ok(valley(x, FRONT) < -1.2 && hill(x, 9, 150e3) > valley(x, 9) + 0.4);
+  for (const long of LENGTHS) {
+    const feet = WOODS.map((tree, n) => footOf(tree, n, long)).filter((foot) => foot !== null);
+    assert.ok(feet.length > 15, `${feet.length} trees at ${long}`);
+    assert.ok(Math.min(...feet) > 0.6, `a foot at ${Math.min(...feet)}`);
   }
 });
