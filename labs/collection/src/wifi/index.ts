@@ -3,7 +3,9 @@ import { AntennaSolver, ENOUGH, HomeSolver, ROOMS } from '@nablara/sim/radio';
 
 const DEGREE = Math.PI / 180;
 const dBm = (v: number) => `−${Math.abs(Math.round(v))} dBm`;
-const good = (rooms: readonly number[]) => rooms.filter((share) => share > 0.93).length;
+/** A room has a good signal if more than this share of it has. */
+const GOOD = 0.93;
+const good = (rooms: readonly number[]) => rooms.filter((share) => share > GOOD).length;
 
 export default lab({
   id: 'wifi',
@@ -135,6 +137,7 @@ export default lab({
     pace: 1,
     timeLabel: 'Slowed 250 million times',
     stepTime: 0.2,
+    again: 'Start over',
     goals: [
       {
         text: 'Reach all five rooms, through walls of concrete',
@@ -155,8 +158,9 @@ export default lab({
         return p.walls === 2
           ? 'Every room gets a good signal. From here, few walls are in the way.'
           : 'Every room gets a good signal. These walls take little of it.';
-      const worst = ROOMS[s.rooms.indexOf(Math.min(...s.rooms))]?.name.toLowerCase() ?? '';
-      return `The signal is weak in the ${worst}. The red dots show where a video would keep stopping.`;
+      const weak = ROOMS.filter((_, i) => (s.rooms[i] ?? 0) <= GOOD).map(({ name }) => `the ${name.toLowerCase()}`);
+      const names = weak.length > 1 ? `${weak.slice(0, -1).join(', ')} and ${weak.at(-1)}` : weak[0];
+      return `The signal is weak in ${names}. The red dots show where a video would keep stopping.`;
     },
     readouts: [
       { label: 'Rooms with a good signal', value: (s) => `${good(s.rooms)} of ${ROOMS.length}` },
@@ -168,15 +172,17 @@ export default lab({
       { mark: 'dot', color: 'hot', text: 'Too weak' },
     ],
     views: [
-      { name: '3D', from: [-0.16, 1.3, 1.2], fit: [5.9, 3.7] },
-      { name: 'From above', from: [0, 1, 0.001], fit: [5.1, 4.3], flat: true },
+      { name: '3D', from: [-0.16, 1.3, 1.2], fit: [6.3, 4.1] },
+      { name: 'From above', from: [0, 1, 0.001], fit: [5.3, 4.5], flat: true, rise: 0.05, aside: 0.25 },
     ],
     middle: [-0.1, 0, 0.3],
+    nearest: 3,
     unseen:
-      'A furnished flat with five rooms on the top floor of a house, in the evening. Its walls are cut off at waist height. Rings leave the router all the time and get paler behind each wall. With the router in a corner and walls of concrete, two rooms have a weak signal. With the router in the middle, all rooms are reached.',
+      'A furnished flat with five rooms on the top floor of a house, in the evening. Above waist height its walls and the roof are like glass. Rings leave the router all the time and get paler behind each wall. With the router in a corner and walls of concrete, two rooms have a weak signal. With the router in the middle, all rooms are reached.',
     simplified: [
       'The signal goes straight here, through walls and doorways. In truth it is also thrown back and bends around corners, so there is a little everywhere.',
       'The rings are drawn 80 centimetres apart. Real waves of Wi-Fi are 6 to 12 centimetres long, and their rings are balls.',
+      'The roof and the upper part of the walls are drawn like glass, only so that you can look in.',
       'Furniture, people and mirrors take some of the signal too. Here only the walls do, and the furniture is there to look at.',
       'The router sends with 100 milliwatts to all sides.',
     ],

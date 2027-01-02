@@ -1,7 +1,7 @@
 import type { SceneMaker } from '@nablara/lab/kit';
 import type { Plants } from '@nablara/scene/land';
-import { Sheet } from '@nablara/scene/pieces';
-import { ENOUGH, FLAT, type HomeParams, type HomeState, MAP, ROOMS, signalAt } from '@nablara/sim/radio';
+import { type Heaven, Sheet } from '@nablara/scene/pieces';
+import { ENOUGH, FLAT, type HomeParams, type HomeState, MAP, ROOMS, signalAt, WALLS } from '@nablara/sim/radio';
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -12,8 +12,10 @@ import {
   MeshLambertMaterial,
   Vector3,
 } from 'three';
+import { Heavens } from '../shared/heavens.ts';
 import { painted } from '../shared/shapes.ts';
 import { Flat, tops } from './flat.ts';
+import { House } from './house.ts';
 import { town } from './town.ts';
 
 /** One scene unit is 1.4 m. */
@@ -26,13 +28,32 @@ const [APART, FAST, ROUND, STEPS] = [0.8, 1.2, 120, 64];
 const FAR = Math.hypot(2 * FLAT.x, 2 * FLAT.z);
 /** The signal is worked out more often for the picture than for the goals. */
 const FINE = 3;
+/** The sky opposite the sunset. */
+const NIGHTFALL = new Color('#34568f');
 /** Nothing of a signal is left at this, and all of it at the other, dBm. */
 const shareOf = (here: number) => Math.min(1, Math.max(0, (here + 85) / 60));
 
 export const world =
   (furniture: BufferGeometry | null, trees: Plants | null): SceneMaker<HomeParams, HomeState> =>
   (kit) => {
-    const dusk = new Color('#3d3f4c');
+    // The Sun has just gone down behind the town.
+    const heavens = new Heavens();
+    const sun = new Vector3(-0.45, 0, -1).normalize();
+    heavens.at(sun.setY(-0.035).normalize(), new Vector3(0, -1, 0), 0);
+    const dusk = new Color('#8f7688');
+    /** Deeper colours than the eye sees after a whole day of light, as on a photograph. Over the roofs lies haze. */
+    const evening: Heaven = (high, round) => {
+      const color = heavens.heaven(high, round);
+      const { r, g, b } = color;
+      const grey = (r + g + b) / 3;
+      const deep = (v: number) => Math.max(0, grey + (v - grey) * 1.65);
+      // Away from the Sun the sky is a clear blue.
+      const away = 0.5 - 0.5 * (Math.cos(round) * sun.x + Math.sin(round) * sun.z);
+      return color
+        .setRGB(deep(r), deep(g), deep(b))
+        .lerp(NIGHTFALL, 0.75 * away * Math.min(1, high / 0.3))
+        .lerp(dusk, 0.8 * Math.exp(-high / 0.022));
+    };
     kit.daylight({
       sun: [-3, 6, 3.2],
       reach: 5.4,
@@ -40,18 +61,21 @@ export const world =
       gone: 84,
       map: 2048,
       low: dusk,
-      high: new Color('#141a29'),
-      shine: 1.9,
+      high: evening,
+      shine: 1.15,
       sunlight: 0xfff1dc,
-      fill: 1.55,
+      fill: 2,
       above: 0xe2e6f0,
       below: 0x6c655c,
-      soft: 3,
+      soft: 6,
     });
     const place = kit.add(new Group());
     place.scale.setScalar(1 / UNIT);
     const flat = new Flat();
-    place.add(flat, town(trees));
+    // From lower down, one would see nothing of the rooms.
+    kit.stayAbove((x, z) => 0.17 * Math.hypot(x, z));
+    const house = new House();
+    place.add(flat, house, town(trees));
     if (furniture) {
       const mesh = new Mesh(furniture, new MeshLambertMaterial({ vertexColors: true }));
       mesh.castShadow = mesh.receiveShadow = true;
@@ -61,12 +85,13 @@ export const world =
 
     const [wide, deep] = [MAP.columns * FINE, MAP.rows * FINE];
     const map = new Sheet(wide, deep, m(2 * FLAT.x), m(2 * FLAT.z));
+    const shares = new Float32Array(wide * deep);
     map.material.depthWrite = false;
     map.rotation.x = -Math.PI / 2;
     map.position.y = 0.004;
     kit.add(map);
     const shades = kit.range('ground', 'field');
-    const weak = kit.dots(MAP.columns * MAP.rows, 0.11, 'hot');
+    const weak = kit.dots(MAP.columns * MAP.rows, 0.13, 'hot', { exact: true });
     const rings = kit.strokes(Math.ceil(FAR / APART) * ROUND, new Color('#dbe8ff'), 1.5, false, true);
 
     const router = kit.add(new Group());
@@ -107,23 +132,42 @@ export const world =
       const turn = (2 * Math.PI * i) / ROUND;
       return [Math.cos(turn), Math.sin(turn)] as const;
     });
+    const eye = new Vector3();
     let shown = '';
     return {
       draw(s, p, time) {
+        // On a phone, the numbers and the buttons cover more of the picture.
+        kit.standBack(kit.room.wide < 520 ? 1.22 : 1, 1);
+        house.look(kit.camera.getWorldDirection(eye).y * -1);
         const now = `${p.x} ${p.z} ${p.walls}`;
         if (now !== shown) {
           shown = now;
           router.position.set(m(p.x), m(STANDS), m(p.z));
+          // On a wall the router lies on the cut, and needs no stand.
+          const walled = WALLS.some(
+            ([ax, az, bx, bz]) => p.x > ax - 0.15 && p.x < bx + 0.15 && p.z > az - 0.15 && p.z < bz + 0.15,
+          );
+          stand.visible = foot.visible = !walled;
           const below = Math.min(STANDS - 0.03, top(p.x, p.z));
           stand.scale.y = STANDS - below;
           foot.position.y = below - STANDS + 0.01;
           glow.position.set(m(p.x), m(STANDS + 0.1), m(p.z));
           hand.at.set(m(p.x), m(STANDS + 0.06), m(p.z));
           flat.show(p.walls);
+          for (let j = 0, k = 0; j < deep; j++)
+            for (let i = 0; i < wide; i++, k++) {
+              const [x, z] = [((i + 0.5) / wide - 0.5) * 2 * FLAT.x, (0.5 - (j + 0.5) / deep) * 2 * FLAT.z];
+              shares[k] = shareOf(signalAt(x, z, p));
+            }
+          // Each spot takes some of its neighbours, so that the edges behind the walls aren't stairs.
           map.show((i, j) => {
-            const [x, z] = [((i + 0.5) / wide - 0.5) * 2 * FLAT.x, (0.5 - (j + 0.5) / deep) * 2 * FLAT.z];
-            const share = shareOf(signalAt(x, z, p));
-            return [shades(Math.max(0.03, share)), 0.64];
+            let sum = 0;
+            for (let b = -1; b <= 1; b++)
+              for (let a = -1; a <= 1; a++) {
+                const [u, v] = [Math.min(wide - 1, Math.max(0, i + a)), Math.min(deep - 1, Math.max(0, j + b))];
+                sum += shares[v * wide + u] as number;
+              }
+            return [shades(Math.max(0.03, sum / 9)), 0.64];
           });
           let n = 0;
           for (let j = 0; j < MAP.rows; j += 2)

@@ -16,14 +16,14 @@ import { painted } from '../shared/shapes.ts';
 export const HIGH = 0.77;
 const { x: X, z: Z } = FLAT;
 /** How thick the outer walls are, and how high the floor lies over the one below. */
-const THICK = 0.3;
+export const THICK = 0.3;
 const SLAB = 0.34;
 type Box = readonly [x0: number, y0: number, z0: number, x1: number, y1: number, z1: number];
 const box = ([x0, y0, z0, x1, y1, z1]: Box): BufferGeometry =>
   new BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
 
 /** Windows down to the floor, as from and to along each outer wall: behind, in front, left and right. The last one is the door to the stairs. */
-const OPEN = {
+export const OPEN = {
   behind: [
     [-5.5, -3.9],
     [-1.6, 0.0],
@@ -175,7 +175,13 @@ export class Flat extends Group {
     return [
       [
         '#8f8c86',
-        [box([x0 + t, -0.3, z0 + t + 2.24, x1, 0, z1 - t]), box([x0 + t + 1.3, -0.3, z0 + t, x1, 0, z1 - t])],
+        [
+          // The floors of the neighbours, on both sides of the stairs.
+          box([x0, -SLAB, -Z - THICK, x1, -0.004, z0]),
+          box([x0, -SLAB, z1, x1, -0.004, Z + THICK]),
+          box([x0 + t, -0.3, z0 + t + 2.24, x1, 0, z1 - t]),
+          box([x0 + t + 1.3, -0.3, z0 + t, x1, 0, z1 - t]),
+        ],
       ],
       ['#a29e96', steps.map(box)],
       [

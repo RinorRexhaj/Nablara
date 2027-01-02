@@ -300,13 +300,13 @@ function pools(spots: readonly (readonly [number, number])[]): Mesh {
 export function town(grown: Plants | null): Group {
   const group = new Group();
   const blocks = new Blocks();
-  const WALL = ['#b9b4ab', '#a7a9ad', '#c2b6a4', '#9fa6a2', '#b3a79c'];
+  const WALL = ['#d6c09a', '#b3b9c6', '#c9b690', '#a9bba8', '#b9ada0'];
   // The flat's own house: what is below the flat, the stairs beside it, and a neighbour's flat behind them.
   const [X, Z] = [FLAT.x + 0.3, FLAT.z + 0.3];
-  blocks.house(-X, -Z, X, Z, STREET, -0.34, 3, 0, '#d2cdc4');
-  blocks.house(-X - 3, -0.9, -X, 3.9, STREET, -2, 7, 0, '#c9c4bb');
-  blocks.house(-X - 3, -Z, -X, -0.9, STREET, -0.34, 9, 0, '#c3beb5');
-  blocks.house(-X - 3, 3.9, -X, Z, STREET, -0.34, 9, 0, '#c3beb5');
+  blocks.house(-X, -Z, X, Z, STREET, -0.34, 3, 0, '#f0d9b4');
+  blocks.house(-X - 3, -0.9, -X, 3.9, STREET, -2, 7, 0, '#e6d0ac');
+  blocks.house(-X - 3, -Z, -X, -0.9, STREET, -0.34, 9, 0, '#e6d0ac');
+  blocks.house(-X - 3, 3.9, -X, Z, STREET, -0.34, 9, 0, '#e6d0ac');
   blocks.house(-X - 12.4, -Z, -X - 3, Z, STREET, -3.3, 8, 2.1, '#b3aea5');
   const [streets, lamps]: [number[], [number, number][]] = [[-30.5, 12, 54], []];
   let n = 20;
@@ -348,7 +348,7 @@ export function town(grown: Plants | null): Group {
   }
   const ground = new Mesh(
     new PlaneGeometry(260, 260).rotateX(-Math.PI / 2).translate(0, STREET, 0),
-    new MeshBasicMaterial({ color: '#2a2f31' }),
+    new MeshBasicMaterial({ color: '#323a45' }),
   );
   const road = new Mesh(
     painted(
