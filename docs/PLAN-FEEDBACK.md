@@ -1,7 +1,7 @@
 # Plan: the owner's feedback on 21 labs, and 22 labs to archive
 
 **Status: decided. On 2026-12-29 the owner answered "Yes to all" to the eight questions in Part F.** Groups 0 to 5 are built and merged into `main`, also the second round for
-`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Group 6 is built on its own branch and waits for the owner. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
+`bluesky`, with waves on the shore. A second round for `phases`, whose first view follows the Moon, is described there. Group 6 is built too, and the owner has accepted it. Of the other groups nothing is built. Looked at on 2026-12-29: both parts of all 21 labs, from four sides, at the closest and
 the farthest zoom, and part 2 at the size of a phone.
 
 Numbers are marked **measured**, **sourced**, **worked out** or **proposed**.
@@ -426,7 +426,7 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Budget:** 302 KB → 460 KB; 8 → 40 calls; 5,054 → 55,000 triangles; 16 MB of pictures.
 
-**Built on 2026-12-30,** waiting for the owner. All seven rows hold. Where the plan was wrong or open:
+**Built on 2026-12-30,** and accepted by the owner on 2027-01-02. All seven rows hold. Where the plan was wrong or open:
 
 - **The hum doesn't get higher as the plane comes.** At a steady speed its note starts high and only falls; what grows is how loud it is. So that is what one hears, and the note stands in numbers.
 - **The run could end before the boom.** At high and fast settings the village never heard it, and in "The idea" at Mach 2.6 and more the listener didn't either. Both runs now go on until the boom has been there.
@@ -454,7 +454,7 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Budget:** 317 KB → 480 KB; 12 → 50 calls; 6,948 → 65,000 triangles; 14 MB of pictures.
 
-**Built on 2026-12-30,** the ambulance on 2027-01-02, waiting for the owner. All five rows hold. **Row 3 is not the free model:** the owner chose one of our own, as the free one has 25,943 triangles (**sourced**) and only about 5,000 were left.
+**Built on 2026-12-30,** the ambulance on 2027-01-02, and accepted by the owner on that day. All five rows hold. **Row 3 is not the free model:** the owner chose one of our own, as the free one has 25,943 triangles (**sourced**) and only about 5,000 were left.
 
 - **After a second look,** the same day: the camera looks a little along the street and goes with the ambulance, so that it is large at the start, also on a phone. Behind the houses that sink there are small squares with lawns, hedges and benches. The street goes on as plain blocks, with the rest of the town hazy beyond. The road mirrors the lit windows, the lamps and the blue light.
 - **More than the budget:** 23 calls and 66,979 triangles with one row of houses, and 31 calls and 97,517 with both. All within the limits of 80 and 100,000 (**measured**), but nothing more fits into this street.
