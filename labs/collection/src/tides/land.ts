@@ -251,7 +251,7 @@ export class Land extends Group {
     group.add(mesh);
     if (!this.plants) return group;
     const places: Tree[] = [];
-    for (let i = 0; i < 900 && places.length < 150; i++) {
+    for (let i = 0; i < 900 && places.length < 110; i++) {
       const far = 2.2 + 30 * scatter(i, 92) ** 1.3;
       const turn = Math.PI * scatter(i, 93);
       const [x, z] = [far * Math.cos(turn), FRONT + far * Math.sin(turn)];

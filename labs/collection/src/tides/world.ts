@@ -233,7 +233,8 @@ export const world =
     kit.stayAbove((x, z) => hill(x, z, long));
     const all = [...labels, names.mouth, names.sea];
     kit.names.isHidden = (place) =>
-      (small && (place === names.sea || place === names.mouth)) ||
+      // A small picture has no room for them, nor has the flat view of a long bay.
+      ((small || (!sea.visible && names.mouth.x < -2.6)) && (place === names.sea || place === names.mouth)) ||
       (all.includes(place) && behindLand(eye.toArray(), place.toArray(), long, waterAt));
 
     /** How high the water has stood lately, from the mouth to the end. */
