@@ -434,6 +434,10 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 
 **Measured** at 1440 × 900: part 2 has 455 KB, 15 calls, 23,987 triangles and no pictures. A frame at pixel ratio 1.5 takes 44 ms without a graphics chip and 50 ms at the closest zoom; with an Intel chip about 3.5 ms. The roller coaster takes 100 ms and 4 ms.
 
+**After the owner's look on 2027-01-02:** the land was too simple. It now has hills, fields with crop rows, woods, a river that widens into a lake, mountains in the haze and clouds. Code draws all of it. The land of the lightning lab would make the page too large. In the flat side view the hills are lower, so that the edge stays easy to read.
+
+**Measured again:** 420 KB, at most 22 calls and 98,438 triangles, 4.1 MB of pictures. A frame takes 74 ms without a graphics chip and 78 ms at the closest zoom; with an Intel chip 4.0 and 4.1 ms. On the same day the roller coaster took 98 ms in its opening view, and 4.2 and 4.1 ms with the chip.
+
 ### `siren`: the ambulance
 
 | | Fault | What we do | It is done when |
@@ -451,6 +455,15 @@ The chip changes its own speed, so its times jump. The last row is the middle of
 - **After a second look,** the same day: the camera looks a little along the street and goes with the ambulance, so that it is large at the start, also on a phone. Behind the houses that sink there are small squares with lawns, hedges and benches. The street goes on as plain blocks, with the rest of the town hazy beyond. The road mirrors the lit windows, the lamps and the blue light.
 - **More than the budget:** 23 calls and 66,979 triangles with one row of houses, and 31 calls and 97,517 with both. All within the limits of 80 and 100,000 (**measured**), but nothing more fits into this street.
 - **Measured** at 1440 × 900: 442 KB and no pictures. A frame at pixel ratio 1.5 takes 44 ms without a graphics chip and 57 ms at the closest zoom; with an Intel chip 3.7 and 3.8 ms. The roller coaster takes 100 ms and 4 ms.
+
+**After the owner's look on 2027-01-02,** four things are new. They replace the small squares, the plain blocks and the cars described above.
+
+- **The note is softer:** 440 Hz instead of 700, with fewer high overtones. Seven versions were made to compare.
+- **The houses have rooms behind their windows,** some with lamps, curtains or a television, and now and then a light goes on or off. Shops are lit. Behind them stands the rest of the town, with tall blocks and two churches.
+- **A real square:** stone slabs, a bus shelter, benches, flower beds, café tables, a fountain, bicycles, bollards, bins, and street trees with guards. A garden with lawns and a closed market were tried too. The lawns looked plain, and the stalls hid the waves.
+- **Four cars instead of 14,** from a model of our own.
+
+**Measured again:** 577 KB, 40 calls in the opening view and at most 56. At most about 99,000 triangles, with both rows of houses showing. 9.5 MB of pictures. A frame takes 63 ms without a graphics chip and 71 ms at the closest zoom; with an Intel chip 3.3 and 3.7 ms. Nothing more fits into this street.
 
 ### `wifi`: the router
 

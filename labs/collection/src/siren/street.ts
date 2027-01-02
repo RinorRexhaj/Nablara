@@ -103,8 +103,8 @@ function side(front: number, toward: number, seed: number): Houses {
 /** The rest of the town, all round and hazy, with a church and a few tall blocks, so that the street doesn't end in nothing. */
 function town(): Houses {
   const houses = new Houses();
-  for (let i = 0; i < 96; i++) {
-    const turn = (i / 96) * 2 * Math.PI;
+  for (let i = 0; i < 88; i++) {
+    const turn = (i / 88) * 2 * Math.PI;
     const r = 11.5 + 8 * ((i * 0.618) % 1);
     const [x, z] = [1.4 * r * Math.cos(turn), r * Math.sin(turn)];
     // The street itself goes on at both ends.
@@ -139,7 +139,7 @@ function kerbside(toward: number): Furniture {
       all.tree([x, -6.5], 5.2 + 1.3 * scatter(i, 91));
     all.shelter([-17.5, -6.75]);
     all.shelter([36.5, -6.75]);
-    for (const [i, x] of [1.6, 2.6, 3.6].entries()) all.bicycle([x, -7.1, Math.PI / 2 + 0.06 * i], BIKES[i] as string);
+    for (const [i, x] of [1.9, 2.9].entries()) all.bicycle([x, -7.1, Math.PI / 2 + 0.06 * i], BIKES[i] as string);
     for (const x of [-37, 13.6, 15.9]) all.table([x, -7.85]);
     all.boxes([-5, -8.35]);
     all.bench([20.5, -8.2]);
@@ -165,7 +165,7 @@ function square(): Furniture {
   all.bed([-31, 9.6], 7);
   all.bed([42, 9.6], 7);
   for (const x of [-9, 9.5, -31]) all.bench([x, 11.6]);
-  for (const [i, x] of [26.5, 27.5, 28.5].entries())
+  for (const [i, x] of [26.8, 27.8].entries())
     all.bicycle([x, 7.6, Math.PI / 2 - 0.05 * i], BIKES[(i + 1) % 3] as string);
   for (const [x, z] of [
     [-17, 15.5],
@@ -211,7 +211,7 @@ function beyond(toward: number, from: number): Furniture {
 }
 /** A lumpy round crown for a tree that is one unit high. */
 function crown(): BufferGeometry {
-  const ball = new IcosahedronGeometry(0.27, 2);
+  const ball = new IcosahedronGeometry(0.27, 1);
   const at = ball.getAttribute('position');
   for (let k = 0; k < at.count; k++) {
     const n = Math.round(at.getX(k) * 40) + 7 * Math.round(at.getY(k) * 40) + 31 * Math.round(at.getZ(k) * 40);
@@ -298,7 +298,6 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
       parked(
         cars,
         [
-          ['saloon', '#2c4a68', -7.4, -0.55],
           ['hatch', '#a9aeb5', -3.9, -0.55],
           ['hatch', '#8c2f28', 2.05, -0.55],
           ['saloon', '#56645a', 4.3, -0.55],
@@ -436,7 +435,7 @@ export function street(kit: Kit, cars: Cars | null, trees: Plants | null) {
         one.position.y = -share * 4;
         one.visible = share < 0.999;
         (pictures[i] as Group).visible = share < 0.5;
-        (more[i] as Group).visible = share > 0.2;
+        (more[i] as Group).visible = share > 0.5;
       }
       const all: readonly Source[] = [...sources, [vanX, 0, '#5a86ff', 0.34, 1.8]];
       for (const [i, [x, z, , wide, long]] of all.entries()) {

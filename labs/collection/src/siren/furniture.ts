@@ -87,10 +87,10 @@ export class Furniture {
 
   bin(spot: Spot): void {
     const parts: [string, BufferGeometry][] = [
-      ['#35503f', new CylinderGeometry(0.24, 0.2, 0.72, 14).translate(0, 0.46, 0)],
-      [IRON, new CylinderGeometry(0.17, 0.2, 0.1, 12).translate(0, 0.05, 0)],
-      [STEEL, new TorusGeometry(0.235, 0.018, 5, 14).rotateX(Math.PI / 2).translate(0, 0.83, 0)],
-      [IRON, new SphereGeometry(0.27, 14, 4, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.45, 1).translate(0, 1, 0)],
+      ['#35503f', new CylinderGeometry(0.24, 0.2, 0.72, 10, 1, true).translate(0, 0.46, 0)],
+      [IRON, new CylinderGeometry(0.17, 0.2, 0.1, 10, 1, true).translate(0, 0.05, 0)],
+      [STEEL, new TorusGeometry(0.235, 0.018, 3, 10).rotateX(Math.PI / 2).translate(0, 0.83, 0)],
+      [IRON, new SphereGeometry(0.27, 10, 3, 0, 2 * Math.PI, 0, Math.PI / 2).scale(1, 0.45, 1).translate(0, 1, 0)],
     ];
     for (let i = 0; i < 4; i++) {
       const [c, s] = [Math.cos((i * Math.PI) / 2), Math.sin((i * Math.PI) / 2)];
@@ -117,8 +117,8 @@ export class Furniture {
     const lean = (shape: BufferGeometry) => shape.rotateX(0.07);
     const bar = (color: string, a: Point, b: Point, r = 0.016) => parts.push([color, lean(rod(a, b, r))]);
     for (const x of [-0.52, 0.52]) {
-      parts.push(['#15171b', lean(new TorusGeometry(0.33, 0.02, 5, 20).translate(x, 0.35, 0))]);
-      parts.push([STEEL, lean(new TorusGeometry(0.305, 0.009, 4, 20).translate(x, 0.35, 0))]);
+      parts.push(['#15171b', lean(new TorusGeometry(0.33, 0.02, 4, 16).translate(x, 0.35, 0))]);
+      parts.push([STEEL, lean(new TorusGeometry(0.305, 0.009, 3, 16).translate(x, 0.35, 0))]);
       for (let k = 0; k < 4; k++) {
         const [c, s] = [0.3 * Math.cos((k * Math.PI) / 4 + 0.2), 0.3 * Math.sin((k * Math.PI) / 4 + 0.2)];
         bar(STEEL, [x - c, 0.35 - s, 0], [x + c, 0.35 + s, 0], 0.004);
@@ -141,7 +141,7 @@ export class Furniture {
     ] as [Point, Point][])
       bar(paint, a, b);
     bar(STEEL, seat as Point, [-0.23, 0.93, 0]);
-    parts.push(['#15171b', lean(new SphereGeometry(0.11, 8, 5).scale(1.25, 0.35, 0.75).translate(-0.24, 0.95, 0))]);
+    parts.push(['#15171b', lean(new SphereGeometry(0.11, 6, 4).scale(1.25, 0.35, 0.75).translate(-0.24, 0.95, 0))]);
     bar(STEEL, head as Point, [0.33, 1, 0]);
     bar(STEEL, [0.33, 1, -0.24], [0.33, 1, 0.24], 0.012);
     for (const z of [-0.26, 0.26]) bar('#15171b', [0.33, 1, z], [0.24, 1, z * 1.1], 0.018);
@@ -279,7 +279,7 @@ export class Furniture {
       [STONE, new BoxGeometry(0.16, 0.34, 1.6).translate(-long / 2, 0.17, 0)],
       ['#1f3320', new BoxGeometry(long - 0.1, 0.24, 1.3).translate(0, 0.16, 0)],
     ];
-    const many = Math.round(long / 0.28);
+    const many = Math.round(long / 0.36);
     for (let i = 0; i < many; i++)
       parts.push([
         ['#8e4a5c', '#a98a3e', '#6f5a8c'][Math.floor(i / 4) % 3] as string,
@@ -290,8 +290,8 @@ export class Furniture {
         ),
       ]);
     this.at(spot, parts);
-    for (let i = 0; i < Math.round(long / 1.1); i++) {
-      const at = (i + 0.5) * 1.1 - long / 2;
+    for (let i = 0; i < Math.round(long / 1.4); i++) {
+      const at = (i + 0.5) * 1.4 - long / 2;
       this.greens.push([x + at * Math.cos(turn), z - at * Math.sin(turn), 0.26, 0.85 + 0.5 * scatter(i + long, 84)]);
     }
   }
@@ -328,7 +328,7 @@ export class Furniture {
 
   /** A fountain that is switched off for the night: a wide basin with still water, and a bowl on a foot. */
   fountain(spot: Spot): void {
-    const turned = (points: readonly (readonly [number, number])[], around = 28) =>
+    const turned = (points: readonly (readonly [number, number])[], around = 22) =>
       new LatheGeometry(
         points.map(([r, y]) => new Vector2(r, y)),
         around,

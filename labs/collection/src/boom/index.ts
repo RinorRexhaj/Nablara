@@ -217,7 +217,7 @@ export default lab({
       'A jet flies over a village faster than sound. It drags a cone behind it. Where the cone meets the ground, a curved line sweeps over the land, and there people hear the boom.',
     simplified: [
       'Sound gets slower in the cold air high up, and that bends the cone. Here its speed is the same all the way down.',
-      'Jet, village and woods are drawn far too large. The land is made up.',
+      'Jet, village, woods, hills and clouds are drawn far too large. The land is made up.',
       'Time runs 20 times faster than really, so a wait of 30 seconds lasts a second and a half. The bang and the rumble are made by the page, not recorded.',
       'A real boom is double: one from the nose and one from the tail.',
     ],

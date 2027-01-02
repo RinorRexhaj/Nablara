@@ -202,6 +202,14 @@ upper half and toward the north in its lower half.
 - **The colours are in [`model.ts`](../labs/collection/src/siren/model.ts).** The street of this lab has hardly any triangles left.
 - **Without the file** the lab draws a plain one of boxes, made by code.
 
+## The parked cars
+
+[`assets/cars`](../assets/cars/) holds two cars of our own for the street of `siren`, a small one with a hatch and a longer one with a boot: 30 KB (**measured**). No make, no signs, no numbers.
+
+- **[`build_cars.py`](../assets/cars/build_cars.py) builds them** in Blender 5.2. Rebuild them like the car, with `small`.
+- **The file holds only the half toward +z,** about 1,740 triangles for each car. [`cars.ts`](../labs/collection/src/siren/cars.ts) adds the mirrored half and the paint, so a car has twice as many on the page.
+- **Without the file** the street has no parked cars.
+
 ## The space station
 
 [`assets/station`](../assets/station/) is the station of `gyroscope`: the middle with its rooms and the open housing, one half of the beam, one solar wing, the frame
@@ -225,7 +233,7 @@ that holds a wheel, and a wheel. It has 16,020 triangles in 152 KB (**measured**
 kick, `alps` for the skater and the northern lights, `country` for the electric car, `highland` for the plane and `farmland` for the wind turbine. All numbers are **measured**.
 
 - **Trees:** `trees` are broadleaf trees that our own script draws, for the plane: 500 triangles and 86 KB for all kinds together. `summer` stands by the
-  electric car's road, in the valley of the roller coaster and the free kick, and round the wind turbine: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
+  electric car's road, in the valley of the roller coaster and the free kick, round the wind turbine, and in the street of `siren`: 840 triangles and 80 KB. `winter` stands in the snow: 530 triangles and 96 KB. In each file two trees are for close by. A
   smaller one, or a bush, is for the first hills. Three more are only pictures of whole trees, on two crossed cards, for the woods. Every tree
   is 1 m tall, and the page makes it as tall as it needs. Each land names its file. Seen from
   above, upright pictures are only thin stars. So round the turbine, where one often looks down, every tree up to 240 m away also has a picture of its crown that lies flat.
